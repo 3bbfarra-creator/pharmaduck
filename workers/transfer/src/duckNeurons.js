@@ -4,19 +4,25 @@
 // f failed } }, a job of the developers' tools and of the deploy with «dev_» before it.
 // The neurons are the ones Cloudflare says with its reply (`usage.neurons`, `meta.neurons`); only without them, by its prices:
 // published neurons per million tokens, [in, out] (developers.cloudflare.com/workers-ai/platform/pricing, 2026-12-24)
-const PRICE = { '@cf/meta/llama-3.1-8b-instruct-fast': [4119, 34868], '@cf/zai-org/glm-4.7-flash': [5500, 36400], '@cf/mistralai/mistral-small-3.1-24b-instruct': [31876, 50488], '@cf/baai/bge-m3': [1075, 0] };
+const PRICE = { '@cf/meta/llama-3.1-8b-instruct-fast': [4119, 34868], '@cf/zai-org/glm-4.7-flash': [5500, 36400], '@cf/mistralai/mistral-small-3.1-24b-instruct': [31876, 50488], '@cf/baai/bge-m3': [1075, 0], '@cf/baai/bge-reranker-base': [283, 0] };
 export const FREE_DAY = 10000;
+// the day's neurons are used up: nobody waits for Workers AI until its midnight (UTC), tried again every 15 minutes in case Cloudflare says otherwise
+export const cf = { till: 0 };
+export const cfOut = () => cf.till > Date.now();
 // a guess: some 4 Latin letters a token and 2 Arabic ones
 const guess = (s) => { const ar = (s.match(/[\u0600-\u06FF]/g) || []).length; return Math.ceil(ar / 2 + (s.length - ar) / 4); };
 
 // the request itself, noted in env.U when there is one. What came too late for the student is noted too: it is paid for all the same
 export function counted(env, job, model, body, read = () => '') {
+  if (cfOut()) return Promise.reject(new Error('4006: the free allocation of the day is used up'));
   const p = env.AI.run(model, body), u = env.U;
+  p.catch((e) => { if (/^(?:\S*error: )?4006|free allocation/i.test(String((e && e.message) || e))) cf.till = Math.min(Date.now() + 15 * 60000, (Math.floor(Date.now() / 864e5) + 1) * 864e5); });
   if (!u) return p;
-  const inn = guess(body.text ? body.text.join(' ') : body.messages.map((m) => m.content).join(' ')), x = { job, model, i: inn, o: 0, e: 1, f: 0 };
+  const inn = guess(body.text ? body.text.join(' ') : body.contexts ? body.contexts.map((c) => `${body.query} ${c.text}`).join(' ') : body.messages.map((m) => m.content).join(' ')), x = { job, model, i: inn, o: 0, e: 1, f: 0 };
   (u.ai = u.ai || []).push({ x, p: p.then((r) => {
     const g = r && r.usage, t = r && r.meta;   // bge-m3 says it in `meta`
-    if (t && t.neurons > 0) Object.assign(x, { i: t.cost_metric_value_1 || x.i, e: 0, u: t.neurons });
+    if (body.contexts && g && g.neurons > 0) Object.assign(x, { i: g.cost_metric_value_1 || x.i, e: 0, u: g.neurons });   // so does the reranker, in `usage`
+    else if (t && t.neurons > 0) Object.assign(x, { i: t.cost_metric_value_1 || x.i, e: 0, u: t.neurons });
     else if (g && g.prompt_tokens > 0) Object.assign(x, { i: g.prompt_tokens, o: g.completion_tokens || 0, e: 0, u: g.neurons }); else x.o = guess(String(read(r) || ''));
   }, () => Object.assign(x, { i: 0, e: 0, f: 1 })) });
   return p;

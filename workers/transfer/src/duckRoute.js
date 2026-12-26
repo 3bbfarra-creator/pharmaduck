@@ -30,7 +30,7 @@
 // POST /duck/route { q, h: [{ q, a }], cards: [{ ref, say }], id }
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
-import { counted } from './duckNeurons.js';
+import { cfOut, counted } from './duckNeurons.js';
 import { store } from './duckStore.js';
 import { asksOf, optionsOf, pageOf } from './duckParts.js';
 import { caseOf, riskyOf } from './duckTrust.js';
@@ -38,7 +38,7 @@ import { subsOf } from './duckNames.js';
 import { termsOf } from './duckSame.js';
 import { setSay, spell } from './duckSay.js';
 
-const ROUTE_DAY = 300;
+const ROUTE_DAY = 300, OWN_MS = 2500;
 export const DOS = {
   answer: 'a normal question or explanation from the study notes (the default whenever knowledge of any subject is needed)',
   talk: 'write a text for the student that needs no study fact from outside this conversation: a recap of what was said, your last answer again in another form (length, wording, language, layout), an answer to a comment or objection about it, a letter or message, advice on studying or motivation',
@@ -162,15 +162,18 @@ const SMALL = ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/zai-org/glm-4.7-flash
 const down = new Map();
 const said = (r) => (typeof r === 'string' ? r : r && (r.response ?? (((r.choices || [])[0] || {}).message || {}).content));
 // one request to a small model: read(text) → the result, or null when it can't be used and the next model is asked.
+// env.SPARE(job, sys, text, max, ms): Google's Gemma, for the jobs in SPARED when Cloudflare answers none of them (owner, 2026-12-26)
+const SPARED = ['allergy', 'left', 'hint', 'mem'];
 // opt: job: its name in the day's count (duckNeurons.js) · max tokens · ms before giving up on a model · tries: how many may be slow or unreadable;
 // one that fails at once takes none of them, so the only try of best() is not lost on a retired model
 export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries = 3, read }) {
   if (!env.AI) throw new Error('no AI');
+  const clean = (a) => read(typeof a === 'string' ? a.replace(/<think>[\s\S]*?(<\/think>|$)/g, '') : a);
   const all = Array.from(new Set([env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
   const up = all.filter((m) => !(down.get(m) > Date.now()));
   let err = null;
   for (const model of up.length ? up : all) {
-    if (tries-- < 1) break;
+    if (tries-- < 1 || cfOut()) break;
     try {
       let tm;
       const r = await Promise.race([
@@ -179,10 +182,14 @@ export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries
         new Promise((_, no) => { tm = setTimeout(() => { const e = new Error('slow'); e.slow = 1; no(e); }, ms); }),
       ]).finally(() => clearTimeout(tm));
       const a = said(r);
-      const out = read(typeof a === 'string' ? a.replace(/<think>[\s\S]*?(<\/think>|$)/g, '') : a);
+      const out = clean(a);
       if (out == null) { err = new Error('unread: ' + String(a).slice(0, 80)); continue; }
       return { out, model };
-    } catch (e) { err = e; if (!e.slow) { down.set(model, Date.now() + 15 * 60000); tries++; } }
+    } catch (e) { err = e; if (!e.slow && !cfOut()) { down.set(model, Date.now() + 15 * 60000); tries++; } }
+  }
+  if (env.SPARE && SPARED.includes(job) && !(err && err.slow)) {   // after a slow one the student has waited enough
+    const a = await env.SPARE(job, sys, text, max, ms), out = a ? clean(a) : null;
+    if (out != null) return { out, model: 'gemma' };
   }
   throw err || new Error('no model');
 }
@@ -249,10 +256,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     + (how ? `How the student asked to be helped, in force until changed: ${how}\nIf the new message ends or changes this, even in one sentence before a question, you must give "how" ("normal" to end it).\n\n` : '')
     + (cards.length ? 'Cards:\n' + cards.map((x) => `${x.ref} = ${x.say}`).join('\n') + '\n\n' : '') + (file ? `The student attached a file with this message (${file}).\n` : '') + `New message: ${q}`;
   let out = null, sure = false, why = '', first = null, own = false, need = false;
+  // the key he linked reads it first, and Cloudflare is not asked; silent for OWN_MS, the small model starts beside it, then the usual way (owner, 2026-12-26)
+  const mine = smart && smart.mine ? thinkSmart(smart.mine, text, refs, !!att) : null, his = mine && await Promise.race([mine, new Promise((ok) => { setTimeout(ok, OWN_MS, null); })]);
   // the better model is asked beside the small one, not after it, where the rules below ask it whatever the small one says (owner, 2026-12-24)
-  const early = !!smart && !file && (riskyOf('', q) || !!how || !!att || (!hint && !/[a-z]{3}/i.test(q)));
-  const small = think(env, text, refs, !!att).catch((e) => { why = String((e && e.message) || e).slice(0, 160); return null; });
-  const b0 = early ? await thinkSmart(smart, text, refs, !!att) : null;
+  const early = !!his || !!smart && !file && (riskyOf('', q) || !!how || !!att || (!hint && !/[a-z]{3}/i.test(q)));
+  const better = () => { const s = thinkSmart(smart, text, refs, !!att); return mine ? Promise.any([mine, s].map((p) => p.then((x) => x || Promise.reject(new Error('none'))))).catch(() => null) : s; };
+  const small = his ? null : think(env, text, refs, !!att).catch((e) => { why = String((e && e.message) || e).slice(0, 160); return null; });
+  const b0 = his || (early ? await better() : null);
   // the small one's reading is only needed when the better one gave none
   const r0 = b0 && !opt.exam ? null : await small;
   if (r0) { out = first = r0.out; sure = own = r0.sure; } else out = b0;
@@ -273,7 +283,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   // with a file attached the chat only asks whether it is a conversion: no second opinion on the rest
   if (!sure && smart && !(file && out && out.steps && out.steps[0].do !== 'convert')) {
     need = true;
-    const b = early ? b0 : await thinkSmart(smart, text, refs, !!att);
+    const b = early ? b0 : await better();
     if (b) {
       out = { ...b, sure: 2 }; sure = true;
       // both found no question in it: answered from the conversation, which still turns to the notes when a fact is needed

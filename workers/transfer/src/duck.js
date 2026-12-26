@@ -29,7 +29,7 @@ import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads
 import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
-import { FREE_DAY, neurons, saveNeurons } from './duckNeurons.js';
+import { FREE_DAY, cfOut, neurons, saveNeurons } from './duckNeurons.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -768,47 +768,60 @@ async function checkAll(env, day, part = CHAIN) {
 // Gemini Flash-Lite for the smart router (duckRoute.js), when the small model is not sure: counted in its day like an
 // answer, and at most DUCK_ROUTE_SMART_DAY a day for everyone, so routing never eats the students' answers
 // (2026-12-22: 120 each ran out; the caps now follow what Google gives each model, see CHAIN, and Gemma 4 has plenty)
-const ROUTE_SMART_DAY = { gemini: 200, gemini31: 350, gemma: 1500 };
+const ROUTE_SMART_DAY = { gemini: 200, gemini31: 350, gemma: 1500, gemma4: 1500 };
 // a used-up day (429), or a model the account can't use (401/402/403: Mistral's free plan has no API): skipped for the rest of the day
 async function outToday(env, m, day, e) {
   if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await outOf(env, m.id, dayOf(m, day), e.status === 429);
 }
 const HEDGE = 2500;
-const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
-  if (env.OWN) { const g = await ownAnswer(env, text, null, sys, false, 700, { quick: 1, hedge: HEDGE, within: 4000 }); if (g) return g.a; }
+// one of Google's models, for the router (sys, text) and the small jobs Cloudflare could not do
+async function smartOne(env, day, why, pre, id, sys, text, max = 700) {
+  const m = CHAIN.find((x) => x.id === id);
+  const back = (at) => { if (at > Date.now()) why.wait = Math.min(why.wait ?? Infinity, at - Date.now()); };
+  let model = '';
+  try {
+    if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); return null; }
+    if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) { why.push(id + ': day used'); return null; }
+    heft(env, id, sys, text);
+    model = await pick(env, m);
+    if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); return null; }
+    // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
+    const a = await askGemini(env, model, text, false, null, sys, false, /^gemma/.test(id) ? max + 800 : max);
+    if (!a) why.push(id + ': empty reply');
+    return a || null;
+  } catch (e) {   // the next one
+    why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : e && e.status === 503 ? 'overloaded (503)' : String((e && e.message) || e).slice(0, 50)));
+    // «overloaded» is left a minute here and not 15: these three are all the router has
+    if (modelErr(e)) { const at = Date.now() + (e.status === 503 ? 60000 : sickFor(e)); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
+    return null;
+  }
+}
+// Gemma's two models by turns: the free limit is 16K tokens a minute each, and a full one hands over at once
+const gemmas = () => (Date.now() % 2 ? LIGHT : [...LIGHT].reverse());
+// env.SPARE of aiSmall(): the small jobs when Cloudflare answers none of them
+const spare = (env, day) => async (job, sys, text, max, ms) => {
+  const till = Date.now() + ms;
+  for (const id of gemmas()) {
+    let tm; const a = await Promise.race([smartOne(env, day, [], 'rs:', id, sys, text, max), new Promise((ok) => { tm = setTimeout(ok, Math.max(0, till - Date.now()), null); })]).finally(() => clearTimeout(tm));
+    if (a) return a;
+  }
+  return null;
+};
+const routeSmart = (env, day, why = [], pre = 'rs:') => Object.assign(async (sys, text) => {
   if (!env.GEMINI_API_KEY) return null;
   // Flash-Lite, then 3.1 Flash-Lite with a free day of its own, then Gemma 4 (14,400 a day, but few a minute) for when both are
   // busy (owner, 2026-12-22: the exam kept saying «بستنى Gemini»); ROUTE_SMART_DAY each, and 8.5 s for all of them: the chat
   // gives the router ROUTE_MS. A slow one is not dropped: after HEDGE the next is asked beside it and the first answer is taken
   // (exam, 2026-12-22: three of its four mistakes were «no reply in 4 s»). why.wait: in how many ms the first of them is free
   // again, when it is only busy
+  // Cloudflare out: Gemma reads the ordinary messages first, its day is the big one; a risky one is still Flash-Lite's (owner, 2026-12-26)
+  const order = cfOut() && !riskyOf('', text) ? [...gemmas(), 'gemini', 'gemini31'] : ['gemini', 'gemini31', ...gemmas()];
   const till = Date.now() + 8500;
-  const back = (at) => { if (at > Date.now()) why.wait = Math.min(why.wait ?? Infinity, at - Date.now()); };
-  const one = async (id) => {
-    const m = CHAIN.find((x) => x.id === id);
-    let model = '';
-    try {
-      if (!m || (await bump(env, pre + id, day, +env.DUCK_ROUTE_SMART_DAY || ROUTE_SMART_DAY[id])) < 0) { why.push(id + ': share used'); return null; }
-      if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) { why.push(id + ': day used'); return null; }
-      heft(env, id, sys, text);
-      model = await pick(env, m);
-      if (!model) { why.push(id + ': ' + whyNone(env, m)); back(sick.get('gemini:' + (env[m.v] || m.want))); return null; }
-      // no thinking: it is slow, and it eats the 700 tokens before the JSON is written
-      const a = await askGemini(env, model, text, false, null, sys, false, id === 'gemma' ? 1500 : 700);
-      if (!a) why.push(id + ': empty reply');
-      return a || null;
-    } catch (e) {   // the next one
-      why.push(id + ': ' + (e && e.quota ? `429, ${e.quota.n} a ${e.quota.per}` : e && e.status === 503 ? 'overloaded (503)' : String((e && e.message) || e).slice(0, 50)));
-      // «overloaded» is left a minute here and not 15: these three are all the router has
-      if (modelErr(e)) { const at = Date.now() + (e.status === 503 ? 60000 : sickFor(e)); sick.set('gemini:' + (model || env[m.v] || m.want), at); back(at); } else await outToday(env, m, day, e);
-      return null;
-    }
-  };
   const LATE = {}, on = new Map();   // on: the ones asked and not back yet
   const first = (ms) => { let t; return Promise.race([...on.values(), new Promise((ok) => { t = setTimeout(() => ok(LATE), Math.max(0, ms)); })]).finally(() => clearTimeout(t)); };
-  for (const id of ['gemini', 'gemini31', 'gemma', null]) {
+  for (const id of [...order, null]) {
     if (id && till - Date.now() < 1500) { why.push(id + ': no time left'); continue; }
-    if (id) on.set(id, one(id).then((a) => ({ id, a })));
+    if (id) on.set(id, smartOne(env, day, why, pre, id, sys, text).then((a) => ({ id, a })));
     // the next is asked when this one fails, or after HEDGE; the last round waits for whoever is still writing
     const until = id ? Math.min(Date.now() + HEDGE, till) : till;
     while (on.size) {
@@ -821,7 +834,7 @@ const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
   }
   for (const id of on.keys()) why.push(id + ': too slow');
   return null;
-};
+}, env.OWN && { mine: (sys, text) => ownAnswer(env, text, null, sys, false, 700, { quick: 1, hedge: HEDGE, within: 5000 }).then((g) => g && g.a) });
 
 
 // opt.strong (owner's step 5): a dose, a calculation, an interaction or a patient goes first to the stronger models, Gemini Flash
@@ -910,7 +923,9 @@ async function ownAnswer(env, prompt, img, sys, big, max, opt) {
   };
   const on = new Map(), SLOW = {};
   // his own 20 a day of each: nothing to save
-  for (const m of [...orderOf(opt.strong === 'hard' || EYES[opt.strong] ? 'look' : opt.strong).filter((x) => x.p === 'gemini' && x.id !== opt.not), null]) {
+  const order = orderOf(opt.strong === 'hard' || EYES[opt.strong] ? 'look' : opt.strong).filter((x) => x.p === 'gemini' && x.id !== opt.not);
+  if (opt.strong === true) order.sort((a, b) => (b.id === 'gemini2') - (a.id === 'gemini2'));   // a risky question: Flash first (STRONG puts it last, to save the site's few)
+  for (const m of [...order, null]) {
     if (O.bad || Date.now() >= end) break;
     if (m) on.set(m.id, one(m).then((got) => ({ id: m.id, got })));
     let till = Math.min(end, m && opt.hedge && on.size < 3 ? Date.now() + opt.hedge : Infinity);
@@ -1211,7 +1226,7 @@ async function groupNotes(origin, q) {
   return Array.from(new Set(il.flatMap((k) => hers.filter(([, , i]) => i.includes(k)).slice(0, isInfection(k) ? 1 : 2).map((x) => x[0])))).slice(0, 3);
 }
 // page: the questions of a page, each searched by itself
-async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '' }) {
+async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '', en = false }) {
   const lines = page.length ? page.slice(0, 10) : [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
   // `poor`: Cloudflare was out, so only the words were searched, or nobody chose among the passages: what is written from it is kept an hour, not a week (2026-12-24)
   let poor = false;
@@ -1229,11 +1244,11 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
   if (!cands.length) return [];
   // …with its own two passages and a few shared (owner, 2026-12-24: a question of a page never loses its passage)
   const max = page.length ? Math.max(FIT_PARTS, page.length * 2 + 2) : lines.length > 2 || parts.length > 1 ? FIT_PARTS : few ? FIT - 1 : FIT;
-  const key = new Request('https://duck.cache/pick/' + (await sha('v4|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
+  const key = new Request('https://duck.cache/pick/' + (await sha('v5|' + lines.join('|') + '|' + more.slice(0, 200) + '|' + cands.map((d) => d.i).join(','))));
   const hit = await store.match(key);
   let use = hit ? await hit.json() : null;
   if (!use) {
-    use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max);
+    use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max, en && !page.length && !more);
     if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   }
   // a page: the closest slides of each question, by code, so none is left without its own whatever the small model picks (or when it is out)
@@ -1535,6 +1550,7 @@ async function reviewCall(env, body, day, now, ip, origin) {
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
+  if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
   try {
     await ensure(env); await startReads(env, now);
@@ -1926,7 +1942,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
       const illQ = !page.length && !seen && mayBeAllergic(q) ? illLine(q) : '';
-      found = await find(env, origin, { pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, ill: illQ, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
+      found = await find(env, origin, { en: !hist.length && !/[\u0600-\u06FF]/.test(q), pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, ill: illQ, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
