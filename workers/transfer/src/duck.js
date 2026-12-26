@@ -30,6 +30,7 @@ import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckRead
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
 import { FREE_DAY, cfOut, neurons, saveNeurons } from './duckNeurons.js';
+import { vercelCredits, vgModel, vgOut, vg } from './duckVercel.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -1565,6 +1566,8 @@ export async function duck(path, body, env1, now, ip, origin) {
     await ensure(env); await startReads(env, now);
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
     r = await withKey(path, body, env, now, ip, origin);
+    // who read the message and who picked the passages ('cf', 'vercel', 'gemma'; duckRoute.js aiSmall), for the developers' line of times
+    if (!inner && r && r[1] && env.U.by && /^\/duck\/(route|ask)$/.test(path)) r = [r[0], { ...r[1], pv: env.U.by }];
     // where the day stands now goes with every answer that may have cost something, a refused or a returned one too
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
@@ -1632,10 +1635,19 @@ async function duckOf(path, body, env, now, ip, origin) {
       const r = await thinkSmart(routeSmart(env, day, why), 'Cards:\nc1 = mock exam "beta blockers" (ready). set: n=10. Parts: q1–q10\n\nNew message: خليهم 20 سؤال', ['c1']);
       return { id: 'route2', state: r ? 'ok' : 'error', ms: Date.now() - t0, ...(r ? { say: JSON.stringify(r).slice(0, 120) } : { code: why.join(' · ') || 'unread' }) };
     };
+    // Vercel AI Gateway, Cloudflare's stand-in (duckVercel.js): the same router message as if Cloudflare's day were over, and the $5
+    const vc = async () => {
+      const t0 = Date.now(), credits = await vercelCredits(env), base = { id: 'vercel', model: vgModel(env), credits };
+      if (!env.AI_GATEWAY_API_KEY) return { ...base, state: 'nokey' };
+      try {
+        const r = await think(Object.assign(Object.create(env), { CF_OFF: 1 }), 'New message: اعملي كويز 10 اسئلة عن beta blockers');
+        return { ...base, state: r.model === 'vercel' ? 'ok' : 'error', ms: Date.now() - t0, say: JSON.stringify(r.out).slice(0, 120) };
+      } catch (e) { return { ...base, state: vgOut() && /^(402|403)/.test(vg.why) ? 'full' : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 160) }; }
+    };
     if (body.svc) {
-      const [r1, r2, web, dbs] = await Promise.all([rt(), rt2(), webCheck(env), propCheck(env)]);
+      const [r1, r2, r3, web, dbs] = await Promise.all([rt(), rt2(), vc(), webCheck(env), propCheck(env)]);
       const reads = { id: 'reads', state: roomFor(env, 'lib') ? 'ok' : 'full', say: `${readsNow()} / ${capReads(env)}` };
-      return [200, { day, svc: [reads, r1, r2, ...web, ...dbs], ai: await neurons(env), free: FREE_DAY }];
+      return [200, { day, svc: [reads, r1, r2, r3, ...web, ...dbs], ai: await neurons(env), free: FREE_DAY, cfOut: cfOut() }];
     }
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];

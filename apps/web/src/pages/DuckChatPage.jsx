@@ -348,7 +348,7 @@ export default function DuckChatPage() {
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...read, ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...read, ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.pv && r.pv.best && twIsDev() ? { pick: r.pv.best } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -580,7 +580,9 @@ export default function DuckChatPage() {
       const t0 = Date.now(), r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
       setBusy(false);
       nearRef.current = (r && r.near) || [];
-      readRef.current = { [r && r.own ? 'route(key)' : 'route']: Date.now() - t0 };
+      // which provider read it (owner, 2026-12-26): Cloudflare, Vercel when Cloudflare's day is over, Gemma, or the keyword rules
+      const rd = r && r.pv && r.pv.route, by = { vercel: 'Vercel', gemma: 'Gemma', cf: 'Cloudflare' }[rd];
+      readRef.current = { [r && r.own ? 'route(key)' : !r ? 'route(كلمات)' : by ? `route(${by})` : 'route']: Date.now() - t0 };
       setTimeout(() => { readRef.current = null; }, 1000);   // a tool or a tap later on is not this message
       // asked before, in these words or others: its answer, with no model
       if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { a: s.a, by: s.by, src: s.src || [], ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
@@ -1124,7 +1126,7 @@ export default function DuckChatPage() {
               )}
               {m.step && !m.step.quiz && m.step.k + 1 >= m.step.steps.length && i === msgs.length - 1 && <p className="pd-dk-dim">{t('duck.done')}</p>}
               {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
-              {m.ms && twIsDev() && <p className="pd-dk-dim" dir="ltr">{Object.entries(m.ms).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(' · ')} · {m.by}</p>}
+              {m.ms && twIsDev() && <p className="pd-dk-dim" dir="ltr">{Object.entries(m.ms).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(' · ')} · {m.by}{m.pick ? ` · passages: ${{ vercel: 'Vercel', gemma: 'Gemma', cf: 'Cloudflare' }[m.pick] || m.pick}` : ''}</p>}
               {usedSrc(m).length > 0 && (
                 <div className="pd-dk-src">
                   <span>{t('duck.sources')}</span>
