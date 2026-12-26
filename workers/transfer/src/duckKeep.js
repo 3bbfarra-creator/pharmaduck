@@ -14,7 +14,9 @@ const forHer = (s) => speaksOf(s, ['preg']) && illsOf(s).includes(0);
 // nitrofurantoin is not offered near the birth and then forbidden in the next line (owner, 2026-12-24): it is out from the start
 const DUE = /(?<!\p{L})(?:ب|بال|ال)?(?:تاسع|شهر\p{L}* (?:ال)?(?:تاسع|اخير|9|٩))(?!\p{L})|تاسع شهر|(?:ninth|9th|last) month|9 months|اخر (?:ال)?(?:حمل|شهر)|ثلث (?:ال)?(?:اخير|ثالث)|(?:third|3rd|last|final) trimester|قر[يب]+\p{L}* .{0,14}(?:ولاد|تولد)|قرب\p{L}* (?:ال)?ولاد|(?:رح|بدها|موعد) (?:ت|ال)?ول[ا]?د|وجه (?:ولاد|ولد)|(?:near|at|close to|full|approaching)[- ]*(?:full )?term\b|(?:about|going|due) to (?:deliver|give birth)|\bin labou?r\b|(?<!\d)(?:3[6-9]|4[0-2]|٣[٦-٩]|٤[٠-٢])\s*(?:-|th|st|nd)?\s*(?:weeks?|wks?|w(?![a-z])|اسبوع|اسابيع)|(?:weeks?|اسبوع\p{L}*)\s*(?:ال)?(?:3[6-9]|4[0-2]|٣[٦-٩]|٤[٠-٢])(?!\d)/iu;
 export const nearTerm = (asked) => speaksOf(asked, ['preg']) && DUE.test(ar(asked));
-export const notForHer = (asked, w) => (AZI.test(w) && forHer(asked)) || (/nitrofur|macrobid|macrodantin/i.test(w) && nearTerm(asked));
+// aspirin is no option for a child (the notes: Reye's syndrome): it was offered for a boy of four, from «a painkiller free of aspirin» (2026-12-26)
+const forChild = (asked, w) => /^(?:aspirin|acetylsalicylic)|أسبرين|اسبرين/i.test(w) && speaksOf(asked, ['child']) && !/kawasaki|كاواساكي|aspirin|[أا]سبرين/i.test(asked);
+export const notForHer = (asked, w) => (AZI.test(w) && forHer(asked)) || (/nitrofur|macrobid|macrodantin/i.test(w) && nearTerm(asked)) || forChild(asked, w);
 const OUT = new RegExp(`(?:\\s*(?:[،,/]|(?<![\\p{L}])(?:أو|او|or|and)(?![\\p{L}]))\\s*(?:and |or )?|(?<![\\p{L}])و(?:الـ?\\s*)?)?(?:${AZI.source})(?:\\s*\\([^)]*\\))?`, 'giu');
 export function keep(d) {
   if (!AZI.test(d.t)) return d;

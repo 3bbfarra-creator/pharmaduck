@@ -868,8 +868,9 @@ const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'gemini31', 'groq'];
 // the questions with no risk in them that still need a reader: Gemma's thousands a day, the usual readers when its minute is full (owner, 2026-12-24)
-// off until it passes the exam of test/readers.mjs
-const GEMMA_READS = false;
+// the exam of test/readers.mjs, mistakes caught / right answers called wrong, of 20 each: Gemma 26B 19/5 (2.5 s), GPT-OSS 20/3, 3.1 Flash-Lite
+// 20/6, GPT-OSS 20B 19/4 (0.7 to 1.6 s). So 26B reads; the 31B (20/2) takes 17 s, which a student would wait for (2026-12-26)
+const GEMMA_READS = true;
 const LIGHT = ['gemma', 'gemma4'];
 const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_JSON = 12000 /* two exam questions waited 30 s for each busy model in turn (2026-12-23) */, HEDGE_HARD = 3000, WITHIN_VER = 10000;
@@ -889,7 +890,7 @@ export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
-  if (strong === 'light') { const l = Date.now() % 2 ? LIGHT : [...LIGHT].reverse(); return [...l.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })), ...orderOf('check').filter((m) => !LIGHT.includes(m.id))]; }
+  if (strong === 'light') { return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...orderOf('check').filter((m) => !LIGHT.includes(m.id))]; }
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
@@ -1347,7 +1348,8 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   // a drug that only «outside the notes» names is no answer for such a patient: the notes' own row or a trusted site is (2026-12-24)
   const some = offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
   if (some) b = noNotes(b);
-  if (some && !page && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
+  // …but not from a web page's prose, whose drugs are often of someone else
+  if (some && !page && !web && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
   const warn = cautions(b, gs, secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, gs, secs, about);
@@ -2003,7 +2005,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v48|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v49|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

@@ -2569,6 +2569,14 @@ await item(187, 'an ordinary English word is never told as a drug, and a kidney 
     risky: ['مريض CKD بدو مسكّن لوجع ركبته، شو الأنسب؟', 'Which statin in a patient on dialysis?', 'metformin with an eGFR of 26?', 'دوا مناسب مع تليف؟'].every((x) => T.riskyOf('', x)), story: T.caseOf('مريض سكري بدو مسكّن') && !T.caseOf('شو يعني مريض؟'), not: !T.riskyOf('', 'What is an emulsion?') && !T.riskyOf('', 'delivery systems in pharmaceutics') });
 });
 
+await item(188, 'aspirin is no option for a child, and «free of aspirin», «aspirin-free», «without» offer nothing (2026-12-26)', async () => {
+  const G = await import(path.join(SRC, 'duckGroup.js')), K = await import(path.join(SRC, 'duckKeep.js')), F = await import(path.join(SRC, 'duckFamily.js'));
+  const q = 'ولد عمره 4 سنين طفل معه التهاب أذن وحساسية بنسلين، شو العلاج؟', role = (l, w) => G.rolesOf(l, F.found(l))[F.found(l).findIndex((d) => d.w.toLowerCase() === w)];
+  const src = [{ h: 'Ear pain', t: 'Ear pain in children is treated with an aspirin-free painkiller. Aspirin is used in children with ear pain.' }];
+  return all({ free: role('أوجاع الأذن بتتعالج بمسكن خالي من الأسبرين [1].', 'aspirin') === 'ban', en: role('Use an aspirin-free painkiller [1].', 'aspirin') === 'ban', without: role('A painkiller without aspirin is used.', 'aspirin') === 'ban', still: role('Use aspirin in the heart attack.', 'aspirin') === 'offer',
+    child: K.notForHer(q, 'aspirin') && !K.notForHer('طفل معه Kawasaki شو نعطيه؟', 'aspirin') && !K.notForHer('مريض معه جلطة قلب', 'aspirin'), out: !/^(?!.*(?:نتجنب|بنتجنّب|avoid)).*Aspirin/im.test(G.groupGuard('Aspirin من الخيارات للأطفال [1].', G.groupsOf(q), src, '', q).a) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
