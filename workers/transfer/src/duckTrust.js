@@ -47,6 +47,8 @@ function untex(x) {
 }
 export function tidyText(a) {
   return String(a)
+    // GPT-OSS's own hyphens: «non‑β‑lactam» was not seen as one word (2026-12-26)
+    .replace(/[\u2010\u2011]/g, '-')
     .replace(/【(\d{1,2})[^】\n]*】/g, '[$1]')   // GPT-OSS's own marks
     // the model talking to itself: «Wait, let's check the exact options…»
     .replace(/(^|\n|[.!?:)]\s+)(?:wait|hold on|hmm+)\b[,.…][^\n]*/gi, '$1')
