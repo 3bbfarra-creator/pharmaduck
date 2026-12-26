@@ -2007,7 +2007,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v50|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v51|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2179,7 +2179,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
-      const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }));
+      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }))];
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);

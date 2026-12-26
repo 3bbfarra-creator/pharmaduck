@@ -150,14 +150,22 @@ async function hardStep(env, K, hs) {
   const w = await K.hard(secs.map((d, n) => passage(d, n + 1)).join('\n\n'), ASK_HARD);
   if (!w.a) return { ...did, no: w.why.map((x) => x.slice(0, 120)), till: K.now + 5 * 60000 };
   const j = readJson(w.a), put = (...v) => env.DB.prepare('INSERT OR REPLACE INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, ?, ?)').bind(...v), rows = [];
-  if (!j) return { ...did, no: [w.by + ': unread'] };   // tried again when its turn comes
-  const x = l.map((i) => hs[i]);
+  const x = l.map((i) => hs[i]), tk = hashOf(l).replace('hard:', 'try:');
+  // nothing came of it for the answer's own sake: three times, then it is left with the reason (owner, 2026-12-24). A busy model never comes here
+  const failed = async () => {
+    const t = await env.DB.prepare('SELECT at FROM duck_ready WHERE k = ?').bind(tk).first(), n = ((t && t.at) || 0) + 1, no = did.no.join('، ').slice(0, 200);
+    await env.DB.prepare('INSERT OR REPLACE INTO duck_ready (k, h, q, v, bad, at) VALUES (?, ?, ?, NULL, 9, ?)').bind(tk, x[0], no, n).run();
+    if (n >= 3) { await env.DB.batch([put(hashOf(l), x[0], no, null, 9)]); did.left--; }
+    return did;
+  };
+  if (!j) { did.no.push(w.by + ': unread'); return failed(); }
   for (const it of itemsOf(j, 240).slice(0, HARD_PER)) {
     did.made++;
     const r = await K.review(it.q, it.a, secs, w);
     if (!r.chk.ver) { did.no.push('no reviewer'); return { ...did, till: K.now + 5 * 60000 }; }
     if (good(r) && !r.chk.ver.n) { did.kept++; const k = await K.keyOf(it.q); await simAdd(env, k, it.q); rows.push(put(k, x[0], it.q, keep(r, x), 0)); } else did.no.push(`${w.by}: ${r.chk.ver.n ? 'reviewer' : r.chk.v}`);
   }
+  if (!did.kept) return failed();
   await env.DB.batch([put(hashOf(l), x[0], '', null, 9), ...rows]);
   return { ...did, left: did.left - 1 };
 }

@@ -92,7 +92,7 @@ jobs:
           [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
-              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+              -e "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml > wrangler.test.toml
           # run beside D1 (ENAM), not beside the student: from Palestine the worker was in Marseille, and each of the 11 or so reads before an answer crossed the ocean (2026-12-26)
           printf '\n[placement]\nregion = "aws:us-east-1"\n' >> wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
@@ -103,7 +103,7 @@ jobs:
           sub=${url#https://pharmaduck-transfer-test.}
           site="https://pharmaduck-test.$sub"
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
-          # crons = [] since 2026-12-23 (owner): stopped until Quack's round 2 is accepted; then ["* * * * *"] again
+          # the cron of wrangler.toml, every minute: on again since 2026-12-26 (owner accepted the medical fixes)
           # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Once Quack is published: "* 0-6 * * *" (2:00 to 9:00 in Palestine)
           # DUCK_OPEN, DUCK_DEV_SHARE: open and unlimited while only the test site has Quack. Once it is published: DUCK_DEV_SHARE 0.2 and DUCK_SHARE 0.2, since both sites use the same keys
           $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:1"
