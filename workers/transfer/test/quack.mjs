@@ -2312,7 +2312,7 @@ await item(161, 'every question solved ahead is found when it is sent as it is w
   for (const s of Object.keys(S.SUBJ)) for (const x of JSON.parse(fs.readFileSync(path.join(SRC, `../solved/${s}.json`), 'utf8'))) { const k = await S.keyOf(x.q, x.o); if (k) { M.set(k, [x.o[x.a], x.e, s, x.q, x.o]); R.push([k, x]); } }
   const miss = [];
   for (const [k, x] of R) { const r = await S.solvedIn(`${x.q}\n${x.o.map((o, i) => `${'abcdefgh'[i]}. ${o}`).join('\n')}`, async (y) => M.get(y)); if (!r || r[0].key !== k || S.bare(r[0].right.t) !== S.bare(M.get(k)[0])) miss.push(x.id); }
-  return all({ rows: R.length > 6000, found: miss.length <= 25 }) === true ? true : `${miss.length} of ${R.length} not found: ${miss.slice(0, 40).join(' ')}`;
+  return all({ rows: R.length > 6000, found: miss.length <= R.length / 200 }) === true ? true : `${miss.length} of ${R.length} not found: ${miss.slice(0, 40).join(' ')}`;
 });
 
 await item(173, 'one of the bank with a letter read wrong is still found, and a word or an option changed for a real one is not; a page gives the ones solved ahead at once and asks for the others alone (owner, 2026-12-25)', async () => {

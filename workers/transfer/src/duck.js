@@ -1408,7 +1408,7 @@ async function solved(env, origin, text, list = false, some = false, msg = '') {
     return l.length > 1 || l.left ? `${x.n}. **${say}** — ${w}${n}` : `${head}: **${say}**\n${w}${n}`;
   }).join('\n');
   env.U.how = 'word';
-  return { a: his ? judge(a, his, en) : a, by: 'solved', cached: true, src: subs.map((s, k) => ({ n: k + 1, i: 'q:' + s, k: '', h: SUBJ[s][0], s: 'أسئلة الموقع', r: SUBJ[s][1], c: '' })), chk: { v: 'solved', lines: [], nums: [] }, ...(l.left ? { rest: l.left } : {}) };
+  return { a: his ? judge(a, his, en) : a, by: 'solved', cached: true, src: subs.map((s, k) => ({ n: k + 1, i: 'q:' + s, k: SUBJ[s][1] ? '' : 'lib', h: SUBJ[s][0], s: 'أسئلة الموقع', r: SUBJ[s][1], c: '' })), chk: { v: 'solved', lines: [], nums: [] }, ...(l.left ? { rest: l.left } : {}) };
 }
 async function asked(env, origin, b) {
   const no = { l: [] }, q = norm(b && b.q), h = Array.isArray(b && b.h) ? b.h : [];
