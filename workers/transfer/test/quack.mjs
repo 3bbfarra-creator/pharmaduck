@@ -2584,7 +2584,8 @@ await item(189, 'a slide with no title is read by its own lines for the allergic
   const bite = 'Skin peeling after flucloxacillin, allergic to penicillin. Now an infected bite wound. Which drug?', g = (a) => G.groupGuard(a, [], lib('Skin infection treatment: clindamycin, doxycycline'), '', bite).a;
   return all({ found: /Clindamycin/i.test(r) && /\[1\]/.test(r), only: !/Levo|cephalexin|penicillins/i.test(r), other: !G.fromNotes(q, lib('Diarrhea after clindamycin treatment')), ban: !G.fromNotes(q, lib('Cellulitis treatment: avoid clindamycin')), kid: !G.fromNotes(q, lib('Cellulitis treatment in children: clindamycin')),
     ear: !G.fromNotes('عنده حساسية بنسلين شديدة ومعه التهاب أذن، شو نعطيه؟', lib('Sinusitis treatment: doxycycline')), bite: !G.fromNotes(bite, sl), lone: !/clindamycin/i.test(g('Clindamycin is the choice [1].')), pair: /clindamycin/i.test(g('Ciprofloxacin with clindamycin is the choice [1].')),
-    dose: K.adopted('قديش الجرعة القصوى للـ paracetamol لمريض كبده تعبان؟').length === 2, not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').length });
+    dose: K.adopted('قديش الجرعة القصوى للـ paracetamol لمريض كبده تعبان؟').length === 2, brand: G.groupGuard('بينفع ياخد Paracetamol (Panadol) لحد 2 g باليوم [1].', ['liver'], K.adopted('مريض عنده تشمع كبد، بينفع Panadol؟'), '', 'مريض عنده تشمع كبد وبدو مسكن، بينفع Panadol وقديش؟').cut === 0,
+    not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').length });
 });
 
 const bad = rows.filter((r) => !r[2]);
