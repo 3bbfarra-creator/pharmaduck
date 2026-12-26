@@ -2466,18 +2466,22 @@ await item(174, 'a file sent to be checked: its mistakes only where its own word
     not: ['السؤال التالت صح ولا غلط؟', 'لخصلي الملف', 'راجعلي الشابتر عشان الامتحان', 'شو هي medication errors؟', 'شو جرعة metformin بالملف؟'].filter((q) => B.reviewAsk(q)).join() === '' });
 });
 
-await item(175, 'an English question\'s passages are picked by the reranker; an Arabic one, a page and a failure by the small model (owner, 2026-12-26)', async () => {
+await item(175, 'an English question\'s passages are picked by the reranker; an Arabic one by it with the router\'s English lines; an Arabic one with none, a page and a failure by the small model (owner, 2026-12-26)', async () => {
   const M = await from(path.join(SRC, 'duckMind.js')), N = await from(path.join(SRC, 'duckNeurons.js')), c = [{ i: 1, h: 'a', t: 'one' }, { i: 2, h: 'b', t: 'two' }, { i: 3, h: 'c', t: 'three' }, { i: 'l1', k: 'drive', h: 'd', t: 'four' }];
   let calls = [], sc = [0.01, 0.02, 0.9, 0.3], mode = 'ok';
   const U = { kind: 'ask' }, e = { U, AI: { run: async (m, b) => { calls.push(/rerank/.test(m) ? 'rank' : 'small'); if (b.messages) return { response: '{"use":[2]}' }; if (mode === 'fail') throw new Error('5028'); if (mode === 'slow') await new Promise((ok) => setTimeout(ok, 3000)); return { response: mode === 'odd' ? [] : sc.map((score, id) => ({ id, score })), usage: { cost_metric_value_1: 900, neurons: 0.25 } }; } } };
-  const go = async (q, m = 'ok', en = true) => { mode = m; calls = []; const at = Date.now(), r = await M.best(e, q, [], c, 2, en); return `${r}|${calls}|${Date.now() - at < 2500}`; };
-  const en = await go('How does digoxin work?'), ar = await go('كيف بيشتغل digoxin؟', 'ok', false), fail = await go('How does digoxin work?', 'fail'), slow = await go('How does digoxin work?', 'slow'), odd = await go('How does digoxin work?', 'odd');
+  const go = async (q, m = 'ok', by = 'en', ls = []) => { mode = m; calls = []; const at = Date.now(), r = await M.best(e, q, ls, c, 2, by); return `${r}|${calls}|${Date.now() - at < 2500}`; };
+  const lineOf = { a: [0.1, 0.9, 0, 0], b: [0.95, 0, 0, 0.2] }, run0 = e.AI.run;
+  e.AI.run = async (m, o) => (o.contexts && lineOf[o.query] ? (calls.push('rank'), { response: lineOf[o.query].map((score, id) => ({ id, score })) }) : run0(m, o));
+  sc = [0, 0, 0.3, 0]; const lines = await go('كيف بيشتغل digoxin؟', 'ok', 'ar', ['a', 'b']), arab = await go('كيف بيشتغل digoxin؟', 'ok', 'ar', ['الفاعل']), broke = await go('كيف بيشتغل digoxin؟', 'fail', 'ar', ['a']);
+  U.ai.length = 0; e.AI.run = run0; sc = [0.01, 0.02, 0.9, 0.3];
+  const en = await go('How does digoxin work?'), ar = await go('كيف بيشتغل digoxin؟', 'ok', 'ar'), fail = await go('How does digoxin work?', 'fail'), slow = await go('How does digoxin work?', 'slow'), odd = await go('How does digoxin work?', 'odd');
   await Promise.all(U.ai.map((x) => x.p)); const u = U.ai[0].x;
   sc = [0.001, 0.002, 0, 0.004]; const none = await go('What caused the First World War?');
   // through a whole question: only an English one with nothing before it
   const who = async (b) => { calls = []; mode = 'ok'; await ask({ ids: near(/NAPQI/i).slice(0, 4), study: 1, ...b }, { main: 'NAC restores glutathione, which binds NAPQI [1].' }, { AI: { run: async (m, o) => { if (o.text) return { data: o.text.map(() => null) }; calls.push(/rerank/.test(m) ? 'rank' : /which passages/.test(o.messages[0].content) ? 'small' : 'x'); return o.contexts ? { response: o.contexts.map((_, id) => ({ id, score: 0.9 - id / 100 })) } : { response: '{"use":[1]}' }; } } }); return calls.filter((x) => x !== 'x').join(); };
-  const Q1 = 'Why is NAC given in paracetamol poisoning?', whole = [await who({ q: Q1 }), await who({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟' }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1 }), await who({ q: Q1, h: [{ q: 'a', a: 'b' }] })].join('|');
-  return all({ en: en === '3,2|rank|true', whole: whole === 'rank|small|small|small', ar: ar === '1|small|true', fail: fail === '1|rank,small|true', slow: slow === '1|rank,small|true', odd: odd === '1|rank,small|true', none: none === '|rank|true', job: u.job === 'best' && u.u === 0.25 && u.i === 900 && !u.e, up: !N.cfOut() }) === true || JSON.stringify({ en, ar, whole, fail, slow, odd, none, u });
+  const Q1 = 'Why is NAC given in paracetamol poisoning?', whole = [await who({ q: Q1 }), await who({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟' }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1 }), await who({ q: Q1, h: [{ q: 'a', a: 'b' }] }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1, parts: ['NAC paracetamol mechanism'] }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1, parts: ['NAC paracetamol mechanism'], h: [{ q: 'a', a: 'b' }] })].join('|');
+  return all({ en: en === '3,2|rank|true', whole: whole === 'rank|small|small|small|rank,rank|small', lines: lines === '0,1|rank,rank,rank|true', arab: arab === '1|small|true', broke: broke === '1|rank,rank,small|true', ar: ar === '1|small|true', fail: fail === '1|rank,small|true', slow: slow === '1|rank,small|true', odd: odd === '1|rank,small|true', none: none === '|rank|true', job: u.job === 'best' && u.u === 0.25 && u.i === 900 && !u.e, up: !N.cfOut() }) === true || JSON.stringify({ lines, arab, broke, en, ar, whole, fail, slow, odd, none, u });
 });
 
 // Google and Cloudflare played: own/site (what each says to the router: a reply, 'day', 'min', 'bad', 'slow'), cloud up or out

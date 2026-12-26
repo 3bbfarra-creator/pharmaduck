@@ -44,25 +44,29 @@ export function peek(t, qw, max) {
   return keep.size ? bits.filter((_, i) => keep.has(i)).join(' ') : t.slice(0, max);
 }
 // → the positions in `cands` to answer from, or null when the small model could not say
-/* The reranker picks for `en`, a question in English with nothing before it (owner, 2026-12-26: «شغّله بس إذا طلع بدقة الحالي أو أحسن بكل لغة
-   لحالها»). Of 80 questions measured that day it found the section in English and written Arabic as often as the small model or more, in dialect
-   less, and code cannot tell the two Arabics apart, so Arabic stays with the small model. By its score alone it is worse than now: it is joined
-   with the place the search gave each passage. NONE: the lowest best score of a question the notes answer was 0.10, of one they don't 0.002 */
-const RANK = '@cf/baai/bge-reranker-base', NONE = 0.01;
-async function ranked(env, q, texts, cands, max) {
+/* The reranker picks for a question with nothing before it (owner, 2026-12-26: «شغّله بس إذا طلع بدقة الحالي أو أحسن بكل لغة لحالها»). `by`:
+   'en'  asked with the question alone; its score alone was worse than the small model, so it is joined with the place the search gave.
+   'ar'  weak at the dialect, so it is asked with each of the router's English lines too, and a passage has its best score. Measured on 74 questions:
+         the answer was in what it picked 55 times of 84, the small model's 47; the right section 63 and 62. With no English line, the small model.
+   NONE: the lowest best score of a question the notes answer was 0.09, of one they don't 0.01 */
+const RANK = '@cf/baai/bge-reranker-base', NONE = 0.01, AR = /[\u0600-\u06FF]/;
+async function ranked(env, qs, texts, cands, max) {
   let tm;
-  const r = await Promise.race([counted(env, 'best', RANK, { query: q.slice(0, 1200), contexts: texts.map((text) => ({ text })), top_k: texts.length }), new Promise((_, no) => { tm = setTimeout(no, 1500, new Error('slow')); })]).finally(() => clearTimeout(tm));
+  const rs = await Promise.race([Promise.all(qs.map((q) => counted(env, 'best', RANK, { query: q.slice(0, 1200), contexts: texts.map((text) => ({ text })), top_k: texts.length }))), new Promise((_, no) => { tm = setTimeout(no, 1500, new Error('slow')); })]).finally(() => clearTimeout(tm));
   const v = Array(texts.length).fill(0), seen = [0, 0];
-  if (!r || !Array.isArray(r.response) || !r.response.length) throw new Error('no scores');
-  r.response.forEach((x) => { v[x.id] = +x.score || 0; });
+  rs.forEach((r) => {
+    if (!r || !Array.isArray(r.response) || !r.response.length) throw new Error('no scores');
+    r.response.forEach((x) => { v[x.id] = Math.max(v[x.id], +x.score || 0); });
+  });
   if (Math.max(...v) < NONE) return [];
-  return cands.map((d, k) => [1 / (8 + seen[d.k ? 1 : 0]++) + 1 / (8 + v.filter((x) => x > v[k]).length), k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]);
+  return cands.map((d, k) => [qs.length > 1 ? v[k] : 1 / (8 + seen[d.k ? 1 : 0]++) + 1 / (8 + v.filter((x) => x > v[k]).length), k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]);
 }
-export async function best(env, q, parts, cands, max, en = false) {
+export async function best(env, q, parts, cands, max, by = '') {
   if (!cands.length) return [];
   const qw = new Set(words([q, ...parts].join(' ')));
   const texts = cands.map((d) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; });
-  if (en && env.AI) try { return await ranked(env, q, texts, cands, max); } catch (e) { /* the small model below */ }
+  const qs = by === 'ar' ? [q, ...parts] : [q];
+  if (env.AI && (by === 'en' || (by && parts.some((x) => !AR.test(x))))) try { return await ranked(env, qs, texts, cands, max); } catch (e) { /* the small model below */ }
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
     + texts.map((x, k) => `${k + 1}. ${x}`).join('\n') + `\n\nAt most ${max} numbers.`;
   try {
