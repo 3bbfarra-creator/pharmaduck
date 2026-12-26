@@ -4,9 +4,7 @@ if (!K) { console.log('NO KEY'); process.exit(0); }
 const H = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + K };
 const l = (await (await fetch(B + '/models', { headers: H })).json().catch(() => ({}))).data || [];
 console.log('LIST', l.length);
-const free = l.filter((x) => /free/i.test(x.id) || (+x.input_price === 0 && +x.output_price === 0));
-for (const m of free) { const { description, ...r } = m; console.log('FREE', JSON.stringify(r).slice(0, 700)); }
-for (const m of l.filter((x) => /gemma-4|leanstral/i.test(x.id) && !free.includes(x))) console.log('PAID', m.id, m.input_price, m.output_price);
+const g = l.find((x) => x.id === 'google/gemma-4-31b-it') || {}; console.log('LIST rest', JSON.stringify(g).slice(600));
 const pic = 'data:image/jpeg;base64,' + fs.readFileSync('apps/web/public/og/base.jpg').toString('base64');
 const sys = 'You are Quack, a pharmacy study duck. Answer in Palestinian Arabic, drug names in English, 5 short lines at most. Cite [1] after a sentence taken from it.';
 const Q = [
@@ -22,5 +20,6 @@ const go = async (model, extra, q, img) => {
     console.log(`== ${n} · ${r.status} · ${Date.now() - t} ms · ${JSON.stringify(j && j.usage)} · ${c && c.finish_reason} · ${h}\n${c ? c.message.content : s.slice(0, 500)}`);
   } catch (e) { console.log(`== ${n} · ${Date.now() - t} ms · ${e.message}`); }
 };
-const pick = free.map((m) => m.id).filter((x) => !/nvidia|nemotron|poolside|laguna|glimmer|embed|image|tts|whisper|guard|rerank/i.test(x)).slice(0, 7);
-await Promise.all(pick.map(async (m) => { await go(m, {}, Q[0]); await go(m, { reasoning_effort: 'none' }, Q[1]); if (/gemma/i.test(m)) await go(m, {}, '', true); }));
+const M = 'google/gemma-4-31b-it';
+await Promise.all([[{ reasoning: { enabled: false } }, Q[0]], [{ thinking: { type: 'disabled' } }, Q[0]], [{ chat_template_kwargs: { enable_thinking: false } }, Q[1]], [{ reasoning_effort: 'minimal' }, Q[1]], [{ thinking_config: { thinking_level: 'minimal' } }, Q[1]], [{}, Q[1]]].map(([e, q]) => go(M, e, q)));
+for (let i = 0; i < 2; i++) await go(M, {}, Q[i]);
