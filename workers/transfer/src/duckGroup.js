@@ -348,7 +348,7 @@ export function fromNotes(asked, secs) {
    its own says the ones the answer does offer, with their source */
 export function drugFirst(a, asked) {
   const en = !/[\u0600-\u06FF]/.test(asked), al = allergyOf(asked), who = [...groupsOf(asked).map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و');
-  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
+  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
   const ls = String(a).split('\n').filter((l) => l.trim()), i = ls.findIndex((l) => !/[:：]\**\s*$/.test(l));
   if (i < 0) return a;
   const one = (ls[i].match(/^.*?(?:[.؛;](?=\s|$)|$)/) || [''])[0], ds = found(one), good = offers(one);
@@ -444,7 +444,7 @@ export function groupGuard(a, groups, secs, own, asked) {
   const list = (ds, or) => { const l = Array.from(new Set(ds.map(say))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(en ? ', ' : '، ')}${en ? (or ? ' or ' : ' and ') : or ? ' أو ' : ' و'}${l[l.length - 1]}`; };
   const retold = (s, ds) => {
     // a web page's sentence is not told again as an option: «gentamicin», of newborns there, became a drug for a child's pneumonia (2026-12-25)
-    const yes = secs.some((x) => x.k === 'web') ? [] : ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
+    const yes = secs.some((x) => x.k === 'web') ? [] : ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !/^lactam/i.test(d.w) && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
     const who = [names, alN].filter(Boolean).join(and), refs = Array.from(new Set(s.match(/\[\d{1,2}\]/g) || [])).join('');
     return [yes.length ? (en ? `${list(yes, true)} ${new Set(yes.map(say)).size > 1 ? 'are options' : 'is an option'} in ${who}` : `${list(yes, true)} من الخيارات ${who}`) : '',
       no.length ? (en ? `${yes.length ? 'avoid' : 'Avoid'} ${list(no)}${yes.length ? '' : ` in ${who}`}` : `بنتجنّب ${list(no)}${yes.length ? '' : ` ${who}`}`) : ''].filter(Boolean).join(en ? '; ' : '، و') + (yes.length || no.length ? `${refs ? ' ' + refs : ''}.` : '');
