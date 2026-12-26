@@ -2589,6 +2589,16 @@ await item(189, 'a slide with no title is read by its own lines for the allergic
 });
 
 const bad = rows.filter((r) => !r[2]);
+await item(191, '«directly» stays on how a drug acts only when the cited source says it, and «Answer:» comes once (owner, 2026-12-26)', async () => {
+  const { notDirect, onceSaid } = await import(pathToFileURL(path.join(SRC, 'duckTrust.js')));
+  const secs = [{ t: 'Heparin: بيقوّي antithrombin III فبيعطّل thrombin و factor Xa؛ Warfarin: VKORC1 inhibition' }, { t: 'DOACs (oral): rivaroxaban و apixaban = direct factor Xa inhibitors؛ dabigatran = direct oral thrombin inhibitor' }, { t: 'Chemical antagonism = دواء بيرتبط بالدواء الثاني مباشرة: protamine مع heparin؛' }];
+  const h = '- الـ Heparin بيشتغل على الـ thrombin والـ factor Xa مباشرة، بينما الـ Warfarin بيثبط إنزيم الـ VKORC1 [1][3].', same = (l) => notDirect(l, secs) === l;
+  const ans = await ask({ q: 'What is NAC and how does it work in paracetamol poisoning?', ids: near(/NAPQI/i).slice(0, 2), study: 1 }, { main: 'Answer: NAC is an antidote [1].\n\nAnswer: NAC restores glutathione, which binds NAPQI [1].' });
+  return all({ hep: notDirect(h, secs) === h.replace(' مباشرة', ''), en: notDirect('Heparin directly inhibits thrombin [1].', secs) === 'Heparin inhibits thrombin [1].', doac: same('الـ apixaban بيثبط الـ factor Xa مباشرة [2].'), mix: notDirect('Dabigatran directly blocks thrombin, while heparin directly blocks thrombin [1][2].', secs) === 'Dabigatran directly blocks thrombin, while heparin blocks thrombin [1][2].', prot: same('الـ protamine بيرتبط بالـ heparin مباشرة [3].'),
+    not: same('الـ heparin ما بيشتغل على الـ thrombin بشكل غير مباشر [1].') && same('Heparin acts indirectly on thrombin [1].'), time: same('الـ heparin بيشتغل مباشرة بعد الحقن [1].'), own: same('الـ heparin بيشتغل على الـ thrombin مباشرة.'),
+    once: onceSaid('Answer: a\n\n**Answer:** b') === 'Answer: a\n\nb', whole: (ans.a.match(/Answer:/g) || []).length === 1 && /NAPQI/.test(ans.a) }) === true || JSON.stringify([notDirect(h, secs), ans.a, notDirect('Dabigatran directly blocks thrombin, while heparin directly blocks thrombin [1][2].', secs)]);
+});
+
 await item(190, 'a definition or a difference already in the answer with its source is not written again under it, and a part really missing still is (owner, 2026-12-26)', async () => {
   const { newIn, covered } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
   const a = 'الربو هو مرض التهابي مزمن بالمجاري الهوائية، بصير فيه تضيق بالقصبات (Bronchoconstriction) مع زيادة بالمخاط ووذمة، وهاد الإشي بيعمل أعراض زي ضيق النفس، شدّ الصدر، السعال، والصفير [4][5][7].', b = 'الربو هو مرض التهابي مزمن بالمجاري الهوائية بصير فيه تضيق وانسداد، وبتميز بفرط استجابة القصبات لمثيرات معينة زي الحساسية أو الدخان، وبظهر بأعراض مثل ضيق النفس، صفير، وسعال [4][5][7].';

@@ -58,6 +58,27 @@ export function tidyText(a) {
     .replace(/\\(?:text|mathrm|frac)\s*\{[^\n]*?\}(?:\s*\{[^\n]*?\})?/g, (m) => untex(m))
     .split('\n').map((l) => l.replace(/(^|[\s(«:،.])\*(?![\s*])([^*\n]+?)\*(?=$|[\s).،:»!?؟])/g, '$1$2').replace(/^\s*#{1,6}\s+(.+)$/, '**$1**').replace(/\*{4}/g, '**')).join('\n');
 }
+// «Answer:» once: an English question in two parts had it on each (owner, 2026-12-26). The lines keep their count
+export function onceSaid(a) {
+  let n = 0;
+  return String(a).split('\n').map((l) => l.replace(/^(\s*(?:[-•]\s+)?)\**(?:answer|الجواب)\**\s*[:：]\**\s*/i, (m, s) => (n++ ? s : m))).join('\n');
+}
+// «heparin works directly on thrombin [1]», where [1] has it through antithrombin III (owner, 2026-12-26): how a drug acts is «directly» only when
+// a source of that line says so of the same drug and of what it acts on; else the word goes and the rest stays
+const DIRECT = /(?<!غير\s)(?<!مش\s)(?<!ليس\s)(?<!not\s)(?<![\p{L}])(?:بشكل\s+مباشر|مباشرةً?|مباشره|directly)(?![\p{L}])(?!\s+(?:بعد|قبل|after|before)(?![\p{L}]))/giu, SAYS = /مباشر|(?<!in)direct/i;
+const ACTS = /يشتغل|يعمل على|ي?ثب[يّ]?ط|ي?عط[يّ]?ل|يمنع|ي?سك[يّ]?ر|ي?وق[يّ]?ف|يأثر|يؤثر|يرتبط|يحفز|ينشط|\b(?:acts?|works?|inhibits?|blocks?|binds?|activates?|stimulates?|affects?)\b/i;
+export function notDirect(a, secs) {
+  return String(a).split('\n').map((l) => {
+    const cited = (l.match(/\[(\d{1,2})\]/g) || []).map((x) => secs[+x.slice(1, -1) - 1]).filter(Boolean);
+    if (!cited.length || l.search(DIRECT) < 0) return l;
+    const said = cited.flatMap((d) => String(d.t).split(/\n|(?<=[.؛;])\s+/)).filter((x) => SAYS.test(x));
+    return l.split(/((?<=[.؛;،])\s+|\s+(?=بينما|أما|while\b|whereas\b))/).map((p) => {
+      const of = subsOf(p), w = words(p.replace(DIRECT, ' '));
+      if (p.search(DIRECT) < 0 || !of.size || !ACTS.test(p)) return p;
+      return said.some((x) => { const h = new Set(words(x)); return meet(of, subsOf(x)) && w.some((y) => h.has(y) && !subsOf(y).size); }) ? p : p.replace(DIRECT, '').replace(/ {2,}/g, ' ').replace(/ +(?=[،,.؛;]|$)/g, '');
+    }).join('');
+  }).join('\n');
+}
 // how an answer speaks to the student (owner, 2026-12-22). The rules are in SYSTEM; a model that forgets them is put right here:
 //   no greeting or praise before the answer; no «المقطع», which is only the prompt's word for a section («مقطع عرضي» stays, and
 //   so does the word when the student or the notes use it); and no «2: …» line numbers when one thing was asked (`many`)
