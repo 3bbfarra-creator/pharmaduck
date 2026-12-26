@@ -1532,7 +1532,8 @@ async function night(env0, now) {
     write: (p, sys, n) => answer(on(n), day, p, null, sys, false, 1800, { within: 45000 }),
     check: (q, a, d, by) => check(env, q, a, [d], { by }),
     parts: async () => { const r = await fetch(`${origin}/duck/chap.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); return r.ok ? r.json() : []; },
-    hard: async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4, WAIT: 100000 }), day, p, null, sys, false, 2600, { within: 210000, why })) || { why }; },
+    // stopped by the owner (2026-12-26), the ordinary sections go on; DUCK_HARD:1 in staging.yml brings it back
+    hard: env0.DUCK_HARD && (async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4, WAIT: 100000 }), day, p, null, sys, false, 2600, { within: 210000, why })) || { why }; }),
     review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: NIGHT_READ, SHARE: 0.4 }), q, a, secs, w, true),
   });
 }
