@@ -45,6 +45,7 @@ export function peek(t, qw, max) {
 // → the positions in `cands` to answer from, or null when the small model could not say
 export async function best(env, q, parts, cands, max) {
   if (!cands.length) return [];
+  if (env.PICK) await env.PICK({ q, parts, cands, max });   // test/rerank.mjs measures on what a real search found
   const qw = new Set(words([q, ...parts].join(' ')));
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
     + cands.map((d, k) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${k + 1}. ${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; }).join('\n') + `\n\nAt most ${max} numbers.`;

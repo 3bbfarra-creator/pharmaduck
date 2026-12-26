@@ -773,7 +773,7 @@ async function outToday(env, m, day, e) {
   if (e && [401, 402, 403, 429].includes(e.status) && !modelErr(e)) await outOf(env, m.id, dayOf(m, day), e.status === 429);
 }
 const HEDGE = 2500;
-const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
+export const routeSmart = (env, day, why = [], pre = 'rs:') => async (sys, text) => {
   if (env.OWN) { const g = await ownAnswer(env, text, null, sys, false, 700, { quick: 1, hedge: HEDGE, within: 4000 }); if (g) return g.a; }
   if (!env.GEMINI_API_KEY) return null;
   // Flash-Lite, then 3.1 Flash-Lite with a free day of its own, then Gemma 4 (14,400 a day, but few a minute) for when both are
@@ -1210,7 +1210,7 @@ async function groupNotes(origin, q) {
   return Array.from(new Set(il.flatMap((k) => hers.filter(([, , i]) => i.includes(k)).slice(0, isInfection(k) ? 1 : 2).map((x) => x[0])))).slice(0, 3);
 }
 // page: the questions of a page, each searched by itself
-async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '' }) {
+export async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '' }) {
   const lines = page.length ? page.slice(0, 10) : [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
   // `poor`: Cloudflare was out, so only the words were searched, or nobody chose among the passages: what is written from it is kept an hour, not a week (2026-12-24)
   let poor = false;
