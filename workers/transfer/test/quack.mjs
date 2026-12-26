@@ -2544,7 +2544,7 @@ await item(177, 'Cloudflare used up: Gemma reads the ordinary messages, a full m
 }));
 
 const bad = rows.filter((r) => !r[2]);
-await item(182, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
+await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
   const q = 'مريض كلى الـ CrCl عنده 20 ومعه سكري، بنفع ياخد metformin؟', a = 'لأ، ما بنفعش. الميتفورمين ممنوع عند مرضى الـ severe renal impairment، ولما يكون الـ eGFR أو الـ CrCl تحت 30 mL/min لازم نوقّفه نهائي عشان بنخاف من خطر الـ lactic acidosis [9].';
   const twice = 'لأ، ما بنفع ياخد Metformin؛ لأنه الـ CrCl عنده 20 mL/min يعني عنده severe renal impairment، والـ Metformin ممنوع بهاي الحالة عشان خطر الـ lactic acidosis [9].';
