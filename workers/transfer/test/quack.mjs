@@ -805,7 +805,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-9, -4).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-9, -4).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 3, check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-9, -4).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-9, -4).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -2450,7 +2450,7 @@ await item(172, 'slow answers: 3.1 Flash-Lite reads right after Groq\'s models, 
   const D = await import(path.join(SRC, 'duck.js')), P = await import(path.join(SRC, 'duckParts.js')), o = D.orderOf('check'), ids = (after) => D.afterOwn(o, { after, strong: 'check' }).map((m) => m.id);
   const g = ids('gemini'), q = ids('groq'), plain = D.afterOwn(o, { after: 'gemini', strong: 'hard' }).map((m) => m.id);
   const A = 'الـ caking بنمنعه.\nعشان نمنع الـ caking فيه، بنتحكم بالـ flocculation بإضافة electrolytes [2].\nالأعراض الجانبية للـ Spironolactone بتشمل:\n- ارتفاع البوتاسيوم بالدم Hyperkalemia [1].';
-  return all({ first: g.slice(0, 3).join() === 'groq2,groq,gemini31', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
+  return all({ first: g.slice(0, 4).join() === 'groq2,vgoss,groq,gemini31', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
     said: P.covered('كيف بنمنع الـ caking فيه', A) && P.covered('شو أعراضه الجانبية', A), not: !P.covered('كيف بنمنع الـ cracking فيه', A) && !P.covered('شو أعراضه الجانبية', 'الأعراض الجانبية مش موجودة بشرح الموقع بهالمقاطع أبداً [1].') && !P.covered('شو جرعته', A) });
 });
 
@@ -2586,6 +2586,32 @@ await item(189, 'a slide with no title is read by its own lines for the allergic
     ear: !G.fromNotes('عنده حساسية بنسلين شديدة ومعه التهاب أذن، شو نعطيه؟', lib('Sinusitis treatment: doxycycline')), bite: !G.fromNotes(bite, sl), lone: !/clindamycin/i.test(g('Clindamycin is the choice [1].')), pair: /clindamycin/i.test(g('Ciprofloxacin with clindamycin is the choice [1].')),
     dose: K.adopted('قديش الجرعة القصوى للـ paracetamol لمريض كبده تعبان؟').length === 2, brand: G.groupGuard('بينفع ياخد Paracetamol (Panadol) لحد 2 g باليوم [1].', ['liver'], K.adopted('مريض عنده تشمع كبد، بينفع Panadol؟'), '', 'مريض عنده تشمع كبد وبدو مسكن، بينفع Panadol وقديش؟').cut === 0,
     not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').length });
+});
+
+await item(190, 'Vercel writes and reviews inside its dollars a day, never its own twin\'s answer; an ordinary review asks the measured readers only (owner, 2026-12-26)', async () => {
+  const D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?190'), V = await import(path.join(SRC, 'duckVercel.js')), N = await import(path.join(SRC, 'duckNeurons.js'));
+  const g0 = globalThis.fetch, sent = [], day = new Date().toISOString().slice(0, 10), ids = (s) => D.orderOf(s).map((m) => m.id);
+  const was = { ...N.used }; let status = 200, slow = 0;
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/ai-gateway\.vercel\.sh/.test(String(u))) return g0(u, o);
+    const b = JSON.parse(o.body); sent.push(b);
+    return new Response(JSON.stringify(status === 200 ? { choices: [{ message: { content: 'الـ ligand جزيء بيرتبط بالمستقبل.' } }], usage: { prompt_tokens: 1000, completion_tokens: 100, cost: 0.0008 } } : { error: { message: 'limit of 5 req' } }), { status });
+  };
+  const U = (kind, risk) => ({ U: { kind, risk, m: 0, s: 0 }, AI_GATEWAY_API_KEY: 'k' }), open = (kind, risk) => V.writeOpen(U(kind, risk), 'openai/gpt-oss-120b');
+  try {
+    Object.assign(N.used, { day, d: 0 });
+    const free = await open('ask'), late = await open('prop');
+    N.used.d = 120000; const plain = await open('ask'), risky = await open('ask', true);
+    N.used.d = 151000; const over = await open('ask', true);
+    N.used.d = 0;
+    const one = await D.evalOne(env({ AI_GATEWAY_API_KEY: 'k', U: U('dev').U }), day, 'vgoss', 'q');
+    const host = sent[0] && sent[0].providerOptions.gateway.only.join() === 'baseten,bedrock' && sent[0].model === 'openai/gpt-oss-120b';
+    status = 429; await D.evalOne(env({ AI_GATEWAY_API_KEY: 'k', U: U('dev').U }), day, 'vgoss', 'q'); const n = sent.length, rests = !(await open('ask', true));
+    const own = D.afterOwn(D.orderOf('check'), { after: 'groq', strong: 'check' }).map((m) => m.id);
+    return all({ free, late: !late, plain: !plain, risky, over: !over, wrote: !!one && !one.err, host, asked: n >= 2, rests,
+      light: ids('light').join() === 'gemma,groq2,vgoss,gemini31,groq', easy: ids().slice(0, 3).join() === 'gemini,gemini31,vggem', strong: ids(true).slice(0, 2).join() === 'groq2,vgoss', hard: ids('hard').slice(0, 2).join() === 'groq2,vgoss',
+      own: own[0] === 'gemini31' && own.indexOf('vgoss') > own.indexOf('zai'), once: ['', 'hard', true, 'check', 'light'].every((s) => new Set(ids(s)).size === ids(s).length) });
+  } finally { globalThis.fetch = g0; Object.assign(N.used, was); V.vg.rest = {}; }
 });
 
 const bad = rows.filter((r) => !r[2]);

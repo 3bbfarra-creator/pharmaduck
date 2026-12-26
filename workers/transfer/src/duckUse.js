@@ -9,7 +9,7 @@ import { accountOf } from './account.js';
 import { devOf } from './tweaks.js';
 
 export const LATE = new Set(['prop', 'paper', 'deck', 'exam', 'card']);   // what can wait: proposals, papers, decks, exams and the other cards
-export const STRONG_IDS = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium', 'groq2', 'openrouter', 'openrouter2', 'zai'];
+export const STRONG_IDS = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium', 'groq2', 'vgoss', 'openrouter', 'openrouter2', 'zai'];
 // how much of a model's day each may reach. The last quarter is for doses, pregnancy, allergy and the like; what can wait stops at half
 const PART = { risk: 1, now: 0.75, late: 0.5, night: 0.2 };
 const CARD_MODE = { deck: 'deck', deckfill: 'deck', exam: 'exam', ptitle: 'prop', pwrite: 'prop', calcx: 'ask' };
