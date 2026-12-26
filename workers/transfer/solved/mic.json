@@ -374,7 +374,7 @@
 {"id":"v4fca97","q":"Laminar airflow direction is usually:","o":["Downward spiral","Unidirectional","Circular","Turbulent"],"a":1,"e":"laminar = طبقات باتجاه واحد."},
 {"id":"vcb7a2b","q":"Membrane filtration is preferred for antibiotic-containing samples because it:","o":["Enhances growth","Increases turbidity","Changes pH","Removes inhibitory substances"],"a":3,"e":"المضاد بينغسل والميكروبات بتضل على الفلتر."},
 {"id":"ve548c4","q":"If autoclave temperature reaches 121°C but pressure is inadequate, sterilization failure occurs because:","o":["Glass melts","Moist heat penetration is incomplete","Steam is too dry","Oxygen increases"],"a":1,"e":"الضغط هو اللي بيخلي البخار يخترق."},
-{"id":"v7788ab","q":"Thioglycollate medium detects contamination by:","o":["Agar cracking","Gas bubbles only","Turbidity development","Color only"],"a":0,"e":"العكورة معناها نمو."},
+{"id":"v7788ab","q":"Thioglycollate medium detects contamination by:","o":["Agar cracking","Gas bubbles only","Turbidity development","Color only"],"a":2,"e":"العكارة بتبيّن إنه في نمو."},
 {"id":"v80a558","q":"Overheating during heat fixation may cause:","o":["Cell distortion","Improved staining","Spore formation","Gram positivity"],"a":0,"e":"الحرارة الزايدة بتشوّه الخلايا."},
 {"id":"v1577cb","q":"In isolation techniques, overlapping streaks result in:","o":["Pure colonies","Mixed growth","No growth","Dilution"],"a":1,"e":"بيخلط المستعمرات ببعض."},
 {"id":"v33d4b8","q":"In acid-fast staining, over-decolorization causes:","o":["True acid-fast detection","False negative result","Capsule formation","Blue acid-fast bacilli"],"a":3,"e":"الأحمر بينشال حتى من الـ acid-fast."},
