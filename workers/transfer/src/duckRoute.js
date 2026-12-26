@@ -31,7 +31,7 @@
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
 import { cfOut, counted } from './duckNeurons.js';
-import { VG_JOBS, vercelSmall, vgOut } from './duckVercel.js';
+import { VG_JOBS, vercelSmall, vg } from './duckVercel.js';
 import { store } from './duckStore.js';
 import { asksOf, optionsOf, pageOf } from './duckParts.js';
 import { caseOf, riskyOf } from './duckTrust.js';
@@ -192,7 +192,7 @@ export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries
     } catch (e) { err = e; if (!e.slow && !cfOut()) { down.set(model, Date.now() + 15 * 60000); tries++; } }
   }
   // Cloudflare's free day is over: the same request at Vercel AI Gateway (duckVercel.js; owner, 2026-12-26), for the router and the passage pick
-  if ((cfOut() || env.CF_OFF) && VG_JOBS.includes(job) && env.AI_GATEWAY_API_KEY && !vgOut()) {
+  if ((cfOut() || env.CF_OFF) && VG_JOBS.includes(job) && env.AI_GATEWAY_API_KEY && !(vg.till > Date.now())) {
     try {
       const out = clean(await vercelSmall(env, job, sys, text, max, ms));
       if (out != null) { by('vercel'); return { out, model: 'vercel' }; }

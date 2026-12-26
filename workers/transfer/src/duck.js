@@ -30,7 +30,7 @@ import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckRead
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
 import { FREE_DAY, cfOut, neurons, saveNeurons } from './duckNeurons.js';
-import { vercelCredits, vgModel, vgOut, vg } from './duckVercel.js';
+import { vercelCredits, vgModel, vgSpent, vg } from './duckVercel.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -1642,7 +1642,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       try {
         const r = await think(Object.assign(Object.create(env), { CF_OFF: 1 }), 'New message: اعملي كويز 10 اسئلة عن beta blockers');
         return { ...base, state: r.model === 'vercel' ? 'ok' : 'error', ms: Date.now() - t0, say: JSON.stringify(r.out).slice(0, 120) };
-      } catch (e) { return { ...base, state: vgOut() && /^(402|403)/.test(vg.why) ? 'full' : 'error', ms: Date.now() - t0, code: String((e && e.message) || e).slice(0, 160) }; }
+      } catch (e) { return { ...base, state: vgSpent() ? 'spent' : 'error', ...(vgSpent() ? { spent: vgSpent() } : {}), ms: Date.now() - t0, code: String(vg.why || (e && e.message) || e).slice(0, 160) }; }
     };
     if (body.svc) {
       const [r1, r2, r3, web, dbs] = await Promise.all([rt(), rt2(), vc(), webCheck(env), propCheck(env)]);
