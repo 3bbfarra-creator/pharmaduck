@@ -38,7 +38,23 @@ export async function leftOut(env, q, a) {
 const ASKING = new Set(words('شو هو هي كيف ليش هل ما ماذا لماذا وشو وكيف وليش فيه فيها منه منها عنه عنها إله إلها له لها what is are the how why does do which'));
 // «بنمنع» and «نمنع», «أعراضه الجانبية» and «الأعراض الجانبية»
 const bare = (w) => (/^[\u0600-\u06FF]+$/.test(w) ? w.replace(/^(?:[وف]?(?:بال|ال|لل)|ب(?=[نيت]\p{L}{3}))/u, '').replace(/^[نيت](?=\p{L}{3})/u, '').replace(/(?:ها|هم|ه|ة)$/, '') : w);
+// «what is asthma?» has its answer in the sourced line that starts «asthma is …», and «how does it differ from warfarin?» in the one that sets the
+// two side by side: both were written twice under the answer (owner, 2026-12-26)
+const DEFINE = /^\s*(?:و|and\s+)?(?:شو\s+(?:هو|هي|هم|يعني)|ما\s+(?:هو|هي|هم|معنى)|ما\s+المقصود|what\s+(?:is|are|does)|define|عرّ?ف)(?![\p{L}])/iu, IS = /(?<![\p{L}])(?:هو|هي|هم|يعني|عبارة|مرض|حالة|is|are|means|refers)(?![\p{L}])/iu;
+const DIFFER = /(?<![\p{L}])(?:و?(?:ال)?(?:فرق|اختلاف)|ب?[يت]?ختلف\p{L}*|بي?فرق\p{L}*|differ\p{L}*|compar\p{L}*)(?![\p{L}])/giu, SIDE = /(?<![\p{L}])(?:بينما|أما|اما|بعكس|على عكس|whereas|while|unlike|than)(?![\p{L}])/iu;
+const SMALL = new Set(words('عن من بين مع وبين it they from between and with the of').map(bare));
+const setApart = (x, a) => {
+  const def = DEFINE.test(x), dif = !def && x.search(DIFFER) >= 0;
+  if (!def && !dif) return false;
+  const w = words(x.replace(def ? DEFINE : DIFFER, ' ')).map(bare).filter((y) => !ASKING.has(y) && !SMALL.has(y));
+  return w.length > 0 && w.length < 5 && String(a).split(/(?<=[.؛;!])\s+|\n/).some((l) => {
+    if (!/\[\d+\]/.test(l) || /مش موجود|ما لقيت|not in the/i.test(l)) return false;
+    const h = words(l).map(bare), at = def ? h.slice(0, w.length + 1) : h;
+    return w.every((y) => at.includes(y)) && h.length >= w.length + 4 && (def ? IS.test(l.slice(0, 80)) : SIDE.test(l) || l.search(DIFFER) >= 0);
+  });
+};
 export const covered = (x, a) => {
+  if (setApart(x, a)) return true;
   const w = words(x).filter((y) => !ASKING.has(y)).map(bare);
   return w.length > 1 && String(a).replace(/:\s*\n\s*[-•*]\s*/g, ': ').split(/(?<=[.؛;!])\s+|\n/).some((l) => { if (!/\[\d+\]/.test(l) || /مش موجود|ما لقيت|not in the/i.test(l)) return false; const h = new Set(words(l).map(bare)); return w.every((y) => h.has(y)) && h.size >= w.length + 4; });
 };
@@ -124,15 +140,16 @@ export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة�
 export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one to give you an answer: check it with your lecturer.` : `${x.n}. هاد السؤال مش متأكد من جوابه، فاسأل فيه الدكتور.`);
 
 // the lines of `add` that `a` does not already say: most of their words are not in it. The question's own words (q) say nothing new: the ban on
-// metformin came twice, the second time with its CrCl (owner, 2026-12-26). A number or a ban that `a` does not have always stays
+// metformin came twice, the second time with its CrCl (owner, 2026-12-26). A number or a ban that `a` does not have always stays.
+// plain: an ordinary question; a line from the same sources, with no English word of its own, is the answer again when half of it is there
 const BAN = /ممنوع|ممنوعة|بنتجنب|تجنّ?ب|ما بن(?:فع|عطي)|\bavoid|contraindicat|should not|must not/i;
-export function newIn(a, add, q = '') {
-  const has = new Set(words(a)), asked = new Set(words(q)), nums = new Set(`${a} ${q}`.match(/\d+(?:\.\d+)?/g)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
+export function newIn(a, add, q = '', plain = false) {
+  const latin = (t) => t.toLowerCase().match(/[a-z]{3,}/g) || [], refs = (t) => t.match(/\[\d+\]/g) || [], old = new Set([...latin(`${a} ${q}`), ...refs(a)]), has = new Set(words(a)), asked = new Set(words(q)), nums = new Set(`${a} ${q}`.match(/\d+(?:\.\d+)?/g)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
   return String(add).split('\n').filter((l) => {
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
     const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
     if (q && words(t).length && ((BAN.test(t) && !BAN.test(a)) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
-    const all = Array.from(new Set(words(t))), w0 = all.filter((x) => !asked.has(x) || has.has(x)), w = w0.length ? w0 : all; return w.length && w.filter((x) => has.has(x)).length < w.length * 0.7; }).join('\n');
+    const all = Array.from(new Set(words(t))), w0 = all.filter((x) => !asked.has(x) || has.has(x)), w = w0.length ? w0 : all; const same = plain && refs(l).length && [...latin(t), ...refs(l)].every((x) => old.has(x)); return w.length && w.filter((x) => has.has(x)).length < w.length * (same ? 0.5 : 0.7); }).join('\n');
 }
 
 /* The options of a question: [{ l: 'B', t }] ; fewer than three → []. «أ) ب) ج)» are A, B, C too (2026-12-24) */
