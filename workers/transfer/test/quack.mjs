@@ -2535,6 +2535,13 @@ await item(182, 'a part written after the answer does not say it twice: only a n
   return all({ twice: newIn(a, twice, q) === '', num: newIn(a, 'لما يكون الـ CrCl بين 30 و 45 mL/min نص الجرعة، والميتفورمين ممنوع تحت 30 [9].', q) !== '', ban: newIn('الـ metformin بيشتغل على الكبد [1].', 'الـ metformin ممنوع عنده [1].', q) !== '', fact: newIn(a, 'البديل هو الـ linagliptin لأنه ما بينطرح بالكلى [3].', q) !== '' }) === true || JSON.stringify([newIn(a, twice, q)]);
 });
 
+await item(183, 'no «no reliable source for this part» under an answer that says the part itself with its source, on a risky question too (owner, 2026-12-26)', async () => {
+  const q = 'حامل بالشهر الخامس ومعها التهاب مثانة، بنفع تاخد nitrofurantoin؟', part = 'بنفع تاخد nitrofurantoin';
+  const run = (main) => ask({ q, ids: near(/nitrofurantoin/i).slice(0, 3), study: 1, parts: ['nitrofurantoin pregnancy', 'cystitis treatment'] }, { main: (us) => (/جاوب عن هالجزء بس/.test(us) ? 'مش موجود بشرح الموقع.' : main), left: JSON.stringify({ left: [part] }) });
+  const said = await run('آه، بنفع تاخد nitrofurantoin لالتهاب المثانة، وهو خيار مناسب للحامل [1].'), not = await run('الـ Nitrofurantoin خيار مناسب للحامل [1].');
+  return all({ said: !/ما لقيت مصدر/.test(said.a) && /بنفع تاخد nitrofurantoin/.test(said.a), not: /ما لقيت مصدر/.test(not.a) }) === true || JSON.stringify([said.a, not.a]);
+});
+
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
 process.exit(bad.length ? 1 : 0);

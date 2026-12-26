@@ -2287,7 +2287,8 @@ async function duckOf(path, body, env, now, ip, origin) {
         // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
         const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add, q) : null;
         // «which drug?» with one offered above has its answer: «no source for this part» under it would take it back
-        const open = left.filter((x) => !(isSpecial(qx) && WHICH_DRUG.test(x) && offersAny(b, qx)));
+        // nor does it go under an answer that says the part itself, with its source: «yes, colchicine, at a lower dose» and then «no source» (owner, 2026-12-26)
+        const open = left.filter((x) => !covered(x, b) && !(isSpecial(qx) && WHICH_DRUG.test(x) && offersAny(b, qx)));
         b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
