@@ -1,10 +1,12 @@
 ## Pages
+- [| PharmaDuck](/duckchat): No description available
 - [| PharmaDuck](/pdfsearch): No description available
 - [Untitled Page](/account): No description available
 - [Untitled Page](/drugs): No description available
 - [Untitled Page](/fun): No description available
 - [Untitled Page](/home): No description available
 - [Untitled Page](/pregnancysafe): No description available
+- [أدوات Quack | PharmaDuck](/quacktools): No description available
 - [أعضاء الموقع | PharmaDuck](/members): No description available
 - [استخرج النصوص | PharmaDuck](/extract): No description available
 - [الأكواد والنصوص | PharmaDuck](/devcodes): No description available

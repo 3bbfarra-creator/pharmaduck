@@ -575,5 +575,10 @@
 {"id":"v317edb","q":"In β lactamase inhibitors, The β-lactam ring is not fused to a sulphur-containing ring; instead, it is fused to an oxazolidine ring","o":["True","False"],"a":0,"e":"clavulanic acid."},
 {"id":"v603b26","q":"A disadvantage with ceftriaxone is the acetyloxy group at position 3 is readily hydrolysed by esterase enzymes to give the less active alcohol","o":["True","False"],"a":1,"e":"هاد cefotaxime."},
 {"id":"v2597a7","q":"The structure of cephalosporin C, similar to penicillin in that it has a bicyclic system containing a four-membered β-lactam ring, but this time the β-lactam ring is fused to a five-membered dihydrothiazine ring","o":["True","False"],"a":1,"e":"six-membered."},
-{"id":"vada98a","q":"Ampicillin and sulbactam drugs are present in the preparation Unasyn","o":["True","False"],"a":0,"e":"وريد."}
+{"id":"vada98a","q":"Ampicillin and sulbactam drugs are present in the preparation Unasyn","o":["True","False"],"a":0,"e":"وريد."},
+{"id":"vc46eb9","q":"The structure below is assumed work centrally by blocking a brain-specific enzyme, perhaps a COX-3 isozyme, responsible for the biosynthesis of PGS","o":["True","False"],"a":0,"e":"الرسمة acetaminophen (paracetamol)، والفرضية إنه بيشتغل مركزياً على COX-3.","p":1},
+{"id":"v0bf43b","q":"Meclizine structure is seen below","o":["True","False"],"a":0,"e":"في piperazine مع حلقتين (وحدة عليها Cl) وذيل 3-methylbenzyl. هاد الـ meclizine.","p":1},
+{"id":"v284291","q":"The structure below is belong to Phenothiazines family","o":["True","False"],"a":1,"e":"الـ phenothiazine لازم يكون فيها ثلاث حلقات بالوسط فيهم S وN، والمرسوم مش هيك.","p":1},
+{"id":"vab3480","q":"The structure below is the 3-methoxy version of hydromorphone","o":["True","False"],"a":0,"e":"لما OH موقع 3 بالـ hydromorphone تصير OCH3 بيطلع hydrocodone، وهو المرسوم.","p":1},
+{"id":"v451370","q":"The following structure is more potent than aspirin but less potent than indomethacin in anti-inflammatory and PGs biosynthesis inhibition","o":["True","False"],"a":0,"e":"المرسوم ibuprofen: أقوى من الأسبرين وأضعف من الـ indomethacin.","p":1}
 ]
