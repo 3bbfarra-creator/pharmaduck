@@ -4,7 +4,7 @@ name: Quack exams
 
 on:
   push:
-    branches: [staging, claude/youthful-mendel-o5yk78]
+    branches: [staging]
     paths: ['workers/transfer/test/exam.run']
 
 permissions:
