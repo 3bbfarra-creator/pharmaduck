@@ -220,6 +220,7 @@ fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypt
   Q.forEach((q, i) => fs.writeFileSync(path.join(OUT, 'q', `${String(i).padStart(2, '0')}.json`), JSON.stringify(q)));
   P.forEach((p, i) => fs.writeFileSync(path.join(OUT, 'q', `p${i}.json`), JSON.stringify(p)));
   fs.writeFileSync(path.join(OUT, 'q', 'words.json'), JSON.stringify(` ${Array.from(W).join(' ')} `));
+  fs.writeFileSync(path.join(OUT, 'q', 'n.json'), String(n));   // for «استهلاك Quack» on /dev/quack
   console.log(`solved questions: ${n}`);
 }
 const PART = 6, chaps = new Map();
