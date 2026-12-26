@@ -4,6 +4,7 @@
 //   node test/rerank.mjs <log>  the counts again from that run's log, with no request: other limits, other ways of choosing
 // The log has numbers and the questions below only, never a passage: the repository is public.
 import fs from 'node:fs';
+import { aiProxy } from './ai.mjs';
 import { find, routeSmart } from '../src/duck.js';
 import { best, peek } from '../src/duckMind.js';
 import { thinkSmart } from '../src/duckRoute.js';
@@ -90,11 +91,12 @@ if (process.argv[2] && !+process.argv[2]) {
   const net = globalThis.fetch;
   globalThis.fetch = (u, o) => (String(u).startsWith('https://x/duck/') ? Promise.resolve(new Response(fs.readFileSync(new URL(String(u).slice(15), IDX)))) : net(u, o));
   const post = async (p, b) => { const r = await net(API + p, { method: 'POST', headers: H, body: JSON.stringify(b) }), j = await r.json().catch(() => ({})); if (!j.success) throw new Error(`${r.status} ${JSON.stringify(j.errors || '').slice(0, 200)}`); return j.result; };
+  const { run: runAi, stop } = await aiProxy();
   // D1 is read, never written
   const READ = /FROM duck_(vec|piece|word|near)\b/;
-  const DB = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => (READ.test(sql) ? (await post(`/d1/database/${DBID}/query`, { sql, params: a }))[0] : { results: [] }), run: async () => ({}), first: async () => (/duck_use/.test(sql) ? { n: 1 } : null) }; return o; }, batch: async () => [] };
+  const DB = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => (READ.test(sql) ? (await post(`/d1/database/${DBID}/query`, { sql, params: a }).catch((e) => { console.log('D1', e.message); throw e; }))[0] : { results: [] }), run: async () => ({}), first: async () => (/duck_use/.test(sql) ? { n: 1 } : null) }; return o; }, batch: async () => [] };
   let spent = 0; const ran = [];
-  const AI = { run: async (m, b) => { const at = Date.now(), r = await post('/ai/run/' + m, b), u = (r.usage || {}).neurons ?? (r.meta || {}).neurons ?? 0; spent += u; ran.push({ m, ms: Date.now() - at, u, usage: r.usage || r.meta }); return r; } };
+  const AI = { run: async (m, b) => { const at = Date.now(), r = await runAi(m, b), u = (r.usage || {}).neurons ?? (r.meta || {}).neurons ?? 0; spent += u; ran.push({ m, ms: Date.now() - at, u, usage: r.usage || r.meta }); return r; } };
   const env = { ...process.env, AI, DB, U: { kind: 'dev' } }, day = new Date().toISOString().slice(0, 10);
 
   const src = fs.readFileSync(new URL('../../../apps/web/src/lib/duck.js', import.meta.url), 'utf8');
@@ -134,4 +136,6 @@ if (process.argv[2] && !+process.argv[2]) {
     await new Promise((ok) => setTimeout(ok, 2500));
   }
   console.log('SPENT', Math.round(spent));
+  stop();
+  process.exit();
 }
