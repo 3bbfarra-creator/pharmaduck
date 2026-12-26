@@ -2,12 +2,13 @@
 //   node workers/transfer/test/vercel.mjs
 // 1 Cloudflare answers: Vercel is never asked. 2 Cloudflare's day is over (4006): the same request goes to Vercel, the day is
 // remembered, and the next call skips Cloudflare. 3 A job outside route/best is not sent. 4 No credit (402): Vercel rests and the
-// call fails as before (the keyword rules). 5 The day's row counts Vercel's requests in dollars, with no neurons.
+// call fails as before (the keyword rules) until /v1/credits shows the month's credit back. 5 The day's row counts Vercel's requests in dollars, with no neurons.
 import assert from 'node:assert/strict';
 
-let calls = [], vgSays = () => ({ status: 200, body: { choices: [{ message: { content: '{"do":"quiz","topic":"beta blockers","n":10}' } }], usage: { prompt_tokens: 2400, completion_tokens: 30 } } });
+let credit = 0, calls = [], vgSays = () => ({ status: 200, body: { choices: [{ message: { content: '{"do":"quiz","topic":"beta blockers","n":10}' } }], usage: { prompt_tokens: 2400, completion_tokens: 30 } } });
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); calls.push(u);
+  if (u === 'https://ai-gateway.vercel.sh/v1/credits') return new Response(JSON.stringify({ balance: String(credit), total_used: '5' }), { headers: { 'content-type': 'application/json' } });
   if (u === 'https://ai-gateway.vercel.sh/v1/chat/completions') {
     const b = JSON.parse(o.body);
     assert.equal(b.model, 'meta/llama-3.1-8b'); assert.deepEqual(b.providerOptions, { gateway: { only: ['bedrock'] } });
@@ -44,12 +45,21 @@ assert.equal(x.u, 0); assert.equal(x.i, 2400); assert.equal(x.d, Math.round(2430
 // 4
 vgSays = () => ({ status: 402, body: { error: { message: 'Insufficient funds', type: 'insufficient_funds' } } });
 await assert.rejects(aiSmall(envOf(), 'sys', 'x', { job: 'route', read }), /vercel 402/);
-assert.ok(vg.till > Date.now()); const n = calls.length;
+assert.ok(vg.spent > 0, 'the month is used up'); let n = calls.length;
 await assert.rejects(aiSmall(envOf(), 'sys', 'x', { job: 'route', read }));
-assert.equal(calls.length, n, 'resting: Vercel is not asked again');
+assert.equal(calls.length, n, 'used up: Vercel is not asked again, not even its credit');
+// six hours on, only the free credit read; still 0: still out, no request to a model
+vg.look = Date.now() - 7 * 3600000; vgSays = () => ({ status: 200, body: { choices: [{ message: { content: '{"do":"quiz"}' } }], usage: {} } });
+await assert.rejects(aiSmall(envOf(), 'sys', 'x', { job: 'route', read }));
+assert.deepEqual(calls.slice(n), ['https://ai-gateway.vercel.sh/v1/credits']); n = calls.length;
+// the month's credit back: Vercel answers again
+vg.look = Date.now() - 7 * 3600000; credit = 5;
+r = await aiSmall(envOf(), 'sys', 'x', { job: 'route', read });
+assert.equal(r.model, 'vercel'); assert.equal(vg.spent, 0);
+assert.ok(!calls.some((c) => /top-?up|purchase|buy|billing/i.test(c)), 'nothing but chat and the credit read');
 // CF_OFF, the developers' check: Cloudflare is not asked even on a fresh day
-cf.till = 0; vg.till = 0; vgSays = () => ({ status: 200, body: { choices: [{ message: { content: '{"do":"quiz"}' } }], usage: {} } });
+cf.till = 0; vg.till = 0;
 const c0 = cfRuns; cfSays = () => ({ response: '{"do":"quiz"}' });
 r = await aiSmall({ ...envOf(), CF_OFF: 1 }, 'sys', 'x', { job: 'route', read });
 assert.equal(r.model, 'vercel'); assert.equal(cfRuns, c0);
-console.log('vercel: 6 checks passed');
+console.log('vercel: 8 checks passed');
