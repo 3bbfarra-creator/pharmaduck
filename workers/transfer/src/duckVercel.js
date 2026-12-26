@@ -15,15 +15,16 @@ export const VG_JOBS = ['route', 'best'];
 const URL = 'https://ai-gateway.vercel.sh/v1';
 const MODEL = 'meta/llama-3.1-8b', PRICE = 0.22;
 // the provider each known model is kept on (the one its catalog entry says trains on nothing); another model goes where Vercel sends it
-const ONLY = { 'meta/llama-3.1-8b': ['bedrock'], 'mistral/mistral-nemo': ['deepinfra'] };
+const ONLY = { 'meta/llama-3.1-8b': ['bedrock'], 'mistral/mistral-nemo': ['deepinfra'], 'amazon/nova-micro': ['bedrock'] };
 export const vgModel = (env) => env.AI_GATEWAY_MODEL || MODEL;
 // resting, in this worker only: not on the free tier or no payment method on the account (403), a wrong key (401): 3 hours, the owner
 // is told on /dev; a 429 is that minute. `spent`: when the month's $5 was found used up (402), kept in D1 for every worker
-export const vg = { till: 0, why: '', spent: 0, read: 0 };
+export const vg = { till: 0, why: '', spent: 0, read: 0, rest: {} };   // rest: model → till, so a model being tried does not stop the one in use
 const SPENT = 'vercel_out', LOOK = 6 * 3600000;
-const rest = (status, msg) => {
+const rest = (model, status, msg) => {
   const ms = status === 429 ? 60000 : [401, 403].includes(status) ? 3 * 3600000 : 10 * 60000;
-  vg.till = Date.now() + ms; vg.why = `${status} ${String(msg).slice(0, 240)}`;
+  vg.rest[model] = Date.now() + ms; vg.why = `${status} ${String(msg).slice(0, 240)}`;
+  if (status === 401) vg.till = vg.rest[model];   // a wrong key stops every model
 };
 // the month's credit used up: noted once, so no worker asks again until /v1/credits shows it back
 async function spentNow(env, msg) {
@@ -52,8 +53,9 @@ const said = (j) => (((j && j.choices) || [])[0] || {}).message?.content;
 // one request: the text of the reply, or a thrown error (e.slow after ms)
 export async function vercelSmall(env, job, sys, text, max, ms) {
   if (!env.AI_GATEWAY_API_KEY) throw new Error('vercel: no key');
-  if (vg.till > Date.now() || (await spentStill(env))) throw new Error('vercel: resting, ' + vg.why);
-  const model = vgModel(env), u = env.U, x = { job: 'vercel_' + job, model: 'vercel:' + model, i: 0, o: 0, e: 0, f: 0, u: 0, d: 0 };
+  const model = vgModel(env);
+  if (vg.till > Date.now() || (vg.rest[model] || 0) > Date.now() || (await spentStill(env))) throw new Error('vercel: resting, ' + vg.why);
+  const u = env.U, x = { job: 'vercel_' + job, model: 'vercel:' + model, i: 0, o: 0, e: 0, f: 0, u: 0, d: 0 };
   let ok;
   if (u) (u.ai = u.ai || []).push({ x, p: new Promise((r) => { ok = r; }) });
   try {
@@ -66,7 +68,7 @@ export async function vercelSmall(env, job, sys, text, max, ms) {
     const j = await r.json().catch(() => null);
     if (!r.ok) {
       const m = (j && j.error && (j.error.message || j.error.type)) || r.statusText;
-      if (r.status === 402) await spentNow(env, m); else rest(r.status, m);
+      if (r.status === 402) await spentNow(env, m); else rest(model, r.status, m);
       const e = new Error(`vercel ${r.status}: ${String(m).slice(0, 240)}`); e.status = r.status; throw e;
     }
     const g = (j && j.usage) || {};
