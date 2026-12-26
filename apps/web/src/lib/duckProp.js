@@ -200,8 +200,15 @@ const head = (d) => [
   lng(d),
 ].filter(Boolean).join('\n');
 const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n).replace(/\s+\S*$/, '') + '…' : String(s));
-// an abstract too long for its place loses its middle, never its result at the end
-const mid = (s, n) => (String(s || '').length > n ? `${cut(s, Math.floor(n * 0.35))} ${String(s).slice(-Math.floor(n * 0.65)).replace(/^\S*\s+/, '')}` : String(s || ''));
+// an abstract too long for its place loses its middle, never its result: from «Results:» on when it says so, else its end, in whole
+// sentences. Cut inside one, «…modification (58.3%)» was left as «… (58.3%)», without the 76.4% before it, and told as the prevalence
+// in four proposals (2026-12-26)
+const mid = (ab, n) => {
+  const s = String(ab || ''), most = Math.floor(n * 0.65); if (s.length <= n) return s;
+  const at = s.search(/\b(?:results?|findings)\s*:/i), end = s.slice(-most);
+  const r = at > 0 ? (s.slice(at).length <= most ? s.slice(at) : (s.slice(at, at + most).match(/^[\s\S]*[.!?](?=\s)/) || [cut(s.slice(at), most)])[0]) : end.replace(/^[\s\S]*?[.!?]\s+(?=[A-Z])/, '');
+  return `${cut(at > 0 ? s.slice(0, at) : s, n - r.length - 2)} ${r}`;
+};
 const sur = (a) => String(a || '').replace(/\s+[A-Z][A-Z-]{0,3}$/, '');
 const who = (s) => { const a = (s && s.au) || []; return !a.length ? '' : a.length > 2 ? `${sur(a[0])} et al.` : a.map(sur).join(' and '); };
 const line = (s, n, len) => `[S${n}] ${s.t} (${[who(s), s.y || 'n.d.'].filter(Boolean).join(', ')}). ${mid(s.ab, len)}`;
@@ -273,7 +280,7 @@ function themesOf(j, d) {
   const big = () => l.reduce((a, x) => (x.s.length > a.s.length ? x : a)), small = () => l.reduce((a, x) => (x.s.length < a.s.length ? x : a));
   all.forEach((_, i) => { if (!had.has(i + 1)) small().s.push(i + 1); });
   const split = () => { const b = big(); l.splice(l.indexOf(b) + 1, 0, { t: b.t, s: b.s.splice(Math.ceil(b.s.length / 2)) }); };
-  const join = () => { const a = small(); l.splice(l.indexOf(a), 1); const b = small(); if (b.t !== a.t) b.t = `${b.t}; ${a.t}`; b.s.push(...a.s); };
+  const join = () => { const a = small(); l.splice(l.indexOf(a), 1); const b = small(); if (b.t !== a.t) b.t = `${b.t}${/[ء-ي]/.test(a.t) ? '؛' : ';'} ${a.t}`; b.s.push(...a.s); };
   while (l.length > K) join();
   while (l.length < K) split();
   for (let k = 0; k < 3 && K > 2 && big().s.length > 2 * REV_N; k++) { join(); split(); }
@@ -569,7 +576,10 @@ function askOf(x, k, d, ind = [], one = null) {
   if (d.design === 'survey' && !simOf(d) && /associat|determinant|predictor|correlat|المرتبطة|المؤثرة|ارتباط/i.test(o.q)) { if (!ind.length) return null; o.q = `${ar ? 'يُسأل كل واحد على حدة' : 'Each asked on its own'}: ${ind.join(ar ? '؛ ' : '; ')}`; o.per = '—'; return o; }
   // nor can he say how his answers compare with the others': that is worked out from what was asked (2026-12-25)
   if (k && d.design === 'survey' && !simOf(d) && /كيف (?:تقارن|تختلف)|(?:بناء[ًا]*|بالنسبة) (?:على|إلى|ل)\s?(?:تخصصك|مستواك|عمرك|جنسك)|how (?:do|does|would) your? .*(?:compar|differ)|(?:based on|according to|depending on) your (?:major|specialty|age|sex|gender|level|year)/i.test(o.q)) { o.q = ar ? 'لا يُسأل عنه المشارك: يُحسب بمقارنة إجابات السؤال الأول بين المجموعات' : 'Not asked: worked out by comparing the answers to the first question between the groups'; o.per = '—'; return o; }
-  if (d.design === 'survey' && !simOf(d) && !WATCHED.test(o.q) && (k === 0 || DOES.test(o.v))) {
+  // «in the past 3 months, what is your age?» (2026-12-26)
+  if (d.design === 'survey' && WHO_IS.test(o.q)) o.per = '—';
+  else if (d.design === 'survey' && !simOf(d) && !WATCHED.test(o.q) && (k === 0 || DOES.test(o.v))) {
+    o.q = o.q.replace(/\s*(?:خلال|في) الفترة (?:الماضية|الأخيرة|السابقة)/, '');
     if (one && o.o && one.o === o.o) o.per = one.per;   // one period for one objective: a 3-year row came beside a 3-month one (2026-12-25)
     if (!/\d/.test(o.per) || !WHEN.test(o.per)) o.per = ((o.q.match(ar ? /(?:آخر|خلال)[^،؟]{0,20}\d+ (?:أيام|أسابيع|أشهر|شهور|شهراً?)/ : /(?:past|last) \d+ \w+/i) || [])[0]) || (ar ? 'آخر 3 أشهر' : 'past 3 months');
     // one period in the question and beside it
@@ -601,7 +611,11 @@ function surveyOf(o, j, d) {
   else if (!READERS.test(d.pop || `${d.title} ${d.titleEn || ''}`) && !/interview|cannot read|read (?:out|aloud)|illitera|مقابل|يقرأ|القراءة/i.test(o.collect)) o.collect = `${o.collect} ${ar ? 'من لا يستطيع القراءة تُجرى معه مقابلة: يقرأ له باحث مدرَّب الأسئلة نفسها بالكلمات نفسها ويكتب إجاباته.' : 'Those who cannot read take part by interview: a trained researcher reads them the same questions in the same words and writes down their answers.'}`.trim();
 }
 // how the computed sample is shared among the places: about 15 people at each, the same number of places in every area
-const PER_SITE = 15;
+const PER_SITE = 15, FEW = /universit|colleges?\b|facult|hospital|جامع(?:ة|ات)|كلي(?:ة|ات)(?!\p{L})|مستشف/iu;
+const INSIDE = {
+  ar: 'داخل كل موقع يُدعى من تنطبق عليه المعايير واحداً بعد الآخر، في أيام وساعات مختلفة، حتى تكتمل حصة الموقع. لا توجد قائمة بهم للاختيار العشوائي منها، ولذلك هذه الخطوة عينة غير احتمالية (ميسّرة)، وهي مذكورة في حدود الدراسة.',
+  en: 'At each site, those who meet the criteria are invited one after another, on different days and at different hours, until its share is complete. There is no list of the people who come to draw them from at random, so this step is a non-probability (convenience) one, and it is named among the limitations.',
+};
 // the governorates here, by name: an Arabic proposal came with «سلفع» and without القدس (2026-12-23)
 const GOVS = [
   [/west bank|الضفة/i, ['Jenin', 'Tubas', 'Tulkarm', 'Nablus', 'Qalqilya', 'Salfit', 'Ramallah and Al-Bireh', 'Jericho', 'Jerusalem', 'Bethlehem', 'Hebron'], ['جنين', 'طوباس', 'طولكرم', 'نابلس', 'قلقيلية', 'سلفيت', 'رام الله والبيرة', 'أريحا والأغوار', 'القدس', 'بيت لحم', 'الخليل']],
@@ -615,10 +629,14 @@ function sitesPart(d) {
   if (x.staff) return (ar
     ? `تشمل الدراسة ${n} موقعاً (${x.kind})، ومشارك واحد من كل موقع، لأن من يعملون في الموقع نفسه تتشابه إجاباتهم. تُختار المواقع بالقرعة العشوائية البسيطة${A ? ' داخل كل منطقة' : ''} من ${x.from || 'القائمة الرسمية للمواقع المرخّصة'}، ويحل الموقع التالي في القائمة محل المغلق أو المعتذر. وإذا كان عدد المواقع في القائمة أقل من ذلك، تُدعى كلها ويُذكر عددها.${A ? ' وإذا أظهرت القائمة فرقاً كبيراً بين المناطق في عدد المواقع، تُوزّع الأعداد نفسها بنسبة عددها.' : ''}`
     : `The study covers ${n} ${x.kind} and takes one participant from each, since those who work at the same site answer alike. The sites are drawn by simple random sampling${A ? ' within each area' : ''} from ${x.from || 'the official list of licensed sites'}; one that is closed or declines is replaced by the next on the list. If the list holds fewer sites than this, all of them are invited and their number is reported.${A ? ' If the list shows that the areas differ widely in their number of sites, the same numbers are shared in proportion to it.' : ''}`) + areas(0);
+  // a city has a few universities or hospitals, not the «29 universities» drawn by lot in Hebron (2026-12-26): all of them are asked
+  if (FEW.test(x.kind)) return ar
+    ? `تشمل الدراسة كل المواقع (${x.kind}) الواردة في ${x.from || 'القائمة الرسمية'} ضمن مكان الدراسة، ويُذكر عددها وما يعتذر منها. تُوزّع العينة (${n}) عليها بنسبة عدد من تنطبق عليهم المعايير في كل موقع.\n\n${INSIDE.ar}`
+    : `The study covers all the ${x.kind} within the study area on ${x.from || 'the official list'}; their number, and any that declines, is reported. The sample of ${n} is shared among them in proportion to the number of eligible people at each.\n\n${INSIDE.en}`;
   const each = A ? Math.ceil(Math.ceil(n / PER_SITE) / A) : 0, m = A ? each * A : Math.ceil(n / PER_SITE), lo = Math.floor(n / m), hi = Math.ceil(n / m), at = lo === hi ? `${lo}` : ar ? `${lo} إلى ${hi}` : `${lo} to ${hi}`;
   const say = ar
-    ? `تشمل الدراسة ${m} موقعاً (${x.kind})${A ? `، بواقع ${each} في كل منطقة` : ''}، تُختار بالقرعة العشوائية البسيطة من ${x.from || 'القائمة الرسمية للمواقع المرخّصة'}، ويحل الموقع التالي في القائمة محل المغلق أو المعتذر. تُوزّع العينة (${n}) بالتساوي، أي ${at} مشاركاً في كل موقع. وإذا أظهرت القائمة فرقاً كبيراً بين المناطق في عدد المواقع، تُوزّع الأعداد نفسها بنسبة عددها.\n\nداخل كل موقع يُدعى من تنطبق عليه المعايير واحداً بعد الآخر، في أيام وساعات مختلفة، حتى تكتمل حصة الموقع. لا توجد قائمة بالمراجعين للاختيار العشوائي منها، ولذلك هذه الخطوة عينة غير احتمالية (ميسّرة)، وهي مذكورة في حدود الدراسة.`
-    : `The study covers ${m} ${x.kind}${A ? `, ${each} in each of the ${A} areas` : ''}, drawn by simple random sampling from ${x.from || 'the official list of licensed sites'}; one that is closed or declines is replaced by the next on the list. The sample of ${n} is shared equally, ${at} participants at each. If the list shows that the areas differ widely in their number of sites, the same numbers are shared in proportion to it.\n\nAt each site, those who meet the criteria are invited one after another, on different days and at different hours, until its share is complete. There is no list of the people who come to draw them from at random, so this step is a non-probability (convenience) one, and it is named among the limitations.`;
+    ? `تشمل الدراسة ${m} موقعاً (${x.kind})${A ? `، بواقع ${each} في كل منطقة` : ''}، تُختار بالقرعة العشوائية البسيطة من ${x.from || 'القائمة الرسمية للمواقع المرخّصة'}، ويحل الموقع التالي في القائمة محل المغلق أو المعتذر. تُوزّع العينة (${n}) بالتساوي، أي ${at} مشاركاً في كل موقع. وإذا أظهرت القائمة فرقاً كبيراً بين المناطق في عدد المواقع، تُوزّع الأعداد نفسها بنسبة عددها.\n\n${INSIDE.ar}`
+    : `The study covers ${m} ${x.kind}${A ? `, ${each} in each of the ${A} areas` : ''}, drawn by simple random sampling from ${x.from || 'the official list of licensed sites'}; one that is closed or declines is replaced by the next on the list. The sample of ${n} is shared equally, ${at} participants at each. If the list shows that the areas differ widely in their number of sites, the same numbers are shared in proportion to it.\n\n${INSIDE.en}`;
   return say + areas(each);
 }
 const varsPart = (d) => { const v = (d.secs || {}).vars, ar = d.lang === 'ar', l = (n, one, more) => (n.length ? `- ${n.length > 1 ? more : one}: ${n.join(ar ? '؛ ' : '; ')}` : ''); return v && v.dep.length ? [l(v.dep, ar ? 'المتغير التابع' : 'Dependent variable', ar ? 'المتغيرات التابعة' : 'Dependent variables'), l(v.ind, ar ? 'المتغير المستقل' : 'Independent variable', ar ? 'المتغيرات المستقلة' : 'Independent variables')].filter(Boolean).join('\n') : ''; };

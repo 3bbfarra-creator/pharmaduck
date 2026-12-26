@@ -2549,6 +2549,17 @@ await item(185, 'a patient told with a word before «woman» is a patient, so a 
   return all({ yes: ['A febrile woman with severe acute pyelonephritis is admitted.', 'An otherwise healthy young man presents with fever', 'The boy was started on phenytoin'].every(T.caseOf), no: !['A drug with a long half-life', 'The first drug was given to man with care', 'What is the mechanism of a beta blocker with ISA?'].some(T.caseOf), told: /لازم تحكي عنه هو نقطة/.test(asked) });
 });
 
+await item(186, 'a long abstract reaches the writer with its main figure and no orphan one, a wrong figure is put right in code, a few universities are all asked, and «who are you» has no period (2026-12-26)', async () => {
+  const M = await import(path.join(SRC, 'duckPropCheck.js'));
+  const ab = `Background: ${'Self-medication is a recognized contributor to resistance in many settings. '.repeat(5)}Methods: ${'A cross-sectional survey was done among adults. '.repeat(3)}Results: ASM was reported by 76.4% of participants within the preceding three months. Among self-medicators, 91.7% obtained antibiotics directly from pharmacies. Inappropriate patterns were common, including dose modification (58.3%) and symptom-based discontinuation (40.4%). ${'Multivariable analysis indicated that it was associated with male sex. '.repeat(7)}Conclusions: It is prevalent.`;
+  const st = { k: 'pm:1', pmid: '1', t: 'Antibiotic self-medication', au: ['Qtait M'], y: 2026, ab, g: 2 }, base = { ...PP.newProp(''), lang: 'ar', design: 'survey', pop: 'طلاب الجامعات', title: 'استخدام المضادات', titleEn: 'Antibiotic use', place: 'Hebron', found: [st], pick: ['pm:1'] };
+  const l = PP.jobQ({ ...base, secs: {} }, 'front').split('\n').find((x) => x.startsWith('[S1]')) || '';
+  const r = await M.checkWriting(['بلغت نسبة ممارسة العلاج الذاتي بالمضادات الحيوية 58.3% بين البالغين [S1].'], { q: `Design: Cross-sectional survey\n[S1] ${ab}`, job: 'front', names: ['intro'], ask: async () => null });
+  const m = (lang, kind) => { const d = { ...base, lang, secs: { obj: '1. قياس' } }, j = PP.jobOf('meth', { design: 'x', setting: 'x', sample: 'x', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', sites: { kind, areas: [], from: '' }, vars: { dep: ['استخدام المضادات'], ind: ['العمر'] }, tests: [], defs: [{ t: 'استخدام المضادات', d: 'الحصول على مضاد حيوي دون وصفة طبية من طبيب.' }], ask: [{ o: 1, v: 'استخدام المضادات', who: 'طلاب', q: 'هل تناولت مضاداً حيوياً بدون وصفة خلال الفترة الماضية؟', per: 'الأشهر الـ 6 الماضية' }, { o: 4, v: 'الخصائص والاستخدام', who: 'طلاب', q: 'ما هي خصائصك الديموغرافية والاجتماعية؟', per: 'آخر 3 أشهر' }] }, d); if (!j) throw new Error('null ' + lang); return { j, b: PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body }; };
+  const a = m('ar', 'جامعات'), e = m('en', 'hospitals'), c = m('ar', 'صيدليات مجتمعية');
+  return all({ whole: /76\.4%/.test(l) && !/…\s*\(58/.test(l) && l.length < 1150, put: /76\.4%/.test(r.t[0]) && !/58\.3/.test(r.t[0]), all: /كل المواقع \(جامعات\)/.test(a.b) && !/29 موقع/.test(a.b) && /covers all the hospitals/.test(e.b), lot: /29 موقعاً \(صيدليات/.test(c.b), who: a.j.secs.ask[1].per === '—' && !/خلال/.test(a.j.secs.ask[1].q), once: (a.j.secs.ask[0].q.match(/خلال/g) || []).length === 1 });
+});
+
 const bad = rows.filter((r) => !r[2]);
 await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
