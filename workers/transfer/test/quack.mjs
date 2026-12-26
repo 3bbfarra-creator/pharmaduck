@@ -820,11 +820,12 @@ await item(43, 'a hard question is prepared from several sections only when anot
   L.exec('DELETE FROM duck_ready'); for (const h of new Set(vh)) L.prepare('INSERT INTO duck_ready (k, h, q, v, bad) VALUES (?, ?, ?, NULL, 9)').run('sec:' + h, h, '');
   const none = await R.nightStep(E, K(T1 + 30 * 60000)); busy = true;
   const b = await R.nightStep(E, K(T1 + 31 * 60000)), rest = await R.nightStep(E, K(T1 + 32 * 60000)); busy = false;
-  const one = await R.nightStep(E, K(T1 + 53 * 60000)); ver = { by: 'gemma', n: 1 }; const two = await R.nightStep(E, K(T1 + 54 * 60000)), end = await R.nightStep(E, K(T1 + 55 * 60000));
+  const one = await R.nightStep(E, K(T1 + 53 * 60000)); ver = { by: 'gemma', n: 1 }; const two = await R.nightStep(E, K(T1 + 54 * 60000)); busy = true; await R.nightStep(E, K(T1 + 55 * 60000)); busy = false;
+  await R.nightStep(E, K(T1 + 61 * 60000)); const three = await R.nightStep(E, K(T1 + 62 * 60000)), end = await R.nightStep(E, K(T1 + 63 * 60000)), why3 = L.prepare("SELECT q FROM duck_ready WHERE k LIKE 'hard:%' AND q <> ''").all();   // a busy model is not one of the three
   const row = L.prepare("SELECT k, v FROM duck_ready WHERE k LIKE 'k:%'").all(), got = row[0] && await R.readyFor(E, 'https://x', row[0].k);
   const v = row[0] && JSON.parse(row[0].v); if (v) { v.x[1] = 'changed'; L.prepare('UPDATE duck_ready SET v = ? WHERE k = ?').run(JSON.stringify(v), row[0].k); }
   const gone = row[0] && await R.readyFor(E, 'https://x', row[0].k);
-  return all({ sectionsFirst: none.done && !none.hard, waits: /429/.test(b.hard.no[0]) && b.hard.till > T1 && rest.at === b.at, kept: one.hard.kept === 1 && one.hard.made === 1 && row.length === 1, reviewer: two.hard.kept === 0, ends: end.hard.left === 0 && end.hard.till > T1 + 5 * 3600000, given: !!got && !got.x && got.src.length > 1, gone: gone === null });
+  return all({ sectionsFirst: none.done && !none.hard, waits: /429/.test(b.hard.no[0]) && b.hard.till > T1 && rest.at === b.at, kept: one.hard.kept === 1 && one.hard.made === 1 && row.length === 1, reviewer: two.hard.kept === 0 && two.hard.left === 1, thrice: three.hard.left === 0 && why3.length === 1 && /reviewer/.test(why3[0].q), ends: end.hard.left === 0 && end.hard.till > T1 + 5 * 3600000, given: !!got && !got.x && got.src.length > 1, gone: gone === null });
 });
 
 await item(44, 'Groq full for a minute is waited for, not put out until tomorrow; full for the day is', async () => {
@@ -2478,18 +2479,22 @@ await item(174, 'a file sent to be checked: its mistakes only where its own word
     not: ['السؤال التالت صح ولا غلط؟', 'لخصلي الملف', 'راجعلي الشابتر عشان الامتحان', 'شو هي medication errors؟', 'شو جرعة metformin بالملف؟'].filter((q) => B.reviewAsk(q)).join() === '' });
 });
 
-await item(175, 'an English question\'s passages are picked by the reranker; an Arabic one, a page and a failure by the small model (owner, 2026-12-26)', async () => {
+await item(175, 'an English question\'s passages are picked by the reranker; an Arabic one by it with the router\'s English lines; an Arabic one with none, a page and a failure by the small model (owner, 2026-12-26)', async () => {
   const M = await from(path.join(SRC, 'duckMind.js')), N = await from(path.join(SRC, 'duckNeurons.js')), c = [{ i: 1, h: 'a', t: 'one' }, { i: 2, h: 'b', t: 'two' }, { i: 3, h: 'c', t: 'three' }, { i: 'l1', k: 'drive', h: 'd', t: 'four' }];
   let calls = [], sc = [0.01, 0.02, 0.9, 0.3], mode = 'ok';
   const U = { kind: 'ask' }, e = { U, AI: { run: async (m, b) => { calls.push(/rerank/.test(m) ? 'rank' : 'small'); if (b.messages) return { response: '{"use":[2]}' }; if (mode === 'fail') throw new Error('5028'); if (mode === 'slow') await new Promise((ok) => setTimeout(ok, 3000)); return { response: mode === 'odd' ? [] : sc.map((score, id) => ({ id, score })), usage: { cost_metric_value_1: 900, neurons: 0.25 } }; } } };
-  const go = async (q, m = 'ok', en = true) => { mode = m; calls = []; const at = Date.now(), r = await M.best(e, q, [], c, 2, en); return `${r}|${calls}|${Date.now() - at < 2500}`; };
-  const en = await go('How does digoxin work?'), ar = await go('كيف بيشتغل digoxin؟', 'ok', false), fail = await go('How does digoxin work?', 'fail'), slow = await go('How does digoxin work?', 'slow'), odd = await go('How does digoxin work?', 'odd');
+  const go = async (q, m = 'ok', by = 'en', ls = []) => { mode = m; calls = []; const at = Date.now(), r = await M.best(e, q, ls, c, 2, by); return `${r}|${calls}|${Date.now() - at < 2500}`; };
+  const lineOf = { a: [0.1, 0.9, 0, 0], b: [0.95, 0, 0, 0.2] }, run0 = e.AI.run;
+  e.AI.run = async (m, o) => (o.contexts && lineOf[o.query] ? (calls.push('rank'), { response: lineOf[o.query].map((score, id) => ({ id, score })) }) : run0(m, o));
+  sc = [0, 0, 0.3, 0]; const lines = await go('كيف بيشتغل digoxin؟', 'ok', 'ar', ['a', 'b']), arab = await go('كيف بيشتغل digoxin؟', 'ok', 'ar', ['الفاعل']), broke = await go('كيف بيشتغل digoxin؟', 'fail', 'ar', ['a']);
+  U.ai.length = 0; e.AI.run = run0; sc = [0.01, 0.02, 0.9, 0.3];
+  const en = await go('How does digoxin work?'), ar = await go('كيف بيشتغل digoxin؟', 'ok', 'ar'), fail = await go('How does digoxin work?', 'fail'), slow = await go('How does digoxin work?', 'slow'), odd = await go('How does digoxin work?', 'odd');
   await Promise.all(U.ai.map((x) => x.p)); const u = U.ai[0].x;
   sc = [0.001, 0.002, 0, 0.004]; const none = await go('What caused the First World War?');
   // through a whole question: only an English one with nothing before it
   const who = async (b) => { calls = []; mode = 'ok'; await ask({ ids: near(/NAPQI/i).slice(0, 4), study: 1, ...b }, { main: 'NAC restores glutathione, which binds NAPQI [1].' }, { AI: { run: async (m, o) => { if (o.text) return { data: o.text.map(() => null) }; calls.push(/rerank/.test(m) ? 'rank' : /which passages/.test(o.messages[0].content) ? 'small' : 'x'); return o.contexts ? { response: o.contexts.map((_, id) => ({ id, score: 0.9 - id / 100 })) } : { response: '{"use":[1]}' }; } } }); return calls.filter((x) => x !== 'x').join(); };
-  const Q1 = 'Why is NAC given in paracetamol poisoning?', whole = [await who({ q: Q1 }), await who({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟' }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1 }), await who({ q: Q1, h: [{ q: 'a', a: 'b' }] })].join('|');
-  return all({ en: en === '3,2|rank|true', whole: whole === 'rank|small|small|small', ar: ar === '1|small|true', fail: fail === '1|rank,small|true', slow: slow === '1|rank,small|true', odd: odd === '1|rank,small|true', none: none === '|rank|true', job: u.job === 'best' && u.u === 0.25 && u.i === 900 && !u.e, up: !N.cfOut() }) === true || JSON.stringify({ en, ar, whole, fail, slow, odd, none, u });
+  const Q1 = 'Why is NAC given in paracetamol poisoning?', whole = [await who({ q: Q1 }), await who({ q: 'ليش بنعطي NAC بتسمم الباراسيتامول؟' }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1 }), await who({ q: Q1, h: [{ q: 'a', a: 'b' }] }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1, parts: ['NAC paracetamol mechanism'] }), await who({ q: 'ليش بنعطي NAC؟', mean: Q1, parts: ['NAC paracetamol mechanism'], h: [{ q: 'a', a: 'b' }] })].join('|');
+  return all({ en: en === '3,2|rank|true', whole: whole === 'rank|small|small|small|rank,rank|small', lines: lines === '0,1|rank,rank,rank|true', arab: arab === '1|small|true', broke: broke === '1|rank,rank,small|true', ar: ar === '1|small|true', fail: fail === '1|rank,small|true', slow: slow === '1|rank,small|true', odd: odd === '1|rank,small|true', none: none === '|rank|true', job: u.job === 'best' && u.u === 0.25 && u.i === 900 && !u.e, up: !N.cfOut() }) === true || JSON.stringify({ lines, arab, broke, en, ar, whole, fail, slow, odd, none, u });
 });
 
 // Google and Cloudflare played: own/site (what each says to the router: a reply, 'day', 'min', 'bad', 'slow'), cloud up or out
@@ -2539,8 +2544,52 @@ await item(177, 'Cloudflare used up: Gemma reads the ordinary messages, a full m
     allergy: al.log.some((x) => /gemma/.test(x)) && !/cephalexin/i.test(al.a), hint: hint === true, mem: /beta/.test(mem), notBest: pick === null && jobs.join() === 'hint,mem', once: once === 0 }) === true || JSON.stringify({ one, two, risk, full, both, none, al, hint, mem, pick, jobs });
 }));
 
+await item(185, 'a patient told with a word before «woman» is a patient, so a second model reads the answer; the reviewer of a deck is told that a title naming one thing needs a point on it (2026-12-26)', async () => {
+  const T = await import(path.join(SRC, 'duckTrust.js')), P = await import(path.join(SRC, 'duckProof.js'));
+  let asked = ''; await P.prove('deckfill', JSON.stringify({ slides: [{ n: 1, t: 'Sulfonamide allergy', pts: [{ h: 'Site', t: 'Furosemide acts on the thick ascending limb' }], src: [1] }] }), { secs: [{ h: 'Loop', t: 'Furosemide acts on the thick ascending limb.' }], topic: 'loop diuretics', ask: async (p) => { asked = asked || p; return '{}'; } });
+  return all({ yes: ['A febrile woman with severe acute pyelonephritis is admitted.', 'An otherwise healthy young man presents with fever', 'The boy was started on phenytoin'].every(T.caseOf), no: !['A drug with a long half-life', 'The first drug was given to man with care', 'What is the mechanism of a beta blocker with ISA?'].some(T.caseOf), told: /لازم تحكي عنه هو نقطة/.test(asked) });
+});
+
+await item(186, 'a long abstract reaches the writer with its main figure and no orphan one, a wrong figure is put right in code, a few universities are all asked, and «who are you» has no period (2026-12-26)', async () => {
+  const M = await import(path.join(SRC, 'duckPropCheck.js'));
+  const ab = `Background: ${'Self-medication is a recognized contributor to resistance in many settings. '.repeat(5)}Methods: ${'A cross-sectional survey was done among adults. '.repeat(3)}Results: ASM was reported by 76.4% of participants within the preceding three months. Among self-medicators, 91.7% obtained antibiotics directly from pharmacies. Inappropriate patterns were common, including dose modification (58.3%) and symptom-based discontinuation (40.4%). ${'Multivariable analysis indicated that it was associated with male sex. '.repeat(7)}Conclusions: It is prevalent.`;
+  const st = { k: 'pm:1', pmid: '1', t: 'Antibiotic self-medication', au: ['Qtait M'], y: 2026, ab, g: 2 }, base = { ...PP.newProp(''), lang: 'ar', design: 'survey', pop: 'طلاب الجامعات', title: 'استخدام المضادات', titleEn: 'Antibiotic use', place: 'Hebron', found: [st], pick: ['pm:1'] };
+  const l = PP.jobQ({ ...base, secs: {} }, 'front').split('\n').find((x) => x.startsWith('[S1]')) || '';
+  const r = await M.checkWriting(['بلغت نسبة ممارسة العلاج الذاتي بالمضادات الحيوية 58.3% بين البالغين [S1].'], { q: `Design: Cross-sectional survey\n[S1] ${ab}`, job: 'front', names: ['intro'], ask: async () => null });
+  const m = (lang, kind) => { const d = { ...base, lang, secs: { obj: '1. قياس' } }, j = PP.jobOf('meth', { design: 'x', setting: 'x', sample: 'x', collect: 'x', analysis: 'x', ethics: 'x', limits: 'x', sites: { kind, areas: [], from: '' }, vars: { dep: ['استخدام المضادات'], ind: ['العمر'] }, tests: [], defs: [{ t: 'استخدام المضادات', d: 'الحصول على مضاد حيوي دون وصفة طبية من طبيب.' }], ask: [{ o: 1, v: 'استخدام المضادات', who: 'طلاب', q: 'هل تناولت مضاداً حيوياً بدون وصفة خلال الفترة الماضية؟', per: 'الأشهر الـ 6 الماضية' }, { o: 4, v: 'الخصائص والاستخدام', who: 'طلاب', q: 'ما هي خصائصك الديموغرافية والاجتماعية؟', per: 'آخر 3 أشهر' }] }, d); if (!j) throw new Error('null ' + lang); return { j, b: PP.assemble({ ...d, secs: { ...d.secs, ...j.secs } }).body }; };
+  const a = m('ar', 'جامعات'), e = m('en', 'hospitals'), c = m('ar', 'صيدليات مجتمعية');
+  return all({ whole: /76\.4%/.test(l) && !/…\s*\(58/.test(l) && l.length < 1150, put: /76\.4%/.test(r.t[0]) && !/58\.3/.test(r.t[0]), all: /كل المواقع \(جامعات\)/.test(a.b) && !/29 موقع/.test(a.b) && /covers all the hospitals/.test(e.b), lot: /29 موقعاً \(صيدليات/.test(c.b), who: a.j.secs.ask[1].per === '—' && !/خلال/.test(a.j.secs.ask[1].q), once: (a.j.secs.ask[0].q.match(/خلال/g) || []).length === 1 });
+});
+
+await item(187, 'an ordinary English word is never told as a drug, and a kidney or liver patient told by an abbreviation is a risky question (2026-12-26)', async () => {
+  const N = await import(path.join(SRC, 'duckNames.js')), T = await import(path.join(SRC, 'duckTrust.js')), G = await import(path.join(SRC, 'duckGroup.js'));
+  const g = (x) => G.groupGuard(T.tidyText(x), G.groupsOf('in a man'), [{ h: 'Skin infections', t: 'Clindamycin is an option for a bite wound infection.' }], '', 'Skin lifting off 10 days into flucloxacillin. Now an infected bite wound. Your choice?').a;
+  const nl = g('Discontinue flucloxacillin and, for the infected bite wound, choose a non\u2011β\u2011lactam antibiotic such as clindamycin [1].'); if (/^\W*Lactam|Lactam (?:or|is)/.test(nl) || !/clindamycin/i.test(nl)) return nl;
+  const a = 'Supportive care is the main cornerstone of medical management [1].', q = 'Mouth ulcers and skin lifting off 10 days into flucloxacillin. Now an infected bite wound. Your choice?';
+  return all({ told: G.drugFirst(a, q) === a, plain: !N.subsOf('The cornerstone, a milestone to obtain, explain and demonstrate in school children, chosen and proven').size, real: ['aspirin', 'methadone', 'insulin', 'penicillin', 'amiodarone', 'prednisone', 'morphine', 'lithium', 'clindamycin', 'nicotine'].filter((w) => !N.subsOf(w).size).join() === '',
+    risky: ['مريض CKD بدو مسكّن لوجع ركبته، شو الأنسب؟', 'Which statin in a patient on dialysis?', 'metformin with an eGFR of 26?', 'دوا مناسب مع تليف؟'].every((x) => T.riskyOf('', x)), story: T.caseOf('مريض سكري بدو مسكّن') && !T.caseOf('شو يعني مريض؟'), not: !T.riskyOf('', 'What is an emulsion?') && !T.riskyOf('', 'delivery systems in pharmaceutics') });
+});
+
+await item(188, 'aspirin is no option for a child, and «free of aspirin», «aspirin-free», «without» offer nothing (2026-12-26)', async () => {
+  const G = await import(path.join(SRC, 'duckGroup.js')), K = await import(path.join(SRC, 'duckKeep.js')), F = await import(path.join(SRC, 'duckFamily.js'));
+  const q = 'ولد عمره 4 سنين طفل معه التهاب أذن وحساسية بنسلين، شو العلاج؟', role = (l, w) => G.rolesOf(l, F.found(l))[F.found(l).findIndex((d) => d.w.toLowerCase() === w)];
+  const src = [{ h: 'Ear pain', t: 'Ear pain in children is treated with an aspirin-free painkiller. Aspirin is used in children with ear pain.' }];
+  return all({ free: role('أوجاع الأذن بتتعالج بمسكن خالي من الأسبرين [1].', 'aspirin') === 'ban', en: role('Use an aspirin-free painkiller [1].', 'aspirin') === 'ban', without: role('A painkiller without aspirin is used.', 'aspirin') === 'ban', still: role('Use aspirin in the heart attack.', 'aspirin') === 'offer',
+    child: K.notForHer(q, 'aspirin') && !K.notForHer('طفل معه Kawasaki شو نعطيه؟', 'aspirin') && !K.notForHer('مريض معه جلطة قلب', 'aspirin'), out: !/^(?!.*(?:نتجنب|بنتجنّب|avoid)).*Aspirin/im.test(G.groupGuard('Aspirin من الخيارات للأطفال [1].', G.groupsOf(q), src, '', q).a) });
+});
+
+await item(189, 'a slide with no title is read by its own lines for the allergic, a bite takes no clindamycin alone, and the adopted dose of paracetamol for the liver (2026-12-26)', async () => {
+  const G = await import(path.join(SRC, 'duckGroup.js')), K = await import(path.join(SRC, 'duckKeep.js'));
+  const lib = (t) => [{ k: 'lib', h: 'ص 101–102', t }], sl = lib('Impetigo\nTopical mupirocin\nCellulitis treatment\nSystemic antibiotics: cephalexin, penicillinase-resistant penicillins,\nclindamycin, or macrolides\nPneumonia treatment\nLevofloxacin'), q = 'عنده حساسية بنسلين شديدة، ومعه هلأ التهاب بالجلد، شو الأنسب؟', r = G.fromNotes(q, sl);
+  const bite = 'Skin peeling after flucloxacillin, allergic to penicillin. Now an infected bite wound. Which drug?', g = (a) => G.groupGuard(a, [], lib('Skin infection treatment: clindamycin, doxycycline'), '', bite).a;
+  return all({ found: /Clindamycin/i.test(r) && /\[1\]/.test(r), only: !/Levo|cephalexin|penicillins/i.test(r), other: !G.fromNotes(q, lib('Diarrhea after clindamycin treatment')), ban: !G.fromNotes(q, lib('Cellulitis treatment: avoid clindamycin')), kid: !G.fromNotes(q, lib('Cellulitis treatment in children: clindamycin')),
+    ear: !G.fromNotes('عنده حساسية بنسلين شديدة ومعه التهاب أذن، شو نعطيه؟', lib('Sinusitis treatment: doxycycline')), bite: !G.fromNotes(bite, sl), lone: !/clindamycin/i.test(g('Clindamycin is the choice [1].')), pair: /clindamycin/i.test(g('Ciprofloxacin with clindamycin is the choice [1].')),
+    dose: K.adopted('قديش الجرعة القصوى للـ paracetamol لمريض كبده تعبان؟').length === 2, brand: G.groupGuard('بينفع ياخد Paracetamol (Panadol) لحد 2 g باليوم [1].', ['liver'], K.adopted('مريض عنده تشمع كبد، بينفع Panadol؟'), '', 'مريض عنده تشمع كبد وبدو مسكن، بينفع Panadol وقديش؟').cut === 0,
+    not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').length });
+});
+
 const bad = rows.filter((r) => !r[2]);
-await item(182, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
+await item(184, 'a part written after the answer does not say it twice: only a new number, ban or fact goes under it (owner, 2026-12-26)', async () => {
   const { newIn } = await import(pathToFileURL(path.join(SRC, 'duckParts.js')));
   const q = 'مريض كلى الـ CrCl عنده 20 ومعه سكري، بنفع ياخد metformin؟', a = 'لأ، ما بنفعش. الميتفورمين ممنوع عند مرضى الـ severe renal impairment، ولما يكون الـ eGFR أو الـ CrCl تحت 30 mL/min لازم نوقّفه نهائي عشان بنخاف من خطر الـ lactic acidosis [9].';
   const twice = 'لأ، ما بنفع ياخد Metformin؛ لأنه الـ CrCl عنده 20 mL/min يعني عنده severe renal impairment، والـ Metformin ممنوع بهاي الحالة عشان خطر الـ lactic acidosis [9].';

@@ -7,11 +7,12 @@ import { NAME } from '@/lib/duckEvalRun';
    one tiny question to every provider of the duck's chain (workers/transfer/src/duck.js CHAIN) and returns whether it
    answered, how fast, and today's use against its cap. One check costs one request per provider. */
 
-const SVC = { reads: 'قراءات قاعدة البيانات اليوم', route: 'الموجّه الذكي', route2: 'الموجّه · Gemini (لما الصغير مش متأكد)', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
+const SVC = { reads: 'قراءات قاعدة البيانات اليوم', route: 'الموجّه الذكي', route2: 'الموجّه · Gemini (لما الصغير مش متأكد)', vercel: 'الموجّه · Vercel (لما تخلص حصة Cloudflare)', 'web-google': 'بحث الإنترنت · Google', 'web-tavily': 'بحث الإنترنت · Tavily (اختياري)', 'web-free': 'بحث الإنترنت · Wikipedia وEurope PMC', pubmed: 'الدراسات · PubMed', europepmc: 'الدراسات · Europe PMC', crossref: 'فحص العناوين · Crossref', openalex: 'الدراسات · OpenAlex (اختياري)' };
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],
   full: ['خلص يومه', CircleAlert, 'warn'],
+  spent: ['خلص رصيد الشهر', CircleAlert, 'warn'],
   busy: ['مزحوم عندهم، بيجرّب غيره', CircleAlert, 'warn'],
   empty: ['رد فاضي', CircleAlert, 'warn'],
   error: ['ما زبط', CircleX, 'bad'],
@@ -20,13 +21,15 @@ const STATE = {
 
 // Workers AI's free day by what Quack asked for (workers/transfer/src/duckNeurons.js, owner, 2026-12-24)
 const JOB = { route: 'الراوتر', best: 'اختيار المقاطع (best)', allergy: 'قراءة الحساسية', left: 'الأجزاء الناقصة', hint: 'فحص التلميحات', mem: 'الذاكرة', mean: 'البحث بالمعنى', same: 'السؤال المكرر', notes: 'فهرسة الشرح' };
-const jobsOf = (d, dev) => Object.entries(d).filter(([k, x]) => x && x.n && k.startsWith('dev_') === dev).map(([k, x]) => [k.replace('dev_', ''), x]).sort((a, b) => b[1].u - a[1].u);
+// Vercel's rows (vercel_route, vercel_best) have no neurons: their own line, in dollars (`d`, millionths)
+const jobsOf = (d, dev) => Object.entries(d).filter(([k, x]) => x && x.n && k.startsWith('dev_') === dev && !/vercel_/.test(k)).map(([k, x]) => [k.replace('dev_', ''), x]).sort((a, b) => b[1].u - a[1].u);
+const vercelOf = (d) => Object.entries(d).filter(([k, x]) => x && x.n && /vercel_/.test(k)).reduce((a, [, x]) => ({ n: a.n + x.n, f: a.f + (x.f || 0), d: a.d + (x.d || 0) }), { n: 0, f: 0, d: 0 });
 const sum = (l, k) => l.reduce((a, [, x]) => a + (x[k] || 0), 0), num = (n, d = 0) => n.toLocaleString('en', { maximumFractionDigits: d });
 function Neurons({ days, free }) {
   const [at, setAt] = useState(0);
   const d = days[at];
   if (!d) return <p className="pd-dv-dim">عدّاد الـ neurons: لسا ما في طلبات مسجلة.</p>;
-  const st = jobsOf(d, false), dev = jobsOf(d, true), u = sum(st, 'u'), per = d.q ? u / d.q : 0;
+  const st = jobsOf(d, false), dev = jobsOf(d, true), u = sum(st, 'u'), per = d.q ? u / d.q : 0, vc = vercelOf(d);
   return (
     <>
       <p className="pd-dv-dim">وين بتروح حصة Workers AI (‏{num(free)} neuron باليوم)</p>
@@ -40,6 +43,7 @@ function Neurons({ days, free }) {
           </div>
         ))}
       </div>
+      {vc.n > 0 && <p className="pd-dv-dim">Vercel بهاليوم: {num(vc.n)} طلب{vc.f ? ` · فشل ${num(vc.f)}` : ''} · ${num(vc.d / 1e6, 4)}</p>}
       <p className="pd-dv-dim">التوكنز والـ neurons من رد Cloudflare نفسه. اللي مكتوب عليه «تقدير» ما رجع معه عدد، فانحسب من طول النص وسعر الموديل.</p>
     </>
   );
@@ -112,6 +116,9 @@ export default function DuckCheck() {
                   <Icon size={18} aria-hidden="true" />
                   <span className="pd-dkm-name"><b>{SVC[r.id] || r.id}</b>{r.model && <small dir="ltr">{r.model}</small>}</span>
                   <span className="pd-dkm-st"><b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>{r.n ? <small>{r.n} نتائج</small> : r.id === 'reads' ? <small dir="ltr">{r.say}</small> : null}</span>
+                  {r.spent && <small className="pd-dv-dim">خلصت الـ5 دولار يوم {new Date(r.spent).toLocaleDateString('en-GB')}. كواك ما بيسأل Vercel لحد ما يرجع رصيد الشهر المجاني، وبيشتغل بالكلمات. ما في شراء رصيد ولا شحن تلقائي.</small>}
+                  {r.credits && r.credits.balance != null && <small className="pd-dv-dim">رصيد Vercel: باقي ${num(r.credits.balance, 2)} · انصرف ${num(r.credits.used, 4)} من أول ما بلّش</small>}
+                  {r.credits && r.credits.error && r.state !== 'nokey' && <small className="pd-dv-dim">ما قدرت أقرأ رصيد Vercel ({r.credits.error})</small>}
                   {r.code && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                 </div>
               );

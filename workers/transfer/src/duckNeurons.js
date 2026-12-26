@@ -37,7 +37,8 @@ async function write(env, now, dev, ask) {
     let tm; await Promise.race([Promise.all(l.map((y) => y.p)), new Promise((ok) => { tm = setTimeout(ok, end - Date.now()); })]); clearTimeout(tm);
   }
   const by = {}, vals = [new Date(now).toISOString().slice(0, 10)];
-  l.forEach(({ x }) => { const b = by[(dev ? 'dev_' : '') + x.job] ||= { n: 0, i: 0, o: 0, u: 0, e: 0, f: 0 }; b.n++; b.u += cost(x); ['i', 'o', 'e', 'f'].forEach((k) => { b[k] += x[k]; }); });
+  // a Vercel row (duckVercel.js) has no neurons and `d`, its millionths of a dollar
+  l.forEach(({ x }) => { const b = by[(dev ? 'dev_' : '') + x.job] ||= { n: 0, i: 0, o: 0, u: 0, e: 0, f: 0, ...('d' in x ? { d: 0 } : {}) }; b.n++; b.u += cost(x); ['i', 'o', 'e', 'f', ...('d' in x ? ['d'] : [])].forEach((k) => { b[k] += x[k] || 0; }); });
   // a json_set() for each job, since D1 takes 32 arguments a function; the names in it are the code's own
   const sets = Object.entries(by).map(([job, b]) => Object.entries(b).map(([k, v]) => [`$.${job}.${k}`, vals.push(v)]));
   if (ask) sets.push([['$.q', vals.push(1)]]);

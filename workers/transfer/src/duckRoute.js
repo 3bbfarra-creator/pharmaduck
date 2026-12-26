@@ -31,6 +31,7 @@
 //   → { steps: [{ do, topic, n }] } | { ask, opts: [{ t, do, topic }] } | { none: 1 }
 // It costs no question of the day (counted apart, ROUTE_DAY per device) and is kept a day per message and context.
 import { cfOut, counted } from './duckNeurons.js';
+import { VG_JOBS, vercelSmall, vg } from './duckVercel.js';
 import { store } from './duckStore.js';
 import { asksOf, optionsOf, pageOf } from './duckParts.js';
 import { caseOf, riskyOf } from './duckTrust.js';
@@ -166,14 +167,16 @@ const said = (r) => (typeof r === 'string' ? r : r && (r.response ?? (((r.choice
 const SPARED = ['allergy', 'left', 'hint', 'mem'];
 // opt: job: its name in the day's count (duckNeurons.js) · max tokens · ms before giving up on a model · tries: how many may be slow or unreadable;
 // one that fails at once takes none of them, so the only try of best() is not lost on a retired model
+// env.CF_OFF: the developers' check, as if Cloudflare's day were over. Who answered goes in env.U.by[job]: 'cf', 'vercel' or 'gemma'
 export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries = 3, read }) {
-  if (!env.AI) throw new Error('no AI');
+  if (!env.AI && !env.CF_OFF) throw new Error('no AI');
+  const by = (w) => { if (env.U) (env.U.by ||= {})[job] = w; };
   const clean = (a) => read(typeof a === 'string' ? a.replace(/<think>[\s\S]*?(<\/think>|$)/g, '') : a);
   const all = Array.from(new Set([env.DUCK_ROUTE_MODEL, ...SMALL].filter(Boolean)));
   const up = all.filter((m) => !(down.get(m) > Date.now()));
   let err = null;
   for (const model of up.length ? up : all) {
-    if (tries-- < 1 || cfOut()) break;
+    if (tries-- < 1 || cfOut() || env.CF_OFF) break;
     try {
       let tm;
       const r = await Promise.race([
@@ -184,12 +187,21 @@ export async function aiSmall(env, sys, text, { job, max = 500, ms = 8000, tries
       const a = said(r);
       const out = clean(a);
       if (out == null) { err = new Error('unread: ' + String(a).slice(0, 80)); continue; }
+      by('cf');
       return { out, model };
     } catch (e) { err = e; if (!e.slow && !cfOut()) { down.set(model, Date.now() + 15 * 60000); tries++; } }
   }
+  // Cloudflare's free day is over: the same request at Vercel AI Gateway (duckVercel.js; owner, 2026-12-26), for the router and the passage pick
+  if ((cfOut() || env.CF_OFF) && VG_JOBS.includes(job) && env.AI_GATEWAY_API_KEY && !(vg.till > Date.now())) {
+    try {
+      const out = clean(await vercelSmall(env, job, sys, text, max, ms));
+      if (out != null) { by('vercel'); return { out, model: 'vercel' }; }
+      err = new Error('vercel unread');
+    } catch (e) { err = e; }
+  }
   if (env.SPARE && SPARED.includes(job) && !(err && err.slow)) {   // after a slow one the student has waited enough
     const a = await env.SPARE(job, sys, text, max, ms), out = a ? clean(a) : null;
-    if (out != null) return { out, model: 'gemma' };
+    if (out != null) { by('gemma'); return { out, model: 'gemma' }; }
   }
   throw err || new Error('no model');
 }

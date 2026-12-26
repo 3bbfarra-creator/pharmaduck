@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -30,6 +30,7 @@ import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckRead
 import { accountOf } from './account.js';
 import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
 import { FREE_DAY, cfOut, neurons, saveNeurons } from './duckNeurons.js';
+import { vercelCredits, vgModel, vgSpent, vg } from './duckVercel.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
 import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
@@ -867,8 +868,9 @@ const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
 const CHECKERS = ['groq2', 'gemini31', 'groq'];
 // the questions with no risk in them that still need a reader: Gemma's thousands a day, the usual readers when its minute is full (owner, 2026-12-24)
-// off until it passes the exam of test/readers.mjs
-const GEMMA_READS = false;
+// the exam of test/readers.mjs, mistakes caught / right answers called wrong, of 20 each: Gemma 26B 19/5 (2.5 s), GPT-OSS 20/3, 3.1 Flash-Lite
+// 20/6, GPT-OSS 20B 19/4 (0.7 to 1.6 s). So 26B reads; the 31B (20/2) takes 17 s, which a student would wait for (2026-12-26)
+const GEMMA_READS = true;
 const LIGHT = ['gemma', 'gemma4'];
 const SOON = 45;
 const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_JSON = 12000 /* two exam questions waited 30 s for each busy model in turn (2026-12-23) */, HEDGE_HARD = 3000, WITHIN_VER = 10000;
@@ -888,7 +890,7 @@ export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
-  if (strong === 'light') { const l = Date.now() % 2 ? LIGHT : [...LIGHT].reverse(); return [...l.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })), ...orderOf('check').filter((m) => !LIGHT.includes(m.id))]; }
+  if (strong === 'light') { return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...orderOf('check').filter((m) => !LIGHT.includes(m.id))]; }
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
@@ -1232,7 +1234,7 @@ async function groupNotes(origin, q) {
   return Array.from(new Set(il.flatMap((k) => hers.filter(([, , i]) => i.includes(k)).slice(0, isInfection(k) ? 1 : 2).map((x) => x[0])))).slice(0, 3);
 }
 // page: the questions of a page, each searched by itself
-async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '', en = false }) {
+async function find(env, origin, { q, parts = [], ids = [], more = '', page = [], few = false, pids = [], ill = '', by = '' }) {
   const lines = page.length ? page.slice(0, 10) : [q, ...parts].filter(Boolean).slice(0, 5), hers = await groupNotes(origin, lines.join('\n'));
   // `poor`: Cloudflare was out, so only the words were searched, or nobody chose among the passages: what is written from it is kept an hour, not a week (2026-12-24)
   let poor = false;
@@ -1254,7 +1256,7 @@ async function find(env, origin, { q, parts = [], ids = [], more = '', page = []
   const hit = await store.match(key);
   let use = hit ? await hit.json() : null;
   if (!use) {
-    use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max, en && !page.length && !more);
+    use = await best(env, more ? q + '\n' + more.slice(0, 600) : q, page.length ? lines : parts, cands, max, page.length || more ? '' : by);
     if (use) await store.put(key, new Response(JSON.stringify(use), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${CACHE_S}` } }));
   }
   // a page: the closest slides of each question, by code, so none is left without its own whatever the small model picks (or when it is out)
@@ -1346,7 +1348,8 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   // a drug that only «outside the notes» names is no answer for such a patient: the notes' own row or a trusted site is (2026-12-24)
   const some = offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
   if (some) b = noNotes(b);
-  if (some && !page && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
+  // …but not from a web page's prose, whose drugs are often of someone else
+  if (some && !page && !web && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
   const warn = cautions(b, gs, secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
   const no = silent(b, gs, secs, about);
@@ -1529,7 +1532,8 @@ async function night(env0, now) {
     write: (p, sys, n) => answer(on(n), day, p, null, sys, false, 1800, { within: 45000 }),
     check: (q, a, d, by) => check(env, q, a, [d], { by }),
     parts: async () => { const r = await fetch(`${origin}/duck/chap.json`, { cf: { cacheTtl: 3600, cacheEverything: true } }); return r.ok ? r.json() : []; },
-    hard: async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4, WAIT: 100000 }), day, p, null, sys, false, 2600, { within: 210000, why })) || { why }; },
+    // stopped by the owner (2026-12-26), the ordinary sections go on; DUCK_HARD:1 in staging.yml brings it back
+    hard: env0.DUCK_HARD && (async (p, sys) => { const why = []; return (await answer(Object.assign(Object.create(env0), { NIGHT: NIGHT_HARD, SHARE: 0.4, WAIT: 100000 }), day, p, null, sys, false, 2600, { within: 210000, why })) || { why }; }),
     review: (q, a, secs, w) => check(Object.assign(Object.create(env0), { NIGHT: NIGHT_READ, SHARE: 0.4 }), q, a, secs, w, true),
   });
 }
@@ -1565,6 +1569,8 @@ export async function duck(path, body, env1, now, ip, origin) {
     await ensure(env); await startReads(env, now);
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
     r = await withKey(path, body, env, now, ip, origin);
+    // who read the message and who picked the passages ('cf', 'vercel', 'gemma'; duckRoute.js aiSmall), for the developers' line of times
+    if (!inner && r && r[1] && env.U.by && /^\/duck\/(route|ask)$/.test(path)) r = [r[0], { ...r[1], pv: env.U.by }];
     // where the day stands now goes with every answer that may have cost something, a refused or a returned one too
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
@@ -1632,10 +1638,19 @@ async function duckOf(path, body, env, now, ip, origin) {
       const r = await thinkSmart(routeSmart(env, day, why), 'Cards:\nc1 = mock exam "beta blockers" (ready). set: n=10. Parts: q1–q10\n\nNew message: خليهم 20 سؤال', ['c1']);
       return { id: 'route2', state: r ? 'ok' : 'error', ms: Date.now() - t0, ...(r ? { say: JSON.stringify(r).slice(0, 120) } : { code: why.join(' · ') || 'unread' }) };
     };
+    // Vercel AI Gateway, Cloudflare's stand-in (duckVercel.js): the same router message as if Cloudflare's day were over, and the $5
+    const vc = async () => {
+      const t0 = Date.now(), credits = await vercelCredits(env), base = { id: 'vercel', model: vgModel(env), credits };
+      if (!env.AI_GATEWAY_API_KEY) return { ...base, state: 'nokey' };
+      try {
+        const r = await think(Object.assign(Object.create(env), { CF_OFF: 1 }), 'New message: اعملي كويز 10 اسئلة عن beta blockers');
+        return { ...base, state: r.model === 'vercel' ? 'ok' : 'error', ms: Date.now() - t0, say: JSON.stringify(r.out).slice(0, 120) };
+      } catch (e) { return { ...base, state: vgSpent() ? 'spent' : 'error', ...(vgSpent() ? { spent: vgSpent() } : {}), ms: Date.now() - t0, code: String(vg.why || (e && e.message) || e).slice(0, 160) }; }
+    };
     if (body.svc) {
-      const [r1, r2, web, dbs] = await Promise.all([rt(), rt2(), webCheck(env), propCheck(env)]);
+      const [r1, r2, r3, web, dbs] = await Promise.all([rt(), rt2(), vc(), webCheck(env), propCheck(env)]);
       const reads = { id: 'reads', state: roomFor(env, 'lib') ? 'ok' : 'full', say: `${readsNow()} / ${capReads(env)}` };
-      return [200, { day, svc: [reads, r1, r2, ...web, ...dbs], ai: await neurons(env), free: FREE_DAY }];
+      return [200, { day, svc: [reads, r1, r2, r3, ...web, ...dbs], ai: await neurons(env), free: FREE_DAY, cfOut: cfOut() }];
     }
     const from = Math.max(0, Math.floor(+body.from) || 0);
     return [200, { day, all: CHAIN.length, rows: await checkAll(env, day, CHAIN.slice(from, from + CHECK_N)), n: CHECK_N }];
@@ -1951,7 +1966,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       // a picture with several questions is searched one question at a time, or the first one's subject takes every place
       const asked = seen.split(/\n(?=\W*(?:question|q|سؤال|السؤال)?\s*\d{1,3}\s*(?:[.):-]|\n))/i).map((x) => norm(x).slice(0, 500)).filter((x) => x.length > 30);
       const illQ = !page.length && !seen && mayBeAllergic(q) ? illLine(q) : '';
-      found = await find(env, origin, { en: !hist.length && !/[\u0600-\u06FF]/.test(q), pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, ill: illQ, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
+      found = await find(env, origin, { by: hist.length ? '' : /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en', pids: Array.isArray(body.pids) ? body.pids : [], few: !body.old && !riskyOf('', `${q} ${mean}`) && !caseOf(q) && !body.hard && optionsOf(q).length < 3, q: sq, ill: illQ, parts: parts.length || asked.length < 2 ? parts : asked.slice(0, 4), ids, page: page.map((x) => withCase(x.t.replace(/\s[a-e][.)]\s*(?:true|false)\b/gi, ''))), more: [page.length ? '' : seen, file ? partOf(file.t, q, 800) : ''].filter(Boolean).join('\n') });
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
@@ -1982,6 +1997,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   await reading;
   const al = !mode || mode === 'web' ? allergyOf(`${q}\n${mean}`) : null, xs = al && !hints && al.any ? await crossSrc(env, origin, al, secs) : null;
   if (xs) secs = [...secs, xs];
+  const ad = !mode && !hints && !page.length ? adopted(`${q}\n${mean}`) : [];
+  secs = [...secs, ...ad];
   const xt = al && !hints ? crossSays(al, secs) : null;
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
   const src = srcOf(secs);
@@ -1991,7 +2008,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v46|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v52|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2163,7 +2180,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
-      const ws = hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }));
+      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }))];
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
@@ -2301,7 +2318,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (jd !== tr.a && tr.chk) { const lc = lineCheck(jd, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, v: lc.v } }; }
     const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v !== 'none' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
-    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: web && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }
     // Gemma misreads a structure now and then (2026-12-23: two right matches called wrong), so its verdict on a drawing is not given as sure

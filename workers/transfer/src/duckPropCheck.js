@@ -521,6 +521,8 @@ export async function checkWriting(texts, { q, job, ask, names = [] }) {
     if (!rows[at[k][0]][at[k][1]].includes(x.s)) return false;
     const [i, r0] = at[k], bare = x.x.replace(/[^\d.,]/g, ''), one = x.have.map((h) => h.replace('%', '')).filter((h, j, a) => a.indexOf(h) === j && h.length === bare.length && lev(h, bare) === 1 && !x.s.includes(h));
     if (!x.wrong && bare.replace(/\D/g, '').length > 2 && one.length === 1) { rows[i][r0] = rows[i][r0].replace(x.s, () => x.s.replace(bare, one[0])); return false; }
+    // the abstract has one number for what the sentence names: that one
+    if (x.wrong && x.have.length === 1 && x.s.split(x.x).length === 2 && !x.s.includes(x.have[0])) { rows[i][r0] = rows[i][r0].replace(x.s, () => x.s.replace(x.x, x.have[0])); return false; }
     const less = sentsOf(rows[i][r0]).filter((s) => s !== x.s).join(' '), all = get().map((p, j) => (j === k ? less : p)).join('\n');
     if (!less || !citesOf(x.s).every((n) => citesOf(all).includes(n) && (!want || !S.has(n) || tellsResult(all, n, S.get(n))))) return true;
     rows[i][r0] = less; return false;

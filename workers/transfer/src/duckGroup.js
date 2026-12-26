@@ -79,10 +79,12 @@ export const illLine = (q) => { const l = illsOf(q); return l.length && !NOT_WHI
 export const asksDrug = (q) => drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any);
 /* The notes' own words for an allergic patient with this infection: first their row on this allergy («حساسية بنسلين | Doxycycline or
    clindamycin»), else the antibiotics they list for the infection which are not of that family or the one next to it */
+// clindamycin or a macrolide alone does not cover Pasteurella (PMC11124134), so a bite takes neither without a partner, and no list for the skin
+const BITE = /\bbit(?:e|es|ten)\b|(?<!\p{L})(?:ال|ب)?عض(?:ه|ة|ته|ها|ني|و)?(?!\p{L})/iu, ALONE = /clindamycin|thromycin/i, PARTNER = /floxacin|cyclin|trimox|trimeth|sulfameth/i;
 const ANTIB = /floxacin|cycline$|thromycin|^(?:clindamycin|linezolid|tedizolid|vancomycin|nitrofurantoin|trimethoprim|trimoxazole|fosfomycin)$/i;
 export function allergyRow(asked, secs) {
   const al = allergyOf(asked), want = illsOf(asked), en = !/[\u0600-\u06FF]/.test(asked), who = al.name(en).join(en ? ' and ' : ' و');
-  if (!al.any || !want.length || groupsOf(asked).length) return '';
+  if (!al.any || !want.length || groupsOf(asked).length || BITE.test(ar(asked))) return '';
   const fits = (d) => !d.cls && !isAllergen(al, d) && !crossOf(al, d.w).length && forIll(asked, secs)(d);
   const names = (t) => Array.from(new Map(found(t).filter(fits).map((x) => [x.id, x.w === 'trimoxazole' ? 'TMP-SMX' : t.slice(x.at, x.end).replace(/^[a-z]/, (c) => c.toUpperCase())])).values());
   const hits = secs.map((d, n) => ({ d, n })).filter(({ d }) => !d.k && !SIDE.test(ar(`${d.h || ''} ${d.en || ''}`)) && !groupsOf(`${d.h || ''} ${d.en || ''}`).length && !/وقاي|بترجع|prophyla|prevent|recurr/i.test(`${d.h || ''} ${d.en || ''}`) && illsOf(`${d.h || ''} ${d.en || ''}`.replace(/\b[CHV]AP\b/g, 'pneumonia')).some((i) => want.includes(i)));
@@ -96,9 +98,23 @@ export function allergyRow(asked, secs) {
     const l = Array.from(new Set(String(d.t || '').split(/\n|(?<=[.؛;])\s+|؛/).filter((u) => !bans(u.split('|')[0])).flatMap(names).filter((w) => w === 'TMP-SMX' || found(w).some((x) => ANTIB.test(x.w)))));
     if (l.length > 1 || (l.length && /علاج|treat|therap|المعقد/i.test(ar(`${d.h || ''} ${d.en || ''}`)))) return en ? `- ${l.join(', ')}: listed in the notes for this infection, and not of the family he is allergic to [${n + 1}]. The culture and the doctor decide between them.` : `- ${l.join('، ')}: من أدوية هالالتهاب بالشرح، ومش من العيلة اللي عنده حساسية منها [${n + 1}]. الاختيار بينهم حسب المزرعة والطبيب.`;
   }
+  // a slide of the library is called «ص 101–102»: its own lines say which infection they are on (2026-12-26). Not for the throat, the ear
+  // and the sinuses, which are one kind here and not one treatment
+  if (!want.includes(2)) for (const [n, d] of secs.entries()) {
+    const l = new Set(); let on = false, treats = false;
+    if (d.k === 'lib' && !groupsOf(d.h || '').length) for (const u of String(d.t || '').split(/\n|(?<=[.؛;])\s+|؛/)) {
+      const here = illsOf(u); if (here.length) { on = here.some((i) => want.includes(i)); treats = false; }
+      const x = ar(u); if (/علاج|treat|therap|choice|first[- ]line|drugs? of|antibiotics?|alternative|خيار/i.test(x)) treats = true;
+      if (!on || !treats || bans(u) || SIDE.test(x) || /resistan|prophyla|prevent|مقاوم|وقاي|after|following|بعد/i.test(x) || Object.values(GROUPS).some(([re]) => re.test(x))) continue;
+      names(u).filter((w) => w === 'TMP-SMX' || found(w).some((y) => ANTIB.test(y.w))).forEach((w) => l.add(w));
+    }
+    const all = Array.from(l);
+    if (all.length) return en ? `- ${all.join(', ')}: listed in the course slides for this infection, and not of the family of the allergy [${n + 1}]. The culture and the doctor decide.` : `- ${all.join('، ')}: من أدوية هالالتهاب بسلايدات المادة، ومش من عيلة الحساسية [${n + 1}]. الاختيار حسب المزرعة والطبيب.`;
+  }
   return '';
 }
-function forIll(asked, secs) {
+function forIll(asked, secs, a = '') {
+  const lone = BITE.test(ar(asked)) && !PARTNER.test(a);
   const want = illsOf(asked), seen = new Map();
   if (!want.length) return () => true;
   secs.forEach((d) => {
@@ -108,7 +124,7 @@ function forIll(asked, secs) {
       found(u).forEach((x) => seen.set(x.id, seen.get(x.id) || !last.length || last.some((i) => want.includes(i))));
     });
   });
-  return (d) => seen.get(d.id) !== false && !OUT_OF.some(([re, no]) => re.test(d.w || d.cls || '') && no(want, asked));
+  return (d) => !(lone && ALONE.test(d.w || '')) && seen.get(d.id) !== false && !OUT_OF.some(([re, no]) => re.test(d.w || d.cls || '') && no(want, asked));
 }
 // a table whose columns are drugs («| Heparin | Warfarin ؛ متى | الآمن بالحمل | —»): each cell said again beside its own drug, or the notes' own
 // «safe in pregnancy» was no source for heparin (2026-12-24)
@@ -348,7 +364,7 @@ export function fromNotes(asked, secs) {
    its own says the ones the answer does offer, with their source */
 export function drugFirst(a, asked) {
   const en = !/[\u0600-\u06FF]/.test(asked), al = allergyOf(asked), who = [...groupsOf(asked).map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و');
-  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
+  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
   const ls = String(a).split('\n').filter((l) => l.trim()), i = ls.findIndex((l) => !/[:：]\**\s*$/.test(l));
   if (i < 0) return a;
   const one = (ls[i].match(/^.*?(?:[.؛;](?=\s|$)|$)/) || [''])[0], ds = found(one), good = offers(one);
@@ -392,7 +408,7 @@ const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان
 const OF_GONE = /^(\s*(?:[-•*]\s+)?)((?:و?(?:إذا|اذا|لو|في حال)\s[^،,\n]*(?:فع[ّ]?ال|ناجح|مناسب|متوفر|متاح|[تين]نفع|زبط|تنجح|ينجح|مانع)[^،,\n]*[،,]|(?:if|when|where)\s[^,\n]*\b(?:effective|suitable|available|tolerated|appropriate|contraindicated|works?|fails?|an option)\b[^,\n]*,)\s*)/i;
 const ofGone = (l) => l.replace(OF_GONE, (m, h, c) => (found(c).length ? m : h));
 // is about something else («(ممنوع لو عنده فشل كلوي)»), so it is read around the drug: what follows it, else the last such word before it
-const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
+const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not|without|free of|بدون|بلا|خالي\\p{L}*\\s+من)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
 const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|و?(?:اهمها|منها|خصوصا|خاصه)|including|especially|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
 export function rolesOf(l, ds) {
@@ -407,6 +423,7 @@ export function rolesOf(l, ds) {
     // «ممنوع في حالات معينة، لكنه خيار متاح للحوامل»: what comes after the «but» is the verdict
     const but = (rest.match(/^[^.؛;\n]*?\s(?:و?لكن\S*|but)\s+([^.؛;\n]*)/i) || [])[1];
     if (but && !ds[k + 1] && /^(?:ممنوع|contraindicated|not (?:safe|recommended))/i.test(but.trim())) return 'ban';
+    if (/^-?\s?free(?![a-z])/i.test(own)) return 'ban';
     if (bans(own) || HARM.test(own)) return but && !BAN.test(but) && /خيار|بديل|\boption\b|\bcan be\b/i.test(but) || (but && SAFE.test(but.replace(NOSAFE, ' '))) ? 'offer' : 'ban';
     // back over a list, not into another sentence
     for (let j = i; ; j--) {
@@ -429,7 +446,7 @@ export function groupGuard(a, groups, secs, own, asked) {
   const strict = groups.filter((k) => NEVER[k]).map((k) => GROUPS[k][0]);
   const allows = groups.length ? backer(groups.map((k) => GROUPS[k][0]), secs, own, strict) : Object.assign(() => true, { banned: () => false });
   const allergen = (d) => al.any && isAllergen(al, d) && !(al.fams.has('nsaid') && inFam('nsaid', d.w) && !al.ids.has(d.id) && nsaidOk(d, secs));
-  const ill = forIll(asked, secs);
+  const ill = forIll(asked, secs, a);
   const ok = (d) => ill(d) && !notForHer(asked, d.w) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   // «which of his drugs worsen it?»: what is named is what harms, unless the sentence offers it (2026-12-24)
@@ -444,7 +461,7 @@ export function groupGuard(a, groups, secs, own, asked) {
   const list = (ds, or) => { const l = Array.from(new Set(ds.map(say))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(en ? ', ' : '، ')}${en ? (or ? ' or ' : ' and ') : or ? ' أو ' : ' و'}${l[l.length - 1]}`; };
   const retold = (s, ds) => {
     // a web page's sentence is not told again as an option: «gentamicin», of newborns there, became a drug for a child's pneumonia (2026-12-25)
-    const yes = secs.some((x) => x.k === 'web') ? [] : ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
+    const yes = secs.some((x) => x.k === 'web') ? [] : ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !/^lactam/i.test(d.w) && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
     const who = [names, alN].filter(Boolean).join(and), refs = Array.from(new Set(s.match(/\[\d{1,2}\]/g) || [])).join('');
     return [yes.length ? (en ? `${list(yes, true)} ${new Set(yes.map(say)).size > 1 ? 'are options' : 'is an option'} in ${who}` : `${list(yes, true)} من الخيارات ${who}`) : '',
       no.length ? (en ? `${yes.length ? 'avoid' : 'Avoid'} ${list(no)}${yes.length ? '' : ` in ${who}`}` : `بنتجنّب ${list(no)}${yes.length ? '' : ` ${who}`}`) : ''].filter(Boolean).join(en ? '; ' : '، و') + (yes.length || no.length ? `${refs ? ' ' + refs : ''}.` : '');

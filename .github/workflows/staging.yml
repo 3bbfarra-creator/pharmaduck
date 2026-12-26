@@ -78,6 +78,7 @@ jobs:
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}             # Z.ai GLM Flash (2026-12-21)
           EXPERIENTIAL_API_KEY: ${{ secrets.EXPERIENTIAL_API_KEY }}   # Experiential Labs, free models only (2026-12-21)
           REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}   # Requesty, its free Gemma only (2026-12-26)
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}   # Vercel AI Gateway, when Cloudflare's day is over; or set on the worker itself (2026-12-26)
           CLOD_API_KEY: ${{ secrets.CLOD_API_KEY }}   # CLoD, its free model only (2026-12-23)
           NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}           # «بروبوزال»: PubMed 10 a second instead of 3 (optional)
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}   # «بروبوزال»: OpenAlex needs a free key since 2026-02-13
@@ -91,7 +92,7 @@ jobs:
           [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
-              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+              -e "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml > wrangler.test.toml
           # run beside D1 (ENAM), not beside the student: from Palestine the worker was in Marseille, and each of the 11 or so reads before an answer crossed the ocean (2026-12-26)
           printf '\n[placement]\nregion = "aws:us-east-1"\n' >> wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
@@ -102,7 +103,7 @@ jobs:
           sub=${url#https://pharmaduck-transfer-test.}
           site="https://pharmaduck-test.$sub"
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
-          # crons = [] since 2026-12-23 (owner): stopped until Quack's round 2 is accepted; then ["* * * * *"] again
+          # the cron of wrangler.toml, every minute: on again since 2026-12-26 (owner accepted the medical fixes)
           # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Once Quack is published: "* 0-6 * * *" (2:00 to 9:00 in Palestine)
           # DUCK_OPEN, DUCK_DEV_SHARE: open and unlimited while only the test site has Quack. Once it is published: DUCK_DEV_SHARE 0.2 and DUCK_SHARE 0.2, since both sites use the same keys
           $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:1"
@@ -110,7 +111,7 @@ jobs:
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi
           # «اسأل البطة»: each AI provider's key, when it is set in GitHub
-          for k in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY GROQ_API_KEY OPENROUTER_API_KEY SAMBANOVA_API_KEY OLLAMA_API_KEY ZAI_API_KEY EXPERIENTIAL_API_KEY CLOD_API_KEY REQUESTY_API_KEY NCBI_API_KEY OPENALEX_API_KEY TAVILY_API_KEY; do
+          for k in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY GROQ_API_KEY OPENROUTER_API_KEY SAMBANOVA_API_KEY OLLAMA_API_KEY ZAI_API_KEY EXPERIENTIAL_API_KEY CLOD_API_KEY REQUESTY_API_KEY AI_GATEWAY_API_KEY NCBI_API_KEY OPENALEX_API_KEY TAVILY_API_KEY; do
             if [ -n "${!k}" ]; then printf %s "${!k}" | $W secret put "$k" -c wrangler.test.toml; fi
           done
           echo "WORKER_URL=$url" >> "$GITHUB_ENV"
@@ -201,3 +202,27 @@ jobs:
           npx --yes wrangler@4 d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT day, v FROM duck_ai ORDER BY day DESC LIMIT 7" | grep -E '"(day|v)"'
           # Workers AI's free 10,000 neurons a day, by hour and model, of the whole account (2026-12-24: gone at 06:33 with 7 requests of ours)
           curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d "$(jq -n --arg a "$CLOUDFLARE_ACCOUNT_ID" --arg t "$(date -u -d '30 hours ago' +%FT%TZ)" '{query: "query($a: string!, $t: Time!) { viewer { accounts(filter: { accountTag: $a }) { aiInferenceAdaptiveGroups(limit: 500, filter: { datetime_geq: $t }) { count sum { totalNeurons } dimensions { datetimeHour modelId } } } } }", variables: {a: $a, t: $t}}')" | jq -r 'if .errors then "neurons: " + (.errors | map(.message) | join("; ")) else .data.viewer.accounts[0].aiInferenceAdaptiveGroups | sort_by(.dimensions.datetimeHour)[] | "neurons \(.dimensions.datetimeHour) \(.dimensions.modelId) \(.count) requests \(.sum.totalNeurons | floor)" end'
+
+      # Vercel AI Gateway, the router's stand-in when Cloudflare's free day is over (owner, 2026-12-26; src/duckVercel.js): whether each
+      # worker has the secret AI_GATEWAY_API_KEY (its name only), then the router asked once as if Cloudflare were out, and the credit.
+      # The worker keeps the answer 6 hours, so pushes cost little of the $5. Never fails the run
+      - name: Quack's stand-in at Vercel
+        continue-on-error: true
+        working-directory: workers/transfer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          GH_KEY: ${{ secrets.AI_GATEWAY_API_KEY != '' }}
+        run: |
+          echo "AI_GATEWAY_API_KEY in GitHub's secrets: $GH_KEY" | tee -a "$GITHUB_STEP_SUMMARY"
+          for c in wrangler.test.toml wrangler.toml; do
+            names=$(npx --yes wrangler@4 secret list -c "$c" 2>&1 | jq -r '.[].name' 2>/dev/null || echo "(could not list)")
+            has=$(echo "$names" | grep -cx AI_GATEWAY_API_KEY || true)
+            # a key under another name is found by its name alone
+            echo "AI_GATEWAY_API_KEY on $(grep -m1 '^name' "$c" | cut -d'"' -f2): $([ "$has" = 1 ] && echo yes || echo no) · names like it: $(echo "$names" | grep -iE 'vercel|gateway|vgw' | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          [ -n "$WORKER_URL" ] && [ -n "$PUSH_ADMIN_TOKEN" ] || exit 0
+          r=$(curl -s -m 40 -X POST "$WORKER_URL/duck/admin/vercel" -H "Authorization: Bearer $PUSH_ADMIN_TOKEN" || true)
+          echo "vercel check: $r"
+          echo "Vercel stand-in: $(echo "$r" | jq -c '{by, model, ms, kept, credits, error}' 2>/dev/null || echo "$r" | head -c 300)" >> "$GITHUB_STEP_SUMMARY"
