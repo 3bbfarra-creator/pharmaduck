@@ -1838,7 +1838,7 @@ await item(121, "Workers AI writes no answer: its free neurons are the router's 
 });
 
 await item(122, 'an answer written while Cloudflare was out is kept an hour, not a week, and is not lent to other wordings', async () => {
-  const till = [], q = 'ليش بنعطي NAC بتسمم الباراسيتامول؟', DB = { ...db, prepare: (sql) => { const o = db.prepare(sql), b = o.bind; if (/INTO duck_cache/.test(sql)) o.bind = (...x) => { if (!/pick|route|lib/.test(x[0])) till.push(x[2] - Date.now()); return b(...x); }; return o; } };
+  const till = [], q = 'ليش بنعطي NAC بتسمم الباراسيتامول؟', DB = { ...db, prepare: (sql) => { const o = db.prepare(sql), b = o.bind; if (/INTO duck_cache/.test(sql)) o.bind = (...x) => { if (!/pick|route|lib|asking/.test(x[0])) till.push(x[2] - Date.now()); return b(...x); }; return o; } };
   const go = async (run) => { S = { main: 'الـ NAC بيرجّع الـ glutathione فبيرتبط بالـ NAPQI [1].' }; cache.clear(); use.clear(); till.length = 0; await duck('/duck/ask', { id: 'dev1', q, ids: near(/NAPQI/i).slice(0, 2) }, env({ DB, AI: { run } }), Date.now(), '1.1.1.1', 'https://x'); return till.map((x) => Math.round(x / 3600000)); };
   const out = await go(async () => { throw new Error('4006: you have used up your daily free allocation'); });
   cf.till = 0; const up = await go(env().AI.run);
