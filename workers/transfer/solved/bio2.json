@@ -386,7 +386,7 @@
 {"id":"v37d9c9","q":"The transfer of a 3-carbon unit, from sedoheptulose-7-phosphate to glyceraldehyde-3-phosphate to form","o":["fructose-6-phosphate","glucose-6-phosphate","bisphosphofructose 1,2","glyceraldehyde-3-phosphate"],"a":0,"e":"transaldolase بينقل 3 كربونات."},
 {"id":"vbe2548","q":"is a prerequisite for- digestion of lipids. The lipids are dispersed into smaller droplets","o":["Emulsification","Anabolism","Detergent","Peristalsis"],"a":0,"e":"أملاح المرارة بتعمل قطرات صغيرة."},
 {"id":"v6ae537","q":"The major dietary lipids are triacyl glycerol, cholesterol and phospholipids. The average normal Indian diet contains about 20-30 of lipids per day","o":["False","True"],"a":1,"e":"20–30 غرام."},
-{"id":"v138ccd","q":"The enzyme L-gulonolactone oxidase is absent in human","o":["False","Ture"],"a":1,"e":"عشان هيك فيتامين C لازم من الأكل."},
+{"id":"v138ccd","q":"The enzyme L-gulonolactone oxidase is absent in human","o":["False","True"],"a":1,"e":"عشان هيك فيتامين C لازم من الأكل."},
 {"id":"v933f7f","q":"The major end products of the digestion of TAG are 2-MAG","o":["78%","20%","15%","50%"],"a":0,"e":"2-MAG هو الناتج الأكبر."},
 {"id":"vf56464","q":"Although brain represents only of adult body weight","o":["12%","2%","10%","5%"],"a":1,"e":"2% من الوزن بس بيستهلك كثير."},
 {"id":"vdc5dd1","q":"HMG CoA reductase plays vital role in regulation of cholesterol synthesis","o":["False","True"],"a":1,"e":"الخطوة المحدِّدة وهدف الـ statins."},
