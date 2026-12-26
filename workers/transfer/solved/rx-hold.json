@@ -1,5 +1,4 @@
 [
-{"id":"r11","q":"Compared with a chest X-ray, a CT scan exposes the patient to about how much more radiation?","o":["7 times","2 times","20 times","The same"],"a":0,"why":"المراجع بتقول أكتر من كل الخيارات"},
 {"id":"r19","q":"CRB-65 (without urea) is mainly useful in:","o":["The primary care setting","The ICU","Pediatric wards","Operating rooms"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"r31","q":"Which complication of influenza is linked to aspirin use in children?","o":["Reye’s syndrome","Transverse myelitis","Otitis media","Myocarditis"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"r36","q":"Which patient is at HIGH risk of influenza complications?","o":["A 30-year-old pregnant woman","A healthy 25-year-old man","A 40-year-old with treated hypertension alone","A 10-year-old healthy child"],"a":0,"why":"جرعات أو مرضى"},
@@ -22,7 +21,6 @@
 {"id":"r86","q":"In young children, brain abscess is usually associated with:","o":["Congenital heart disease","Asthma","Diabetes","Hypertension"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"r95","q":"Which is classified as a COMPLICATED UTI?","o":["Cystitis in a patient with a urinary catheter","Acute cystitis in a healthy non-pregnant woman","First episode of cystitis in a young woman","Simple urethritis"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"r102","q":"An infant with fever above ___ °C should be investigated for UTI.","o":["39","37.5","38","40.5"],"a":0,"why":"جرعات أو مرضى"},
-{"id":"r103","q":"A Foley catheter should be changed every:","o":["1 week","1 day","1 month","6 months"],"a":0,"why":"الـ CDC ما بينصح بموعد ثابت"},
 {"id":"r105","q":"A man with uncomplicated lower UTI should be treated for:","o":["7–10 days","3 days","Single dose","6 weeks"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"r106","q":"Why is co-trimoxazole use now greatly restricted?","o":["Bone marrow suppression and hematologic effects","Ototoxicity","Tendon rupture","Hemolysis in neonates only"],"a":0,"why":"جرعات أو مرضى"},
 {"id":"r109","q":"Nitrofurantoin is contraindicated in a patient with:","o":["G6PD deficiency","Hypertension","Asthma","Hypothyroidism"],"a":0,"why":"جرعات أو مرضى"},

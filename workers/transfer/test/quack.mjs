@@ -2325,10 +2325,22 @@ await item(160, 'a question of the bank is answered from the ones solved ahead, 
 
 await item(161, 'every question solved ahead is found when it is sent as it is written: «… is called a:» was read as option A, «5-Fluorouracil» as question 5, «False / True» not at all (2026-12-24)', async () => {
   const S = await import(path.join(SRC, 'duckSolved.js')), M = new Map(), R = [];
-  for (const s of Object.keys(S.SUBJ)) for (const x of JSON.parse(fs.readFileSync(path.join(SRC, `../solved/${s}.json`), 'utf8'))) { const k = await S.keyOf(x.q, x.o); if (k) { M.set(k, [x.o[x.a], x.e, s, x.q, x.o]); R.push([k, x]); } }
+  for (const s of Object.keys(S.SUBJ)) for (const x of JSON.parse(fs.readFileSync(path.join(SRC, `../solved/${s}.json`), 'utf8'))) { const k = await S.keyOf(x.q, x.o); if (k) { M.set(k, [S.ansOf(x), x.e, s, x.q, x.o, ...(x.p ? [1] : [])]); R.push([k, x]); } }
   const miss = [];
-  for (const [k, x] of R) { const r = await S.solvedIn(`${x.q}\n${x.o.map((o, i) => `${'abcdefgh'[i]}. ${o}`).join('\n')}`, async (y) => M.get(y)); if (!r || r[0].key !== k || S.bare(r[0].right.t) !== S.bare(M.get(k)[0])) miss.push(x.id); }
+  for (const [k, x] of R) { const r = await S.solvedIn(`${x.q}\n${x.p ? '[رسمة] a drawing\n' : ''}${x.o.map((o, i) => `${'abcdefgh'[i]}. ${o}`).join('\n')}`, async (y) => M.get(y)); if (!r || r[0].key !== k || (!r[0].right.many && S.bare(r[0].right.t) !== S.bare(M.get(k)[0].t || M.get(k)[0]))) miss.push(x.id); }
   return all({ rows: R.length > 6000, found: miss.length <= R.length / 200 }) === true ? true : `${miss.length} of ${R.length} not found: ${miss.slice(0, 40).join(' ')}`;
+});
+
+await item(182, 'an open question, one with two right options, one whose right answer is not among them, and one with a drawing are answered from the ones solved ahead (owner, 2026-12-26)', async () => {
+  const S = await import(path.join(SRC, 'duckSolved.js')), rows = [{ q: 'Compare exotoxins and endotoxins', o: [], t: 'Exotoxins are proteins.\n- Endotoxins are LPS.' }, { q: 'Which are vowels of the alphabet', o: ['A', 'E', 'K'].map((x) => 'letter ' + x), a: [0, 1], e: 'why' },
+    { q: 'What is two plus two in numbers', o: ['three', 'five', 'six'], a: -1, t: 'four', e: 'why' }, { q: 'The rings labeled F and R are', o: ['pyridine', 'furan', 'pyrrole'], a: 1, p: 1, e: 'why' }, { q: 'Which ring has an oxygen in it', o: ['pyridine', 'furan', 'pyrrole'], a: 1, e: 'why' }];
+  const M = new Map(); for (const x of rows) M.set(await S.keyOf(x.q, x.o), [S.ansOf(x), x.e, 'org', x.q, x.o, ...(x.p ? [1] : [])]);
+  let n = 0; const get = async (k) => { n += 1; return M.get(k); }, put = (x, fig = '') => `${x.q}\n${fig}${x.o.map((o, i) => `${'abc'[i]}. ${o}`).join('\n')}`, of = async (t) => (await S.solvedIn(t, get) || [])[0]?.right;
+  const open = await of('حل هاد السؤال\n' + rows[0].q + '?'), many = await of(put({ ...rows[1], o: [...rows[1].o].reverse() })), no = await of(put(rows[2])), fig = await of(put(rows[3], '[رسمة] two rings\n')), bad = await of(put(rows[4], '[رسمة] two rings\n')), page = await S.solvedIn(`1. ${rows[0].q}?\n2. ${put(rows[1])}`, get);
+  n = 0; const long = await of(Array.from({ length: 30 }, (_, i) => `a line ${i} of a long question`).join('\n')), cost = n;
+  // the reply as the student reads it, and none for the rest of the file's own rows
+  const L = JSON.parse(fs.readFileSync(path.join(SRC, '../solved/mic.json'), 'utf8')).find((x) => !x.o.length), said = L && await ask({ study: 1, ids: [], q: L.q }, { main: 'x [1]' });
+  return all({ open: open && open.open && open.t === rows[0].t, many: many && many.t === 'B. letter E + C. letter A', no: no && no.none === 1 && no.t === 'four', fig: fig && fig.t === 'furan', bad: !bad, page: page && page.length === 2, long: !long && cost <= 3, said: !!said && said.by === 'solved' && said.a.startsWith(L.t.slice(0, 40)) && /\[1\]$/.test(said.a) });
 });
 
 await item(173, 'one of the bank with a letter read wrong is still found, and a word or an option changed for a real one is not; a page gives the ones solved ahead at once and asks for the others alone (owner, 2026-12-25)', async () => {
