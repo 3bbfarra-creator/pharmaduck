@@ -13,11 +13,17 @@
 //   AI_GATEWAY_MODEL (the exam) asks that model alone. Prices per million tokens [in, out] (2026-12-26) count the dollars of a
 //   request that comes back without them.
 // Each request is a row of the day's count (duckNeurons.js) as job «vercel_<job>», with no neurons and `d`, millionths of a dollar.
+import { cfLow, cfOut } from './duckNeurons.js';
 export const VG_JOBS = ['route', 'best'];
 const URL = 'https://ai-gateway.vercel.sh/v1';
 const MODELS = ['amazon/nova-micro', 'meta/llama-3.1-8b'], PRICE = { 'amazon/nova-micro': [0.035, 0.14], 'meta/llama-3.1-8b': [0.22, 0.22], 'mistral/mistral-nemo': [0.029, 0.03] };
 // the provider each known model is kept on (the one its catalog entry says trains on nothing); another model goes where Vercel sends it
 const ONLY = { 'meta/llama-3.1-8b': ['bedrock'], 'mistral/mistral-nemo': ['deepinfra'], 'amazon/nova-micro': ['bedrock'] };
+// who picks the passages: rerankers, on the free tier too, 5 requests a minute each, no training on what they get. On 84 questions (owner, 2026-12-26;
+// the notes' answer among what was picked, of 94): rerank-3 74, 2.5-lite 72, 3-lite 69, Nova 68, Cloudflare's reranker 69, the search's own order 65.
+// Never a paid-only one here (cohere/rerank-v5-fast): its 402 would read as «the $5 is used up»
+const RANKERS = ['voyage/rerank-3', 'voyage/rerank-2.5-lite', 'voyage/rerank-3-lite'];
+Object.assign(PRICE, { 'voyage/rerank-3': [0.05, 0], 'voyage/rerank-2.5-lite': [0.02, 0], 'voyage/rerank-3-lite': [0.02, 0] });
 const modelsOf = (env) => (env.AI_GATEWAY_MODEL ? [env.AI_GATEWAY_MODEL] : MODELS);
 export const vgModel = (env) => modelsOf(env)[0];
 // resting, in this worker only: not on the free tier or no payment method on the account (403), a wrong key (401): 3 hours, the owner
@@ -51,29 +57,39 @@ async function spentStill(env) {
 }
 export const vgOut = () => vg.till > Date.now() || vg.spent > 0;
 export const vgSpent = () => vg.spent;
+// Vercel's turn: Cloudflare's day is over, or down to the last neurons, which are the search's (duckNeurons.js KEEP)
+export const vercelTurn = (env) => !!env.AI_GATEWAY_API_KEY && !(vg.till > Date.now()) && (cfOut() || !!env.CF_OFF || (cfLow() && !vg.spent));
 const said = (j) => (((j && j.choices) || [])[0] || {}).message?.content;
 
 // one request: the text of the reply, or a thrown error (e.slow after ms). A model busy this minute (429) hands over to the next
-export async function vercelSmall(env, job, sys, text, max, ms) {
+export const vercelSmall = (env, job, sys, text, max, ms) => first(env, modelsOf(env), async (model) => said(await one(env, job, model, 'chat/completions', { messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: max, temperature: 0, ...(ONLY[model] ? { providerOptions: { gateway: { only: ONLY[model] } } } : {}) }, ms)));
+// the passages' scores for a question, in their order
+export const vercelRank = (env, job, query, documents, ms) => first(env, RANKERS, async (model) => {
+  const j = await one(env, job, model, 'rerank', { query, documents, top_n: documents.length }, ms), v = Array(documents.length).fill(0);
+  if (!Array.isArray(j && j.results) || !j.results.length) throw new Error('vercel: no scores');
+  j.results.forEach((x) => { v[x.index] = +x.relevance_score || 0; });
+  return v;
+});
+async function first(env, models, ask) {
   if (!env.AI_GATEWAY_API_KEY) throw new Error('vercel: no key');
   if (vg.till > Date.now() || (await spentStill(env))) throw new Error('vercel: resting, ' + vg.why);
-  const up = modelsOf(env).filter((m) => !((vg.rest[m] || 0) > Date.now()));
+  const up = models.filter((m) => !((vg.rest[m] || 0) > Date.now()));
   if (!up.length) throw new Error('vercel: resting, ' + vg.why);
   let err;
   for (const model of up) {
-    try { return await one(env, job, model, sys, text, max, ms); } catch (e) { err = e; if (e.status !== 429) break; }
+    try { return await ask(model); } catch (e) { err = e; if (e.status !== 429) break; }
   }
   throw err;
 }
-async function one(env, job, model, sys, text, max, ms) {
+async function one(env, job, model, path, body, ms) {
   const u = env.U, x = { job: 'vercel_' + job, model: 'vercel:' + model, i: 0, o: 0, e: 0, f: 0, u: 0, d: 0 };
   let ok;
   if (u) (u.ai = u.ai || []).push({ x, p: new Promise((r) => { ok = r; }) });
   try {
-    const r = await fetch(`${URL}/chat/completions`, {
+    const r = await fetch(`${URL}/${path}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.AI_GATEWAY_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: max, temperature: 0, ...(ONLY[model] ? { providerOptions: { gateway: { only: ONLY[model] } } } : {}) }),
+      body: JSON.stringify({ model, ...body }),
       signal: AbortSignal.timeout(ms),
     }).catch((e) => { if (e && /timeout|abort/i.test(String(e.name || e.message))) { const s = new Error('slow'); s.slow = 1; throw s; } throw e; });
     const j = await r.json().catch(() => null);
@@ -82,12 +98,13 @@ async function one(env, job, model, sys, text, max, ms) {
       if (r.status === 402) await spentNow(env, m); else rest(model, r.status, m);
       const e = new Error(`vercel ${r.status}: ${String(m).slice(0, 240)}`); e.status = r.status; throw e;
     }
-    const g = (j && j.usage) || {};
-    Object.assign(x, { i: g.prompt_tokens || 0, o: g.completion_tokens || 0 });
-    const usd = Number(g.cost);
+    // a reranker counts its tokens in `meta` and says its dollars in `provider_metadata`
+    const g = (j && j.usage) || {}, bill = ((j && j.meta) || {}).billed_units || {};
+    Object.assign(x, { i: g.prompt_tokens || bill.input_tokens || 0, o: g.completion_tokens || 0 });
+    const usd = Number(g.cost ?? (((j && j.provider_metadata) || {}).gateway || {}).cost);
     const [pi, po] = PRICE[model] || PRICE['meta/llama-3.1-8b'];
     x.d = Math.round((usd >= 0 && Number.isFinite(usd) ? usd : (x.i * pi + x.o * po) / 1e6) * 1e6);
-    return said(j);
+    return j;
   } catch (e) { x.f = 1; throw e; } finally { if (ok) ok(); }
 }
 

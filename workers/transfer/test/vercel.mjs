@@ -69,4 +69,31 @@ cf.till = 0; vg.till = 0; vg.rest = {};
 const c0 = cfRuns; cfSays = () => ({ response: '{"do":"quiz"}' });
 r = await aiSmall({ ...envOf(), CF_OFF: 1 }, 'sys', 'x', { job: 'route', read });
 assert.equal(r.model, 'vercel'); assert.equal(cfRuns, c0);
-console.log('vercel: 9 checks passed');
+// The day's last neurons are the search's (KEEP): from 9,700 on the router and the passages are Vercel's, the search by meaning Cloudflare's
+const { used, cfLow, startNeurons, counted } = await import('../src/duckNeurons.js'), { best } = await import('../src/duckMind.js');
+const day = new Date().toISOString().slice(0, 10), DB = (n) => ({ prepare: () => ({ bind: () => ({ first: async () => ({ v: JSON.stringify({ q: 900, route: { n: 1, u: n - 100 }, best: { n: 1, u: 100 } }) }) }) }) });
+const cands = [{ i: 1, h: 'a', t: 'one' }, { i: 2, h: 'b', t: 'two' }, { i: 3, h: 'c', t: 'three' }, { i: 'l1', k: 'drive', h: 'd', t: 'four' }];
+const at = async (n) => { Object.assign(used, { day: '', n: 0, at: 0 }); let p; startNeurons({ DB: DB(n), LATER: (x) => { p = x; } }); await p; };
+let models = [], busy = [];
+const f0 = globalThis.fetch;
+globalThis.fetch = async (u, o) => {
+  if (!String(u).endsWith('/v1/rerank')) return f0(u, o);
+  const b = JSON.parse(o.body); models.push(b.model);
+  if (busy.includes(b.model)) return new Response(JSON.stringify({ error: { message: 'limit of 5 requests per minute' } }), { status: 429 });
+  return new Response(JSON.stringify({ results: [{ index: 3, relevance_score: 0.9 }, { index: 1, relevance_score: 0.8 }, { index: 0, relevance_score: 0.1 }, { index: 2, relevance_score: 0.1 }], meta: { billed_units: { input_tokens: 2500 } }, provider_metadata: { gateway: { cost: '0.000125' } } }), { status: 200 });
+};
+const rank = () => ({ response: [{ id: 2, score: 0.9 }, { id: 0, score: 0.5 }] });
+await at(9600); assert.ok(!cfLow()); cfSays = rank; env = envOf(); await best(env, 'q', [], cands, 2, 'en'); assert.deepEqual(models, []); assert.equal(env.U.by.best, 'cf');
+await at(9750); assert.ok(cfLow()); const c1 = cfRuns;
+env = envOf(); assert.deepEqual((await best(env, 'q', [], cands, 2, 'en')).sort(), [0, 3]); assert.equal(cfRuns, c1); assert.deepEqual(models, ['voyage/rerank-3']); assert.equal(env.U.by.best, 'vercel');
+assert.equal(env.U.ai[0].x.d, 125); assert.equal(env.U.ai[0].x.i, 2500); assert.equal(env.U.ai[0].x.u, 0);
+r = await aiSmall(envOf(), 'sys', 'x', { job: 'route', read }); assert.equal(r.model, 'vercel'); assert.equal(cfRuns, c1, 'the router leaves the last neurons');
+await counted(envOf(), 'search', '@cf/baai/bge-m3', { text: ['x'] }); assert.equal(cfRuns, c1 + 1, 'the search still has them');
+// an Arabic question: one request, with the question as told in English; a busy reranker hands over; all busy: Cloudflare's
+busy = ['voyage/rerank-3']; models = []; await best(envOf(), 'mean in English', ['line one', 'line two'], cands, 2, 'ar'); assert.deepEqual(models, ['voyage/rerank-3', 'voyage/rerank-2.5-lite']);
+vg.rest = {}; busy = ['voyage/rerank-3', 'voyage/rerank-2.5-lite', 'voyage/rerank-3-lite']; env = envOf(); cfSays = rank; assert.ok((await best(env, 'q', [], cands, 2, 'en')).includes(2)); assert.equal(env.U.by.best, 'cf');
+// no key, or the month's credit used up: Cloudflare to the end, as before
+cfSays = () => ({ response: '{"do":"quiz"}' }); vg.rest = {};
+r = await aiSmall({ ...envOf(), AI_GATEWAY_API_KEY: '' }, 'sys', 'x', { job: 'route', read }); assert.notEqual(r.model, 'vercel');
+vg.spent = Date.now(); vg.look = Date.now(); r = await aiSmall(envOf(), 'sys', 'x', { job: 'route', read }); assert.notEqual(r.model, 'vercel'); vg.spent = 0;
+console.log('vercel: 17 checks passed');
