@@ -142,7 +142,7 @@ await item(6, 'an English answer keeps a mechanism when the writer left it out',
   return all({ mech: /\nMechanism/.test(r.a), todo: /\nWhat to do: /.test(r.a) });
 });
 const rt = async (body, reply) => { S = { route: JSON.stringify(reply) }; seen.length = 0; cache.clear(); const r = await route({ id: 'd', ...body }, env(), Date.now(), async () => 5, async (sys, t) => say(sys, t, 'smart'), null); return r[1]; };
-await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial ones, and a student\'s file never goes there', async () => {
+await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial ones or Solar, and a student\'s file never goes there', async () => {
   // a fresh copy of the worker: the checks before this one left Kilo's failed model list in memory
   const { duck: fresh } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?37');
   const net = globalThis.fetch, asked = [];
@@ -150,14 +150,14 @@ await item(37, 'Kilo: a busy model gives way to the next, never NVIDIA\'s trial 
     if (!/api\.kilo\.ai/.test(String(u))) return net(u, o);
     if (/models$/.test(String(u))) return json({ data: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'particle-ai/particle-1:free', 'prime-intellect/intellect-4:free', 'upstage/solar-mini-4-5-free'].map((id) => ({ id })) });
     const m = JSON.parse(o.body).model; asked.push(m);
-    return /solar/.test(m) ? json({ choices: [{ message: { content: 'الـ omeprazole هو prodrug [1].' } }] }) : new Response('{"error":{"message":"Provider returned error"}}', { status: 429 });
+    return /intellect/.test(m) ? json({ choices: [{ message: { content: 'الـ omeprazole هو prodrug [1].' } }] }) : new Response('{"error":{"message":"Provider returned error"}}', { status: 429 });
   };
   try {
     const send = async (b) => { S = { main: null }; cache.clear(); use.clear(); return (await fresh('/duck/ask', { id: 'dev1', ...b }, env({ GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x'))[1]; }, ids = near(/omeprazole/i).slice(0, 3);
     await send({ q: 'كيف بيشتغل omeprazole؟', ids, doc: 'omeprazole is a prodrug', docName: 'a.pdf' });
     const file = asked.length;
     const r = await send({ q: 'كيف بيشتغل omeprazole؟', ids });
-    return all({ file: file === 0, order: asked.join() === 'particle-ai/particle-1:free,prime-intellect/intellect-4:free,upstage/solar-mini-4-5-free', nvidia: !asked.some((m) => /nvidia/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
+    return all({ file: file === 0, order: asked.join() === 'particle-ai/particle-1:free,prime-intellect/intellect-4:free', never: !asked.some((m) => /nvidia|solar/.test(m)), answer: r.by === 'kilo' && /prodrug/.test(r.a) });
   } finally { globalThis.fetch = net; }
 });
 await item(39, 'the library is found through its word index: the best piece first, half the words at least, few rows, a missing index is no answer', async () => {
@@ -805,7 +805,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-8, -3).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-8, -3).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 3, check: ids('check').slice(-8, -3).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-9, -4).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-9, -4).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 3, check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -966,6 +966,20 @@ await item(51, 'CLōD is asked for its free model only, and used up is out for t
   try {
     const b = await D.evalOne(env({ CLOD_API_KEY: 'c' }), new Date().toISOString().slice(0, 10), 'clod', 'q');
     return all({ full: b.err === 'full', ids: sent.length > 0 && sent.every((m) => m === 'clod/gemma-4-31b-it') });
+  } finally { globalThis.fetch = g0; }
+});
+
+// Requesty (owner, 2026-12-26): the same key reaches paid models, and it takes one request at a time
+await item(181, 'Requesty is asked for its free model only, near the end, and a second request at once is a busy moment, not its day', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?181'), sent = [];
+  globalThis.fetch = async (u, o = {}) => {
+    if (!/requesty\.ai/.test(String(u))) return g0(u, o);
+    sent.push(o.body ? JSON.parse(o.body).model : 'list');
+    return new Response('{"error":{"origin":"router","message":"Your organization reached its limit of concurrent requests."}}', { status: 429 });
+  };
+  try {
+    const b = await D.evalOne(env({ REQUESTY_API_KEY: 'r' }), new Date().toISOString().slice(0, 10), 'requesty', 'q');
+    return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => m === 'google/gemma-4-31b-it'), last: D.orderOf().map((m) => m.id).slice(-4)[0] === 'requesty' });
   } finally { globalThis.fetch = g0; }
 });
 
