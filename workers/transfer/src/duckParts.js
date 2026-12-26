@@ -53,7 +53,7 @@ const TF = /true\s*(?:or|\/|and|&)?\s*false|صح\s*(?:و|أو|او|ولا|\/)?\s
 const ASKS = /(?:^|\n)\s*(?:[a-eA-E]|[أبجده])\s*[.)\-]|[?؟]|\btrue\b[\s\S]*\bfalse\b|\bfalse\b[\s\S]*\btrue\b|\s\(?[aA]\s*[.)]\s*\S[\s\S]*\s\(?[bB]\s*[.)]\s*\S/i;
 // asked for without a question mark: «2) Suggest a monitoring plan»
 const TASK = /^\s*(?:(?:and|و)\s*)?(?:what|why|how|which|when|who|list|name|identify|explain|describe|suggest|recommend|mention|state|define|compare|discuss|calculate|give|classify|interpret|شو|ليش|كيف|أي|اي|مين|وين|هل|قديش|كم|ما هو|ما هي|اذكر|اشرح|اقترح|حدد|حدّد|عدد|عدّد|احسب|قارن|علل|عرّف|عرف|فسر|فسّر)(?![\p{L}])/iu;
-const OPT = /^\s*[-•*]?\s*(?:[a-eA-E]|[أابجده])\s*[.)\-](?=\s*\S)/;
+const OPT = /^\s*[-•*]?\s*(?:[a-fA-F]|[أابجده])\s*[.)\-](?=\s*\S)/;
 // questions with no numbers, five or more (two in a long case, or with choices): each line, or each sentence with a question mark, with the choices under it
 function loose(text) {
   const s = String(text || '').replace(MOODLE, '\n').trim(), items = [], ls = s.split('\n').flatMap((x) => (OPT.test(x) ? [x] : x.match(/[^?؟]+[?؟]+|[^?؟]+$/g) || [])).map((x) => x.trim()).filter(Boolean);
@@ -133,15 +133,15 @@ export function newIn(a, add) {
 
 /* The options of a question: [{ l: 'B', t }] ; fewer than three → []. «أ) ب) ج)» are A, B, C too (2026-12-24) */
 const AR_L = { أ: 'A', ا: 'A', ب: 'B', ج: 'C', د: 'D', ه: 'E' }, letterOf = (x) => AR_L[x] || ('12345'.includes(x) ? 'ABCDE'['12345'.indexOf(x)] : x.toUpperCase());
-export function optionsOf(q, re = /(?<=^|[\s(])([a-eA-E])\s*[).\-:]\s*(?=\S)/g) {
+export function optionsOf(q, re = /(?<=^|[\s(])([a-fA-F])\s*[).\-:]\s*(?=\S)/g) {
   const s = String(q || ''), at = Array.from(s.matchAll(re)), out = [];
-  if (at.length < 3 && re.source.includes('a-e')) return optionsOf(q, /(?<=^|[\s(])([أابجده])ـ?\s*[).\-:]\s*(?=\S)/g);
+  if (at.length < 3 && re.source.includes('a-f')) return optionsOf(q, /(?<=^|[\s(])([أابجده])ـ?\s*[).\-:]\s*(?=\S)/g);
   // «… is called a:» and «… regarding a-adrenergic blockers» are the question's own words: the A under them is the first option (2026-12-24)
   const top = (i) => /(?:^|\n)[ \t(]*$/.test(s.slice(0, i));
   at.forEach((m) => {
     const l = letterOf(m[1]), a = out[0], o = { l, from: m.index + m[0].length, at: Math.max(0, m.index - 1), i: m.index };
     if (out.length === 1 && l === 'A' && ((s[a.i + 1] === ':' && !s.slice(a.from, m.index).trim()) || (!top(a.i) && top(m.index)))) out[0] = o;
-    else if (l === 'ABCDE'[out.length]) out.push(o);
+    else if (l === 'ABCDEF'[out.length]) out.push(o);
   });
   return out.length < 3 ? [] : out.map((o, k) => ({ l: o.l, at: o.at, t: s.slice(o.from, k + 1 < out.length ? out[k + 1].at : undefined).split('\n')[0].trim() })).filter((o) => o.t);
 }
