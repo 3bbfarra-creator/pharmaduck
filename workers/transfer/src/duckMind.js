@@ -47,13 +47,14 @@ export function peek(t, qw, max) {
 // → the positions in `cands` to answer from, or null when the small model could not say
 /* The reranker picks for a question with nothing before it (owner, 2026-12-26: «شغّله بس إذا طلع بدقة الحالي أو أحسن بكل لغة لحالها»). `by`:
    'en'  asked with the question alone; its score alone was worse than the small model, so it is joined with the place the search gave.
-   'ar'  weak at the dialect, so it is asked with each of the router's English lines too, and a passage has its best score. Measured on 74 questions:
-         the answer was in what it picked 55 times of 84, the small model's 47; the right section 63 and 62. With no English line, the small model.
+   'ar'  weak at the dialect, so it is asked once with the question as the router told it in English (`mean`), by its score alone. On 74 questions
+         the answer was in what it picked 60 times of 84, for 1.7 neurons; with the question and each English line 57, for 5 (owner, 2026-12-26).
+         No `mean`: that older way. No English line either: the small model.
    NONE: the lowest best score of a question the notes answer was 0.09, of one they don't 0.01 */
 const RANK = '@cf/baai/bge-reranker-base', NONE = 0.01, AR = /[\u0600-\u06FF]/;
 // half of the place the search gave it, half of its score
 const mixed = (v, cands, max) => { const seen = [0, 0]; return cands.map((d, k) => [1 / (8 + seen[d.k ? 1 : 0]++) + 1 / (8 + v.filter((x) => x > v[k]).length), k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]); };
-async function ranked(env, qs, texts, cands, max) {
+async function ranked(env, qs, texts, cands, max, alone) {
   let tm;
   const rs = await Promise.race([Promise.all(qs.map((q) => counted(env, 'best', RANK, { query: q.slice(0, 1200), contexts: texts.map((text) => ({ text })), top_k: texts.length }))), new Promise((_, no) => { tm = setTimeout(no, 1500, new Error('slow')); })]).finally(() => clearTimeout(tm));
   const v = Array(texts.length).fill(0);
@@ -62,17 +63,17 @@ async function ranked(env, qs, texts, cands, max) {
     r.response.forEach((x) => { v[x.id] = Math.max(v[x.id], +x.score || 0); });
   });
   if (Math.max(...v) < NONE) return [];
-  return qs.length > 1 ? v.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]) : mixed(v, cands, max);
+  return alone ? v.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0]).slice(0, max).map((x) => x[1]) : mixed(v, cands, max);
 }
-export async function best(env, q, parts, cands, max, by = '') {
+export async function best(env, q, parts, cands, max, by = '', mean = '') {
   if (!cands.length) return [];
   const qw = new Set(words([q, ...parts].join(' ')));
   const texts = cands.map((d) => { const head = norm(`${d.s} · ${d.c || ''} · ${d.h}${d.en ? ` (${d.en})` : ''}: `); return `${head} ${norm(peek(String(d.t), qw, Math.max(200, 420 - head.length)))}`; });
-  const qs = by === 'ar' ? [q, ...parts] : [q], who = (w) => { if (env.U) (env.U.by ||= {}).best = w; };
-  if (by === 'en' || (by && parts.some((x) => !AR.test(x)))) {
+  const told = by === 'ar' && mean && !AR.test(mean) ? mean : '', qs = told ? [told] : by === 'ar' ? [q, ...parts] : [q], who = (w) => { if (env.U) (env.U.by ||= {}).best = w; };
+  if (by === 'en' || told || (by && parts.some((x) => !AR.test(x)))) {
     // Cloudflare out, or down to what is kept for the search: Vercel's reranker with one request, the question as the router told it in English
-    if (vercelTurn(env)) try { const v = await vercelRank(env, 'best', q.slice(0, 1200), texts, 1500); who('vercel'); return mixed(v, cands, max); } catch (e) { /* Cloudflare's, if it still answers */ }
-    if (env.AI && !env.CF_OFF) try { const r = await ranked(env, qs, texts, cands, max); who('cf'); return r; } catch (e) { /* the small model below */ }
+    if (vercelTurn(env)) try { const v = await vercelRank(env, 'best', (told || q).slice(0, 1200), texts, 1500); who('vercel'); return mixed(v, cands, max); } catch (e) { /* Cloudflare's, if it still answers */ }
+    if (env.AI && !env.CF_OFF) try { const r = await ranked(env, qs, texts, cands, max, by === 'ar'); who('cf'); return r; } catch (e) { /* the small model below */ }
   }
   const text = `Question: ${q.slice(0, 1200)}${parts.length > 1 ? `\nIts parts:\n${parts.map((p) => '- ' + p).join('\n')}` : ''}\n\nPassages:\n`
     + texts.map((x, k) => `${k + 1}. ${x}`).join('\n') + `\n\nAt most ${max} numbers.`;
