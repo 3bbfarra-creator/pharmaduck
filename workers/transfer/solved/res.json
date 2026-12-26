@@ -253,5 +253,20 @@
 {"id":"i269","q":"Bibliography given in a research report:","o":["Helps those interested in further research","Shows vast knowledge of the researcher","Has no relevance to research","All"],"a":0,"e":"«All» غلط لأنها بتشمل «no relevance»."},
 {"id":"i270","q":"The methods which are used to collect data in qualitative studies are from:","o":["Questionnaires","Focus groups","Both","Not any"],"a":1,"e":"Focus groups أداة نوعية؛ الاستبيان المغلق كمّي."},
 {"id":"i271","q":"The researcher uses standardized instruments in qualitative research.","o":["True","False"],"a":1,"e":"الأدوات المقننة للبحث الكمّي."},
-{"id":"i272","q":"Qualitative data collection is based on a random sample of individuals.","o":["True","False"],"a":1,"e":"العيّنة النوعية purposive."}
+{"id":"i272","q":"Qualitative data collection is based on a random sample of individuals.","o":["True","False"],"a":1,"e":"العيّنة النوعية purposive."},
+{"id":"vb38336","q":"Observational studies are","o":["We cannot control the environment of experiment","Not any","Both","An experimental design"],"a":0,"e":"بنراقب بدون تدخل."},
+{"id":"v6463b2","q":"A approval depend on how well and correctly the proposal is written and flow logically.","o":["True","False"],"a":0,"e":"الـ proposal بيقنع."},
+{"id":"vc97a0b","q":"Helsinki II was declared in Holland at 1975","o":["True","False"],"a":1,"e":"بطوكيو 1975."},
+{"id":"v5342a6","q":"Which of the following is not the characteristic of a research?","o":["Not any","Both","Research is problem oriented","Research is not a process"],"a":3,"e":"البحث عملية بخطوات."},
+{"id":"vaa22f0","q":"The proposal is comprehensible to only expert in the field.","o":["True","False"],"a":1,"e":"لازم غير المختص يفهمه."},
+{"id":"v3b2452","q":"Prospective studies are:","o":["Not any","Both","Predicted diseases in future","Studying diseases in past"],"a":2,"e":"بتمشي لقدّام."},
+{"id":"v360ba4","q":"Convenience sampling is increasing of biased","o":["True","False"],"a":0,"e":"مش عشوائي."},
+{"id":"ve7e9d0","q":"One of the most common sources of funding is internal and external grands","o":["True","False"],"a":0,"e":"grants."},
+{"id":"ve14d00","q":"Objectives help you to avoid collected not strictly related data","o":["True","False"],"a":0,"e":"بيركّزوا الجمع."},
+{"id":"v235688","q":"A good title contain a jargon words","o":["True","False"],"a":1,"e":"كلمات واضحة."},
+{"id":"vbfd509","q":"From literature review you can","o":["Change your methodology","Modified your title","Both","Not any"],"a":2,"e":"بيحسّن الاثنين."},
+{"id":"vb2c4c8","q":"Researcher used standardized instruments in qualitative research","o":["True","False"],"a":1,"e":"هاد quantitative."},
+{"id":"v8b24df","q":"Sample population is the group of individuals that are asked to participate in research studies.","o":["True","False"],"a":0,"e":"العينة."},
+{"id":"v61107e","q":"When disease outcomes are rare we used","o":["Both","Case control study","Not any","Cohort study"],"a":1,"e":"بنبدا من المرضى."},
+{"id":"v5f23c4","q":"When creating a research timeline, a researcher must keep the schedule somewhat flexible since predicting how long some step will take can be difficult.","o":["True","False"],"a":0,"e":"الخطوات بتتأخر."}
 ]

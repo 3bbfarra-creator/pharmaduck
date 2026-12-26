@@ -5,6 +5,7 @@ import { fold } from './duckText.js';
 import { optionsOf, pageOf } from './duckParts.js';
 
 export const SUBJ = { pharma: ['الفارما', '/challenge'], org: ['العضوية', '/organic/1'], med: ['الكيمياء الدوائية', '/medchem/1'], tox: ['السموم', '/toxicology'], dd: ['تصميم الأدوية', '/drug-design'],
+  biot: ['التكنولوجيا الحيوية', ''],
   gen: ['الوراثة الجزيئية', '/genetics'], phys: ['فسيولوجيا الأمراض', '/pathophys'], rx: ['العلاج الدوائي', '/pharmacotherapy'],
   patho: ['علم الأمراض', '/pathology'], mic: ['المايكرو', '/micro'], bio1: ['الكيمياء الحيوية 1', '/biochem/1'], bio2: ['الكيمياء الحيوية 2', '/biochem/2'], bot: ['النبات الطبي', '/botany'],
   ceu1: ['الصيدلانيات 1', '/pharmaceutics/1'], ceu2: ['الصيدلانيات 2', '/pharmaceutics/2'], ceu3: ['الصيدلانيات 3', '/pharmaceutics/3'], res: ['البحث العلمي', '/research'],
