@@ -588,6 +588,10 @@ const PROV = {
   // CLōD (owner, 2026-12-23): 50 free requests a day for the account; says prompts are not kept and train nothing. It sells paid
   // models on the same key, so its entry asks by name (`unlisted`) and never takes a stand-in
   clod: { name: 'clod', key: 'CLOD_API_KEY', chat: 'https://api.clod.io/v1/chat/completions' },
+  // Requesty (owner, 2026-12-26): 200 free requests a day for all its free models, one at a time: a second beside it is a 429 of that
+  // moment (modelErr). It sells paid models on the same key, so by name only (`unlisted`). Its list says it keeps what it is sent for
+  // 30 days and trains on none of it: `open` for the keeping. Its free NVIDIA models train on what they get
+  requesty: { name: 'requesty', key: 'REQUESTY_API_KEY', open: true, chat: 'https://router.requesty.ai/v1/chat/completions' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
   // prompts (zero data retention). A model outside the free plan answers 402, so the entry moves to its next stand-in.
   ollama: { name: 'ollama', key: 'OLLAMA_API_KEY', chat: 'https://ollama.com/v1/chat/completions', models: 'https://ollama.com/v1/models' },
@@ -620,7 +624,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -630,7 +634,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^kilo /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty) /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -713,6 +717,8 @@ const CHAIN = [
   { id: 'glmv', p: 'zai', v: 'ZAI_MODEL_V', want: 'glm-4.6v-flash', like: /^glm-4\.6v-flash$/i, unlisted: true, eyes: true, day: 200, extra: { thinking: { type: 'disabled' } } },
   // not measured yet (its day was spent when it was added): in LAST until «امتحن Quack» says where it belongs
   { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
+  // it always thinks (no setting turns it off), so some 16 s an answer; in LAST for the same reason (2026-12-26)
+  { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
 ];
 const keyOf = (m) => PROV[m.p].key;
 const CHECK_N = 4;   // models in one /duck/check call
@@ -876,7 +882,7 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
-const LAST = ['clod', 'beam', 'glmv'];
+const LAST = ['requesty', 'clod', 'beam', 'glmv'];
 const EASY = [...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
