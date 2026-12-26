@@ -58,7 +58,7 @@ r = await aiSmall(envOf(), 'sys', 'x', { job: 'route', read });
 assert.equal(r.model, 'vercel'); assert.equal(vg.spent, 0);
 assert.ok(!calls.some((c) => /top-?up|purchase|buy|billing/i.test(c)), 'nothing but chat and the credit read');
 // CF_OFF, the developers' check: Cloudflare is not asked even on a fresh day
-cf.till = 0; vg.till = 0;
+cf.till = 0; vg.till = 0; vg.rest = {};
 const c0 = cfRuns; cfSays = () => ({ response: '{"do":"quiz"}' });
 r = await aiSmall({ ...envOf(), CF_OFF: 1 }, 'sys', 'x', { job: 'route', read });
 assert.equal(r.model, 'vercel'); assert.equal(cfRuns, c0);
