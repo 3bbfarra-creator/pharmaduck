@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked } from './duckFamily.js';
+import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 import { notForHer, nearTerm } from './duckKeep.js';
@@ -32,9 +32,9 @@ export function groupsOf(q) {
   return Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(k === 'renal' ? s.replace(INFECTED, ' ') : s) && (!['renal', 'liver'].includes(k) || ILL.test(s)) && (k !== 'hf' || HAS.test(s)));
 }
 
-const BAN = /ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used|suitable|appropriate|advised)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/i;
+const BAN = new RegExp(`${/ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be )?(?:recommended|safe|used|suitable|appropriate|advised)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/.source}|${NO_FUS}`, 'i');
 const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|(?<!\p{L})(?:ال)?مفضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
-const NOSAFE = /(?:غير|مش|مو|ليس|ما في|not|un)\s*(?:be\s+)?(?:امن\p{L}*|مناسب\p{L}*|safe|recommended|preferred|compatible)|ما بينفع/giu;
+const NOSAFE = /(?:غير|مش|مو|ليست?|لا [يت]ع(?:تبر|د)|ما في|not|un)\s*(?:be\s+)?(?:امن\p{L}*|مناسب\p{L}*|مفضل\p{L}*|safe|recommended|preferred|compatible)|ما بينفع/giu;
 // it forbids, and does not also recommend
 const bans = (s) => { const x = ar(s); return BAN.test(x) && !SAFE.test(x.replace(NOSAFE, ' ')); };
 
@@ -42,7 +42,7 @@ const CLASS_ANY = /lactam|بيتا لاكتام|(?<![a-z])(?:arbs?|statins?|nsai
 // what the sources say of each drug for this group → (drug) → true when one of them allows it
 // «أوتار للكينولونات، وG6PD للسلفا»: the group is said of the drug in its own part, with a list that runs into it («A, B and C are safe in …»)
 // «Sulfonamides: hemolytic anemia بنقص G6PD» forbids without the word
-const HARM = /h[ae]+moly|انحلال|تكسر|تنحل|worsen|exacerbat|fluid retention|احتباس|بيزيد|بتزيد/i;
+const HARM = /h[ae]+moly|انحلال|تكسر|تنحل|worsen|exacerbat|fluid retention|احتباس|(?<!\p{L})(?:ب)?[يت]زيد/iu;
 const partOf = (s, has) => {
   const ps = s.split(/[،,]/), k = ps.findIndex(has);
   if (s.includes('|') || k < 0 || !named1(ps[k])) return s;
@@ -388,13 +388,15 @@ export function silent(a, groups, secs, asked) {
   const lines = String(a).split('\n');
   const al = allergyOf(asked), l = offered(a, asked).filter((d) => !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length) && !lines.some((x) => LIMIT.test(ar(x)) && partsOf(d).some((w) => spots(x, w).length)) && !secs.some((d2) => unitsOf(cols(d2.t)).some((u) => inGroup(['preg'], d2, u)
     && partsOf(d).some((w) => spots(u, w).some((x) => limited(u, x) || (!TIME[w.toLowerCase()] && SPEAKS.test(ar(u.length < 260 ? u : u.slice(x.at, x.to)))))))));
-  if (!l.length) return '';
-  const names = l.map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
+  // a slide's sentence runs over its lines, and the one before it says whose it is («…predates pregnancy.» «Labetalol … is recommended as first-line»)
+  const told = (d) => secs.some((x) => { const ss = String(x.t || '').replace(/\s*\n\s*/g, ' ').split(/(?<=[.؛;•])\s+/); return ss.some((u, i) => u.length < 260 && SPEAKS.test(ar(u)) && partsOf(d).some((w) => !TIME[w.toLowerCase()] && spots(u, w).length) && inGroup(['preg'], x, `${ss[i - 1] || ''} ${u}`)); });
+  if (l.every(told)) return '';
+  const names = l.filter((d) => !told(d)).map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
   return /[\u0600-\u06FF]/.test(asked) ? `المصدر ما ذكر تحذيرات الحمل (${names}).` : `The source gives no pregnancy warnings (${names}).`;
 }
 
 // what a patient is allergic to stays in an answer only as what it is: named, or forbidden; never offered
-const HARD = /ممنوع|تجنب|ما بينفع|ما ب?نعطي|ما بتاخد|(?:مش|غير) (?:مناسب|امن)|مضاد استطباب|avoid|contraindicat|should not|do not|not (?:be )?(?:recommended|safe|used|suitable|appropriate|advised)/i;
+const HARD = new RegExp(`${/ممنوع|تجنب|ما بينفع|ما ب?نعطي|ما بتاخد|(?:مش|غير) (?:مناسب|امن)|مضاد استطباب|avoid|contraindicat|should not|do not|not (?:be )?(?:recommended|safe|used|suitable|appropriate|advised)/.source}|${NO_FUS}`, 'i');
 const OFFER = /ممكن|(?<!ما )(?<!ما ب)نعطي|البديل|البدايل|البدائل|الخيار|بديل مناسب|يمكن|(?<!not )(?:can|may) be|alternative/i;
 // aspirin: another NSAID only when a source says it of this same allergy, in so many words
 const ASPIRIN = /(?:aspirin|nsaid|salicylate|اسبرين|مضادات الالتهاب).{0,80}(?:allerg|hypersens|sensitiv|intoleran|induced|exacerbat|حساسي|تحسس)|(?:allerg|hypersens|sensitiv|intoleran|حساسي|تحسس).{0,80}(?:aspirin|nsaid|salicylate|اسبرين|مضادات الالتهاب)/iu;
@@ -412,6 +414,9 @@ const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
 const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|و?(?:اهمها|منها|خصوصا|خاصه)|including|especially|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
 export function rolesOf(l, ds) {
+  // «يُمنع استخدام الـ X»: ar() takes the marks out, so the places of the names move with them (2026-12-27: with one mark nothing was folded)
+  const marks = /[\u064B-\u0652\u0640]/g, back = (n) => n - (l.slice(0, n).match(marks) || []).length;
+  if (l.search(marks) >= 0) { ds = ds.map((d) => ({ ...d, at: back(d.at), end: back(d.end) })); l = l.replace(marks, ''); }
   const x = ar(l).length === l.length ? ar(l) : l, y = x.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length)), edge = (t) => t.search(/[،,.؛;](?:\s|$)|\n/);
   const last = (t, re) => { let m = null; for (const k of t.matchAll(re)) m = k; return m; };
   return ds.map((d, i) => {
@@ -422,7 +427,7 @@ export function rolesOf(l, ds) {
     const own = ds[k + 1] && e < 0 ? after.replace(/\s(?:و(?=\S)|بس|لكن|ولكن|but|and|or|او)[\s\S]*$/iu, '') : after;
     // «ممنوع في حالات معينة، لكنه خيار متاح للحوامل»: what comes after the «but» is the verdict
     const but = (rest.match(/^[^.؛;\n]*?\s(?:و?لكن\S*|but)\s+([^.؛;\n]*)/i) || [])[1];
-    if (but && !ds[k + 1] && /^(?:ممنوع|contraindicated|not (?:safe|recommended))/i.test(but.trim())) return 'ban';
+    if (but && !ds[k + 1] && new RegExp(`^(?:ممنوع|contraindicated|not (?:safe|recommended)|${NO_FUS})`, 'i').test(but.trim())) return 'ban';
     if (/^-?\s?free(?![a-z])/i.test(own)) return 'ban';
     if (bans(own) || HARM.test(own)) return but && !BAN.test(but) && /خيار|بديل|\boption\b|\bcan be\b/i.test(but) || (but && SAFE.test(but.replace(NOSAFE, ' '))) ? 'offer' : 'ban';
     // back over a list, not into another sentence
@@ -447,7 +452,9 @@ export function groupGuard(a, groups, secs, own, asked) {
   const allows = groups.length ? backer(groups.map((k) => GROUPS[k][0]), secs, own, strict) : Object.assign(() => true, { banned: () => false });
   const allergen = (d) => al.any && isAllergen(al, d) && !(al.fams.has('nsaid') && inFam('nsaid', d.w) && !al.ids.has(d.id) && nsaidOk(d, secs));
   const ill = forIll(asked, secs, a);
-  const ok = (d) => ill(d) && !notForHer(asked, d.w) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
+  // «erythromycin (in pregnancy)», in a guide on children: hers, not this patient's (2026-12-27)
+  const hers = (d) => !groups.includes('preg') && secs.some((x) => new RegExp(`${d.w.replace(/[^\p{L}\d -]/gu, '.')}\\s*\\((?:(?:if|in|for|when|during)\\s+)?(?:pregnan|(?:ال|لل|بال)?(?:حامل|حمل))`, 'iu').test(ar(x.t)));
+  const ok = (d) => ill(d) && !hers(d) && !notForHer(asked, d.w) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
   const isMine = (d) => mine.has(d.id) || meet(subsOf(d.w), said);
   // «which of his drugs worsen it?»: what is named is what harms, unless the sentence offers it (2026-12-24)
   const askBan = bans(asked), askHarm = /worsen|exacerbat|aggravat|precipitat|(?<!\p{L})(?:بت|بي|ب)(?:سوء|سيء|سو|ضر|زيد\S* سوء|اذي|أذي)(?!\p{L})/iu.test(asked.trim().split('\n').pop());

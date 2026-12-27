@@ -2614,7 +2614,6 @@ await item(190, 'Vercel writes and reviews inside its dollars a day, never its o
   } finally { globalThis.fetch = g0; Object.assign(N.used, was); V.vg.rest = {}; }
 });
 
-const bad = rows.filter((r) => !r[2]);
 await item(191, '«directly» stays on how a drug acts only when the cited source says it, and «Answer:» comes once (owner, 2026-12-26)', async () => {
   const { notDirect, onceSaid } = await import(pathToFileURL(path.join(SRC, 'duckTrust.js')));
   const secs = [{ t: 'Heparin: بيقوّي antithrombin III فبيعطّل thrombin و factor Xa؛ Warfarin: VKORC1 inhibition' }, { t: 'DOACs (oral): rivaroxaban و apixaban = direct factor Xa inhibitors؛ dabigatran = direct oral thrombin inhibitor' }, { t: 'Chemical antagonism = دواء بيرتبط بالدواء الثاني مباشرة: protamine مع heparin؛' }];
@@ -2649,6 +2648,23 @@ await item(183, 'no «no reliable source for this part» under an answer that sa
   return all({ said: !/ما لقيت مصدر/.test(said.a) && /بنفع تاخد nitrofurantoin/.test(said.a), not: /ما لقيت مصدر/.test(not.a) }) === true || JSON.stringify([said.a, not.a]);
 });
 
+await item(192, 'risky answers: a row that lost its head or is a pregnant woman\'s is no source for a child, «لا يُفضَّل» forbids, one drug is «the most suitable», and a right dose of a page in pieces stays (owner, 2026-12-27)', async () => {
+  const D = await import(pathToFileURL(path.join(SRC, 'duck.js')));
+  const web = (t) => [{ k: 'web', h: 'NICE', t }], kid = 'A child with otitis media and a penicillin allergy (rash only). Which antibiotic?';
+  const cutRow = D.headless('Amoxicillin 125 mg [...] |Erythromycin|8 to 17 years: 250 mg| [...] text of the page'), keep = D.headless('A [...] |Drug|Dose| |---|---| |Clarithromycin|125 mg|');
+  const a = Gr.groupGuard('- Clarithromycin 125 mg [1].\n- Erythromycin 250 mg [1].', ['child'], web('Acute otitis media in children, penicillin allergy: clarithromycin 125 mg twice a day. |Erythromycin (in pregnancy)|250 mg|'), '', kid).a;
+  const gdm = 'الخطوة الأولى تعديل الغذاء، ثم الإنسولين [1].\nالـ Metformin يُستَخدم كخط أول لمرض السكري من النوع 2، لكنه غير مذكور كخيار أول لسكري الحمل، لذا لا يُفضَّل [1].';
+  const ban = ['Metformin لا يُنصح به', 'لا يُستخدم Metformin', 'يُمنع استخدام Metformin'].filter((x) => Gr.rolesOf(x, Gr.offered(x, ''))[0] !== 'ban');
+  const slide = [{ h: 'ص 51', t: 'Chronic hypertension is hypertension that predates pregnancy.\nLabetalol, long-acting nifedipine, or methyldopa is recommended\nas first-line therapy due to favorable safety profiles.' }];
+  const gaba = [{ h: 'x', t: '| gabapentin immediate- release gabapentin extended-release | 15-29 ml/min | 200 mg to 700 [...] mg once daily' }, { h: 'y', t: 'TABLE 1. Gabapentin Dosage Total Daily Dose Range (mg/day) > 15 to 29 200 to 700 200 QD 300 QD' }];
+  const g = Ds.doseGuard('- 200 mg to 700 mg once daily [1].\n- Alternatively, 5000 mg daily [1].', [...gaba, { t: 'gabapentin dose', own: 1 }], { web: true }).a;
+  const lab = Ds.doseGuard('- للوقاية من التجلطات (Prophylaxis)، الجرعة بتصير 30 mg مرة يومياً [1].\n- للعلاج، الجرعة 1 mg/kg مرة يومياً [1].', [{ h: 'x', t: 'Enoxaparin 1 mg/kg once daily' }, { t: 'enoxaparin', own: 1 }], { web: true }).a;
+  const q = 'حامل بالشهر الثالث وعندها ضغط، شو أنسب دوا؟', best = await ask({ q, ids: near(/methyldopa/i).slice(0, 3), study: 1, parts: ['hypertension pregnancy', 'antihypertensive drug pregnancy'] }, { main: (us) => (/جاوب عن هالجزء بس/.test(us) ? 'Labetalol هو الأنسب للحامل [1].' : 'Methyldopa هو الأنسب للحامل [1].'), left: '{"left":["شو أنسب دوا"]}' });
+  return all({ cutRow: !/Erythro/.test(cutRow) && /text of/.test(cutRow), keep: /Clarithro/.test(keep), hers: /Clarithro/.test(a) && !/Erythro/.test(a), gdm: Gr.drugFirst(gdm, 'حامل معها سكري حمل، شو أفضل علاج؟') === gdm, ban: !ban.length,
+    slide: !Gr.silent('Labetalol هو الخيار [1].', ['preg'], slide, q), gaba: /200 mg to 700 mg once daily/.test(g) && !/Alternatively/.test(g), lab: !/Prophylaxis/.test(lab) && /1 mg\/kg/.test(lab), best: /Methyldopa/.test(best.a) && (best.a.match(/الأنسب/g) || []).length === 1 }) === true || JSON.stringify([a, ban, g, lab, best.a]);
+});
+
+const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
 process.exit(bad.length ? 1 : 0);

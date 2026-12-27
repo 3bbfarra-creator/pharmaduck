@@ -4,6 +4,10 @@ import { drugsOf, one, SAME, subsOf } from './duckNames.js';
 
 export const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 
+// «not for him» in standard Arabic, after ar(): GPT-OSS writes it since 2026-12-26, and «Metformin لا يُفضَّل» was read as an offer. «يمنع» alone is
+// also how a drug works, so it needs the use after it
+export const NO_FUS = 'لا [يتن](?:فضل|نصح|وصي|جوز|ستخدم|ستعمل|عطي|نبغي|ناسب|صلح|مكن (?:استخدام|استعمال|اعطاء))|لا [يت]ع(?:تبر|د) (?:امن|مناسب|خيار)|(?<!لا )[يت]منع (?:تماما |منعا باتا )?(?:استخدام|استعمال|اعطاء|تناول|وصف)|محظور|غير (?:مفضل|موصي|مسموح|مذكور كخيار)|(?:ب|يجب |ال)?عدم (?:استخدام|استعمال|اعطاء|تناول)|ليست? (?:مناسب|امن)';
+
 // key: [how the family itself is written (after ar()), its members by name, what it is called]
 export const FAMS = {
   pen: [/penicillins?|\bpcn\b|\bpen[\s-]?v(?:k)?\b|بنس[يل]*ين(?:ات)?/i, /cillin|clavulan|amoxiclav|augmentin|tazobactam|sulbactam/i, 'البنسلين', 'penicillin'],

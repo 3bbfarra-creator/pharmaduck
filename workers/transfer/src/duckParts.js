@@ -4,6 +4,7 @@
 // the student is told there is no source for it.
 import { aiSmall, jsonIn } from './duckRoute.js';
 import { fold, words } from './duckText.js';
+import { ar, NO_FUS } from './duckFamily.js';
 
 const ASK = /(?<![\p{L}\p{N}])(?:و|ف)?(?:شو|ا?[إا]?يش|كيف|ليش|لماذا|قد[يّ]*ش|كم|متى|[إا]يمت[ىا]|وين|مين|هل|ما\s+(?:هو|هي|هم)|بأ?ي|[أا]ي|اشرح\p{L}*|[إا]?ذكر\p{L}*|عدّ?د\p{L}*|احكيل\p{L}*|what|why|how|when|which|where|who|should|explain|list|describe)(?![\p{L}])/giu;
 const MCQ = /(?:^|\s)[a-dA-D][).]\s|\n\s*\d+\s*[).]/;
@@ -142,13 +143,13 @@ export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one
 // the lines of `add` that `a` does not already say: most of their words are not in it. The question's own words (q) say nothing new: the ban on
 // metformin came twice, the second time with its CrCl (owner, 2026-12-26). A number or a ban that `a` does not have always stays.
 // plain: an ordinary question; a line from the same sources, with no English word of its own, is the answer again when half of it is there
-const BAN = /ممنوع|ممنوعة|بنتجنب|تجنّ?ب|ما بن(?:فع|عطي)|\bavoid|contraindicat|should not|must not/i;
+const BAN = new RegExp(`${/ممنوع|ممنوعة|بنتجنب|تجنّ?ب|ما بن(?:فع|عطي)|\bavoid|contraindicat|should not|must not/.source}|${NO_FUS}`, 'i');
 export function newIn(a, add, q = '', plain = false) {
   const latin = (t) => t.toLowerCase().match(/[a-z]{3,}/g) || [], refs = (t) => t.match(/\[\d+\]/g) || [], old = new Set([...latin(`${a} ${q}`), ...refs(a)]), has = new Set(words(a)), asked = new Set(words(q)), nums = new Set(`${a} ${q}`.match(/\d+(?:\.\d+)?/g)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
   return String(add).split('\n').filter((l) => {
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
     const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
-    if (q && words(t).length && ((BAN.test(t) && !BAN.test(a)) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
+    if (q && words(t).length && ((BAN.test(ar(t)) && !BAN.test(ar(a))) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
     const all = Array.from(new Set(words(t))), w0 = all.filter((x) => !asked.has(x) || has.has(x)), w = w0.length ? w0 : all; const same = plain && refs(l).length && [...latin(t), ...refs(l)].every((x) => old.has(x)); return w.length && w.filter((x) => has.has(x)).length < w.length * (same ? 0.5 : 0.7); }).join('\n');
 }
 
