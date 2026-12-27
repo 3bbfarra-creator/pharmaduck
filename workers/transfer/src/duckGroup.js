@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
+import { inFamily, ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 import { notForHer, nearTerm } from './duckKeep.js';
@@ -430,7 +430,10 @@ export function banFirst(q, a) {
   const asked = found(s).filter((d) => { if (d.cls) return false; const cut = Math.max(0, d.at - 50), cue = Array.from(s.slice(cut, d.at).matchAll(WANTS)).pop(); return cue && !/حساس|تحسس|allerg/i.test(s.slice(cut + cue.index, d.at)); });
   const d = asked.find((x) => isAllergen(al, x)) || (al.severe ? asked.find((x) => crossOf(al, x.w).length) : null);
   if (!d) return a;
-  const same = isAllergen(al, d), w = d.w[0].toUpperCase() + d.w.slice(1), roles = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((x, i) => [x.id === d.id, r[i], x.cls]); };
+  // a reader's «beta-lactams» brings the families beside it in too: cephalexin is not «of the same family» as penicillin
+  const same = al.ids.has(d.id) || (isAllergen(al, d) && (inFamily(al, d.w) === Array.from(al.fams)[0]));
+  if (!same && !al.severe) return a;
+  const w = d.w[0].toUpperCase() + d.w.slice(1), roles = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((x, i) => [x.id === d.id, r[i], x.cls]); };
   let ls = String(a).split('\n');
   const at = ls.findIndex((l) => l.trim() && !/^(?:من الإنترنت:|From the web:)/.test(l)), its = ls.findIndex((l) => isBanLine(l) || (roles(l).some(([me, r]) => me && r === 'ban') && (/\[\d/.test(l) || /^(?:انتبه|Note): /.test(l)) && l.length < 320));
   // a line that offers it, and nothing else, goes

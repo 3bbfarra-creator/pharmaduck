@@ -98,6 +98,15 @@ export function pairIn(p, la, lb) {
   return null;
 }
 const SEVERE = /contraindicat|\bavoid|do not (?:use|co|take|admin)|should not|life-threat|fatal|serious|severe|major|hemorrhag|torsade/i;
+/* A child's dose by the kilogram in the leaflet's own sentences (owner, 2026-12-27): the free models' day over, «ibuprofen for 20 kg» had no dose at
+   all, or its indications with the amounts taken out. Too many sentences (a dose for each infection) is a choice, not left to code */
+export function kiloOf(x, ill = null) {
+  const ls = txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=[a-z)\d]\.)\s+(?=\p{Lu})/u), kg = /\d\s*(?:mg|mcg|units?)\s*\/\s*kg/i, max = /maximum|exceed|no more than/i;
+  const all = ls.filter((u) => kg.test(u) && u.length < 420 && !/neonat|premature|renal|creatinine|dialysis|overdos|adult/i.test(u)), l = ill && all.some((u) => ill.test(u)) ? all.filter((u) => ill.test(u)) : all;
+  const doses = l.filter((u) => !max.test(u) && /every|divided|times|daily|\/day|hours/i.test(u)), caps = l.filter((u) => max.test(u));
+  return doses.length && doses.length < 4 ? [...doses, ...Array.from(new Set(caps)).slice(0, 1)] : [];
+}
+export const kiloSay = (q, hit, n = 1) => [/[\u0600-\u06FF]/.test(q) ? 'من النشرة الرسمية للأطفال، بكلامها:' : 'From the official label, for children, in its own words:', ...hit.kilo.map((u) => `- ${u.replace(/\.$/, '')} [${n}].`)].join('\n');
 // names: the substances asked about, in English. → [{ t, url, s, y }]
 export async function labelFind(names, o) {
   const q = names.map(US), route = /\bi\.?v\b|intraven|وريد/i.test(o.q) ? ' AND openfda.route:"INTRAVENOUS"' : '';
@@ -113,5 +122,5 @@ export async function labelFind(names, o) {
   if (kid) best = { x: kid.x, s: labelText(kid.x, { ...o, name: names.join(' ') }), rows: kid.rows };
   if (!best) return [];
   const n = ((best.x.openfda || {}).generic_name || [names.join(' / ')])[0];
-  return [{ t: `FDA label: ${n.toLowerCase()}`, url: urlOf(best.x), s: best.s, ...(best.rows ? { rows: best.rows, usual: isPct(best.rows) ? usualOf(best.x) : [] } : {}), y: +String(best.x.effective_time || '').slice(0, 4) || 0 }];
+  return [{ t: `FDA label: ${n.toLowerCase()}`, url: urlOf(best.x), s: best.s, ...(best.rows ? { rows: best.rows, usual: isPct(best.rows) ? usualOf(best.x) : [] } : {}), ...(kilo ? { kilo: kiloOf(best.x, o.ill) } : {}), y: +String(best.x.effective_time || '').slice(0, 4) || 0 }];
 }

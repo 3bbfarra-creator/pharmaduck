@@ -355,3 +355,12 @@ export function kidDose(a, secs, asked = '') {
   return { a: out.filter((l, i) => l || !String(a).split('\n')[i]).join('\n'), cut };
 }
 const KID_H = /child|infant|neonat|p(?:a)?ediatric|طفل|اطفال|رضيع|رضع/i;
+
+/* What a dose taken out leaves behind (owner, 2026-12-27): «3. For juvenile arthritis:» with nothing under it, «If the temperature is less than 102.5°F» */
+export function noHeads(a, dose = false) {
+  let ls = String(a).split('\n');
+  const kind = (l) => (/^\s*[-•*]\s/.test(l) ? 2 : /^\s*\d+[.)]\s/.test(l) ? 1 : 0);
+  if (dose) ls = ls.filter((l) => !(kind(l) === 2 && l.length < 110 && /^\s*[-•*]\s+(?:if|when|for|إذا|لو|لما)\s/i.test(l) && !/[,،:]\s*\S/.test(l.replace(/\[\d+\]/g, '').slice(4)) && !dosesOf(l).length));
+  const head = (l) => /^\s*(?:\d+[.)]|[-•*])\s.*[:：]\s*(?:\*\*)?\s*$/.test(l);
+  return ls.filter((l, i) => { if (!head(l)) return true; const n = ls.slice(i + 1).find((x) => x.trim()); return !!n && (kind(n) > kind(l) || (kind(n) === kind(l) ? /^\s/.test(n) && !/^\s/.test(l) : !/[:：]\s*$/.test(n))); }).join('\n').replace(/\n{3,}/g, '\n\n');
+}
