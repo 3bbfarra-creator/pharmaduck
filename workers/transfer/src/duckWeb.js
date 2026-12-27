@@ -38,7 +38,9 @@ export const bareText = (s) => unent(unent(String(s || ''))).replace(/<\/?[a-z][
 export function trusted(hits, min = 2) {
   const seen = new Set();
   const l = (hits || []).map((x, k) => ({ x: { ...x, t: bareText(x.t), s: bareText(x.s) }, k, r: rankOf(siteOf(x)) })).filter((y) => y.r >= min && y.x.s && !seen.has(y.x.url) && seen.add(y.x.url));
-  return l.sort((a, b) => b.r - a.r || a.k - b.k).slice(0, 6).map((y) => y.x);
+  // a draft out for comments is read only when there is nothing else (2026-12-27)
+  const last = l.filter((y) => !DRAFT.test(`${y.x.t} ${y.x.url}`));
+  return (last.length ? last : l).sort((a, b) => b.r - a.r || a.k - b.k).slice(0, 6).map((y) => y.x);
 }
 async function getJson(url, init = {}) {
   const r = await fetch(url, { ...init, headers: { ...UA, Accept: 'application/json', ...(init.headers || {}) }, signal: init.signal || AbortSignal.timeout(20000) });
@@ -219,7 +221,7 @@ export function pageText(raw) {
   return ls.filter((l, k) => on.has(k)).join('\n');
 }
 // a draft sent for comments, a scope: not what the body recommends
-const DRAFT = /\bdraft|consultation|\bscope\b|concept.paper|comments/i;
+const DRAFT = /\bdraft|consultation|\bscope\b|concept.paper|comments|nice\.org\.uk\/guidance\/\S*\/documents\//i;
 const updated = (raw) => { const m = String(raw || '').match(/last (?:updated?|reviewed|revised|modified|full review)\b[^\d\n]{0,30}(?:\d{1,2}[ ,/.-]+){0,2}(?:[a-z]{3,9}\.?[ ,]+)?((?:19|20)\d\d)(?!\d)/i); return m && +m[1] <= thisYear() ? +m[1] : 0; };
 export async function webRefs(env, q, press = false) {
   const raw = { include_raw_content: true };

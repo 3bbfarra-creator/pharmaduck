@@ -1590,7 +1590,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
-    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw }];
+    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw, ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
     if (!inner) { saveNeurons(env, now, !!r && r[0] === 200 && !!(env.U.how || (path === '/duck/ask' && env.U.kind === 'ask' && !(body.batch > 0)))); await saveUse(env, r, now); }
@@ -2097,7 +2097,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const steps = [];
   const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
   let raw = cut.a.slice(0, deck ? 16000 : 4000);
-  if (body.tk) env.U.raw = raw;   // what was written, before the checks: for the tests
+  if (body.tk) { env.U.raw = raw; env.U.saw = [{ secs: secs.map((d) => [d.h, d.t]) }]; }   // what was written before the checks, and from what: for the tests
   // a card nobody can read: another provider writes it once more, and it is never kept (2026-12-25: a plan with a stray word in its JSON was,
   // so every try gave it back)
   if (isJson(mode0)) {
@@ -2206,12 +2206,15 @@ async function duckOf(path, body, env, now, ip, origin) {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
         r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
+        if (env.U && env.U.saw) env.U.saw.push({ by: g.by, raw: r2, secs: ws.map((d) => [d.url || d.h, d.t]) });
         const t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, id: g.by, verify: true, dose: 'web', asked: q, how: hway }));
         return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !hasAmount(t2.a) : !(isSpecial(qx) && (asksDrug(q) || offersAny(r2, qx)) ? offersAny(t2.a, qx) : subsOf(t2.a).size)) ? null : t2;
       };
       let g = await lap('write', write()), t2 = await check1(g);
       // the sources are there and this writer did not use them: another one, once
       if (g && !t2) { g = await lap('write', write(new Set([g.p]), 8000)); t2 = await check1(g); }
+      // …or it wrote a dose they do not say, which was cut: the prophylactic dose of enoxaparin went missing in silence (2026-12-27)
+      else if (g && asksDose && t2.lost) { const g2 = await lap('write', write(new Set([g.p]), 8000)), t3 = await check1(g2); if (t3 && !t3.lost) { g = g2; t2 = t3; } }
       if (!t2) return null;
       // a patient he asked about and nothing here speaks of: said, not passed over
       let no = asksDose ? unsaid(t2.a, qx) : [];
@@ -2315,7 +2318,9 @@ async function duckOf(path, body, env, now, ip, origin) {
         const of = (x) => { const was = blockOf(page, b, x), now = blockOf(gone, t2, x); return !gone.includes(x) ? was : told(x, now) ? now : answered(x, was, isGroupNote, true) ? was : noItem(x, en || isEn(q)); };
         b = [...blocksOf(page, b).filter((y) => !y[0]).map((y) => y[1].trim()), ...page.map(of)].filter(Boolean).join('\n');
       }
-      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && (risky || !covered(x, b))) : [];
+      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && (risky || !covered(x, b))
+        // «which drug suits her?» has its answer when one is offered: asked again, it named another as «the most suitable» under the first (2026-12-27)
+        && !(asksOf(q).length < 2 && isSpecial(qx) && WHICH_DRUG.test(x) && offersAny(b, qx))) : [];
       if (left.length) {
         quoted = false;
         const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
