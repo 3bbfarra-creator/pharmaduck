@@ -2959,6 +2959,11 @@ await item(221, 'trusted sites had the dose and nobody was free to write it agai
   return all({ busy: out.status === 503 && out.error === 'busy', free: !out.used, ok: ok.status === 200 && /15 mg\/kg/.test(ok.a || '') }) === true || JSON.stringify([out.status, out.a, out.used, ok.status, ok.a]);
 });
 
+await item(222, 'severities the owner raised, and high-dose methotrexate with aspirin (owner, 2026-12-27)', async () => {
+  const I = await import('../src/duckDdi.js'), of = (t) => I.ddiPairs(I.ddiNames(t, DDI), DDI)[0] || {};
+  return all({ genta: of('Gentamicin with Furosemide').sev === 2, tacro: of('كيتوكونازول مع تاكروليموس').sev === 2, spiro: of('Potassium chloride + Spironolactone').sev === 2, mtx: of('Methotrexate and Aspirin').sev === 1 && /العالية/.test(of('Methotrexate and Aspirin').why), same: of('Vancomycin with Gentamicin').sev === 1 });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
