@@ -320,18 +320,24 @@ export function doseGuard(a, texts, { web = false } = {}) {
 // A child: a fixed amount stays only when the source gives it beside a child's age, weight or name. The adult column's clarithromycin 500 mg was
 // given to a boy of six (2026-12-27)
 const KID = /child|infant|neonat|newborn|p(?:a)?ediatric|\bkg\b|\b(?:years?|yrs?|months?|mths?)\b|طفل|اطفال|رضيع|رضع|مواليد|سنه|سنين|سنوات|شهر|شهور|اشهر/gi;
-export function kidDose(a, secs) {
+export function kidDose(a, secs, asked = '') {
   let cut = 0;
+  const age = +((ar(digits(asked)).match(/(\d{1,2})\s*-?\s*(?:years?|yrs?|سن[يو]ن|سنوات|سنه)/i) || [])[1] || 0);
   const out = String(a).split('\n').map((l) => {
-    const n = (l.match(/\[\d{1,2}\]/g) || []).map((x) => secs[+x.slice(1, -1) - 1]).filter(Boolean), from = n.length ? n : secs, s = digits(l);
+    const n = (l.match(/\[\d{1,2}\]/g) || []).map((x) => secs[+x.slice(1, -1) - 1]).filter(Boolean), from = n.length ? n : secs, s = digits(l), mine = drugsOf(l).map((d) => d.w);
     if (/mg\s*\/\s*kg|ملغ\s*\/\s*ك|[×=]/i.test(s)) return l;
     const spans = dosesOf(l).filter((d) => isDose(d) && d.dim === 'm' && !d.kind).filter((d) => {
       const v = (s.slice(d.at, d.end).match(/\d+(?:\.\d+)?/) || [])[0];
       return v && !from.some((x) => {
         const t = ar(digits(x.t)).replace(/adults?\s*\|\s*child(?:ren)?/gi, 'adult');   // the head of two columns is no child's row
-        return KID_H.test(ar(`${x.h} ${x.en || ''}`)) || Array.from(t.matchAll(new RegExp(`(?<![\\d.])${v.replace('.', '\\.')}(?![\\d.])`, 'g'))).some((m) => {
+        const inKids = KID_H.test(ar(`${x.h} ${x.en || ''}`));
+        return Array.from(t.matchAll(new RegExp(`(?<![\\d.])${v.replace('.', '\\.')}(?![\\d.])`, 'g'))).some((m) => {
           const b = t.slice(Math.max(0, m.index - 160), m.index), k = Array.from(b.matchAll(KID)).pop();
-          return k && !/adult|بالغ/i.test(b.slice(k.index));
+          // the row of another drug (amoxicillin's 250 mg for clarithromycin) or of another age (8 to 17 years, for a boy of 6) is not his (2026-12-27)
+          const last = drugsOf(t.slice(Math.max(0, m.index - 500), m.index)).pop(), r = Array.from(b.matchAll(/(\d{1,2})\s*(?:to|-|–|ل)\s*(\d{1,2})\s*(?:years?|yrs?|سن)/gi)).pop();
+          if (mine.length && last && !mine.some((w) => near(w).some((n) => near(last.w).includes(n)))) return false;
+          if (age && r && (age < +r[1] || age > +r[2])) return false;
+          return (inKids && !/adult|بالغ/i.test(b)) || (k && !/adult|بالغ/i.test(b.slice(k.index)));
         });
       });
     }).map((d) => { const f = d.freq[0]; return [Math.min(d.at, f && f.at < d.at ? f.at : d.at), Math.max(d.end, f && f.at >= d.end ? f.end : d.end)]; });
