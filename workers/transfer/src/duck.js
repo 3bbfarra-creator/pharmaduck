@@ -2170,7 +2170,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // calm: an ordinary question has one more model beside a silent one, a third only 9 s later (owner, 2026-12-26: 15 of 37 were asked for nothing)
   let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
-    ...(mode0 === 'pwrite' ? { within: 50000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
+    ...(mode0 === 'pwrite' ? { within: 50000 } : pairs.length && mode === 'ddi' ? { within: 20000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
   if (!got && img && seen && !big) { pic = null; got = await ask({ more: BLIND }, false, max, { strong, mine: true, hedge: HEDGE_ASK }); }
   // none of the strong ones answered it: it is not one of his few
@@ -2181,6 +2181,11 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (draft) draft.end();
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: partOf(file.t, `${q} ${mean}`, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
+  // the table needs no model to say its pairs (2026-12-27: 80 s of waiting for a question it answers itself)
+  if (!got && pairs.length && mode === 'ddi' && !hints) {
+    const lc = lineCheck(withOpen(q, open, ddiAnswer(q, pairs, '')), secs, '', isDoseNote);
+    return [200, { a: lc.a, by: 'duck', src, chk: { lines: lc.lines, v: lc.v, nums: [] }, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }];
+  }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
   // a page that does not name the drug he asked about is no answer (the flu's drugs for a dose of acyclovir, 2026-12-27)
   const ofQ = subsOf(`${q} ${mean}`), own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k && (!ofQ.size || meet(subsOf(`${d.h} ${d.t}`), ofQ))).slice(0, 2) : [];
