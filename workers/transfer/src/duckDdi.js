@@ -18,6 +18,7 @@ export async function ddiTable(origin) {
 const ALSO = {
   'Co-trimoxazole': ['co trimoxazole', 'cotrimoxazole', 'tmp smx', 'bactrim', 'septrin'], 'Oral contraceptive': ['oral contraceptives', 'birth control', 'contraceptive pill', 'contraceptive pills', 'coc', 'ocp', 'منع الحمل'],
   'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'ferrous', 'حبوب الحديد'],
+  Valproate: ['valproic acid', 'sodium valproate', 'depakine', 'divalproex', 'فالبرويك'], Furosemide: ['lasix', 'frusemide'], Pseudoephedrine: ['pseudoephedrin'],
   Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'],
 };
 const flat = (s) => ` ${bare(String(s)).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;

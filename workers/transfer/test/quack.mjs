@@ -2871,6 +2871,12 @@ await item(211, 'one thing is said once, reads the way most of it is written, an
     term: (await say('Nebivolol releases NO from the endothelium', 'Nebivolol is beta1 selective and releases nitric oxide.')) === 1 && (await say('Nebivolol blocks the NKCC2 cotransporter', 'Nebivolol is beta1 selective and releases nitric oxide.')) === 0 }) || a;
 });
 
+await item(212, 'the well-known interactions are in the table, each with the paper it was read in (owner, 2026-12-27)', async () => {
+  const d = JSON.parse(fs.readFileSync(path.join(IDX, 'ddi.json'), 'utf8')), of = (t) => I.ddiPairs(I.ddiNames(t, d), d), sev = (t) => (of(t)[0] || {}).sev;
+  const four = of('warfarin + aspirin + omeprazole + amiodarone').map((x) => `${x.a}+${x.b}`), g = Object.entries(d.g).filter(([, x]) => !/^https:\/\//.test(x[2]));
+  return all({ four: four.length === 3 && /Omeprazole/.test(four.join()), brand: sev('Lasix مع digoxin') === 1, ar: sev('كولشيسين مع كلاريثرومايسين') === 2, acid: sev('meropenem for a patient on valproic acid') === 2, zero: sev('omeprazole مع aspirin') === 0, src: !g.length, names: d.p.every((x) => d.ar[x[0]] && d.ar[x[1]] && d.g[x[2]]) }) || JSON.stringify(four);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
