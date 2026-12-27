@@ -76,7 +76,7 @@ const same = (x, d) => x.dim === d.dim && x.kind === d.kind && d.vals.every((v) 
 
 // before the guard: the row of another range of kidney function gives way to the patient's own, and a missing «how often» is filled in
 export function matchRow(a, secs, asked) {
-  const cr = crOf(asked), en = !/[\u0600-\u06FF]/.test(asked), src = secs.map((x) => ({ x, t: unitize(digits(x.t)) }));
+  const cr = crOf(asked), en = !/[\u0600-\u06FF]/.test(a), src = secs.map((x) => ({ x, t: unitize(digits(x.t)) }));
   return String(a).split('\n').map((l0) => {
     const l = digits(l0), ds = dosesOf(l).filter((d) => isDose(d) && ['m', 'u'].includes(d.dim) && !d.day);
     if (!ds.length || l.length !== l0.length) return l0;

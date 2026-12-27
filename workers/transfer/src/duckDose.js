@@ -40,7 +40,7 @@ const FREQ = new RegExp([
   `(?<n12>\\d{1,2})(?:\\s*(?:-|–|to)\\s*(?<n13>\\d{1,2}))?\\s*(?:مرات|مرة|times|x|×)${DAYLY}`,
   `(?<two>(?:مرتين|two|twice)\\s*(?:أو|او|or|to|إلى|لـ?|-|–)\\s*(?<w2>ثلاث|تلات|(?:أ|ا)ربع|three|four)\\s*(?:مرات|times))${DAYLY}?`,
   `(?<w>مرتين|تلات مرات|ثلاث مرات|(?:أ|ا)ربع مرات|خمس مرات|twice|thrice|(?:two|three|four|five|six) times)${DAYLY}?`,
-  `in\\s*(?<d1>\\d)(?:\\s*(?:-|–|to)\\s*(?<d2>\\d))?\\s*(?:divided\\s*)?doses`,
+  `in(?:to)?\\s*(?<d1>\\d|two|three|four)(?:\\s*(?:-|–|to)\\s*(?<d2>\\d|two|three|four))?\\s*(?:(?:equally\\s*)?divided\\s*|equal\\s*)?doses`,
   '(?<bid>\\bb\\.?i\\.?d\\b\\.?|\\bbd\\b)', '(?<tid>\\bt\\.?i\\.?d\\b\\.?|\\btds\\b)', '(?<qid>\\bq\\.?i\\.?d\\b\\.?|\\bqds\\b)',
   `(?<od>\\bq\\.?d\\b\\.?|\\bod\\b|\\bhs\\b|\\bonce(?:\\s*(?:a|per)?\\s*(?:day|daily))?|مرة(?:\\s*(?:وحدة|واحدة))?${DAYLY}|كل يوم|every day|single dose|جرعة (?:وحدة|واحدة)|مرة (?:وحدة|واحدة))(?![\\p{L}])`,
   `(?<day>(?:in|per|within|over|/|خلال|بـ?ال?ـ?)\\s*(?:any\\s*|a\\s*)?24[- ]?(?:h(?:ou)?rs?|h|ساعة)|daily|يومياً|يوميا|يوميًا|باليوم|في اليوم|(?:per|a) day)(?![\\p{L}])`,
@@ -56,7 +56,7 @@ function freqsOf(s) {
     else if (g.n12) k = [g.n12, g.n13].filter(Boolean).map((x) => 24 / +x);
     else if (g.two) k = [12, 24 / WORDN[g.w2.toLowerCase()]];
     else if (g.w) k = [24 / (WORDN[g.w.split(' ')[0].toLowerCase()] || 2)];
-    else if (g.d1) k = [...[g.d1, g.d2].filter(Boolean).map((x) => 24 / +x), 'D'];   // D: the amount is the whole day's
+    else if (g.d1) k = [...[g.d1, g.d2].filter(Boolean).map((x) => 24 / (+x || WORDN[x.toLowerCase()])), 'D'];   // D: the amount is the whole day's
     else k = [g.bid ? 12 : g.tid ? 8 : g.qid ? 6 : g.wk ? 168 : 24];
     out.push({ at, end, k: k.map(String), soft: !!g.day || /^(once|hs)$/i.test(m[0].trim()) });
   }
@@ -148,7 +148,7 @@ function backing(d, drugs, src, free = drugs) {
       if (y.dim !== d.dim || y.kind !== d.kind || !d.vals.every((v) => y.vals.includes(v))) return;
       const of = s.mine ? free : drugs;
       if (!s.own && of && of.length && !(y.drugs.length ? sameDrug(of, y.drugs) : of.some((w) => s.all.toLowerCase().includes(w.toLowerCase())))) return;
-      hits.push({ keys: y.keys, form: y.form, own: s.own, rows: s.rows });
+      hits.push({ keys: y.keys, day: y.day, form: y.form, own: s.own, rows: s.rows });
     });
     const table = d.dim === 'm' && drugs.length && r.bare.length && sameDrug(drugs, r.dr) && (d.kind === 'k' ? /mg\s*\/\s*kg/i.test(s.all) : !d.kind && (r.head || !r.ds.length));
     if (table && d.vals.every((v) => r.bare.includes(v))) hits.push({ keys: r.fr, form: null, own: s.own, rows: s.rows });
@@ -157,7 +157,7 @@ function backing(d, drugs, src, free = drugs) {
   const fit = hits.filter((h) => !(d.form && h.form && d.form.k !== h.form.k));
   if (!fit.length) return { st: 'no' };
   const total = d.day || d.freq.some((f) => f.soft);
-  const full = fit.filter((h) => !d.keys.length || d.keys.every((k) => h.keys.includes(k) || (total && h.keys.includes('D'))));
+  const full = fit.filter((h) => !d.keys.length || d.keys.every((k) => h.keys.includes(k) || (total && h.keys.includes('D'))) || (d.day && h.day && !d.freq.length));   // «90 mg/kg/day», and the source also says in how many doses
   if (full.length) return { st: 'ok', hits: full };
   return { st: fit.some((h) => h.own || !h.keys.length) ? 'freq' : 'no', hits: fit };
 }
