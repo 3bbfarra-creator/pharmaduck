@@ -1602,7 +1602,7 @@ const ChallengesPage = () => {
           <small>{egAll ? t('pd.ecg.all') : eg.started ? t('pd.ecg.some').replace('{n}', eg.n).replace('{all}', eg.all) : labIt.sub}</small>
           {/* المختبر بيحفظ آخر تبويب بس، و /ecg لحاله بيفتح عليه */}
           {editing
-            ? <button type="button" className="pd-hub-ghost" onClick={() => editCh('ecg')}>عدّل البطاقة</button>
+            ? <button type="button" className="pd-hub-ghost pd-tw-edc" onClick={() => editCh('ecg')}>عدّل البطاقة</button>
             : <button type="button" className="pd-hub-ghost" aria-label={`${labBtn}: ${labIt.title}`} onClick={() => navigate(egAll ? '/ecg?tab=cases' : eg.started ? '/ecg' : '/ecg?tab=learn')}>{labIt.icon} {labBtn}</button>}
         </div>
       </div>

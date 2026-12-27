@@ -162,6 +162,7 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
   - Never show anything about the patient, only the record number. hyperk, hypok, hypoca, hyperca, hypomg, digtox, tca and torsades stay drawn (no code of their own there; `DIG` is the digoxin effect, not toxicity). A long QT strip never says a drug caused it.
   - `not` on a candidate lists cases also present in that strip, so the game «شريط حقيقي» (from 6 approved cases) never offers them as wrong options. `look` must not name the case.
 - After any change run `node scripts/check-ecg.mjs` (200 seeds a case, no overlap with its `twins`, sources, no doses), look at the strip by eye in dark and light, and bump `ECG_V`.
+- Its card on /challenges (owner, 2026-12-27) sits beside «كمّل من وين وقفت» (`lab` in `ChallengesPage`), not in the year lists. The number of cases and the beat on it come from the lab's files at build time (`ecgCard()` in `vite.config.js`), so the page loads none of them; «خلصت X» = the case's step in «ابدأ هون», or answered right once.
 - Doors show only while the section is on (`window.pdEcgOn()`): a notes section with `ecg: { from, cases: [[id, name]] }` gets «شوف التخطيط» (`from` must be in `ECG_FROM`, App.jsx); drugs with the `qt` warning in the drug guide; and Duck Hospital tests, where `ecg: [id, { hr }]` beside the text draws the strip with the text folded under it. That strip must show what the case's text says, no more.
 
 ## PocketBase and persistence

@@ -963,6 +963,8 @@ html.pd-lowpower .pd-fold, html.pd-lowpower .pd-fold > div { transition: none; }
 .pd-hub-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pd-hub-two .pd-hub-sec { display: flex; flex-direction: column; min-width: 0; }
 .pd-hub-two .pd-hub-strip { flex: 1; overflow: visible; }
+/* عنوان نزل سطرين (الإنجليزي) ما بيقصّر بطاقته عن الثانية */
+@supports (grid-template-rows: subgrid) { .pd-hub-two { row-gap: 0; } .pd-hub-two .pd-hub-sec { display: grid; grid-row: span 2; grid-template-rows: subgrid; } }
 .pd-hub-two .pd-hub-card.pd-hub-cc, .pd-hub-card.pd-hub-lab { width: 100%; }
 .pd-hub-two .pd-hub-cc small, .pd-hub-lab small { white-space: normal; line-height: 1.5; }
 .pd-hub-two .pd-hub-cc > button, .pd-hub-lab > button { margin-top: auto; }
