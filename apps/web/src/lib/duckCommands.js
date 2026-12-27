@@ -40,7 +40,7 @@ export function readCommand(q) {
   const m = /^\s*\/(\S+)(?:\s+([\s\S]*))?$/.exec(q);
   const cmd = m && COMMANDS.find((x) => x.name.ar === m[1] || x.name.en === low(m[1]));
   if (!cmd) return null;
-  const rest = (m[2] || '').trim();
+  const rest = (m[2] || '').trim().replace(/^(?:عن|about)\s+/i, '').replace(cmd.do === 'table' ? /^(?:ال)?فرق بين\s+/ : /$^/, '');   // «/بحث عن X» gave «اعملي بحث عن عن X»
   const text = cmd.say(rest).trim().replace(/\s+(عن|بين)$/, '');
   return { cmd, rest, text, to: cmd.do === 'convert' ? (convAsk(text) || {}).to || '' : '' };
 }
