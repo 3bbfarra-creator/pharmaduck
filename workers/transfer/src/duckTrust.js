@@ -466,8 +466,9 @@ const lineNo = (n) => new RegExp(`^(\\s*(?:[-•*]\\s+)?\\**)(?:سطر\\s*|line\
 const dropNo = (fix, n) => { const m = digits(fix).match(lineNo(n)); return m ? m[1] + fix.slice(m[0].length) : fix; };
 const BANS = new RegExp(`(?<!مش )(?<!غير )ممنوع|(?<!not )contraindicated|must not|should not be (?:used|taken|given)|تشوه|birth defects?|خطر علي|${NO_FUS}`, 'i');
 // «eGFR 30 to 60: 50 mg daily» stands in a source as it is, and the reviewer put another table's row in its place (allopurinol, 2026-12-27):
-// three numbers of the line or more, in their order and close to each other
-const asSaid = (was, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; return n.length > 2 && new RegExp(`(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`).test(digits(src)); };
+// its numbers in their order and close to each other
+const asSaid = (was, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; const d = n.length === 2 ? Array.from(subsOf(was))[0] : ''; if (n.length < 2 || (n.length === 2 && !d)) return false;   // two numbers («750 mg every 48 hours»): under the drug's own name
+  return new RegExp(`${d ? d.replace(/[^\p{L}\d]/gu, '.') + '[^]{0,250}?' : ''}(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`, 'i').test(digits(src)); };
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
