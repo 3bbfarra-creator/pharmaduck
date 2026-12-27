@@ -157,7 +157,7 @@ function backing(d, drugs, src, free = drugs) {
   const fit = hits.filter((h) => !(d.form && h.form && d.form.k !== h.form.k));
   if (!fit.length) return { st: 'no' };
   const total = d.day || d.freq.some((f) => f.soft);
-  const full = fit.filter((h) => !d.keys.length || d.keys.every((k) => h.keys.includes(k) || (total && h.keys.includes('D'))) || (d.day && h.day && !d.freq.length));   // «90 mg/kg/day», and the source also says in how many doses
+  const full = fit.filter((h) => !d.keys.length || d.keys.every((k) => h.keys.includes(k) || (total && h.keys.includes('D') && !d.keys.includes('D'))) || (d.day && h.day && !d.freq.length));   // «90 mg/kg/day», and the source also says in how many doses
   if (full.length) return { st: 'ok', hits: full };
   return { st: fit.some((h) => h.own || !h.keys.length) ? 'freq' : 'no', hits: fit };
 }
