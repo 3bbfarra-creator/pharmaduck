@@ -85,7 +85,7 @@ export function noStop(a, secs) {
   return String(a).split('\n').map((l) => {
     const m = l.match(/^(\s*(?:[-•*]\s+)?(?:شو نعمل|What to do)\s*[:：]\s*)?([\s\S]*)$/i), cs = m[2].split(/(?<=[،,؛;.])\s+/);
     if (!cs.some((c) => HALT.test(c) && drugsOf(c).length && !said(c))) return l;
-    const refs = l.match(/\[\d{1,2}\]/g) || [], left = cs.filter((c) => !(HALT.test(c) && drugsOf(c).length && !said(c))).join(' ').replace(/^و(?=\p{L}{3})/u, '').trim();
+    const refs = l.match(/\[\d{1,2}\]/g) || [], left = cs.filter((c) => !(HALT.test(c) && drugsOf(c).length && !said(c))).join(' ').replace(/^و(?=\p{L}{3})/u, '').replace(/^\s*(?:لأنه|لانه|لأنها|لأن|لان|because)\s+/i, '').trim();
     if (!left.replace(/\[\d{1,2}\]|[\s.،,]/g, '')) return null;
     const lost = Array.from(new Set(refs)).filter((r) => !left.includes(r)).join('');
     return (m[1] || '') + left + (lost && !/\[\d/.test(left) ? ` ${lost}` : '');
@@ -100,9 +100,11 @@ export function ddiAnswer(q, pairs, body) {
   let rest = String(body || '').split('\n').filter((l) => !other(l) && !AGAIN.test(l.replace(/\[\d+\]/g, ''))).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   if (pairs.length === 1) {
     const p = pairs[0];
+    // «is it safe?» of a dangerous pair is not answered by «yes, they interact» (2026-12-27)
+    const no = p.sev && (/(?<!\p{L})(?:آمن|امن|بي?نفع|بصير|مسموح|بت?[يا]?قدر)(?!\p{L})/u.test(q) || /\b(?:safe|can (?:he|she|i|we|they|the|a)|okay|allowed)\b/i.test(q)) ? (p.sev === 2 ? ['لأ، مش آمن: ', 'No, it is not safe: '] : ['بحذر: ', 'Only with care: '])[+en] : '';
     const head = en
-      ? [p.sev ? `Yes, ${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
-      : [p.sev ? `نعم، في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
+      ? [p.sev ? `${no || 'Yes, '}${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
+      : [p.sev ? `${no || 'نعم، '}في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
     // the table's reason is written in Arabic only, so an English answer says so
     if (!MECH.test(rest)) rest = `${en ? 'Mechanism (the site\'s note, in Arabic)' : 'الآلية'}: ${p.why} [1].${rest ? '\n' + rest : ''}`;
     if (!TODO.test(rest)) rest += `\n${p.sev ? doLine(p, 1, en) : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[0]}`}`;

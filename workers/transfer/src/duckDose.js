@@ -125,7 +125,7 @@ function readSources(texts) {
       const grid = /-{3}\s*\|/.test(r), sr = digits(r), every = grid && /interval|frequency/i.test(sr);
       const ds = dosesOf(r).map((d, i, l) => {
         const h = every && !d.keys.length ? sr.slice(d.end, i + 1 < l.length ? l[i + 1].at : d.end + 60).match(/\|\s*(\d{1,2})\s*(?:h(?:ou)?rs?|h)\s*\|/i) : null;
-        return { ...d, ...(h ? { keys: [h[1]] } : {}), drugs: grid && dr.length > 1 ? dr : d.drugs.length ? d.drugs : [...last, ...title] };
+        return { ...d, ...(h ? { keys: [h[1]] } : {}), ...(grid ? { form: null } : {}), drugs: grid && dr.length > 1 ? dr : d.drugs.length ? d.drugs : [...last, ...title] };
       });
       if (dr.length) last = dr;
       const s = digits(r);

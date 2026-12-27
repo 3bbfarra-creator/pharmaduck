@@ -146,7 +146,7 @@ export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabi
 severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, or told to avoid it, but not what happened.`;
 // stem: the question without its options, where a gentamicin is no drug he took (2026-12-25)
 export function tellAllergy(q, j, stem = q) {
-  const s = ar(stem).trim(), to = ar((j && j.to) || '').trim();
+  const s = ar(stem).trim(); let to = ar((j && j.to) || '').trim();
   if (!s || !to || /^(?:none|empty|no)$/.test(to)) return;
   // nothing here that the code knows as a drug or an allergy: a brand has its word in the question, or it was made up (2026-12-25: a
   // question on bloody diarrhea was read as an NSAID allergy)
@@ -155,6 +155,9 @@ export function tellAllergy(q, j, stem = q) {
   // «what is the dose of levofloxacin?», «can he take ibuprofen?»: the one drug it asks about, and nothing that happened (2026-12-27: read as
   // an allergy to it, and the right dose was taken out)
   if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن)(?!\p{L})|\b(?:can|may|is|safe|should)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
+  // «prescribed clarithromycin», «can he take cefazolin?»: the drug he is to take is not the one that harmed him (2026-12-27)
+  const next = new Set(found(s).filter((d) => { const m = s.slice(Math.max(0, d.at - 45), d.at).match(/(?:\b(?:can|may|should|could|is|prescribed|started on)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بنعطي|انوصف\S*|انكتب\S*|وصفوله|كتبوله))((?:\s+\S+){0,3})\s*$/iu); return m && !STORY.test(m[1]) && !bad(m[1]); }).map((d) => d.id));
+  if (next.size && !/ممنوع|cannot|can't|not allowed/i.test(s)) { const l = found(to); if (l.length && l.every((d) => next.has(d.id))) return; to = l.filter((d) => next.has(d.id)).reduce((t, d) => t.replace(d.w, ' '), to); }
   const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
   found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
   // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question

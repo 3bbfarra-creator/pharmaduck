@@ -14,7 +14,7 @@ const GROUPS = {
   preg: [new RegExp(`${word('حامل|حوامل|حمل|حملها')}|pregnan|gestation`, 'iu'), 'للحامل', 'pregnancy'],
   lact: [/مرضع|رضاع|(?:^|\s)(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
   child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child(?!hood|birth|bearing)|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
-  renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
+  renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|creatinine clearance|renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
   liver: [/كبد|تشمع|hepati[c]|(?<!de)liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
   g6pd: [/g-?6-?pd|glucose[- ]6[- ]phosphate|favism|تفول|انيميا (?:ال)?فول/iu, 'لنقص G6PD', 'G6PD deficiency'],
   hf: [/(?:heart|cardiac) failure|hfr?p?ef|(?<![a-z])c?hf(?![a-z])(?!\s*(?:acid|burn|exposure))|(?:قصور|فشل|ضعف)(?: عضله)? (?:ب?ال)?قلب/iu, 'لمريض قصور القلب', 'heart failure'],
@@ -28,7 +28,8 @@ const ITS_DOSE = /^\s*[:：]?\s*\(?\d[\d.,/–-]*\s*(?:mg|mcg|g|غم?|جم|مل�
 const NEVER = { g6pd: (w) => /nitrofur|dapsone|primaquine|tafenoquine|rasburicase|pegloticase|methylene blue/i.test(w), hf: (w) => (inFam('nsaid', w) && !/aspirin/i.test(w)) || /glitazone$/i.test(w) };
 const INFECTED = /التهاب\S* (?:ب?ال)?كلي\S*|kidney infections?/gi;   // an infection there is not a kidney disease
 export function groupsOf(q) {
-  const s = ar(q);
+  // «مرضع وبدها مانع حمل»: she wants no pregnancy (2026-12-27: her answer was held to what suits a pregnant woman)
+  const s = ar(q).replace(/(?:مانع|موانع|منع|يمنع|تمنع|لمنع)\s+(?:ال|لل)?حمل|contracepti\w*|birth control|(?:prevent|avoid)\w*\s+pregnancy/gi, ' ');
   return Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(k === 'renal' ? s.replace(INFECTED, ' ') : s) && (!['renal', 'liver'].includes(k) || ILL.test(s)) && (k !== 'hf' || HAS.test(s)));
 }
 
@@ -186,7 +187,9 @@ const NOTE_NONE = /^(?:ما لقينا بديل ل.+ بمصدر موثوق، .+\
 // what to avoid is known, and nothing to give is: said, with the warnings kept
 export const noAlt = (asked) => { const en = !/[\u0600-\u06FF]/.test(asked);
   if (nearTerm(asked) && illsOf(asked).includes(0)) return en ? 'There is no safe alternative for her in the site\'s notes: nitrofurantoin is avoided near term, since it breaks down the newborn\'s blood. She has to see the doctor, who chooses the antibiotic.' : 'ما في بديل مناسب إلها بشرح الموقع: الـ Nitrofurantoin بنتجنّبه قرب الولادة لأنه بيكسّر دم المولود. لازم تراجع الطبيب، وهو بيختار المضاد.';
-  const g = groupsOf(asked), al = allergyOf(asked), n = [...g.map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و'); return en ? `I found no alternative for ${n} in a reliable source: ask the doctor or pharmacist.` : `ما لقينا بديل ${n} بمصدر موثوق، فالاختيار للطبيب أو الصيدلي.`; };
+  const g = groupsOf(asked), al = allergyOf(asked), of = YESNO.test(ar(asked)) && !drugAsked(asked) ? found(asked).filter((d) => !isAllergen(al, d))[0] : null;
+  if (of) return en ? `I found no reliable source that settles whether ${of.w} suits this patient: ask the doctor or pharmacist.` : `ما لقينا مصدر موثوق بيحسم إذا الـ ${of.w} بيناسب هالمريض، فاسأل الطبيب أو الصيدلي.`;
+  const n = [...g.map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و'); return en ? `I found no alternative for ${n} in a reliable source: ask the doctor or pharmacist.` : `ما لقينا بديل ${n} بمصدر موثوق، فالاختيار للطبيب أو الصيدلي.`; };
 export const isGroupNote = (l) => [NOTE, NOTE_AL, NOTE_PREG, NOTE_NONE].some((re) => re.test(String(l).trim()));
 
 // a suggested drug that a source limits for this group («avoid in the first trimester»), when the answer does not say so: the source's own
@@ -388,6 +391,21 @@ export function drugFirst(a, asked) {
 }
 // «في دوا ما بينفع…، فما كتبناه» is of no use beside the drug that does suit
 export const noNotes = (a) => String(a).split('\n').filter((l) => !NOTE.test(l.trim()) && !NOTE_AL.test(l.trim())).join('\n').trim();
+// «Is doxycycline safe in pregnancy?» has its answer in a sourced line that forbids it, or in a «no» or a «yes» that starts it: with no drug left
+// to offer, that answer was put aside, and «I found no alternative» came in its place (2026-12-27)
+const YESNO = /(?<!\p{L})(?:ب?[يت]?نفع|ب[يت]?قدر|[يت]قدر|بصير|بزبط|ممكن|امن|مسموح)(?!\p{L})|\b(?:can|may|is|are|safe|should|okay)\b/iu;
+export function verdict(q, a) {
+  const s = ar(q), ids = new Set(found(q).filter((d) => !d.cls || /nsaid/i.test(d.w)).map((d) => d.id));
+  if (!ids.size || !YESNO.test(s) || /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:شو|اي|ايش)\s+(?:ال)?(?:انسب|افضل|امن|احسن)|\bwhich\b|\bbest\b/iu.test(s)) return false;
+  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l) || !/\[\d/.test(l)) return false; if (/^[\s*✅❌]*(?:لأ|لا|اه|آه|نعم|no|yes)(?!\p{L})/iu.test(l)) return true; const f = found(l), r = rolesOf(l, f); return f.some((d, i) => ids.has(d.id) && r[i] === 'ban'); });
+}
+// the reviewer turned the answer round: a drug it forbade is no more forbidden, the drug it chose gave way to another, or the one asked about is
+// not in it any more («PTU» in the first trimester became methimazole, 2026-12-27)
+export function turned(q, was, now) {
+  const read = (t) => { const o = { ban: new Set(), offer: new Set(), all: new Set() }; String(t).split('\n').forEach((l) => { if (isGroupNote(l)) return; const f = found(l), r = rolesOf(l, f); f.forEach((d, i) => { o.all.add(d.id); if (r[i]) o[r[i]].add(d.id); }); }); return o; };
+  const a = read(was), b = read(now), only = (o) => [...o.offer].filter((d) => !o.ban.has(d)), x = only(a), y = only(b);
+  return [...a.ban].some((d) => !a.offer.has(d) && b.all.has(d) && !b.ban.has(d)) || (x.length > 0 && y.length > 0 && !x.some((d) => b.offer.has(d))) || found(q).some((d) => a.all.has(d.id) && !b.all.has(d.id));
+}
 export const isSpecial = (asked) => groupsOf(asked).length > 0 || allergyOf(asked).any;
 // a drug offered to a pregnant woman whose sources give its dose and nothing of its safety: said
 const SPEAKS = /امن(?:ه|ين)?(?![\p{L}])|الاختيار|الخط الاول|\bsafe(?:ty|ly)?\b|first[- ](?:line|choice)|preferred|drugs? of choice|compatible|acceptable|category [abcdx]\b|fetal|foetal|fetus|foetus/iu;
