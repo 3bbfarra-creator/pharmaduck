@@ -936,9 +936,8 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 const SHOW_DD = true;   // تصميم الدواء: نشر 2026-12-16 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
-/* 2026-12-27: «دواء اليوم» (/daily-drug) — test site and dev only until the owner says «انشر»; then make it true. The game
-   «دواء اليوم» is called «خمّن الدواء» wherever this is on. */
-const SHOW_DAILY_DRUG = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+/* «دواء اليوم» (/daily-drug). The game «دواء اليوم» is called «خمّن الدواء» wherever this is on. */
+const SHOW_DAILY_DRUG = true;   // نشر 2026-12-27 (طلب صاحب الموقع)
 const SHOW_ECG = true;   // مختبر تخطيط القلب: نشر 2026-12-24 (طلب صاحب الموقع)
 // «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
 const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
