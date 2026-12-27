@@ -73,11 +73,14 @@ export function noTwice(a) {
     if (acts && NOACT.test(l)) return false;
     const t = l.replace(/\[\d+\]/g, ''), w = Array.from(new Set(words(t).map(bare))), nums = t.match(/\d+(?:\.\d+)?/g) || [], ban = BAN.test(ar(t)), label = (t.match(/^[\s\-•*]*([^:\n]{3,30}?)\**\s*:/) || [])[1] || '';
     if (w.length < 4 || /\|/.test(l) || /:\s*\**\s*$/.test(t)) return true;
-    const again = seen.some((x) => nums.every((n) => x.nums.includes(n)) && (!ban || x.ban) && w.filter((y) => x.w.has(y)).length >= w.length * (label && label === x.label ? 0.55 : 0.8));
-    if (!again) seen.push({ w: new Set(w), nums, ban, label });
+    const lat = t.toLowerCase().match(/[a-z]{4,}/g) || [];   // the same sentence about another drug is another thing
+    const again = seen.some((x) => lat.every((n) => x.lat.has(n)) && nums.every((n) => x.nums.includes(n)) && (!ban || x.ban) && w.filter((y) => x.w.has(y)).length >= w.length * (label && label === x.label ? 0.55 : 0.8));
+    if (!again) seen.push({ w: new Set(w), lat: new Set(lat), nums, ban, label });
     return !again;
   }).join('\n');
 }
+// «❌ غلط» alone over an answer to a question that had nothing to mark (the test site, 2026-12-27)
+export const noMark = (q, a) => (TF.test(q) || /صح|غلط|خط[أا]|true|false|right|wrong|correct/i.test(q) ? a : String(a).replace(/^\s*\**[✅❌]?\s*(?:صح|غلط|خط[أا]|true|false|correct|wrong)\**\s*[.:،]?\s*(?:\n+|$)(?=\S)/i, ''));
 export const noPart = (x, en) => (en ? `"${x}": I found no reliable source for this part, so ask your doctor or lecturer.` : `«${x}»: ما لقيت مصدر موثوق لهالجزء، فاسأل فيه الدكتور أو الصيدلي.`);
 
 /* A page of questions (owner, 2026-12-24: five pasted from Moodle: searched as the first one only, one lost in the review, the rest numbered
