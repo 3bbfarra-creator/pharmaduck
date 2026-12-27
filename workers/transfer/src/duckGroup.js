@@ -142,6 +142,18 @@ export const cols = (t) => String(t || '').split('\n').flatMap((l) => {
 // «the EMA recommends avoiding ginger during pregnancy»: as much a no as «contraindicated»; not «avoid high doses», «unless needed» (2026-12-27)
 const AVOIDS = /(?:avoid\w*|not (?:be )?(?:recommended|used)|تجنب\S*|لا ينصح\S*|ما بينصح\S*)[^.؛;\n]{0,70}(?:pregnan|حامل|الحمل|حوامل)|(?:pregnan\w*|حامل|الحمل|حوامل)[^.؛;\n]{0,40}(?:avoid\w*|not (?:be )?(?:recommended|used)|تجنب\S*|لا ينصح|ما بينصح)/i;
 const PARTLY = /unless|high[- ]?dose|large|if possible|excessive|prolonged|long[- ]term|الا اذا|عاليه|كبيره|طويل|عند الامكان/i;
+// an answer that says of a drug, with its source, «better avoided in pregnancy» does not offer it to her, and the review may have taken that
+// line out and left the offer (2026-12-27). → rows for the sources, one for each such drug
+export function selfNo(text, groups) {
+  if (!groups.includes('preg')) return [];
+  let last = null; const out = new Map();
+  String(text || '').split(/\n|(?<=[.؛;])\s+/).forEach((u) => {
+    const x = ar(u), m = AVOIDS.exec(x), ds = found(u);
+    if (m && /\[\d/.test(u) && !PARTLY.test(x) && !/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x)) { const d = ds.length ? ds.length === 1 ? ds[0] : null : last; if (d && !d.cls) out.set(d.id, d.w); }
+    if (ds.length) last = ds[ds.length - 1];
+  });
+  return Array.from(out.values()).map((w) => ({ h: '', t: `${w}: contraindicated in pregnancy` }));
+}
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
   const rows = [];   // { g: which groups the row speaks of, s, ban }

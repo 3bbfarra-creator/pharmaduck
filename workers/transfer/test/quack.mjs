@@ -2937,6 +2937,13 @@ await item(218, 'a herb is a drug to every check: one its own source keeps from 
     part: /metronidazole/.test(g('Metronidazole من الخيارات [1].'.toLowerCase(), 'Metronidazole is safe in pregnancy; avoid high-dose regimens during pregnancy.', 'حامل عندها trichomoniasis، شو نعطيها؟')), names: [...N2.subsOf('بالزنجبيل والثوم')].join() === 'ginger,garlic' && N2.herbOf("st john's wort") === 'hypericum' }) === true || JSON.stringify([g(said, eu.t), g('ممكن تاخد الزنجبيل [1].', 'الزنجبيل فعال ضد الغثيان، بس الوكالة الأوروبية بتوصي بتجنّبه خلال الحمل كإجراء احترازي.')]);
 });
 
+await item(219, 'a drug the answer itself, with its source, keeps from a pregnant woman is not offered in the same answer (owner, 2026-12-27)', async () => {
+  const G2 = await import('../src/duckGroup.js'), of = (t, g = ['preg']) => G2.selfNo(t, g).map((x) => x.t.split(':')[0]).join();
+  const real = 'الزنجبيل (ginger) هو الخيار الوحيد المذكور لغثيان الحمل [2]. ومع ذلك، تُشير المراجعات إلى أنه من الأفضل تجنّبه كإجراء احترازي لدى الحوامل [2].';
+  const r = G2.groupGuard(real, ['preg'], [{ h: 'x', t: 'Ginger is effective in nausea of pregnancy in some trials.' }, ...G2.selfNo(real, ['preg'])], '', 'حامل وعندها غثيان وترجيع، شو نعطيها؟');
+  return all({ self: of(real) === 'ginger', en: of('Ginger helps [1]. It is best avoided during pregnancy [1].') === 'ginger', gone: !/هو الخيار الوحيد/.test(r.a), time: !of('Avoid TMP-SMX in pregnancy near term [1].'), bare: !of('Ginger: avoid in pregnancy.'), other: !of(real, ['child']) }) === true || JSON.stringify([of(real), r.a]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
