@@ -539,8 +539,10 @@ function quotaOf(t) {
   let d = [];
   // Groq says it in words: «Rate limit reached … on tokens per minute (TPM) … Please try again in 7.6s». Taken for its day before
   // 2026-12-23, so one full minute put it out until the next day
-  const g = t.match(/per (minute|second)\b[\s\S]*?try again in (?:(\d+)m(?!s))?(?:([\d.]+)(m?s))?/i);
-  if (g) return { per: 'min', n: 0, model: '', wait: Math.ceil((+g[2] || 0) * 60 + (+g[3] || 0) / (g[4] === 'ms' ? 1000 : 1)) };
+  // Its day is a rolling one too (100 requests, one back every 14 minutes: its own headers, 2026-12-27), so «per day» with a time to come
+  // back rests the model that long: it was put out until the next day while it was answering
+  const g = t.match(/per (minute|second|day)\b[\s\S]*?try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(m?s))?/i);
+  if (g) { const day = /day/i.test(g[1]); return { per: day ? 'day' : 'min', ...(day ? { roll: 1 } : {}), n: 0, model: '', wait: Math.ceil((+g[2] || 0) * 3600 + (+g[3] || 0) * 60 + (+g[4] || 0) / (g[5] === 'ms' ? 1000 : 1)) }; }
   try { const j = JSON.parse(t); d = ((Array.isArray(j) ? j[0] : j).error || {}).details || []; } catch (e) { return null; }
   const v = d.flatMap((x) => x.violations || []).filter((x) => x.quotaId);
   if (!v.length) return null;
@@ -671,7 +673,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && e.quota.per === 'min') || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && (e.quota.per === 'min' || e.quota.roll)) || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -681,7 +683,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel) /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.roll ? Math.max(20, e.quota.wait) * 1000 : e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel) /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;

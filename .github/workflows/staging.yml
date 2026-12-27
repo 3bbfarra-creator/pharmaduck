@@ -105,8 +105,9 @@ jobs:
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
           # the cron of wrangler.toml, every minute: on again since 2026-12-26 (owner accepted the medical fixes)
           # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Once Quack is published: "* 0-6 * * *" (2:00 to 9:00 in Palestine)
+          # DUCK_GROQ_DAY… DUCK_GEMINI31_DAY: for the trials of 2026-12-27 (owner): the provider says when its day is over, not our own caps (45 and 480). Taken off after them
           # DUCK_OPEN, DUCK_DEV_SHARE: open and unlimited while only the test site has Quack. Once it is published: DUCK_DEV_SHARE 0.2 and DUCK_SHARE 0.2, since both sites use the same keys
-          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:1"
+          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:1" --var "DUCK_GROQ_DAY:95" --var "DUCK_GROQ2_DAY:95" --var "DUCK_QWEN_DAY:95" --var "DUCK_GEMINI_DAY:1000" --var "DUCK_GEMINI31_DAY:1000"
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi
