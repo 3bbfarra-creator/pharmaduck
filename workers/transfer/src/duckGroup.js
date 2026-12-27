@@ -154,14 +154,16 @@ function backer(res, secs, own, strict = []) {
       const g = res.map((re, k) => (strict.includes(re) ? has(re, u.s) || alone.some((x) => has(re, x)) : inTitle[k] || [u.s, u.title, above, ...by].some((x) => has(re, x))));
       const inRow = res.some((re) => has(re, u.s));
       const of = strict.length ? partOf(u.s, (x) => strict.some((re) => has(re, x))) : u.s;
-      rows.push({ g, inRow, s: of, ids: found(of).map((x) => x.id), ban: bans(u.s.replace(TIMED, ' ')) || (strict.length > 0 && inRow && HARM.test(ar(of))) || bans(u.title) || (inRow && bans(u.head)) });
+      // a slide's sentence runs over its lines: «…the direct renin inhibitor aliskiren are» / «known teratogens and contraindicated» (2026-12-27)
+      const nx = units[i + 1], on = !u.table && nx && !nx.table && /^\s*[a-z]/.test(nx.s) && !/[.;:!?]\s*$/.test(u.s) && !found(nx.s).length ? `${u.s} ${nx.s}` : u.s;
+      rows.push({ g, inRow, s: of, on, ids: found(of).map((x) => x.id), ban: bans(on.replace(TIMED, ' ')) || (strict.length > 0 && inRow && HARM.test(ar(of))) || bans(u.title) || (inRow && bans(u.head)) });
     });
   });
   const about = (r, d) => r.ids.includes(d.id) || saysFam(d.w, r.s);
   // strict: what forbids it there wins over a row that only lists it
   // and so does «ممنوع» for the whole of a pregnancy («Trimethoprim: ممنوع، خصوصاً أول 3 شهور»), not «avoid near term»: TMP-SMX came back
   // as an option with that very line under it (2026-12-24)
-  const whole = (r) => { const x = ar(r.s); return r.ban && /ممنوع|contraindicated/i.test(x) && (!/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x) || /خصوص|especially|particularly/i.test(x)); };
+  const whole = (r) => { const x = ar(strict.length ? r.s : r.on); return r.ban && /ممنوع|contraindicated/i.test(x) && (!/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x) || /خصوص|especially|particularly/i.test(x)); };
   const banned = (d) => (strict.length > 0 && rows.some((r) => r.ban && r.inRow && strict.some((re) => has(re, r.s)) && about(r, d)))
     || (res.length === 1 && res[0] === GROUPS.preg[0] && rows.some((r) => r.g[0] && whole(r) && (about(r, d) || partsOf(d).some((w) => r.ids.includes(idOf(w))))));
   const by = (d) => res.map((_, k) => rows.some((r) => r.g[k] && !r.ban && about(r, d)));
@@ -391,8 +393,9 @@ export function silent(a, groups, secs, asked) {
     && partsOf(d).some((w) => spots(u, w).some((x) => limited(u, x) || (!TIME[w.toLowerCase()] && SPEAKS.test(ar(u.length < 260 ? u : u.slice(x.at, x.to)))))))));
   // a slide's sentence runs over its lines, and the one before it says whose it is («…predates pregnancy.» «Labetalol … is recommended as first-line»)
   const told = (d) => secs.some((x) => { const ss = String(x.t || '').replace(/\s*\n\s*/g, ' ').split(/(?<=[.؛;•])\s+/); return ss.some((u, i) => u.length < 260 && SPEAKS.test(ar(u)) && partsOf(d).some((w) => !TIME[w.toLowerCase()] && spots(u, w).length) && inGroup(['preg'], x, `${ss[i - 1] || ''} ${u}`)); });
-  if (l.every(told)) return '';
-  const names = l.filter((d) => !told(d)).map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
+  const rolls = lines.map((x) => { const ds = found(x); return [ds, rolesOf(x, ds)]; }), no = (d) => rolls.some(([ds, r]) => ds.some((y, i) => y.id === d.id && r[i] === 'ban'));   // «not recommended», the answer says itself
+  if (l.every((d) => told(d) || no(d))) return '';
+  const names = l.filter((d) => !told(d) && !no(d)).map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
   return /[\u0600-\u06FF]/.test(asked) ? `المصدر ما ذكر تحذيرات الحمل (${names}).` : `The source gives no pregnancy warnings (${names}).`;
 }
 
@@ -414,11 +417,13 @@ const ofGone = (l) => l.replace(OF_GONE, (m, h, c) => (found(c).length ? m : h))
 const OUT_M = new RegExp(`${HARD.source}|${BAN.source}|بدل(?:ا)?(?![\\p{L}])|instead of|rather than|(?<![\\p{L}])(?:مش|not|without|free of|بدون|بلا|خالي\\p{L}*\\s+من)(?=\\s+(?:الـ?)?\\s*$)`, 'giu');
 const IN_M = new RegExp(`${OFFER.source}|${SAFE.source}|ستخد|بناخد|ياخد|نختار|خيار|(?<![a-z])(?:use[ds]?|using|give|choose|take|options?)(?![a-z])`, 'giu');
 const JOINS = /(?:^|[\s،,/+(])(?:و|او|or|and|زي|مثل|و?(?:اهمها|منها|خصوصا|خاصه)|including|especially|like|such as|[،,/+:])\s*(?:الـ?\s*|ال)?$|^\s*(?:و|او|or|and)?\s*$/iu;
+const CLS = '(?:(?:direct |renin |beta |alpha )*(?:inhibitors?|blockers?|antagonists?)|ACE ?i(?:nhibitors?|s)?|ACE|[A-Z]{2,}s?)';
+const CLS_END = new RegExp(`(?:^|[\\s*])${CLS}[\\s*]*$`), CLS_LIST = new RegExp(`^[\\s*]*(?:(?:و|او|or|and)?[\\s*]*(?:الـ?\\s*)?(?:${CLS}[\\s*]*)*[،,]?[\\s*]*)*(?:و|او|or|and)?[\\s*]*(?:الـ?|the)?[\\s*]*$`);
 export function rolesOf(l, ds) {
   // «يُمنع استخدام الـ X»: ar() takes the marks out, so the places of the names move with them (2026-12-27: with one mark nothing was folded)
   const marks = /[\u064B-\u0652\u0640]/g, back = (n) => n - (l.slice(0, n).match(marks) || []).length;
   if (l.search(marks) >= 0) { ds = ds.map((d) => ({ ...d, at: back(d.at), end: back(d.end) })); l = l.replace(marks, ''); }
-  const x = ar(l).length === l.length ? ar(l) : l, y = x.replace(/\([^()]*\)/g, (m) => ' '.repeat(m.length)), edge = (t) => t.search(/[،,.؛;](?:\s|$)|\n/);
+  const x = ar(l).length === l.length ? ar(l) : l, y = x.replace(/\([^()]*\)|\*/g, (m) => ' '.repeat(m.length)), edge = (t) => t.search(/[،,.؛;](?:\s|$)|\n/);
   const last = (t, re) => { let m = null; for (const k of t.matchAll(re)) m = k; return m; };
   return ds.map((d, i) => {
     // «A وB ممنوعين»: over the names joined to it
@@ -434,7 +439,8 @@ export function rolesOf(l, ds) {
     // back over a list, not into another sentence
     for (let j = i; ; j--) {
       const start = j > 0 ? ds[j - 1].end : 0, gap = y.slice(start, ds[j].at);
-      const cutAt = Math.max(...Array.from(gap.matchAll(/[،,.؛;](?=\s|$)/g)).map((m) => m.index + 1), -1);
+      // «يُمنع ACE inhibitors، ARBs، وaliskiren»: a comma between names of a list opens no new sentence
+      const cutAt = Math.max(...Array.from(gap.matchAll(/[،,.؛;](?=\s|$)/g)).filter((m) => !(/[،,]/.test(m[0]) && CLS_END.test(gap.slice(0, m.index)) && CLS_LIST.test(gap.slice(m.index + 1)))).map((m) => m.index + 1), -1);
       const near = cutAt < 0 ? gap : gap.slice(cutAt);
       // «if she cannot take labetalol»: a condition, not a ban
       if (/(?:اذا|لو|عند وجود|في حال|\bif|\bwhen|in case)(?![\p{L}])[^،,.]*(?:موانع|مانع|تحسس|حساسيه|contraindicat|allerg|intoleran)[^،,.]*$/iu.test(near)) break;
@@ -455,6 +461,10 @@ export function groupGuard(a, groups, secs, own, asked) {
   const allows = groups.length ? backer(groups.map((k) => GROUPS[k][0]), secs, own, strict) : Object.assign(() => true, { banned: () => false });
   const allergen = (d) => al.any && isAllergen(al, d) && !(al.fams.has('nsaid') && inFam('nsaid', d.w) && !al.ids.has(d.id) && nsaidOk(d, secs));
   const ill = forIll(asked, secs, a);
+  const ofAllergen = (l) => (l.match(/\[\d{1,2}\]/g) || []).some((r) => {
+    const t = String((secs[+r.slice(1, -1) - 1] || {}).t || ''), m = l.match(/\d+(?:\.\d+)?(?=\s*(?:mg|ملغ))/i), at = m ? t.search(new RegExp(`(?<![\\d.])${m[0].replace('.', '\\.')}\\s*mg`, 'i')) : -1, d = at < 0 ? null : found(t.slice(0, at)).pop();
+    return !!d && isAllergen(al, d);
+  });
   // «erythromycin (in pregnancy)», in a guide on children: hers, not this patient's (2026-12-27)
   const hers = (d) => !groups.includes('preg') && secs.some((x) => new RegExp(`${d.w.replace(/[^\p{L}\d -]/gu, '.')}\\s*\\((?:(?:if|in|for|when|during)\\s+)?(?:pregnan|(?:ال|لل|بال)?(?:حامل|حمل))`, 'iu').test(ar(x.t)));
   const ok = (d) => ill(d) && !hers(d) && !notForHer(asked, d.w) && !groups.some((k) => NEVER[k] && NEVER[k](d.w)) && allows(d), mine = new Set(found(`${asked}\n${own}`).map((d) => d.id)), said = subsOf(`${asked}\n${own}`);   // «باراسيتامول» too
@@ -492,6 +502,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     // «الممنوع:» and the list under it
     if (/[:：]\**\s*$/.test(l) && !all.length) { ban = bans(l); gone = false; out.push(l); return; }
     if (!l.trim()) { ban = false; out.push(l); return; }
+    // «Dosage: 125 mg three times a day [2]», whose source gives it for amoxicillin, under another drug's name
+    if (!all.length && al.any && hasAmount(l) && ofAllergen(l)) { cut++; cutAl++; return; }
     if (!all.length) { if (!(gone && (FOLLOWS.test(ar(l)) || hasAmount(l)))) {   // its doses under it too: amoxicillin's stayed with no name, for a boy allergic to it (2026-12-27)
  gone = false; out.push(l); } return; }
     let lost = false, open = false;
