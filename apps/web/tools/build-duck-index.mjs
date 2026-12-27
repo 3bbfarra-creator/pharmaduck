@@ -142,7 +142,7 @@ for (const [file, [, route, subject]] of Object.entries(MOLS)) {
 let ddi = null;
 {
   const { win, ctx } = sandbox();
-  for (const f of ['ddi-data.js', 'ddi-data-2.js']) vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public/games', f), 'utf8'), ctx, { timeout: 5000, filename: f });
+  for (const f of ['ddi-data.js', 'ddi-data-2.js', 'ddi-data-3.js']) vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public/games', f), 'utf8'), ctx, { timeout: 5000, filename: f });
   ddi = win.PD_DDI;
   if (!ddi || !ddi.p || !ddi.g || !ddi.ar) throw new Error('duck index: the interactions data could not be read');
   const SEV = ['آمنين مع بعض (safe)', 'في تداخل، انتبه (caution)', 'تداخل خطير (dangerous)'];
