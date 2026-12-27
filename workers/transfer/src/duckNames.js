@@ -11,7 +11,15 @@ export const SAME = [['acetaminophen', 'paracetamol', 'panadol', 'tylenol', 'aca
 // «cephalexin» and «cefalexin», «amoxycillin» and «amoxicillin» are one drug
 export const one = (w) => w.toLowerCase().replace(/ph/g, 'f').replace(/y/g, 'i').replace(/^sulf|^sulph/, 'sulf').replace(/s$/, '');
 export const near = (w) => { const g = SAME.find((x) => x.includes(w.toLowerCase())); return (g || [w]).map(one); };
-export const drugsOf = (s) => Array.from(s.matchAll(DRUG)).filter((m) => m[0].length >= 5 && !NOT_DRUG.has(m[0].toLowerCase())).map((m) => ({ w: m[0], at: m.index, end: m.index + m[0].length }));
+// herbs have no drug's ending, so no check saw them: ginger was given to a pregnant woman over its own source's «avoid» (2026-12-27).
+// Each under one name, as it is written in both languages
+const HERBS = [['ginger', /zingiber(?! ?ene)|gingers?|زنجبيل/], ['ginkgo', /ginkgo|gingko|جنكه|جنكو|الجنكة|جنكة/], ['ginseng', /ginseng|جنسنج|جينسنج/], ['garlic', /garlic|ثوم/], ['turmeric', /turmeric|curcumin|كركم/], ['licorice', /li(?:c|qu)orice|عرق السوس|عرقسوس/],
+  ['fenugreek', /fenugreek|حلبة/], ['chamomile', /cham?omile|بابونج/], ['peppermint', /peppermint|نعناع/], ['valerian', /valerian|فاليريان/], ['echinacea', /echinacea|[إا]كيناسيا/], ['hypericum', /hypericum|st\.? john['’]?s[ -]wort|عشبة القديس يوحنا/], ['senna', /senna|سنامكي/],
+  ['feverfew', /feverfew/], ['cohosh', /(?:black )?cohosh/], ['palmetto', /saw palmetto/], ['silymarin', /milk thistle|silymarin/]];
+const HERB = new RegExp(`(?<![\\p{L}])(?:[وف]?[بلك]?(?:ال|ل)?)?(${HERBS.map(([, re]) => re.source).join('|')})(?!\\p{L})`, 'giu');
+export const herbOf = (w) => (HERBS.find(([, re]) => new RegExp(`^(?:${re.source})$`, 'iu').test(w)) || [])[0];
+const herbsIn = (s) => Array.from(s.matchAll(HERB)).map((m) => { const end = m.index + m[0].length; return { w: herbOf(m[1]) || m[1], at: end - m[1].length, end }; });
+export const drugsOf = (s) => { const h = herbsIn(s), l = Array.from(s.matchAll(DRUG)).filter((m) => m[0].length >= 5 && !NOT_DRUG.has(m[0].toLowerCase())).map((m) => ({ w: m[0], at: m.index, end: m.index + m[0].length })); return h.length ? [...l.filter((d) => !h.some((x) => d.at < x.end && d.end > x.at)), ...h].sort((x, y) => x.at - y.at) : l; };
 
 /* ---------- Arabic spellings ---------- */
 // «وارفرين», «وارفارين», «ورفارين»: the consonants without the long vowels
