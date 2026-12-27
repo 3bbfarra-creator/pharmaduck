@@ -2899,6 +2899,25 @@ await item(215, 'a drug he is allergic to is refused also when nothing else was 
   return all({ no: !no.length, free: !free.length, live: /⛔/.test(s.a || ''), fake: /ما لقيتها/.test(f.a || '') && !f.used, name: /Co-trimoxazole/.test(ban('حساسية سلفا، بينفع co-trimoxazole؟')) }) + (no.length || free.length ? no.concat(free).join(' / ') : '') === 'true' || JSON.stringify([no, free, s.a, f.a, f.used]);
 });
 
+await item(216, 'a full model whose turn comes after the time is up is not waited for, and a wait for a full model is counted (owner, 2026-12-27)', async () => {
+  const g0 = globalThis.fetch, D2 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?216'); let n = 0, wait = '40s';
+  const j = (status, x) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
+  globalThis.fetch = async (u, o = {}) => {
+    u = String(u);
+    if (/generativelanguage/.test(u) && !o.body) return j(200, { models: [{ name: 'models/gemma-4-26b-a4b-it', supportedGenerationMethods: ['generateContent'] }] });
+    if (/generativelanguage/.test(u)) return wait === '1s' && Date.now() - (n ||= Date.now()) > 900 ? j(200, { candidates: [{ content: { parts: [{ text: 'النص' }] } }] }) : j(429, { error: { details: [{ violations: [{ quotaId: 'PerMinute', quotaValue: '16000' }] }, { retryDelay: wait }] } });
+    return /duck\//.test(u) ? g0(u, o) : j(500, {});
+  };
+  const go = async (path0, b) => { const t = Date.now(), r = await Promise.race([D2.duck(path0, { id: 'dev1', tk: 1, ...b }, env({ GEMINI_API_KEY: 'x', GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x'), new Promise((ok) => setTimeout(() => ok([0, {}]), 9000))]); return { s: r[0], ...r[1], ms: Date.now() - t }; };
+  try {
+    cache.clear(); use.clear();
+    const p = await go('/duck/ask', { q: 'warfarin مع aspirin؟', ids: [1, 2], mode: 'ddi' });
+    const M2 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?216b'); wait = '1s'; cache.clear();
+    const r = await M2.duck('/duck/see', { id: 'dev1', tk: 1, img: 'data:image/jpeg;base64,CCCC' }, env({ GEMINI_API_KEY: 'x', GROQ_API_KEY: '' }), Date.now(), '1.1.1.1', 'https://x');
+    return all({ table: p.s === 200 && /aspirin/i.test(p.a), quick: p.ms < 6000, idle: r[1].idle > 500 && r[1].idle < 4000, sum: M2.idleOf([[5, 9], [0, 3], [2, 6], [7, 8]]) === 9 }) === true || JSON.stringify([p.s, p.ms, p.a, r[1].idle, r[1].text]);
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
