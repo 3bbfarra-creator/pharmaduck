@@ -137,6 +137,12 @@ export const FORMULAS = {
       return { steps, x, u: 'mL/h' };
     },
   },
+  rate: {
+    n: ['سرعة المحلول', 'Infusion speed'], in: ['volume', 'time'],
+    run(v) { const ml = need(v.volume, 'volume') * (VOL[unit(v.volume, 'ml')] || NaN), h = hOf(v.time), x = ml / h;
+      if (!Number.isFinite(x)) bad('volume');
+      return { steps: [{ f: 'mL/h = volume (mL) ÷ time (h)', s: `${fmt(ml)} ÷ ${fmt(h)}`, r: `${fmt(x)} mL/h` }], x, u: 'mL/h' }; },
+  },
   drip: {
     n: ['النقط بالدقيقة', 'Drops per minute'], in: ['volume', 'time', 'factor'],
     run(v) { const ml = need(v.volume, 'volume') * (VOL[unit(v.volume, 'ml')] || NaN); const min = hOf(v.time) * 60; const f = need(v.factor, 'factor'); const x = (ml * f) / min;
@@ -287,7 +293,16 @@ function perSaid(q, x, want) {
 }
 export function settle(c, question) {
   const said1 = timesOf(question), want = c.want === 'day' ? 'day' : c.want === 'dose' ? 'dose' : '';
-  const steps = c.steps.map((s) => ({ ...s, v: { ...s.v }, id: Symbol('step') }));
+  // drops with no drop factor in the question (owner, 2026-12-27: a factor of 1 was made up, and «2.08 gtt/min» given for 125 mL/h): the speed
+  // is mL/h, unless drops are what he asks for; then the factor is his to fill in
+  const drops = /gtt|drops?\b|drip|نقط|قطر/i.test(question), miss = new Set(c.miss || []);
+  const steps = c.steps.map((s) => {
+    const v = { ...s.v }, x = { ...s, v, id: Symbol('step') };
+    if (s.f === 'drip' && (!Number.isFinite(num(v.factor)) || !inQuestion(question, v.factor, (s.q || {}).factor, 'factor'))) {
+      if (drops) { v.factor = [NaN, 'gtt/mL']; miss.add('factor'); } else { delete v.factor; x.f = 'rate'; }
+    }
+    return x;
+  });
   // refs point at the steps themselves while some are added and taken out
   const isRef = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && 'ref' in x;
   steps.forEach((s) => Object.entries(s.v).forEach(([k, x]) => { if (isRef(x)) s.v[k] = { ref: (steps[+x.ref - 1] || {}).id }; }));
@@ -320,7 +335,7 @@ export function settle(c, question) {
     s.per = s.f === 'perday' ? 'day' : s.f === 'perdose' ? 'dose' : ['mgkg', 'volume'].includes(s.f) ? perHas(s.v.dose) : '';
     out.push(s);
   });
-  return { ...c, steps: out.map(({ id, per, ...s }) => ({ ...s, v: Object.fromEntries(Object.entries(s.v).map(([k, x]) => [k, isRef(x) ? { ref: out.findIndex((y) => y.id === x.ref) + 1 } : x])) })) };
+  return { ...c, miss: Array.from(miss), steps: out.map(({ id, per, ...s }) => ({ ...s, v: Object.fromEntries(Object.entries(s.v).map(([k, x]) => [k, isRef(x) ? { ref: out.findIndex((y) => y.id === x.ref) + 1 } : x])) })) };
 }
 
 export function parseCalc(txt) {
@@ -347,6 +362,8 @@ function check(f, v) {
   if (!Number.isFinite(r.x) || r.x < 0 || (r.x === 0 && !(ZERO_OK[f] || []).length)) stop('result', 'result');
   return r;
 }
+// what was asked for: every step whose answer no later step takes («how many grams, and how fast?» showed the last one only)
+export const ends = (done) => done.filter((s, k) => s.run && !done.some((x, j) => j > k && Object.values(x.v).some((y) => y && typeof y === 'object' && !Array.isArray(y) && +y.ref === k + 1)));
 // every step in order; {ref: k} takes step k's answer
 export function compute(c) {
   const done = [];

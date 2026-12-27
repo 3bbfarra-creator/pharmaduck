@@ -20,6 +20,7 @@ import { post } from '@/lib/duck';
 import { currentAccount } from '@/lib/account';
 
 export const MIN_STUDIES = 25;
+export const LOW_STUDIES = 10;   // with fewer than 25 after every search he may write, warned; under this there is no review to write (owner, 2026-12-27)
 export const DESIGNS = ['survey', 'retro', 'lab', 'review', 'qual', 'trial'];
 export const DESIGN_EN = {
   survey: 'cross-sectional questionnaire survey', retro: 'retrospective review of records', lab: 'laboratory experimental study',
@@ -79,7 +80,7 @@ export const titleQ = (p) => [
   spec(p),
   'The title must be unique: if it is typed into a search engine, no published study may have the same title. So make each one specific: the problem, the variables, the population, the place and the design.',
   TELLS_ONLY.has(p.design) ? 'This design describes and finds associations; it cannot show that something works. So no title says role, effect, impact, effectiveness, prevention or improvement: it names what the records or answers can show (prevalence, patterns, associated factors, knowledge, appropriateness).' : '',
-  p.design === 'retro' ? 'No year in a title: the period of the records is set later.' : 'A year only when it adds something (2026 or 2026–2027).',
+  p.design === 'retro' ? 'No year in a title: the period of the records is set later.' : 'No year in a title.',
   p.design === 'survey' ? 'Five different ideas, one title each, in this order: how common the problem is; what people know and do about it (knowledge and behaviour); what really happens at the counter or the bedside, seen by simulated patients; the reasons for it; one specific medicine, group or condition inside the topic. Each is another study to carry out, not the same title in other words.'
     : 'Five different ideas, one title each: what is measured differs from one to the next (how common or how well, the factors behind it, another outcome, another group of people, one specific medicine or condition). Each is another study to carry out, not the same title in other words.',
   'People who buy or ask at a pharmacy are customers or clients, never patrons.',
@@ -109,7 +110,12 @@ export function titlesOf(j, d = {}) {
   if (!j || !Array.isArray(j.titles)) return null;
   const plain = (x) => x.replace(/\b(p)atron(s?)\b/gi, (_, c, e) => (c === 'P' ? 'Customer' : 'customer') + e);
   let titles = j.titles.map((x) => (typeof x === 'string' ? { t: str(x, 300), en: str(x, 300) } : { t: str(x && x.t, 300), en: str(x && (x.en || x.t), 300) }))
-    .filter((x) => x.t && x.en).map((x) => ({ t: plain(x.t), en: plain(x.en) })).map((x) => (d.design === 'retro' ? { t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') } : x)).slice(0, 6);
+    .filter((x) => x.t && x.en).map((x) => ({ t: plain(x.t), en: plain(x.en) })).map((x) => (d.design !== 'retro' && /20\d\d/.test(`${d.topic || ''} ${d.place || ''}`) ? x : { t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') })).slice(0, 6);
+  // the same title in other words is not another choice: what is left of each beside the words all of them have
+  const own = titles.map((x) => new Set((x.en.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []).map((w) => w.slice(0, 7)))), shared = titles.length > 2 ? new Set([...own[0]].filter((w) => own.every((o) => o.has(w)))) : new Set();
+  const twin = (k) => own.slice(0, k).some((o, i) => { if (i === k) return false; const x = [...own[k]].filter((w) => !shared.has(w)), y = [...o].filter((w) => !shared.has(w)); return x.filter((w) => y.includes(w)).length >= 0.75 * Math.max(1, Math.min(x.length, y.length)); });
+  const apart = titles.filter((_, k) => !twin(k));
+  if (apart.length > 1) titles = apart;
   // a title that promises what the design cannot show goes, when others stand
   const fit = TELLS_ONLY.has(d.design) ? titles.filter((x) => !CLAIMS.test(x.t) && !CLAIMS.test(x.en)) : titles;
   if (fit.length > 1) titles = fit;

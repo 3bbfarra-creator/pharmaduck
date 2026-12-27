@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe, Paperclip } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
-import { FORMULAS, compute, inQuestion, round, settle } from '@/lib/duckCalc';
+import { FORMULAS, compute, ends, inQuestion, round, settle } from '@/lib/duckCalc';
 
 /* How far a Quack answer can be trusted (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي» → the 8 steps). The worker's
    checks (workers/transfer/src/duckTrust.js) come with the answer as chk: { v, lines, nums, ver }; here they are shown:
@@ -152,8 +152,8 @@ export function CalcCard({ c: c0, q, t, en }) {
           ) : <p className="pd-dk-calc-bad" role="alert"><CircleAlert size={14} aria-hidden="true" /><span>{t('duck.calc.' + (s.why || 'err')).replace('{x}', label(s.err))}</span></p>}
         </div>
       ))}
-      {last && last.run && <p className="pd-dk-calc-ans"><span>{t('duck.calc.answer')}</span><b dir="ltr">{round(last.run.x)} {last.run.u}</b></p>}
-      {c.miss && c.miss.length > 0 && !stop && <p className="pd-dk-dim">{t('duck.calc.miss').replace('{x}', c.miss.join('، '))}</p>}
+      {last && last.run && ends(done).map((s) => <p key={s.k} className="pd-dk-calc-ans"><span>{ends(done).length > 1 ? FORMULAS[s.f].n[en ? 1 : 0] : t('duck.calc.answer')}</span><b dir="ltr">{round(s.run.x)} {s.run.u}</b></p>)}
+      {c.miss && c.miss.length > 0 && !stop && <p className="pd-dk-dim">{t('duck.calc.miss').replace('{x}', c.miss.map(label).join('، '))}</p>}
       {c.note && <p dir="auto" className="pd-dk-calc-note">{c.note}</p>}
       <p className="pd-dk-dim">{stop ? t('duck.calc.stop').replace('{x}', lacks.join('، ')) : t('duck.calc.say')} {t('duck.calc.study')}</p>
     </div>

@@ -20,7 +20,7 @@ const STATE = {
 };
 
 // Workers AI's free day by what Quack asked for (workers/transfer/src/duckNeurons.js, owner, 2026-12-24)
-const JOB = { route: 'الراوتر', best: 'اختيار المقاطع (best)', allergy: 'قراءة الحساسية', left: 'الأجزاء الناقصة', hint: 'فحص التلميحات', mem: 'الذاكرة', mean: 'البحث بالمعنى', same: 'السؤال المكرر', notes: 'فهرسة الشرح' };
+const JOB = { route: 'الراوتر', best: 'اختيار المقاطع (best)', allergy: 'قراءة الحساسية', webq: 'صياغة بحث النت', left: 'الأجزاء الناقصة', hint: 'فحص التلميحات', mem: 'الذاكرة', mean: 'البحث بالمعنى', same: 'السؤال المكرر', notes: 'فهرسة الشرح' };
 // Vercel's rows (vercel_route, vercel_best) have no neurons: their own line, in dollars (`d`, millionths)
 const jobsOf = (d, dev) => Object.entries(d).filter(([k, x]) => x && x.n && k.startsWith('dev_') === dev && !/vercel_/.test(k)).map(([k, x]) => [k.replace('dev_', ''), x]).sort((a, b) => b[1].u - a[1].u);
 const vercelOf = (d) => Object.entries(d).filter(([k, x]) => x && x.n && /vercel_/.test(k)).reduce((a, [, x]) => ({ n: a.n + x.n, f: a.f + (x.f || 0), d: a.d + (x.d || 0) }), { n: 0, f: 0, d: 0 });

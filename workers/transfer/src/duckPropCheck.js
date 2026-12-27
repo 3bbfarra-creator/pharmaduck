@@ -101,6 +101,8 @@ const problemOf = (a) => { const main = (a.core[0] || []).flatMap((e) => wordsOf
 const shares = (s, a, pl) => [anyIn(a, s, problemOf(a)), anyIn(a, s, a.asp.setting, true), anyIn(a, s, a.asp.people, true)].filter(Boolean).length + (pl ? 1 : 0);
 const ASKED = /cross-sectional|survey|questionnaire|interview|qualitative|simulated (?:client|patient)|knowledge|attitude|perception|prevalen/i;
 const REVIEW = /systematic|scoping review|umbrella review|meta-?analys/i;
+const AGES = [/\b(?:child(?:ren|hood)?|infants?|neonat\w*|newborns?|p(?:a)?ediatrics?|toddlers?|caregivers?|parents?|mothers?)\b/i, /\b(?:pregnan\w*|antenatal)\b/i, /\b(?:elderly|older (?:adults?|people|patients)|geriatric\w*)\b/i];
+const otherAge = (s, a) => { const me = [a.title, a.pop, a.topic, ...a.asp.people].join(' '); return AGES.some((re) => re.test(s.t) && !re.test(me)); };
 export function codeGrade(s, a) {
   if (plainlyFar(s, a)) return 0;
   const t = plainRx(`${s.t} ${s.ab}`.replace(/diabetes insipidus/gi, ' '), a), T = plainRx(s.t, a), at = (x, w) => has(x, plainRx(w, a, 1).trim());
@@ -157,6 +159,10 @@ export async function gradeStudies(list, about, ask) {
       // a passing word of the abstract is not the subject: «Nails in older adults» came near for drug interactions
       else if (g === 1 && !named && !(pl > 1) && ![...(a.core[0] || []), ...a.core.slice(2).flat()].some((w) => has(T0, w)) && !anyIn(a, s, a.asp.problem, false, true)) g = 0.5;
     }
+    // the same medicines asked of the same people, or the problem itself told, in a country near him is near whatever the model said (pharmacy
+    // students in Jordan came weak, owner, 2026-12-27); and one on another age group (children for university students) is never direct
+    if (a.asp && g < 1 && pl && !plainlyFar(s, a) && ASKED.test(t) && a.core[0] && a.core[0].some((w) => has(plainRx(s.t, a), w)) && (anyIn(a, s, a.asp.people, true, true) || anyIn(a, s, a.asp.problem))) g = 1;
+    if (a.asp && g > 1 && !(pl > 1) && otherAge(s, a) && !anyIn(a, s, a.asp.people, true)) g = 1;
     const { _p, ...own } = s; return { ...own, g, ...(pl ? { pl } : {}) };
   });
   return { list: out.map((s, k) => [s, k]).sort((x, y) => y[0].g - x[0].g || x[1] - y[1]).map((x) => x[0]), by: open.length && ai.size >= open.length * 0.8 ? 'ai' : 'code' };

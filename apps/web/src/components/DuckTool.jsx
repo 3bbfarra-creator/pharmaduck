@@ -5,7 +5,8 @@ import { askDuck, chapters as allChapters } from '@/lib/duck';
 import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
 import { THEME_KEYS } from '@/lib/duckDeck';
-import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+import { layoutFlow, BW, BH } from '@/lib/duckFlow';
+import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, tooTight, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
@@ -28,50 +29,30 @@ const withV = (a, v) => (typeof v !== 'number' || a.includes(v) ? a : [...a, v].
 const Field = ({ label, children }) => <div className="pd-dkd-f"><span>{label}</span>{children}</div>;
 
 /* ---------- the diagram: layers by the longest path, boxes and arrows ---------- */
-const BW = 210, BH = 58, GX = 26, GY = 46;
 const wrap = (s, n) => { const out = []; let line = ''; String(s).split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out.slice(0, 3); };
-function layout(f) {
-  const lvl = {}; f.nodes.forEach((n) => { lvl[n.id] = 0; });
-  for (let k = 0; k < f.nodes.length; k++) f.edges.forEach(([a, b]) => { if (lvl[b] < lvl[a] + 1 && lvl[a] + 1 < f.nodes.length) lvl[b] = lvl[a] + 1; });
-  const rows = [];
-  f.nodes.forEach((n) => { (rows[lvl[n.id]] = rows[lvl[n.id]] || []).push(n); });
-  const full = rows.filter(Boolean);
-  const cols = Math.max(...full.map((r) => r.length));
-  const W = Math.max(cols * (BW + GX) + GX, BW + 2 * GX);
-  const pos = {};
-  full.forEach((r, y) => r.forEach((n, x) => { pos[n.id] = { x: (W - r.length * (BW + GX) + GX) / 2 + x * (BW + GX), y: 56 + y * (BH + GY) }; }));
-  return { W, H: 56 + full.length * (BH + GY), pos };
-}
 const Flow = React.forwardRef(function Flow({ f }, ref) {
-  const { W, H, pos } = useMemo(() => layout(f), [f]);
+  const { x0, W, H, pos, edges } = useMemo(() => layoutFlow(f), [f]);
   return (
-    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" xmlns="http://www.w3.org/2000/svg" className="pd-dkt-flow" fontFamily="Readex Pro, Arial, sans-serif">
-      <defs><marker id="pdA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#059669" /></marker></defs>
-      <rect width={W} height={H} fill="#ffffff" />
-      <text x={W / 2} y="32" textAnchor="middle" fontSize="17" fontWeight="700" fill="#065f46">{f.title}</text>
-      {f.edges.map(([a, b, l], k) => {
-        const p = pos[a], q = pos[b];
-        const x1 = p.x + BW / 2, y1 = p.y + BH, x2 = q.x + BW / 2, y2 = q.y;
-        const back = y2 <= y1;
-        const d = back ? `M${p.x + BW} ${p.y + BH / 2} C ${p.x + BW + 40} ${p.y + BH / 2}, ${q.x + BW + 40} ${q.y + BH / 2}, ${q.x + BW} ${q.y + BH / 2}` : `M${x1} ${y1} C ${x1} ${y1 + GY / 2}, ${x2} ${y2 - GY / 2}, ${x2} ${y2 - 2}`;
-        return (
-          <g key={k}>
-            <path d={d} fill="none" stroke="#059669" strokeWidth="2" markerEnd="url(#pdA)" />
-            {l && <text x={(x1 + x2) / 2 + 6} y={(y1 + y2) / 2 + 4} fontSize="11" fill="#047857">{l}</text>}
-          </g>
-        );
-      })}
+    <svg ref={ref} viewBox={`${x0} 0 ${W} ${H}`} width="100%" style={{ minWidth: Math.round(W * 0.7), maxWidth: Math.round(W * 1.3) }} xmlns="http://www.w3.org/2000/svg" className="pd-dkt-flow" fontFamily="Readex Pro, Arial, sans-serif">
+      <defs>
+        <marker id="pdA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#059669" /></marker>
+        <marker id="pdB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309" /></marker>
+      </defs>
+      <rect x={x0} width={W} height={H} fill="#ffffff" />
+      <text x={x0 + W / 2} y="32" textAnchor="middle" fontSize="19" fontWeight="700" fill="#065f46">{f.title}</text>
+      {edges.map((e, k) => <path key={k} d={e.d} fill="none" stroke={e.back ? '#b45309' : '#059669'} strokeWidth="2" strokeLinejoin="round" strokeDasharray={e.back ? '7 5' : undefined} markerEnd={e.back ? 'url(#pdB)' : 'url(#pdA)'} />)}
       {f.nodes.map((n) => {
         const p = pos[n.id];
         const lines = wrap(n.t, 24);
         return (
           <g key={n.id}>
             <rect x={p.x} y={p.y} width={BW} height={BH} rx="12" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
-            {lines.map((l, k) => <text key={k} x={p.x + BW / 2} y={p.y + (n.s ? 20 : 26) + k * 15 - (lines.length - 1) * 6} textAnchor="middle" fontSize="13" fontWeight="700" fill="#064e3b">{l}</text>)}
-            {n.s && <text x={p.x + BW / 2} y={p.y + BH - 9} textAnchor="middle" fontSize="10.5" fill="#4b5563">{n.s.slice(0, 34)}</text>}
+            {lines.map((l, k) => <text key={k} x={p.x + BW / 2} y={p.y + (n.s ? 24 : 36) + k * 17 - (lines.length - 1) * 8} textAnchor="middle" fontSize="15" fontWeight="700" fill="#064e3b">{l}</text>)}
+            {n.s && <text x={p.x + BW / 2} y={p.y + BH - 8} textAnchor="middle" fontSize="12" fill="#4b5563">{n.s.slice(0, 34)}</text>}
           </g>
         );
       })}
+      {edges.map((e, k) => e.l && <text key={k} x={e.lx} y={e.ly} textAnchor={e.end} fontSize="13" fill={e.back ? '#92400e' : '#047857'} stroke="#ffffff" strokeWidth="4" paintOrder="stroke">{e.l}</text>)}
     </svg>
   );
 });
@@ -93,7 +74,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   // one request; JSON tools read it with READ[mode] and are asked once more when it came in the wrong shape
   const call = async (mode, q, ids) => {
     const doc = docFor(d.topic) || {};
-    const r = await askDuck(q, route, [], { mode, lang: d.lang, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
+    const r = await askDuck(q, route, [], { mode, lang: d.lang, job: mode === 'viva' ? d.aud : undefined, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
     if (typeof r.left === 'number') up({ left: r.left });
     // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
     if (r.chk && r.chk.nums && r.chk.nums.length) up((x) => ({ nums: Array.from(new Set([...(x.nums || []), ...r.chk.nums.map((n) => n.n)])).slice(0, 20) }));
@@ -106,6 +87,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     for (let k = 0; k < 2; k++) {
       const r = await call(mode, q + noteQ(d) + (k ? '\n\nJSON فقط.' : ''), ids);
       const v = READ[mode](jsonOf(r.a));
+      if (v && mode === 'table') v.from = (r.src || []).filter((s) => (v.rsrc || []).some((l) => l.includes(s.n))).map(({ n, h, s: sj, r: rt, url }) => ({ n, h, s: sj, r: rt, url }));
       if (v && (!Array.isArray(v) || v.length)) return v;
       // read well, and nothing in it was backed by a source: asking the same again gives the same
       if (r.chk && r.chk.rev && r.chk.rev.none) { const e = new Error('nosrc'); e.code = 'nosrc'; throw e; }
@@ -172,14 +154,14 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       const g = await sectionGroups(d, route, 6);
       const had = d.keep && d.vq ? d.vq : [];
       const got = await json('viva', Q.viva({ ...d, n: d.n - had.length }) + (had.length ? `\n\nما تكرر هاي الأسئلة:\n${had.map((x) => '- ' + x.q.slice(0, 100)).join('\n')}` : ''), g[0].ids);
-      up((x) => ({ st: 'done', vq: [...had, ...got].slice(0, Math.max(d.n, had.length)), open: [], keep: 0, ...(had.length ? {} : { seen: [], later: [] }), hid: had.length ? x.hid : [] }));
+      up((x) => ({ st: 'done', vq: [...had, ...got].slice(0, Math.max(d.n, had.length)), short: had.length + got.length < d.n ? d.n : 0, open: [], keep: 0, ...(had.length ? {} : { seen: [], later: [] }), hid: had.length ? x.hid : [] }));
     }),
     poster: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', po: await json('poster', Q.poster(d), g[0].ids) }); }),
     patient: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', cs: await json('pcase', Q.pcase(d), g[0].ids), log: [], grade: '' }); }),
     plan: async () => {
       const list = chs.filter((c) => c.s === d.subj && (!d.pick.length || d.pick.includes(c.c)));
       if (!list.length) return;
-      up({ st: 'done', days: makePlan(list, d.days, d.mins) });
+      up({ st: 'done', days: makePlan(list, d.days, d.mins), tight: tooTight(list, d.days, d.mins) });
     },
   };
   const kept = d.keep ? (d.qs || d.cards || d.vq || []).length : 0;   // already written and staying
@@ -234,6 +216,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       viva: <>
         <Field label={T('nQ')}><Chips v={d.n} opts={withV([10, 15, 20], d.n).map((n) => [n, String(n)])} on={(n) => up({ n })} dis={busy} /></Field>
         <Field label={T('aud')}><Chips v={d.aud} opts={['grad', 'doc'].map((k) => [k, T('aud_' + k)])} on={(aud) => up({ aud })} dis={busy} /></Field>
+        <Field label={t('duck.deck.lang')}><Chips v={d.lang === 'en' ? 'en' : 'ar'} opts={['en', 'ar'].map((k) => [k, t('duck.deck.lang_' + k)])} on={(lang) => up({ lang })} dis={busy} /></Field>
       </>,
       poster: <>
         <label className="pd-dkd-f"><span>{T('authors')}</span><input value={d.who} onChange={(e) => up({ who: e.target.value.slice(0, 160) })} placeholder={t('duck.deck.whoPh')} dir="auto" disabled={busy} /></label>
@@ -295,9 +278,10 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       setDl('');
     } catch { setDl('bad'); }
   };
-  const numsBox = d.nums && d.nums.length > 0 && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
+  // a patient's hidden values are not told in the note under him before he is handed in
+  const numsBox = d.nums && d.nums.length > 0 && (d.kind !== 'patient' || d.grade) && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
   const revBox = d.st === 'done' && d.rev && <>{d.rev.out > 0 && <><p className="pd-dk-dim">{t('duck.trust.revOut')}</p>{(d.topic || d.ch) && <div className="pd-dkc-acts"><button type="button" onClick={() => onWeb(d.topic || d.ch.c)} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>}</>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
-  const wrote = { exam: (d.qs || []).length, cards: (d.cards || []).length }[d.kind] || 0;
+  const wrote = { exam: (d.qs || []).length, cards: (d.cards || []).length, viva: (d.vq || []).length }[d.kind] || 0;
   const fewer = d.st === 'done' && wrote > 0 && d.short > 0 && <p className="pd-dk-dim">{t('duck.trust.fewer').replace('{k}', wrote).replace('{n}', d.short)}</p>;
   const box = (body) => <div className="pd-dkc-duck pd-dkc-plan pd-dkd">{head}{revBox}{fewer}{numsBox}{body}{errBox}{wait}</div>;
   const rtlOf = (lang) => lang !== 'en';
@@ -351,7 +335,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
 
   /* ---------- comparison table ---------- */
   if (d.kind === 'table') {
-    const tb = d.tb;
+    const tb = d.tb, from = tb.from || [];
     const cols = tb.head.map((_, k) => k).filter((k) => k === 0 || !hid.has(`c${k}`));
     const rows = tb.rows.map((r, k) => ({ r, k })).filter((x) => !hid.has(`r${x.k}`));
     const csv = () => downloadCsv([cols.map((k) => tb.head[k]), ...rows.map((x) => cols.map((k) => x.r[k]))], safeName(tb.title || d.topic, '.csv'));
@@ -360,10 +344,11 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       {tb.title && <p className="pd-dkt-title" dir="auto">{tb.title}</p>}
       <div className="pd-dkt-tw">
         <table className="pd-dkt-table">
-          <thead><tr>{cols.map((k) => <th key={k} dir="auto">{tb.head[k]}{k > 0 && <button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button>}</th>)}</tr></thead>
-          <tbody>{rows.map((x) => <tr key={x.k}>{cols.map((k) => <td key={k} dir="auto">{x.r[k]}{k === 0 && <button type="button" onClick={() => toggle(`r${x.k}`)} aria-label={T('hide')}><X size={12} /></button>}</td>)}</tr>)}</tbody>
+          <thead><tr>{cols.map((k) => <th key={k} dir="auto">{tb.head[k]}{k > 0 && <button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button>}</th>)}{from.length > 0 && <th>{T('srcCol')}</th>}</tr></thead>
+          <tbody>{rows.map((x) => <tr key={x.k}>{cols.map((k) => <td key={k} dir="auto">{x.r[k] || <i className="pd-dk-dim">{T('noCell')}</i>}{k === 0 && <button type="button" onClick={() => toggle(`r${x.k}`)} aria-label={T('hide')}><X size={12} /></button>}</td>)}{from.length > 0 && <td dir="ltr">{(tb.rsrc[x.k] || []).filter((n) => from.some((s) => s.n === n)).map((n) => `[${from.findIndex((s) => s.n === n) + 1}]`).join(' ') || '—'}</td>}</tr>)}</tbody>
         </table>
       </div>
+      {from.length > 0 && <ol className="pd-dk-dim">{from.map((s) => <li key={s.n} dir="auto">{s.h}{s.s ? ` · ${s.s}` : ''}</li>)}</ol>}
       {tb.note && <p className="pd-dkt-key" dir="auto">{tb.note}</p>}
       {hid.size > 0 && <button type="button" className="pd-dkd-back" onClick={() => up({ hid: [] })}><RotateCcw size={13} />{T('bringAll')}</button>}
       <div className="pd-dkc-acts">
@@ -410,13 +395,14 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   /* ---------- the study plan ---------- */
   if (d.kind === 'plan') {
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const name = (x) => (x.k === 'mock' ? T('mockDay') : x.k === 'review' ? T('reviewDay') : `${x.c}${x.part ? ' · ' + T('part').replace('{p}', x.part) : ''}`);
+    const name = (x) => (x.k === 'mock' ? T('mockDay') : x.k === 'review' ? T('reviewDay') : `${x.c}${x.part ? ' · ' + T('part').replace('{p}', x.part) : ''}${x.ph ? ' · ' + T('ph_' + (x.ph === 'learn' ? 'read' : x.ph)) : ''}${x.m ? ' · ' + T('min').replace('{n}', x.m) : ''}`);
     const fmt = (at) => new Date(at).toLocaleDateString(t('duck.tool.locale'), { weekday: 'long', day: 'numeric', month: 'short' });
     const all = d.days.reduce((a, x) => a + x.tasks.length, 0);
     const done = d.days.reduce((a, x) => a + x.done.length, 0);
     const tick = (i, j) => up((x) => ({ days: x.days.map((y, k) => (k !== i ? y : { ...y, done: y.done.includes(j) ? y.done.filter((z) => z !== j) : [...y.done, j] })) }));
     return box(<>
       <p className="pd-dk-dim">{T('planSay').replace('{n}', d.days.length).replace('{h}', d.mins / 60).replace('{d}', done).replace('{a}', all)}</p>
+      {d.tight && <p className="pd-dk-dim pd-dk-numw">{T('tight').replace('{n}', d.tight.need).replace('{h}', d.tight.have)}</p>}
       <div className="pd-dkt-bar"><i style={{ width: `${all ? Math.round((done / all) * 100) : 0}%` }} /></div>
       <ol className="pd-dkt-days">
         {d.days.map((y, i) => (

@@ -165,6 +165,23 @@ const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I f
 const NO_ANSWER = (q, web) => (isEn(q)
   ? (web ? 'I found no reliable source for this on the web (social media and AI-written pages are left out).' : 'I could not find a reliable answer to this question.')
   : (web ? 'ما لقيت مصدر موثوق لهالسؤال عالإنترنت (مواقع التواصل وأجوبة الذكاء الاصطناعي ما بعتمد عليها).' : 'ما لقيت جواب موثوق لهالسؤال.'));
+/* «شو بتحكي … عن …» was searched as it was typed, and brought a cleaning brand with the drug's letters (owner, 2026-12-27): an English medical line
+   with its abbreviations spelled out, results that speak of it, and one more try in other words */
+const WEBQ_SYS = 'A pharmacy or medical student asks for a web search. Read what he means, in a medical sense, and write what to search for in English. "q": one search line of at most 14 words, with every abbreviation spelled out beside it, e.g. "KDIGO (Kidney Disease: Improving Global Outcomes)", drug names in English, and the organization or guideline he names. "alt": the same need in other, broader words. "must": 1 to 4 English words or names, at least one of which any useful page has to hold. JSON only: {"q":"...","alt":"...","must":["..."]}';
+async function webSeek(env, cache, wq) {
+  let w = null;
+  try { w = (await aiSmall(env, WEBQ_SYS, `Question: ${wq}`, { job: 'webq', max: 200, ms: 4000, tries: 2, read: (t) => { const j = readJson(t), s = (x) => norm(x).slice(0, 200); return j && typeof j.q === 'string' && /[a-z]{3}/i.test(j.q) ? { q: s(j.q), alt: s(j.alt), must: (Array.isArray(j.must) ? j.must : []).map((x) => s(x).toLowerCase()).filter((x) => x.length > 2) } : null; } })).out; } catch (e) { /* as he wrote it */ }
+  if (!w) return cachedWeb(cache, wq, () => webFind(env, wq));
+  const ws = Array.from(new Set(w.q.toLowerCase().match(/[a-z][a-z0-9-]{3,}/g) || [])).filter((x) => !/^(?:with|from|that|this|what|about|guidelines?|recommendations?|treatment|medical|latest|update)$/.test(x));
+  const on = (h) => { const t = `${h.t} ${h.s}`.toLowerCase(); return (!w.must.length || w.must.some((x) => t.includes(x))) && ws.filter((x) => t.includes(x)).length >= Math.min(2, ws.length); };
+  let weak = false;
+  for (const x of [w.q, w.alt].filter(Boolean)) {
+    const f = await cachedWeb(cache, x, () => webFind(env, x)), hits = f.hits.filter(on);
+    if (hits.length) return { ...f, hits };
+    weak = weak || f.weak || f.hits.length > 0;
+  }
+  return { hits: [], weak };
+}
 const none = (q, web) => ({ a: NO_ANSWER(q, web), by: 'duck', src: [], cached: false, none: 1, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } });   // no: nothing was found out about the notes, so no label
 
 const NOT_SURE = (en) => (en ? 'I am not sure which option is right here: the notes do not settle it, so check it with your lecturer.' : 'مش متأكد أي خيار هو الصح هون: شرح الموقع ما بيحسمه، فاسأل فيه الدكتور.');
@@ -366,7 +383,8 @@ const CALCX = [
   'crcl: age [رقم,"yr"], weight [رقم,"kg"], scr [رقم,"mg/dL" | "umol/L"], sex "m" | "f"',
   'bmi: weight, height [رقم,"cm" | "m" | "in"] · bsa: weight, height · ibw: height, sex · abw: weight, height, sex',
   'infusion: dose [رقم, "mcg/kg/min" | "mg/kg/h" | "mg/h" | "mg/min" | "mcg/min" | "units/h"], weight (إذا الجرعة لكل kg), conc [كمية, وحدة, حجم, "mL"]',
-  'drip: volume [رقم,"mL"], time [رقم,"h" | "min"], factor [رقم,"gtt/mL"]',
+  'rate: volume [رقم,"mL" | "L"], time [رقم,"h" | "min"]  (سرعة المحلول mL/h)',
+  'drip: volume [رقم,"mL"], time [رقم,"h" | "min"], factor [رقم,"gtt/mL"]  (بس إذا السؤال ذكر drop factor أو بده نقط بالدقيقة)',
   'dilute: c1, v1, c2, v2 (كل وحدة [رقم, وحدة]؛ المطلوب null)',
   'pct: pct [رقم,"%"], volume [رقم,"mL"]',
   'loading: vd [رقم,"L" | "L/kg"], weight (إذا L/kg), cp [رقم,"mg/L" | "mcg/mL"], f [رقم] (اختياري), s [رقم] (اختياري)',
@@ -378,7 +396,7 @@ const CALCX = [
   'الشكل: {"steps":[{"f":"mgkg","v":{"dose":[15,"mg/kg"],"weight":[20,"kg"]},"q":{"dose":"15 mg/kg","weight":"20 kg"}},{"f":"volume","v":{"dose":{"ref":1},"conc":[250,"mg",5,"mL"]},"q":{"conc":"250 mg/5 mL"}}],"want":"dose","ask":"شو المطلوب بجملة قصيرة","miss":[],"note":""}',
   'مثال لجرعة يومية مقسمة («وزنه 10 kg، 40 mg/kg/day كل 12 ساعة، الشراب 125 mg/5 mL، كم mL كل مرة»): {"steps":[{"f":"mgkg","v":{"dose":[40,"mg/kg/day"],"weight":[10,"kg"]},"q":{"dose":"40 mg/kg/day","weight":"10 kg"}},{"f":"perdose","v":{"total":{"ref":1},"n":2},"q":{"n":"كل 12 ساعة"}},{"f":"volume","v":{"dose":{"ref":2},"conc":[125,"mg",5,"mL"]},"q":{"conc":"125 mg/5 mL"}}],"want":"dose","ask":"حجم المرة الوحدة","miss":[],"note":""}',
   'want: "dose" إذا المطلوب للمرة الوحدة، "day" إذا المطلوب مجموع اليوم، "" لغير الجرعات. الخطوات بتوصل للمطلوب نفسه: إذا سأل عن mL، آخر خطوة volume.',
-  'q: النص زي ما هو مكتوب بالسؤال اللي أخدت منه كل قيمة. قيمة مش بالسؤال حط اسمها بـ miss وما تفترضها.',
+  'q: النص زي ما هو مكتوب بالسؤال اللي أخدت منه كل قيمة. قيمة مش بالسؤال حط اسمها بـ miss وما تفترضها، ولا حتى 1. إذا السؤال طلب أكتر من إشي، اعمل خطوة لكل واحد.',
   'note: ملاحظة سريرية مهمة إذا في (مثلاً أقصى جرعة)، وإلا "". إذا ولا قانون بيناسب: {"steps":[],"none":true}',
 ].join('\n');
 const MODES = {
@@ -404,7 +422,7 @@ const MODES = {
   // «بروبوزال» (apps/web/src/lib/duckProp.js titleQ): the titles, the search words and the research question
   pwrite: 'اكتب أقسام البروبوزال المطلوبة بصيغة JSON زي ما هو مطلوب تحت، من ملخصات الدراسات المعطاة بس.',
   ptitle: 'اكتب عناوين البروبوزال وكلمات البحث بصيغة JSON زي ما هو مطلوب تحت.',
-  hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي واحكي شو المواضيع اللي بتتكرر فيها. لحد 20 سطر.',
+  hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي وما تكتب إنه إشي بيتكرر أو بينسأل كثير إلا إذا تحت في سؤالين «امتحان سابق» أو أكثر عنه. غطّي كل جوانب الموضوع اللي بالمقاطع: التصنيف، الآلية، الاستعمال، الأعراض الجانبية، التداخلات والممنوع، المراقبة والـ antidote. لحد 20 سطر.',
   mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. لحد 20 سطر.',
   // the dose calculation done in code (owner's step 3): the AI only picks the formula and copies the values from the
   // question; apps/web/src/lib/duckCalc.js computes it and shows the steps (FORMULAS there: keep the two lists the same)
@@ -416,7 +434,7 @@ const MODES = {
   report: 'الطالب بيسأل كيف يكتب تقرير أو بحث أو عن صيغة المراجع. اعطيه الهيكل بعناوين أقسامه وشو بينكتب بكل قسم بجملة، وصيغة المراجع مع مثال مكتوب جنبه إنه مثال شكل بس، مش مرجع يستعمله. لحد 60 سطر.',
   soap: 'الطالب بدو تحليل حالة بنظام SOAP: اكتب S (subjective) و O (objective) و A (assessment: المشكلة الأساسية والمشاكل الدوائية) و P (plan: العلاج المقترح، monitoring، وتثقيف المريض)، كل قسم بنقاط. للدراسة بس. لحد 25 سطر.',
   patient: 'إنت مريض بالحالة المكتوبة تحت، والطالب صيدلي بيسألك. جاوب بصوت المريض بالعامية، جملة أو جملتين، على اللي سأله بس، من معلومات الحالة؛ اللي مش بالحالة جاوبه بشكل طبيعي ما بيغيّر التشخيص. ما تحكي التشخيص ولا اسم المرض أبداً. إذا سأل عن فحص أو قياس، أعطيه القيمة من الحالة.',
-  pgrade: 'الطالب قدّم تقييمه وخطته للحالة اللي تحت. قيّمه زي مدرّب: الصح، الغلط، والناقص (الأسئلة المهمة اللي ما سألها من keys)، والتشخيص والخطة الصحيحين، وعلامة من 10 بسطر لحاله بيبدأ بـ «العلامة:». لحد 20 سطر.',
+  pgrade: 'الطالب قدّم تقييمه وخطته للحالة اللي تحت. قيّمه زي مدرّب: الصح، الغلط، والناقص (الأسئلة المهمة اللي ما سألها، مكتوبة بآخر الحالة)، بدون أرقام مقاطع وبدون أسماء حقول الحالة الإنجليزية، والتشخيص والخطة الصحيحين، وعلامة من 10 بسطر لحاله بيبدأ بـ «العلامة:». لحد 20 سطر.',
   quiz: 'اختبر الطالب على المقاطع اللي تحت بس: اكتب 3 أسئلة اختيار من متعدد مرقّمة، لكل سؤال 4 خيارات (a, b, c, d) بأسطر لحالها، بلغة المصطلحات زي الامتحان. بعدهم سطر «الأجوبة:» وتحته لكل سؤال حرف الجواب الصح وليش بنص سطر. ما تحط أرقام المقاطع.',
 };
 // (owner, 2026-12-22: a deck on cadmium gave it what the notes say of arsenic) checked after by duckProof.js
@@ -1406,6 +1424,9 @@ const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|عل�
 const numsIn = (a, src) => numCheck(a.split('\n').map((l) => (isWeightLine(l) ? '' : l)).join('\n'), src);
 // «زي الـ tapentadol»: which drug is an example of what is what a writer gets wrong, with a number after it (owner, 2026-12-27)
 const FOR_EG = /(?<!\p{L})(?:زي|مثل|مثال\S*|متل|كمثال)(?!\p{L})|\b(?:e\.g\.?|such as|for example|like|examples?)/iu;
+// what a card's JSON says, without its citations, its ids and its indexes: «[11]» was listed as a number no source has (owner, 2026-12-27)
+const NOT_SAID = new Set(['id', 'i', 'n', 'l', 'k', 'src', 'rsrc', 'refs', 'edges', 'lay', 'ic']);
+const textIn = (x, k = '') => (x == null || NOT_SAID.has(k) ? '' : typeof x === 'string' ? x.replace(/\[\s*S?\d{1,3}(?:\s*[,،–-]\s*S?\d{1,3})*\s*\]/g, ' ') : Array.isArray(x) ? x.map((y) => textIn(y)).join('\n') : typeof x === 'object' ? Object.entries(x).map(([key, y]) => textIn(y, key)).join('\n') : '');
 async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verify, dose = '', asked = q, how = '', page = null }) {
   // the student's own picture or file is a source as the notes are
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
@@ -2034,7 +2055,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const cache = store;
   // a deck searches the library by its topic (body.find), not by the long request
   const lq = deck ? (norm(body && body.find) || (isJson(body && body.mode) ? '' : q)).slice(0, 300) : '';
-  const web = mode === 'web';
+  const web = mode === 'web', grad = mode === 'viva' && body.job === 'grad';
   let secs;
   if (web) {
     // counted apart too (WEB_DAY), before the search itself; a short follow-up searches with the question before it
@@ -2043,7 +2064,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       await ensure(env);
       if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return [429, { error: 'day' }];   // the web searches: a student's key does not add to them
     }
-    const wf = await cachedWeb(cache, wq, () => webFind(env, wq));
+    const wf = await webSeek(env, cache, wq);
     // the search worked and nothing in it can be relied on: said as it is, and not counted
     if (!wf.hits.length) return wf.weak ? [200, { ...none(q, 1), mode: 'web' }] : [503, { error: 'busy' }];
     secs = wf.hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }));
@@ -2052,7 +2073,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   else if (mode === 'deckfill' && Array.isArray(body.look) && body.look.length) {
     const ls = await Promise.all(body.look.slice(0, 4).map((x) => library(env, norm(x).slice(0, 120), 2, origin)));
     secs = [...(await sectionsOf(env, origin, ids)), ...Array.from(new Map(ls.flat().map((d) => [d.i, d])).values())];
-  } else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q, 0, origin))];
+  } else if (grad) secs = [];   // a committee asks about his project: its method, not a chapter
+  else secs = [...(await sectionsOf(env, origin, ids)), ...(await library(env, deck ? lq : mean ? mean : q.length < 40 && hist.length ? hist[hist.length - 1].q + ' ' + q : q, 0, origin))];
   if (asDdi) mode = 'ddi';
   // a penicillin allergy: what the two families have to do with each other, which the notes do not say (duckGroup.js)
   await reading;
@@ -2069,7 +2091,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v66|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v67|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2212,14 +2234,15 @@ async function duckOf(path, body, env, now, ip, origin) {
       } else if (mode0 === 'pwrite') { await back(); keep = false; }   // unreadable: the card asks again, free
     }
     if (mode0 === 'calcx' && /"none"\s*:\s*true|"steps"\s*:\s*\[\s*\]/.test(raw)) await back();   // no sum in it: the written answer after it is the one question
-    if (needsProof(mode0)) {
+    if (mode0 === 'calcx') { const j = readJson(raw); if (j) { ['ask', 'note'].forEach((k) => { if (typeof j[k] === 'string') j[k] = dropWords(j[k], strayWords(j[k], q)); }); raw = JSON.stringify(j); } }
+    if (needsProof(mode0) && !grad) {
       // both tries of the review share this: with every reviewer busy it took 79 s to say «not reviewed» (2026-12-23)
       const opt = { mine: !!(file || seen) }, proofEnd = Date.now() + 45000;
       const r = await prove(mode0, raw, { secs, extra: [file ? { h: `ملف الطالب «${file.n}»`, t: file.t } : null, seen ? { h: 'صورة الطالب', t: seen } : null].filter(Boolean), topic: norm(body && body.find).slice(0, 200), lang: body && body.lang === 'en' ? 'en' : '',
         ask: async (p) => { const ms = proofEnd - Date.now(); if (ms < 3000) return null; const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge: HEDGE_ASK, within: ms })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge: HEDGE_ASK, within: Math.max(1000, proofEnd - Date.now()) })); return g ? g.a : null; } });
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; } else keep = false;   // unreadable, so nobody read it over
     }
-    out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
+    out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(textIn(readJson(raw)) || raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
     if (rev && rev.none) return [200, { src, ...out, cached: false, left: await back() }];
   } else if (mode === 'patient' || mode === 'quiz') {
     raw = noTag(raw);
@@ -2448,6 +2471,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v !== 'none' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noYes(onceSaid(notDirect(tr.a, src2 || secs))) };
+    if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
     if (!hints && !page.length && !isJson(mode)) { const b = noHeads(banFirst(q, tr.a), risky && doseAsked(q)); if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
