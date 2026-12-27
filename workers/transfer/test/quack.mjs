@@ -828,7 +828,7 @@ await item(43, 'a hard question is prepared from several sections only when anot
   return all({ sectionsFirst: none.done && !none.hard, waits: /429/.test(b.hard.no[0]) && b.hard.till > T1 && rest.at === b.at, kept: one.hard.kept === 1 && one.hard.made === 1 && row.length === 1, reviewer: two.hard.kept === 0 && two.hard.left === 1, thrice: three.hard.left === 0 && why3.length === 1 && /reviewer/.test(why3[0].q), ends: end.hard.left === 0 && end.hard.till > T1 + 5 * 3600000, given: !!got && !got.x && got.src.length > 1, gone: gone === null });
 });
 
-await item(44, 'Groq full for a minute is waited for, not put out until tomorrow; full for the day is', async () => {
+await item(44, 'Groq full for a minute or for its rolling day is left as long as it says, never until tomorrow (2026-12-27)', async () => {
   const { duck: ask, evalOne } = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?44'), net = globalThis.fetch; let per = 'minute (TPM)';
   globalThis.fetch = async (u, o) => (!/groq/.test(String(u)) ? net(u, o) : /models$/.test(String(u)) ? json({ data: [{ id: 'openai/gpt-oss-120b' }] })
     : new Response(JSON.stringify({ error: { message: `Rate limit reached for model openai/gpt-oss-120b in organization x on tokens per ${per}: Limit 8000, Used 7900, Requested 4000. Please try again in 1m27.5s.` } }), { status: 429 }));
@@ -837,7 +837,7 @@ await item(44, 'Groq full for a minute is waited for, not put out until tomorrow
     await ask('/duck/ask', { id: 'dev44', q: 'كيف بيشتغل omeprazole؟', ids: near(/omeprazole/i).slice(0, 2) }, e, Date.now(), '1.1.1.1', 'https://x');
     const min = await evalOne(e, '2027-01-05', 'groq2', 'x'), again = await evalOne(e, '2027-01-05', 'groq2', 'x');
     per = 'day (TPD)'; const fresh = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?44b'), day = await fresh.evalOne(e, '2027-01-05', 'groq2', 'x');
-    return all({ min: min.err === 'busy' && min.wait > 60000 && min.wait <= 90000, again: again.err === 'busy' && again.wait > 60000, day: day.err === 'full', kept: ![...use].some(([k, v]) => /groq2/.test(k) && +v > 1e5) });
+    return all({ min: min.err === 'busy' && min.wait > 60000 && min.wait <= 90000, again: again.err === 'busy' && again.wait > 60000, day: day.err === 'busy' && day.wait > 80000 && day.wait <= 90000, kept: ![...use].some(([k, v]) => /groq2/.test(k) && +v > 1e5) });
   } finally { globalThis.fetch = net; }
 });
 
