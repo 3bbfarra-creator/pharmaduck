@@ -68,7 +68,8 @@ export const illsOf = (s) => { const x = ar(s); return ILLS.map((re, i) => (re.t
 // infection): the notes have aztreonam «Gram-ve only» and nitrofurantoin for the urine only; daptomycin is inactive in the lung; a strep throat is not treated
 // with a tetracycline or TMP-SMX (their row in the notes is for the sinuses)
 const UPPER = /pyelo|kidney infection|upper (?:uti|urinary)|(?:التهاب|عدوي)\S* (?:ب?ال)?(?:حوض|كلي)/i;
-const OUT_OF = [[/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w, q) => !w.includes(0) || UPPER.test(ar(q))], [/doxycyclin|minocyclin|tetracyclin|trimoxazole|sulfameth/i, (w, q) => w.includes(2) && /throat|pharyn|tonsil|حلق|لوز/i.test(ar(q)) && !/sinus|otitis|جيوب|اذن/i.test(ar(q))], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin|moxifloxacin|gemifloxacin/i, (w) => w.includes(0)]];
+// clindamycin: none of the usual Gram-negative bacteria of the urine
+const OUT_OF = [[/clindamycin/i, (w) => w.length === 1 && w[0] === 0], [/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w, q) => !w.includes(0) || UPPER.test(ar(q))], [/doxycyclin|minocyclin|tetracyclin|trimoxazole|sulfameth/i, (w, q) => w.includes(2) && /throat|pharyn|tonsil|حلق|لوز/i.test(ar(q)) && !/sinus|otitis|جيوب|اذن/i.test(ar(q))], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin|moxifloxacin|gemifloxacin/i, (w) => w.includes(0)]];
 // an infection, in a patient with an allergy: the drug is what he asks for, however he says it («بشو نعالجه», «شو بتاخد»), unless he asks
 // why, how or for the signs
 const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/i;
@@ -341,7 +342,10 @@ export function rowOf(d, gs) {
   }
   return null;
 }
+// an infection is asked about: albuterol, of the pregnant asthmatic's row, was told for her pneumonia (2026-12-27)
+const ANTI = /cillin|cef|ceph|m[iy]cin|floxacin|cyclin|penem|bactam|trimox|trimeth|sulfa|nitrofur|metronid|tinidazole|linezolid|tedizolid|aztreonam|[ck]onazole|vir$|colistin|nystatin|amphotericin|rifa/i;
 export function fromNotes(asked, secs) {
+  const sick = illsOf(asked).length > 0, forIt = (x) => !sick || ANTI.test(x.w);
   const gs = groupsOf(asked), want = condsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
   if (!gs.length) return allergyRow(asked, secs);
   for (let n = 0; n < secs.length; n++) {
@@ -349,7 +353,7 @@ export function fromNotes(asked, secs) {
     if (want.length && !condsOf(t).some((i) => want.includes(i))) continue;
     if (!gs.every((k) => GROUPS[k][0].test(title))) {
       const r = want.length && !d.k ? rowOf(d, gs) : null, al = allergyOf(asked), g = gs.map((k) => GROUPS[k][2]).join(' and ');
-      const ok = r ? r.ds.filter((x) => !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)) : [];
+      const ok = r ? r.ds.filter((x) => forIt(x) && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)) : [];
       if (!ok.length) continue;
       // the row as it stands, unless an allergy took a drug out of it
       if (!en && ok.length === r.ds.length) return `- ${r.row} [${n + 1}].`;
@@ -357,7 +361,8 @@ export function fromNotes(asked, secs) {
     }
     const u = String(d.t || '').split(/\n|(?<=[.؛;])\s+/).find((x) => SAFE.test(ar(x)) && !BAN.test(ar(x)) && found(x).some((y) => !y.cls));
     if (!u) continue;
-    const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => !x.cls && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());
+    const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => forIt(x) && !x.cls && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());
+    if (!ds.length) continue;
     const g = gs.map((k) => GROUPS[k][en ? 2 : 1]).join(en ? ' and ' : ' و');
     return ds.map((w) => (en ? `- ${w} is an option in ${g} [${n + 1}].` : `- ${w} من أدوية الاختيار ${g} [${n + 1}].`)).join('\n');
   }
@@ -456,7 +461,7 @@ export function rolesOf(l, ds) {
 }
 export function groupGuard(a, groups, secs, own, asked) {
   const al = allergyOf(asked);
-  if (!groups.length && !al.any) return { a, cut: 0, left: 0, crossed: [] };
+  if (!groups.length && !al.any && !illsOf(asked).length) return { a, cut: 0, left: 0, crossed: [] };
   const strict = groups.filter((k) => NEVER[k]).map((k) => GROUPS[k][0]);
   const allows = groups.length ? backer(groups.map((k) => GROUPS[k][0]), secs, own, strict) : Object.assign(() => true, { banned: () => false });
   const allergen = (d) => al.any && isAllergen(al, d) && !(al.fams.has('nsaid') && inFam('nsaid', d.w) && !al.ids.has(d.id) && nsaidOk(d, secs));
