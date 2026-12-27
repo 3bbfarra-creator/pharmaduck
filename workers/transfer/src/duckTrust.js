@@ -464,7 +464,10 @@ export const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640
 const lineNo = (n) => new RegExp(`^(\\s*(?:[-•*]\\s+)?\\**)(?:سطر\\s*|line\\s*)?${n}\\s*[:：]\\s*`, 'i');
 // only the line's own number, and only with «:» («2. …» and «2) …» are a list's)
 const dropNo = (fix, n) => { const m = digits(fix).match(lineNo(n)); return m ? m[1] + fix.slice(m[0].length) : fix; };
-const BANS = new RegExp(`(?<!مش )(?<!غير )ممنوع|(?<!not )contraindicated|must not|should not be (?:used|taken|given)|${NO_FUS}`, 'i');
+const BANS = new RegExp(`(?<!مش )(?<!غير )ممنوع|(?<!not )contraindicated|must not|should not be (?:used|taken|given)|تشوه|birth defects?|خطر علي|${NO_FUS}`, 'i');
+// «eGFR 30 to 60: 50 mg daily» stands in a source as it is, and the reviewer put another table's row in its place (allopurinol, 2026-12-27):
+// three numbers of the line or more, in their order and close to each other
+const asSaid = (was, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; return n.length > 2 && new RegExp(`(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`).test(digits(src)); };
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
@@ -476,6 +479,7 @@ export function applyVer(a, bad, srcText, own = '') {
     // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
+    if (asSaid(was, srcText)) return;
     const q = flat(b.quote), arN = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
     // a whole English sentence in an Arabic answer is the source pasted in, not a correction: the wrong line goes (2026-12-25)
     if (arN(was) > 15 && !arN(b.fix) && b.fix.length > 40) b.fix = '';

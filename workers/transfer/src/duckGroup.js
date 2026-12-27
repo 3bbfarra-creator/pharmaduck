@@ -250,7 +250,8 @@ export function cautions(a, groups, secs, asked, crossed = []) {
     const full = lines.some((l) => LIMIT.test(ar(l)) && (!time || time.test(ar(l))) && spots(l, w).length);
     if (full) return;
     for (let n = 0; n < secs.length; n++) for (const u of unitsOf(cols(secs[n].t))) {
-      if (!inGroup(groups, secs[n], u)) continue;
+      // a row of a table with its cells run together, or a line on pregnancy for someone who is not pregnant, is no warning to quote
+      if (!inGroup(groups, secs[n], u) || (u.match(/\|/g) || []).length > 5 || (!groups.includes('preg') && /pregnan|حامل|الحمل/i.test(u))) continue;
       const x = spots(u, w).find((y) => limited(u, y) && (!time || time.test(ar(u))));
       if (x) { add(quote(u, x), n, w); return; }
     }
@@ -435,6 +436,8 @@ export function rolesOf(l, ds) {
       const start = j > 0 ? ds[j - 1].end : 0, gap = y.slice(start, ds[j].at);
       const cutAt = Math.max(...Array.from(gap.matchAll(/[،,.؛;](?=\s|$)/g)).map((m) => m.index + 1), -1);
       const near = cutAt < 0 ? gap : gap.slice(cutAt);
+      // «if she cannot take labetalol»: a condition, not a ban
+      if (/(?:اذا|لو|عند وجود|في حال|\bif|\bwhen|in case)(?![\p{L}])[^،,.]*(?:موانع|مانع|تحسس|حساسيه|contraindicat|allerg|intoleran)[^،,.]*$/iu.test(near)) break;
       const o = last(near, OUT_M), n = last(near, IN_M);
       if (o && (!n || n.index <= o.index + o[0].length || !/[،,.؛;]/.test(near.slice(o.index, n.index)))) { if (!n || n.index < o.index + o[0].length + 14) return 'ban'; }
       if (n) return 'offer';

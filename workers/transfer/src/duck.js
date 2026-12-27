@@ -41,7 +41,7 @@ import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
-import { doseGuard, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
+import { doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { answered, blockOf, covered, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
@@ -1354,6 +1354,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const fact = factOf(asked), gs = fact ? [] : groupsOf(stemOf(about));
+  if (gs.includes('child') && !page) { const k = kidDose(g.a, secs); if (k.cut) { g.a = k.a; g.cut += k.cut; } }
   const r = groupGuard(g.a, gs, [...secs, ...(secs.proof || [])], own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
   const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
@@ -2204,7 +2205,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
+      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + (allergyOf(qx).any && !asksDose ? '\nمعه حساسية من دوا: ولا دوا من نفس عيلته بينفع بديل (amoxicillin بنسلين)، حتى لو جدول مقصوص بالنتائج بيبيّن هيك. خد الدوا المكتوب لحالة الحساسية ولعمره.' : '') + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
