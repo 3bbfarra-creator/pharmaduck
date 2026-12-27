@@ -223,5 +223,6 @@ export function allergyOf(q) {
 export const isAllergen = (al, d) => al.ids.has(d.id) || Array.from(al.fams).some((k) => inFam(k, d.w));
 // close enough for a warning, not a ban
 const CROSS = { pen: ['ceph', 'penem'], ceph: ['pen', 'penem'], penem: ['pen', 'ceph'] };
+export const inFamily = (al, w) => Array.from(al.fams).find((k) => inFam(k, w));
 export const crossFams = (al) => Array.from(al.fams).filter((k) => CROSS[k]);
 export const crossOf = (al, w) => Array.from(al.fams).filter((k) => (CROSS[k] || []).some((x) => inFam(x, w)));

@@ -2776,6 +2776,16 @@ await item(200, 'a source number stays only on what the passages name: a drug in
   return all({ odd: odd.odd === 1 && odd.lines[0] === 'weak', ok: ok.odd === 0 && ok.lines[0] === 'ok', cls: cls.odd === 0 });
 });
 
+await item(201, 'a child\'s dose by his weight comes from the leaflet in code, and a dose taken out leaves no empty line (owner, 2026-12-27)', async () => {
+  const L = await import('../src/duckLabel.js'), W = await import('../src/duckWeight.js'), D = await import('../src/duckDose.js'), G = await import('../src/duckGroup.js'), F = await import('../src/duckFamily.js');
+  const x = { dosage_and_administration: ['Mild to moderate pain: For children 6 months to 12 years, the recommended dosage is 10 mg/kg every 6 to 8 hours. The recommended maximum daily dose is 40 mg/kg. Neonates should get 5 mg/kg every 12 hours.'] };
+  const kilo = L.kiloOf(x), q = 'شو جرعة ibuprofen لولد وزنه 18 كجم؟', a = W.byWeight(L.kiloSay(q, { kilo }), [{ h: 'ibuprofen', t: x.dosage_and_administration[0] }], q);
+  const many = L.kiloOf({ dosage_and_administration: ['A: 10 mg/kg every 8 hours. B: 20 mg/kg every 8 hours. C: 30 mg/kg every 8 hours. D: 40 mg/kg every 8 hours. '.replace(/([A-D]):/g, 'For infection $1 the dose is')] });
+  const h = D.noHeads('For a child:\n\n1. For fever:\n - If the temperature is less than 102.5°F[1]\n2. For arthritis:\n3. By weight: 200 mg [1]\n4. Other:', true);
+  const q2 = 'حساسية بنسلين شديدة ومكتوبله cefalexin'; F.tellAllergy && F.tellAllergy(q2, { to: 'penicillin and other beta-lactams (cephalosporins)', word: 'بنسلين', how: 'severe' });
+  return all({ two: kilo.length === 2 && !/Neonat/.test(kilo.join()), sum: /10 mg\/kg × 18 kg = 180 mg/.test(a), cap: /720 mg/.test(a), many: many.length === 0, heads: h === 'For a child:\n\n3. By weight: 200 mg [1]', near: /العيلتين قراب/.test(G.banFirst(q2, 'x')) }) || [a, h, G.banFirst(q2, 'x'), kilo].join('\n|');
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
