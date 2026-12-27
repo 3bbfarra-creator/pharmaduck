@@ -529,7 +529,8 @@ export function groupGuard(a, groups, secs, own, asked) {
       if (ban) return c;
       const x = ar(c), dosed = hasAmount(c);
       // «حساسية الأسبرين» in the answer names the allergy, and so does the family of it
-      const named = (d) => (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14)));
+      // «who has anaphylaxis to penicillin»: his allergy by name, not a drug offered (2026-12-27)
+      const named = (d) => (allergen(d) && /(?:allerg\w*|anaphyla\w*|hypersensitiv\w*|reactions?|حساسي\S*|تحسس\S*)[\s*]+(?:(?:to|من|ل|لل|ضد|تجاه)[\s*]+)?(?:the |ال(?:ـ)?\s*)?\**$/i.test(x.slice(Math.max(0, d.at - 45), d.at))) || (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14)));
       // «لكنه بيضل خطر على اللي عندهم حساسية NSAIDs»: the rest of what was said of the drug that went
       if (was && /^(?:لكن|بس |كون|لان|حيث|but |because )/i.test(x.trim()) && ds.every((d) => named(d) && role(d) !== 'ban')) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       // the family itself, offered after a severe allergy or said to have no cross-reactivity, goes as its drugs do
