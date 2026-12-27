@@ -1,6 +1,8 @@
 /* «دواء اليوم» (/daily-drug, 2026-12-27). Only the site's variables; yellow is for the streak and the duck's fact, green for a right answer. */
-.dd { --dd-y: #FDE68A; --dd-ok: #34D399; --dd-no: #FCA5A5; max-width: 680px; color: var(--pd-text); }
-html.pd-light .dd { --dd-y: #854D0E; --dd-ok: #047857; --dd-no: #B91C1C; }
+.dd { --dd-y: #FDE68A; --dd-no: #FCA5A5; max-width: 680px; color: var(--pd-text); }
+.dd, .dd .ok { --dd-ok: #34D399; } /* «.ok» keeps duskTheme.js from turning it gold */
+html.pd-light .dd { --dd-y: #854D0E; --dd-no: #B91C1C; }
+html.pd-light .dd, html.pd-light .dd .ok { --dd-ok: #047857; }
 .dd .pdi, .dd .pd-tw-ico { flex: none; }
 .dd-back { display: inline-flex !important; min-height: 44px; }
 .dd-head .pd-sub { margin-bottom: 14px; }
@@ -11,7 +13,8 @@ html.pd-light .dd { --dd-y: #854D0E; --dd-ok: #047857; --dd-no: #B91C1C; }
 .pd .dd-pastbtn { padding: 0 16px; border-radius: 999px; border: 1px solid var(--pd-line-2); background: var(--pd-glass); color: var(--pd-text); }
 .dd-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0 0 16px; padding: 0; list-style: none; }
 .pd .dd-day { width: 100%; min-height: 58px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--pd-r-ctl); color: var(--pd-muted); }
-.dd-day > span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--pd-line-2); font-size: 13px; }
+.dd-day > span { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--pd-line-2); font-size: 13px; }
+.dd-day i { position: absolute; bottom: -5px; inset-inline-end: -6px; display: grid; border-radius: 50%; background: var(--pd-bg); }
 .dd-day small { font-size: 11px; white-space: nowrap; }
 .dd-day.ok > span { color: var(--dd-ok); border-color: currentColor; }
 .dd-day.no > span { color: var(--dd-no); border-color: currentColor; }

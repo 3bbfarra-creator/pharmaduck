@@ -17,7 +17,7 @@ const TX = {
   ar: {
     title: 'دواء اليوم', sub: 'بطاقة وحدة وسؤال واحد كل يوم. دواء جديد بعد نص الليل.', past: 'الأدوية السابقة', back: 'رجوع', backToday: 'دواء اليوم',
     streak: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين ورا بعض' : n <= 10 ? `${n} أيام ورا بعض` : `${n} يوم ورا بعض`), noStreak: 'جاوب اليوم وابدأ سلسلتك', streakLabel: 'السلسلة',
-    week: 'آخر 7 أيام', today: 'اليوم', right: 'جواب صح', wrong: 'جواب غلط', missed: 'ما جاوبت', before: 'قبل ما تبدأ الصفحة',
+    week: 'أيامك', today: 'اليوم', right: 'جواب صح', wrong: 'جواب غلط', missed: 'ما جاوبت', dayN: 'يوم', next: 'لسا ما وصلته',
     brand: 'الاسم التجاري', cls: 'الفئة العلمية', moa: 'كيف بيشتغل', use: 'أهم الاستعمالات', se: 'الأعراض الجانبية المهمة', pearl: 'معلومة البطة', src: 'المصادر', guide: 'شوفه بالدليل',
     ask: 'جاوب سؤال اليوم', askPast: 'حلّ سؤاله للتدريب', q: 'سؤال اليوم', qPast: 'سؤال للتدريب، ما بيأثر على السلسلة', yes: 'صح عليك!', no: 'مش هاد الجواب.', theRight: 'الجواب الصح', yours: 'جوابك', again: 'جرّبه كمان مرة',
     note: 'المعلومات للدراسة بس، وما بتغني عن استشارة الطبيب أو الصيدلي.', loading: 'جاري التحميل', fail: 'ما قدرنا نفتح دواء اليوم. تأكد من النت وجرّب كمان مرة.', retry: 'جرّب كمان مرة',
@@ -26,7 +26,7 @@ const TX = {
   en: {
     title: 'Drug of the day', sub: 'One card and one question a day. A new drug after midnight.', past: 'Past drugs', back: 'Back', backToday: 'Today’s drug',
     streak: (n) => `${n} day${n > 1 ? 's' : ''} in a row`, noStreak: 'Answer today to start a streak', streakLabel: 'Streak',
-    week: 'Last 7 days', today: 'Today', right: 'right answer', wrong: 'wrong answer', missed: 'not answered', before: 'before this page began',
+    week: 'Your days', today: 'Today', right: 'right answer', wrong: 'wrong answer', missed: 'not answered', dayN: 'Day', next: 'not reached yet',
     brand: 'Brand name', cls: 'Class', moa: 'How it works', use: 'Main uses', se: 'Important side effects', pearl: 'The duck’s fact', src: 'Sources', guide: 'See it in the drug guide',
     ask: 'Answer today’s question', askPast: 'Practise its question', q: 'Today’s question', qPast: 'Practice, it does not change your streak', yes: 'Right!', no: 'Not this one.', theRight: 'Right answer', yours: 'Your answer', again: 'Try it again',
     note: 'For study only; it does not replace a doctor or a pharmacist.', loading: 'Loading', fail: 'Could not open today’s drug. Check your connection and try again.', retry: 'Try again',
@@ -77,7 +77,7 @@ export default function DailyDrugPage() {
         <div className="pd-state"><p>{L.fail}</p><button type="button" className="gp-go" onClick={() => window.location.reload()}>{L.retry}</button></div>
       ) : !x ? <div className="pd-state"><DuckSteps label={L.loading} /></div> : list ? <PastList x={x} today={today} save={save} L={L} en={en} dateText={dateText} open={open} /> : (
         <>
-          {!past && <Week x={x} today={today} save={save} L={L} dateText={dateText} open={open} />}
+          {!past && <Week today={today} save={save} L={L} dateText={dateText} open={open} />}
           <DayCard key={past || today} x={x} day={past || today} past={!!past} save={save} setSave={setSave} L={L} T={T} ed={ed} en={en} />
         </>
       )}
@@ -86,18 +86,21 @@ export default function DailyDrugPage() {
   );
 }
 
-function Week({ x, today, save, L, dateText, open }) {
+// the student's own days, seven at a time, counted from 1 (owner, 2026-12-27): a day he missed takes no number
+function Week({ today, save, L, dateText, open }) {
+  const days = [...Object.keys(save.d).filter((k) => k < today).sort(), today];
+  const from = Math.floor((days.length - 1) / 7) * 7;
   return (
     <ol className="dd-week" aria-label={L.week}>
-      {[-6, -5, -4, -3, -2, -1, 0].map((n) => {
-        const day = addDays(today, n), a = answerOf(save, day), out = day < x.start;
-        const st = out ? 'out' : state(a);
-        const say = `${n ? dateText(day) : L.today}، ${out ? L.before : a ? (a.ok ? L.right : L.wrong) : L.missed}`;
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+        const no = from + i + 1, day = days[no - 1], a = day && answerOf(save, day), st = day ? state(a) : 'out', now = day === today;
+        const when = !day ? '' : now ? L.today : dateText(day, daysFrom(day, today) < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'numeric' });
+        const say = `${L.dayN} ${no}، ${day ? `${now ? L.today : dateText(day)}، ${a ? (a.ok ? L.right : L.wrong) : L.missed}` : L.next}`;
         return (
-          <li key={day}>
-            <button type="button" className={`dd-day ${st}${n ? '' : ' now'}`} disabled={out || !n} onClick={() => open(day)} aria-label={say} title={say}>
-              <span aria-hidden="true">{MARK[st] ? <TwIcon e={MARK[st]} size={18} /> : dayDate(day).getDate()}</span>
-              <small aria-hidden="true">{n ? dateText(day, { weekday: 'short' }) : L.today}</small>
+          <li key={no}>
+            <button type="button" className={`dd-day ${st}${now ? ' now' : ''}`} disabled={!day || now} onClick={() => open(day)} aria-label={say} title={say}>
+              <span aria-hidden="true">{no}{MARK[st] && <i><TwIcon e={MARK[st]} size={14} /></i>}</span>
+              <small aria-hidden="true">{when}</small>
             </button>
           </li>
         );
