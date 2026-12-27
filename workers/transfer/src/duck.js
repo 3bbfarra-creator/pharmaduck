@@ -1080,7 +1080,8 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (won) return null;
     if (!model) {
       const name = env[m.v] || m.want, till = sick.get(m.p + ':' + name) || 0;
-      if (till - Date.now() <= SOON * 1000 && !(img && !SEES.test(name)) && !(big && !LONG.test(name))) soon.push({ m, model: name, at: till });
+      // till 0: its provider does not have it, so there is no later
+      if (till && till - Date.now() <= SOON * 1000 && !(img && !SEES.test(name)) && !(big && !LONG.test(name))) soon.push({ m, model: name, at: till });
       return no(m, 'resting', 'rest');
     }
     if (img && !SEES.test(model)) return no(m, '', 'blind');
@@ -1114,11 +1115,16 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     return null;
   };
   // Google says when: waiting those seconds beats 40 s of asking models that are out too (2026-12-22, Gemma's 16K tokens a minute)
+  let quiet = Date.now();   // since when nobody is being asked
   const later = async ({ m, model, at }) => {
+    let nap = Math.max(0, at - Date.now());
     for (let k = 0; k < 3; k++) {
-      await new Promise((ok) => setTimeout(ok, k ? 5000 : Math.max(0, at - Date.now())));
+      const t0 = Date.now();
+      await new Promise((ok) => setTimeout(ok, nap)); nap = 5000;
+      // time spent only waiting for a full model, for the developers' measurements (idleOf)
+      if (!won && !busy() && env.U) (env.U.idle ||= []).push([Math.max(t0, quiet), Date.now()]);
       if (won) return null;
-      try { const a = await run(env, m, model, prompt, img, sys, max, opt.draft && opt.draft.of(m.id)); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: kinOf(m) }; } no(m, 'empty again', 'empty'); } catch (e) { if (opt.draft) opt.draft.drop(m.id); no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; }
+      try { const a = await run(env, m, model, prompt, img, sys, max, opt.draft && opt.draft.of(m.id)); if (a) { sick.delete(m.p + ':' + model); return { a, by: m.id, p: kinOf(m) }; } no(m, 'empty again', 'empty'); } catch (e) { if (opt.draft) opt.draft.drop(m.id); no(m, 'again: ' + String((e && e.message) || e).slice(0, 80), ranOf(e)); if (!modelErr(e)) break; const q = e && e.quota && e.quota.per === 'min' ? e.quota.wait * 1000 + 500 : 0; if (q > SOON * 1000 || Date.now() + q > end - 1000) return null; nap = Math.max(nap, q); }
     }
     return null;
   };
@@ -1126,7 +1132,8 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const still = (r, by) => { for (const k of on.keys()) if (!k.endsWith('+') && k !== by) ran(k, r); };
   // «+» is a busy model's second turn: it sleeps until its time, so it takes nobody's place among the 3
   const busy = () => Array.from(on.keys()).filter((k) => !k.endsWith('+')).length;
-  const retry = () => { for (const x of soon.splice(0)) if (!on.has(x.m.id + '+')) on.set(x.m.id + '+', later(x).then((got) => ({ id: x.m.id + '+', got }))); };
+  // one whose turn comes after the time is up is not waited for: a review sat 10 s with nobody free (owner, 2026-12-27)
+  const retry = () => { for (const x of soon.splice(0)) if (!on.has(x.m.id + '+') && x.at < end - 1000) on.set(x.m.id + '+', later(x).then((got) => ({ id: x.m.id + '+', got }))); };
   const first = (till) => {
     if (till === Infinity) return Promise.race(on.values());
     let t;
@@ -1147,7 +1154,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       const x = await first(till);
       if (x === SLOW) { if ((till = writing(opt, end))) continue; break; }
       if (x.got) { still('late', x.got.by); ran(x.got.by, 'ok'); won = true; return x.got; }
-      on.delete(x.id);
+      on.delete(x.id); if (!busy()) quiet = Date.now();
       // the student is waiting: the second turn comes when Google said, not after everyone else was asked (2026-12-23)
       if (m && opt.hedge) retry();
       if (m && !x.id.endsWith('+') && (x.id === m.id || busy() < 3)) break;
@@ -1637,6 +1644,8 @@ async function reviewCall(env, body, day, now, ip, origin) {
   return [200, { ...r, left: c.left }];
 }
 
+// ms covered by [from, to] spans, those that overlap counted once
+export const idleOf = (l = []) => { let end = 0, n = 0; for (const [a, b] of l.slice().sort((x, y) => x[0] - y[0])) { n += Math.max(0, b - Math.max(a, end)); end = Math.max(end, b); } return n; };
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
@@ -1658,7 +1667,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
-    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw, ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
+    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
     if (!inner) { saveNeurons(env, now, !!r && r[0] === 200 && !!(env.U.how || (path === '/duck/ask' && env.U.kind === 'ask' && !(body.batch > 0)))); await saveUse(env, r, now); }
