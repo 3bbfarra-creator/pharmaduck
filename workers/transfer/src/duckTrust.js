@@ -492,6 +492,10 @@ export function applyVer(a, bad, srcText, own = '') {
     if (asSaid(was, srcText)) return;
     // the line had no dose and the correction adds one: a boy of 6 was given the row of 8 to 17 years (2026-12-27)
     if (b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was))) return;
+    // a drug the quoted words do not name («amoxicillin», for a boy allergic to penicillin) is the reviewer's own: the line stays when the sources
+    // hold its drugs (2026-12-27)
+    const had = subsOf(was), said = subsOf(b.quote), inSrc = subsOf(srcText);
+    if (b.fix && had.size && [...subsOf(b.fix)].some((d) => !had.has(d) && !said.has(d)) && [...had].every((d) => inSrc.has(d))) return;
     const q = flat(b.quote), arN = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
     // a whole English sentence in an Arabic answer is the source pasted in, not a correction: the wrong line goes (2026-12-25)
     if (arN(was) > 15 && !arN(b.fix) && b.fix.length > 40) b.fix = '';
