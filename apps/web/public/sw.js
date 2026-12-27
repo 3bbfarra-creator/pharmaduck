@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v95c';   // v95c (2026-12-27): لوحة المتصدرين بتحسب مراحل Mega Duck من 21 إلى 70، بدون المفتوحة بكود · v95b (2026-12-24): حركات الواجهة زي الارتفاكت بالزبط، وواضحة بالثيمات الثلاثة · v95a (2026-12-24): حركات الواجهة وMega Duck، و62 مشهد جديد بالشرح
+const VERSION = 'v95d';   // v95d (2026-12-27): اللي خلّص مرحلة 20 قبل المراحل الجديدة بتنفتحله 21، ونقاط صاحب الموقع من 21 · v95c (2026-12-27): لوحة المتصدرين بتحسب مراحل Mega Duck من 21 إلى 70، بدون المفتوحة بكود · v95b (2026-12-24): حركات الواجهة زي الارتفاكت بالزبط، وواضحة بالثيمات الثلاثة · v95a (2026-12-24): حركات الواجهة وMega Duck، و62 مشهد جديد بالشرح
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;

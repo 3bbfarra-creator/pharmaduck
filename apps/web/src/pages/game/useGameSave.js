@@ -3,7 +3,7 @@ import { CHARACTERS, WEAPONS, STAGES, MONSTERS, BOSSES, WAVE_MODIFIERS, UPGRADE_
 import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
 import { DAILY_COINS } from './daily.js';
-import { twIsDev } from '@/lib/tweaks';
+import { twIsDev, useTw } from '@/lib/tweaks';
 import { megaPast } from '@/lib/leaderboard.js';
 
 // Map character id -> Fun-page achievement track type
@@ -122,6 +122,10 @@ function loadSave() {
     if ((merged.codexUnlocked.bosses || []).includes('b10') && !merged.unlockedStages.includes(11)) {
       merged.unlockedStages = [...merged.unlockedStages, 11];
     }
+    // the same for stage 21 (2026-12-27): stage 20 was the last one until 2026-12-19
+    if ((merged.codexUnlocked.bosses || []).includes('b20') && (merged.farthestWave[20] || 0) >= 10 && !merged.unlockedStages.includes(21)) {
+      merged.unlockedStages = [...merged.unlockedStages, 21];
+    }
     // «أن تكون صيدلياً» link: a collected text opens the Mega Duck character / weapon of the same name
     const texts = ownedPharmacistTexts();
     const newChars = CHARACTERS.filter(c => c.textUnlock && texts.has(c.textUnlock) && !merged.ownedCharacters.includes(c.id));
@@ -167,6 +171,13 @@ export function useGameSave() {
   useEffect(() => {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
   }, [save]);
+
+  // the owner's own save (2026-12-27, his request): he opened the stages with a code and beat stage 21, so the board
+  // counts him from 21, and 22 is the next one that adds
+  const { admin } = useTw();
+  useEffect(() => {
+    if (admin && save.codeStages && save.lbStage < 21) setSave(p => ({ ...p, lbStage: Math.max(p.lbStage, 21) }));
+  }, [admin, save.codeStages, save.lbStage]);
 
   // (2026-11-29) the installed app and a browser tab share this save; each wrote its own copy, so an old window
   // could wipe the other's newer progress. When another window writes the save, or this one comes back to the
