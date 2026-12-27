@@ -259,7 +259,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v21|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v22|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -316,6 +316,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     // model alone copies any words as the ones that ask, so without Gemini the message has to name a table
     if (s.do === 'table' && hint !== 'table' && !/جدول|جداول|\btables?\b/i.test(q) && !(out.sure === 2 && s.tbl)) Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
     delete s.tbl;
+    // a short question about a patient became a whole SOAP note, with the drug he is allergic to in its plan (2026-12-27): the note is for who asks for it
+    if (s.do === 'soap' && hint !== 'soap' && !/soap|سوب|(?:حل|حلل|تحليل|analy|solve|work ?up)\S*\s.{0,20}(?:حال|case)|case (?:analysis|study|note)/i.test(q)) Object.assign(s, { do: 'answer', study: 1 });
     if (out.sure !== 2) delete s.mean;
     // nobody free to say it: the text he has just pasted, when his message names none of the topic («لخصها بنقاط»)
     if (s.do === 'sum' && !s.own && out.sure !== 2 && h.length && PASTED.test(h[h.length - 1].q) && !(s.topic.toLowerCase().match(/[\p{L}\d]{4,}/gu) || []).some((w) => !/^(?:text|about|paragraph|passage)$/.test(w) && q.toLowerCase().includes(w))) s.own = 1;

@@ -155,6 +155,8 @@ export function tellAllergy(q, j, stem = q) {
   // «what is the dose of levofloxacin?», «can he take ibuprofen?»: the one drug it asks about, and nothing that happened (2026-12-27: read as
   // an allergy to it, and the right dose was taken out)
   if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن)(?!\p{L})|\b(?:can|may|is|safe|should)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
+  // «K 6.2 وبياخد lisinopril، شو نعمل؟»: a drug he is on, with nothing told of a reaction (2026-12-27: «no alternative for his ACE inhibitor allergy»)
+  if (!STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /(?<!\p{L})(?:و?(?:بي|بت|ي|ت)اخد\S*|ماشي\S* علي?|علي)(?!\p{L})|\b(?:on|takes?|taking|receiv\w+|using)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
   // «prescribed clarithromycin», «can he take cefazolin?»: the drug he is to take is not the one that harmed him (2026-12-27)
   const next = new Set(found(s).filter((d) => { const m = s.slice(Math.max(0, d.at - 45), d.at).match(/(?:\b(?:can|may|should|could|is|prescribed|started on)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بنعطي|انوصف\S*|انكتب\S*|وصفوله|كتبوله))((?:\s+\S+){0,3})\s*$/iu); return m && !STORY.test(m[1]) && !bad(m[1]); }).map((d) => d.id));
   if (next.size && !/ممنوع|cannot|can't|not allowed/i.test(s)) { const l = found(to); const kin = new Set(found(s).filter((d) => next.has(d.id)).flatMap((d) => famsOf(d.w))), all = found(s).filter((d) => !next.has(d.id)).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w)));

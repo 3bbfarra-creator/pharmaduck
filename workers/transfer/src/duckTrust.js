@@ -9,7 +9,7 @@
 //   semantic()   4. search by meaning (Workers AI bge-m3, Arabic and English), merged with the browser's word search
 //   reports      7. «بلّغ عن غلط»: duck_report; a developer's correction goes in duck_fix and is answered before the cache
 import { counted } from './duckNeurons.js';
-import { subsOf, meet } from './duckNames.js';
+import { subsOf, drugsOf, meet } from './duckNames.js';
 import { words } from './duckText.js';
 import { NO_FUS } from './duckFamily.js';
 
@@ -182,7 +182,10 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
     const ws = Array.from(new Set(words(s))), hit = en.filter((w) => ownText.includes(w)).length;
     return ns.every((n) => ownNums.has(n)) && (ns.length ? hit >= Math.max(1, en.length * 0.6) || ws.filter((w) => ownBag.has(w)).length >= 2 : (hit >= 2 && hit >= en.length * 0.6) || ws.filter((w) => ownBag.has(w)).length >= Math.max(3, ws.length * 0.5));
   };
-  let out = false, any = 0, ok = 0, bad = 0, mine = 0, none = false;
+  let out = false, any = 0, ok = 0, bad = 0, mine = 0, none = false, all = null, odd = 0;
+  // «tetracycline» of «Tetracyclines», «ACE» of a class: the root of the word is enough
+  const low = secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`).join('\n').toLowerCase(), roots = (l) => drugsOf(noRefs(l)).map((d) => d.w.toLowerCase().slice(0, 7));
+  const there = () => (all = all || subsOf(secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`).join('\n')));
   const lines = a.split('\n').map((l, i) => {
     if (i < 3 && NONE_RE.test(l)) { none = true; return 'out'; }
     if (isNote(l)) return '';
@@ -197,6 +200,10 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
       const share = ws.filter((w) => have.has(w)).length / Math.max(1, ws.length);
       // a cited line that hardly shares a word with what it cites: the citation does not back it
       if (ws.length >= 6 && share < 0.2 && !sameThing(l, refs.map((k) => secs[k]).filter(Boolean))) { if (fromOwn(l)) { mine++; return 'mine'; } bad++; return 'weak'; }
+      // a substance none of the passages names is not said by them, however many other words they share: an example of the writer's own
+      // stood with a source's number (owner, 2026-12-27)
+      const named = subsOf(noRefs(l));
+      if (named.size && !meet(named, there()) && !roots(l).some((w) => low.includes(w)) && !fromOwn(l)) { bad++; odd++; return 'weak'; }
       ok++; return 'ok';
     }
     if (out) return 'out';
@@ -208,7 +215,7 @@ export function lineCheck(a0, secs, own = '', isNote = () => false) {
   // an answer with nothing in it has no source (owner, 2026-12-22: a blank answer said «من شرح الموقع»); a word or two with no
   // citation says nothing of where it is from
   const v = blank(a, isNote) ? 'none' : mine && !ok ? (!outs && bad / any <= 0.2 ? 'mine' : 'mineOut') : none || !n ? 'none' : !any ? '' : ok && !outs && bad / any <= 0.2 ? 'site' : ok ? 'mixed' : 'out';
-  return { a, lines, v, cut };
+  return { a, lines, v, cut, odd };
 }
 
 // a risky answer keeps no line its source does not say (owner, 2026-12-22): cited to the section that does say it, or left out. Every line

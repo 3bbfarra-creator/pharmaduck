@@ -2095,8 +2095,8 @@ await item(151, 'the browser searches the notes for each question of a page, and
 await item(147, 'in a page, a pregnant woman of one question says nothing of the others', async () => {
   const now0 = Date.now; Date.now = () => now0() + 25200000;
   try {
-    const q = '1. How does warfarin work?\n2. Which anticoagulant suits a pregnant woman?\n3. What is the most serious adverse effect of metformin?', r = await ask({ q, ids: [...near(/VKORC1/).slice(0, 1), ...near(/direct oral thrombin inhibitor/).slice(0, 1), ...near(/genital mycotic/).slice(0, 1)], study: 1 },
-      { verify: '{"bad":[]}', main: (us) => { const n = (re) => (us.match(re) || [])[1] || 1; return `1. Warfarin inhibits vitamin K epoxide reductase (VKORC1) [${n(/\[(\d)\][^[]*VKORC1/)}].\n2. Heparin is safe in pregnancy [${n(/\[(\d)\][^[]*direct oral thrombin/)}].\n3. Metformin: lactic acidosis [${n(/\[(\d)\][^[]*genital mycotic/)}].`; } });
+    const q = '1. How does warfarin work?\n2. Which anticoagulant suits a pregnant woman?\n3. What is the most serious adverse effect of metformin?', r = await ask({ q, ids: [...near(/VKORC1/).slice(0, 1), ...near(/direct oral thrombin inhibitor/).slice(0, 1), ...near(/metformin[^]*lactic/i).slice(0, 1)], pids: [near(/VKORC1/).slice(0, 1), near(/direct oral thrombin inhibitor/).slice(0, 1), near(/metformin[^]*lactic/i).slice(0, 1)], study: 1 },
+      { verify: '{"bad":[]}', main: (us) => { const n = (re) => (us.match(re) || [])[1] || 1; return `1. Warfarin inhibits vitamin K epoxide reductase (VKORC1) [${n(/\[(\d)\][^[]*VKORC1/)}].\n2. Heparin is safe in pregnancy [${n(/\[(\d)\][^[]*direct oral thrombin/)}].\n3. Metformin: lactic acidosis [${n(/\[(\d)\][^[]*lactic/)}].`; } });
     return all({ one: /^1\. Warfarin inhibits/m.test(r.a), two: /^2\. .*[Hh]eparin/m.test(r.a), three: /^3\. .*lactic/m.test(r.a), quiet: !/pregnancy warnings|تحذيرات الحمل/.test(r.a) }) === true || r.a + JSON.stringify(r.src);
   } finally { Date.now = now0; }
 });
@@ -2761,6 +2761,19 @@ await item(198, '«every other day» is how often; an old patient needs a source
   const q = 'Can a 78-year-old take amitriptyline for sleep?', ar1 = 'مسن وعنده أرق، بينفع amitriptyline؟', secs = [{ h: 'Tricyclics', t: 'Amitriptyline is sedative.' }, { h: 'Beers', t: 'Avoid amitriptyline in older adults.' }];
   const p = [{ a: 'Lithium', b: 'Ketorolac', sev: 2, why: 'بيقلل طرح الليثيوم بالكلى', url: 'u' }], say = D.ddiAnswer('lithium مع ketorolac؟', p, 'الآلية: بيقلل طرح الليثيوم [1].');
   return all({ alt, old: G.isOld(q) && G.isOld(ar1) && !G.isOld('Can a 34-year-old take amitriptyline?') && !G.isOld('شو جرعة دوا 70 mg؟'), yes: G.yesOf(q) && G.yesOf(ar1), said: !G.oldSaid('Yes, it is sedative [1].', secs) && G.oldSaid('No, avoid it [2].', secs), advice: !/شو نعمل: بيقلل/.test(say) && /شو نعمل/.test(say) }) || say;
+});
+
+await item(199, 'the ban of an allergic patient is the first line and nothing offers the drug; a drug he only takes is no allergy (owner, 2026-12-27)', async () => {
+  const G = await import('../src/duckGroup.js'), F = await import('../src/duckFamily.js');
+  const a = G.banFirst('عندها حساسية شديدة من البنسلين ووصفولها ampicillin، شو نعمل؟', 'بالأول الجرعة حسب الوزن.\nالعلاج المقترح: Ampicillin 500 mg كل 6 ساعات [1].\nالبديل Azithromycin [2].').split('\n');
+  const b = G.banFirst('Severe penicillin allergy, prescribed cefazolin. Is it ok?', 'Suggested treatment: Cefazolin 1 g [1].'), same = G.banFirst('شو جرعة ampicillin؟', '500 mg [1].') === '500 mg [1].';
+  const q = 'INR 5 وبياخد enalapril وعنده دوخة خفيفة، شو نعمل؟', q2 = 'مريض K 6.4 وبياخد enalapril، شو نعمل؟'; F.tellAllergy(q2, { to: 'enalapril', word: 'enalapril', how: 'unknown' });
+  return all({ first: /^⛔ ما بنعطيه Ampicillin/.test(a[0]), gone: !a.join().includes('المقترح'), alt: a.join().includes('Azithromycin'), near: /^⛔ Cefazolin is not given/.test(b) && !/1 g/.test(b), same, takes: !F.allergyOf(q2).any }) || a.join('\n') + q;
+});
+await item(200, 'a source number stays only on what the passages name: a drug in none of them has no source, and an example is read by a second model (owner, 2026-12-27)', async () => {
+  const secs = [{ h: 'Kinetics', t: 'First-order: the rate depends on the concentration. Zero-order: a constant amount, as with phenytoin.' }], l = (a) => T.lineCheck(a, secs);
+  const odd = l('مثال على first-order هو الـ amikacin، لأن الـ rate بيعتمد على الـ concentration [1].'), ok = l('مثال على zero-order هو الـ phenytoin، والـ amount ثابتة constant [1].'), cls = T.lineCheck('الـ tetracycline بيترسب بالعظم [1].', [{ h: 'x', t: 'Tetracyclines بتترسب بالعظم' }]);
+  return all({ odd: odd.odd === 1 && odd.lines[0] === 'weak', ok: ok.odd === 0 && ok.lines[0] === 'ok', cls: cls.odd === 0 });
 });
 
 const bad = rows.filter((r) => !r[2]);

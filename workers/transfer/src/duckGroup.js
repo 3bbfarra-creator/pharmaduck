@@ -419,6 +419,29 @@ export const asksPick = (q) => (PICK.test(ar(q)) || (asksDrug(q) && isSpecial(q)
 const PLAIN = /\bantacids?\b|\bORS\b|oral rehydration|\blaxatives?\b|desensiti[sz]ation|\bLMWH\b|\bIVIG\b|مضادات الحموضه|محلول (?:ال)?(?:جفاف|اماهه)/iu;
 export const names = (a, asked) => offersAny(a, asked) || String(a).split('\n').some((l) => { const x = ar(l); return /\[\d/.test(l) && PLAIN.test(x) && !bans(x); });
 // «is X safe for her?», with a drug and a patient: only a sourced yes or no answers it
+/* The ban comes first (owner, 2026-12-27: amoxicillin for a severe penicillin allergy was forbidden in the middle of a dose calculation, and cephalexin
+   stood as «the suggested treatment»). The drug he was prescribed or asks for, when he is allergic to it or it is of the family next to it in a
+   severe allergy: the answer's own line that forbids it goes on top, else one written here, and no other line offers it */
+const WANTS = /(?<!\p{L})(?:و?(?:وصف|كتب|انكتب|انوصف|مكتوب|بد[وه]|بدها|جرع|نعطي|بنعطي|بينفع|بيقدر|بتقدر|ياخد|تاخد|ممكن|اعطي)\S*)|\b(?:dos(?:e|es|age|ing)|prescribed|give|given|take|can|may|is|safe|wants?|start\w*)\b/giu;
+export const isBanLine = (l) => /^⛔ /.test(l);
+export function banFirst(q, a) {
+  const s = ar(q), al = allergyOf(q), en = !/[\u0600-\u06FF]/.test(q);
+  if (!al.any || optionsLike(q)) return a;
+  const asked = found(s).filter((d) => { if (d.cls) return false; const cut = Math.max(0, d.at - 50), cue = Array.from(s.slice(cut, d.at).matchAll(WANTS)).pop(); return cue && !/حساس|تحسس|allerg/i.test(s.slice(cut + cue.index, d.at)); });
+  const d = asked.find((x) => isAllergen(al, x)) || (al.severe ? asked.find((x) => crossOf(al, x.w).length) : null);
+  if (!d) return a;
+  const same = isAllergen(al, d), w = d.w[0].toUpperCase() + d.w.slice(1), roles = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((x, i) => [x.id === d.id, r[i], x.cls]); };
+  let ls = String(a).split('\n');
+  const at = ls.findIndex((l) => l.trim() && !/^(?:من الإنترنت:|From the web:)/.test(l)), its = ls.findIndex((l) => isBanLine(l) || (roles(l).some(([me, r]) => me && r === 'ban') && (/\[\d/.test(l) || /^(?:انتبه|Note): /.test(l)) && l.length < 320));
+  // a line that offers it, and nothing else, goes
+  const offers = (l) => { const r = roles(l); return !/^(?:انتبه|Note): /.test(l) && r.some(([me, x]) => me && x !== 'ban') && !r.some(([me, x, c]) => !me && !c && x !== 'ban') && (/\d\s*(?:mg|g|ملغ|غم)\b/i.test(l) || r.some(([me, x]) => me && x === 'offer') || /مقترح|suggested|العلاج\s*:/i.test(l)); };
+  const top = its >= 0 ? ls[its].replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '') : same
+    ? (en ? `⛔ ${w} is not given: the patient has ${al.severe ? 'a severe ' : 'a '}${al.name(true)[0]}, and it is ${al.ids.has(d.id) ? 'the drug itself' : 'of the same family'}.` : `⛔ ما بنعطيه ${w}: عنده ${al.name(false)[0].replace(/^ل/, '')}${al.severe ? ' (شديدة)' : ''}، وهو ${al.ids.has(d.id) ? 'نفس الدوا' : 'من نفس العيلة'}.`)
+    : en ? `⛔ ${w} is not given in a severe ${al.name(true)[0]} unless the doctor decides so: the two families are close.` : `⛔ ما بنعطيه ${w} مع ${al.name(false)[0].replace(/^ل/, '')} الشديدة إلا بقرار الطبيب: العيلتين قراب من بعض.`;
+  ls = ls.filter((l, i) => i !== its && (i < at || !offers(l)));
+  return [...ls.slice(0, Math.max(at, 0)), top, ...ls.slice(Math.max(at, 0))].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const optionsLike = (q) => (String(q).match(/(?:^|\s)[a-eA-Eأ-ه][).]\s/g) || []).length > 2;
 /* An old patient asked about by name: diphenhydramine at 80 was «a good choice» one time in three, from a page that says only that it makes one
    sleep (owner, 2026-12-27). The answer stands when a source it cites speaks of older adults */
 const OLD = /كبار السن|كبير\S* (?:ب?ال)?سن|كبير\S* بالعمر|(?<!\p{L})(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?!\p{L})|(?<!\p{L})(?:ختيار|عجوز)\S*|elderly|geriatric|older (?:adult|patient|people|person)|(?<!\d)(?:6[5-9]|[789]\d)[- ]?(?:years?|yrs?|y\/?o|سن[ةه]|عام)/iu, OLD_SAYS = /elderly|geriatric|older|\bbeers\b|aged|\b65\b|كبار السن|كبير\S* (?:ب?ال)?سن|مسن/iu;
