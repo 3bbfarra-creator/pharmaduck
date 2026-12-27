@@ -207,7 +207,7 @@ function cutLine(line, spans) {
   x = mend(x);
   if (!/[\p{L}]{2,}/u.test(x.replace(REF, ''))) return '';
   // «الجواب: 40 mg»: what is left is only the label (a drug's name still says something)
-  const label = line.slice(head.length).match(/^\**([^:：]{1,40})[:：]/);
+  const label = line.slice(head.length).match(/^\**([^:：]{1,40}?)\**(?:[:：]|[،,](?=\s*\**\s*(?:ال)?(?:جرع|dose)))/i);
   if (label && /[\u0600-\u06FF]|answer|dose/i.test(label[1]) && !drugsOf(label[1]).length && x.replace(REF, '').split(MINE).join('').replace(/[\s*.]+$/, '').replace(/^\**/, '').trim() === label[1].trim()) return '';
   if (/[.]\s*(?:\[\d{1,2}\]\s*)*$/.test(line) && !/[.؟!:]$/.test(x)) x += '.';
   // the citation of what was left out still stands for the rest of the line
