@@ -78,7 +78,7 @@ const formName = (k, list) => (list.find((x) => x.k === k) || { say: LONG[k] }).
 // row: a line of the answer, or a row of a source («Nitrofurantoin | 50 mg qid | …»). Each amount takes the words around it, up to
 // the amounts beside it
 const otherDrug = (dr, from, to) => { const was = dr.filter((d) => d.at < from).pop(); return !!was && dr.some((d) => d.at > from && d.end <= to && one(d.w) !== one(was.w)); };
-function dosesOf(row) {
+export function dosesOf(row) {
   const s = digits(row);
   const amts = Array.from(s.matchAll(AMT)).map((m) => ({ m, at: m.index, end: m.index + m[0].length }));
   const fr = freqsOf(s), dr = drugsOf(s), fo = formsOf(s);
@@ -110,7 +110,7 @@ function dosesOf(row) {
 }
 // «eGFR ≥45 ml/min» is how the kidneys work, not a dose
 const KIDNEY = /(?:e?gfr|crcl|clearance|كلى|كرياتينين)[^.؛;\n]{0,30}$/i;
-const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim === 'o') && !d.freq.length) && !(d.vals[0] >= 1e6 && !d.freq.length);
+export const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim === 'o') && !d.freq.length) && !(d.vals[0] >= 1e6 && !d.freq.length);
 
 /* ---------- the sources ---------- */
 // texts: [{ h, t, own }]; own: the student's words, where the drug may be written any way («أموكسيسيلين»)
@@ -132,7 +132,7 @@ function readSources(texts) {
       // «Cefotaxime IV | 100–150 in 2 doses» under «mg/kg»: numbers whose unit is in the table's title
       // …or in the head of its column: «Total Daily Dose Range (mg/day) … 200 to 700»
       const bare = dr.length && /\(mg(?:\/day)?\)/i.test(s) ? (s.match(/(?<![\d.,])\d+(?:\.\d+)?(?![\d.,]*\d)/g) || []).map(Number) : dr.length ? Array.from(s.matchAll(/(?<![\d.,])(\d+(?:\.\d+)?)(?![\d.,]*\d)(?=\s*(?:[-–/|]|in\b|single|b\.?i\.?d|t\.?i\.?d|q|$))/gi)).map((m) => +m[1]) : [];
-      return { dr, ds, bare, fr: freqsOf(s).flatMap((f) => f.k), forms: formsOf(r) };
+      return { dr, ds, bare, head: /\(mg(?:\/day)?\)/i.test(s), fr: freqsOf(s).flatMap((f) => f.k), forms: formsOf(r) };
     }) };
   });
 }
@@ -149,7 +149,7 @@ function backing(d, drugs, src, free = drugs) {
       if (!s.own && of && of.length && !(y.drugs.length ? sameDrug(of, y.drugs) : of.some((w) => s.all.toLowerCase().includes(w.toLowerCase())))) return;
       hits.push({ keys: y.keys, form: y.form, own: s.own, rows: s.rows });
     });
-    const table = d.dim === 'm' && drugs.length && r.bare.length && sameDrug(drugs, r.dr) && (d.kind === 'k' ? /mg\s*\/\s*kg/i.test(s.all) : !d.kind && !r.ds.length);
+    const table = d.dim === 'm' && drugs.length && r.bare.length && sameDrug(drugs, r.dr) && (d.kind === 'k' ? /mg\s*\/\s*kg/i.test(s.all) : !d.kind && (r.head || !r.ds.length));
     if (table && d.vals.every((v) => r.bare.includes(v))) hits.push({ keys: r.fr, form: null, own: s.own, rows: s.rows });
   }));
   // a dose of another form is another dose
@@ -215,6 +215,8 @@ function cutLine(line, spans) {
   let x = kept.replace(/\*\*\s*\*\*/g, '').replace(/\(\s*[،,]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/\(\s+/g, '(').replace(/([،,:])\s*(?=[.؛;،,])/g, '').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
   x = mend(x);
   if (!/[\p{L}]{2,}/u.test(x.replace(REF, '').replace(/^\s*(?:alternatively|also|additionally|كمان|كذلك|أيضاً|أو)(?![\p{L}])/iu, ''))) return '';
+  // «For a patient with a CrCl of 25 mL/min [1].»: whom it is for, and no more
+  if (/^(?:for|in) (?:an? |the )?(?:\p{L}+ )?(?:patients?|adults?|child(?:ren)?|wom[ae]n|m[ae]n)\b[^،,:]*$/iu.test(x.replace(REF, '').trim())) return '';
   // «الجواب: 40 mg»: what is left is only the label (a drug's name still says something)
   const label = line.slice(head.length).match(/^\**([^:：]{1,40}?)\**(?:[:：]|[،,](?=\s*\**\s*(?:ال)?(?:جرع|dose)))/i);
   if (label && /[\u0600-\u06FF]|answer|dose/i.test(label[1]) && !drugsOf(label[1]).length && x.replace(REF, '').split(MINE).join('').replace(/[\s*.]+$/, '').replace(/^\**/, '').trim() === label[1].trim()) return '';
@@ -314,3 +316,29 @@ export function doseGuard(a, texts, { web = false } = {}) {
   const tail = [...Array.from(forms, (f) => (en ? FORM_NOTE_EN : FORM_NOTE)(...f.split('|'))), cut || had ? (en ? (web ? DOSE_NOTE_WEB_EN : DOSE_NOTE_EN) : web ? DOSE_NOTE_WEB : DOSE_NOTE) : ''].filter(Boolean);
   return { a: [all, ...tail].filter(Boolean).join('\n'), cut: cut || (had ? 1 : 0) };
 }
+
+// A child: a fixed amount stays only when the source gives it beside a child's age, weight or name. The adult column's clarithromycin 500 mg was
+// given to a boy of six (2026-12-27)
+const KID = /child|infant|neonat|newborn|p(?:a)?ediatric|\bkg\b|\b(?:years?|yrs?|months?|mths?)\b|طفل|اطفال|رضيع|رضع|مواليد|سنه|سنين|سنوات|شهر|شهور|اشهر/gi;
+export function kidDose(a, secs) {
+  let cut = 0;
+  const out = String(a).split('\n').map((l) => {
+    const n = (l.match(/\[\d{1,2}\]/g) || []).map((x) => secs[+x.slice(1, -1) - 1]).filter(Boolean), from = n.length ? n : secs, s = digits(l);
+    if (/mg\s*\/\s*kg|ملغ\s*\/\s*ك|[×=]/i.test(s)) return l;
+    const spans = dosesOf(l).filter((d) => isDose(d) && d.dim === 'm' && !d.kind).filter((d) => {
+      const v = (s.slice(d.at, d.end).match(/\d+(?:\.\d+)?/) || [])[0];
+      return v && !from.some((x) => {
+        const t = ar(digits(x.t)).replace(/adults?\s*\|\s*child(?:ren)?/gi, 'adult');   // the head of two columns is no child's row
+        return KID_H.test(ar(`${x.h} ${x.en || ''}`)) || Array.from(t.matchAll(new RegExp(`(?<![\\d.])${v.replace('.', '\\.')}(?![\\d.])`, 'g'))).some((m) => {
+          const b = t.slice(Math.max(0, m.index - 160), m.index), k = Array.from(b.matchAll(KID)).pop();
+          return k && !/adult|بالغ/i.test(b.slice(k.index));
+        });
+      });
+    }).map((d) => { const f = d.freq[0]; return [Math.min(d.at, f && f.at < d.at ? f.at : d.at), Math.max(d.end, f && f.at >= d.end ? f.end : d.end)]; });
+    if (!spans.length) return l;
+    cut += spans.length;
+    return cutLine(l, spans);
+  });
+  return { a: out.filter((l, i) => l || !String(a).split('\n')[i]).join('\n'), cut };
+}
+const KID_H = /child|infant|neonat|p(?:a)?ediatric|طفل|اطفال|رضيع|رضع/i;
