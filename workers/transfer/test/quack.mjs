@@ -401,7 +401,7 @@ await item(28, 'a chat reply is spelled right too', async () => {
 });
 await item(12, 'a question asked back is not an answer', async () => {
   const r = await ask({ q: 'شو جرعة الـ colistin لمريض الكلى؟', ids: [1, 2], study: 1 }, { main: 'شو قصدك بالضبط؟ وضّحلي سؤالك عشان أساعدك.' });
-  return all({ says: /ما لقيت جواب موثوق/.test(r.a), free: r.used === 0 });
+  return all({ says: /ما لقيت جواب موثوق|ما لقيتها بمصدر موثوق/.test(r.a), free: r.used === 0 });
 });
 await item(6, 'a safe pair says so', async () => {
   const p = DDI && DDI.p.find((x) => DDI.g[x[2]][0] === 0), r = await ddi(p ? `${p[0]} مع ${p[1]}؟` : 'x مع y', 'الآلية: طرق مختلفة [1].');
@@ -2888,6 +2888,15 @@ await item(213, 'four drugs: every pair is told, one «what to do», and no mark
 await item(214, 'with every model out the interactions table answers by itself, free (owner, 2026-12-27)', async () => {
   const r = await ask({ q: 'بصير ناخد colchicine مع clarithromycin؟', mode: 'ddi' }, { main: null });
   return all({ ok: r.status === 200, no: /^لأ، مش آمن/.test(r.a || ''), sev: /خطير/.test(r.a || ''), src: /pubmed/.test(JSON.stringify(r.src || '')), free: !r.used }) || JSON.stringify(r).slice(0, 600);
+});
+
+await item(215, 'a drug he is allergic to is refused also when nothing else was found, and a drug no source knows has no dose, free (owner, 2026-12-27)', async () => {
+  const G2 = await import('../src/duckGroup.js'), ban = (q) => G2.banFirst(q, 'ما لقينا بديل.').split('\n')[0];
+  const no = ['مريض عنده حساسية سلفا، بينفع co-trimoxazole؟', 'عندي حساسية من السلفا، باخد باكتريم؟', 'Patient allergic to sulfa drugs, can he take Bactrim?', 'مريضة عندها حساسية بنسلين، ينفع أموكسيسيلين؟', 'عنده حساسية بنسلين، بيصير ياخد ampicillin؟'].filter((q) => !/^⛔/.test(ban(q)));
+  const free = ['مريض عنده حساسية سلفا وبدو مضاد حيوي', 'عنده حساسية بنسلين، بينفع azithromycin؟'].filter((q) => /^⛔/.test(ban(q)));
+  const s = await ask({ q: 'مريض عنده حساسية سلفا، بينفع co-trimoxazole؟', ids: near(/furosemide/i).slice(0, 2) }, { main: '[دردشة] مش موجود بشرح الموقع. من برّا شرح الموقع: لا، ممنوع، لأنه فيه سلفا.' });
+  const f = await ask({ q: 'شو جرعة zolmarexin للكبار؟', ids: near(/furosemide/i).slice(0, 2) }, { main: 'ما في أي معلومات عن zolmarexin. ممكن يكون اسم دواء مختلف. شو الموضوع اللي بتحاول تعالجه؟' });
+  return all({ no: !no.length, free: !free.length, live: /⛔/.test(s.a || ''), fake: /ما لقيتها/.test(f.a || '') && !f.used, name: /Co-trimoxazole/.test(ban('حساسية سلفا، بينفع co-trimoxazole؟')) }) + (no.length || free.length ? no.concat(free).join(' / ') : '') === 'true' || JSON.stringify([no, free, s.a, f.a, f.used]);
 });
 
 const bad = rows.filter((r) => !r[2]);

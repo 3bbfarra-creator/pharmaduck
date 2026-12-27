@@ -2104,7 +2104,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v70|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v71|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2367,14 +2367,16 @@ async function duckOf(path, body, env, now, ip, origin) {
         const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
         if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; return null; }
       }
-      const noDrug = async () => [200, { ...none(q), a: noAlt(qx), left: await back() }];
+      const noDrug = async () => [200, { ...none(q), a: banFirst(q, noAlt(qx)), left: await back() }];
       // near the birth, with nothing for her in the notes: said, and to the doctor, not to a site (owner, 2026-12-24)
       if (!why || tried || (why === 'drug' && nearTerm(qx) && illsOf(qx).includes(0))) return why === 'drug' ? noDrug() : null;
       tried = true;
       const r = await viaWeb();
       if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; return null; }
       // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
-      if (why !== 'drug' && (why !== 'dose' || DRUG_Q.test(q))) return null;
+      // a drug that is in no source at all has no dose to talk about: «maybe another name, what are you treating?» was sent and counted (2026-12-27)
+      const ofQ = subsOf(q), unknown = why === 'thin' && ofQ.size > 0 && !secs.some((d) => meet(subsOf(`${d.h} ${d.t}`), ofQ));
+      if (why !== 'drug' && !unknown && (why !== 'dose' || DRUG_Q.test(q))) return null;
       if (why === 'drug') return noDrug();
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
@@ -2427,7 +2429,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       else if (!r) {
         // an allergic patient: the notes' own row before «nothing found»
         const t = canWeb && asksDrug(q) && isSpecial(qx) ? fromNotes(qx, secs) : '', g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
-        if (!g || g.noDrug) return [200, { ...none(q), ...(canWeb && asksDrug(q) && isSpecial(qx) ? { a: noAlt(qx) } : {}), left: await back() }];
+        if (!g || g.noDrug) return [200, { ...none(q), ...(canWeb && asksDrug(q) && isSpecial(qx) ? { a: banFirst(q, noAlt(qx)) } : {}), left: await back() }];
         tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true;
       }
       else { got = r.g; tr = r.t; src2 = null; }
