@@ -3170,6 +3170,7 @@ html.pd-light .pd-dkc-bad{color:#b91c1c}
 .pd-dkd-err{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;padding:8px 10px;border-radius:12px;font-size:13px;color:#fca5a5;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)}
 html.pd-light .pd-dkd-err{color:#b91c1c}
 .pd-dkd-err button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.pd-dkd-stop{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:4px 12px;border-radius:99px;border:1px solid var(--pd-line);font-size:12.5px;color:var(--pd-text)}
 .pd-dkd-say{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:var(--pd-muted)}
 .pd-rv-v{display:flex;align-items:center;gap:10px;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid currentColor;color:#fcd34d;background:color-mix(in srgb,currentColor 10%,transparent)}
 .pd-rv-v.yes{color:#34d399}.pd-rv-v.no{color:#fca5a5}
@@ -3597,6 +3598,7 @@ body.pd-dkc-on #root main.flex-1:not(main main){padding-inline-start:0}
 /* the test site's tag: the header is full, so it hangs under it, and leaves while something is open */
 body.pd-dkc-on #pd-test-tag{top:calc(env(safe-area-inset-top) + 57px) !important}
 @media (max-width:768px){body.pd-dkc-on #pd-test-tag{top:calc(env(safe-area-inset-top) + 67px) !important}}
+body:has(#pd-test-tag) .pd-dkc-list{padding-top:30px}
 body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
 .pd-dkc-ans{align-self:stretch;overflow-wrap:anywhere}
 .pd-dkc-ans>.pd-dk-txt{font-size:16px;line-height:1.9}

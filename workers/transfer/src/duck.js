@@ -48,7 +48,7 @@ import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote } from './duckSoap.js
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
@@ -101,6 +101,11 @@ const giveBack = async (env, whos, day) => {
   const k = split && env.U && KINDS.includes(env.U.kind) ? env.U.kind : '';
   try { for (const w of whos) await env.DB.prepare(`UPDATE duck_use SET n = n - 1${k && /^[adk]:/.test(w) ? `, ${k} = MAX(0, ${k} - 1)` : ''} WHERE who = ? AND day = ? AND n > 0`).bind(w, day).run(); } catch (e) { /* the count stays */ }
 };
+/* «وقّف» (owner, 2026-12-27): the page stops waiting and says which request (`rid`); the request, still running here, sees it at its end and gives the
+   question back. STOPS a day on a device: an answer stopped at its last second is kept for the next one who asks. */
+const RID = /^[a-z0-9]{6,24}$/, STOPS = 8, dayStr = (now) => new Date(now).toISOString().slice(0, 10);
+const devId = (body) => String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40), stopKey = (dev, x) => `sp:${dev}:${x}`;
+const stopped = async (env, body, day) => !!(body && RID.test(body.rid || '')) && !!(await env.DB.prepare('SELECT n FROM duck_use WHERE who = ? AND day = ?').bind(stopKey(devId(body), body.rid), day).first().catch(() => null));
 // the owner's account has no daily limits and is not counted (owner, 2026-12-22); the AI providers' own free limits still hold
 const boss = async (env, body, now) => { try { return isAdminAcct(env, body && body.token ? await accountOf(env, body.token, now) : null); } catch (e) { return false; } };
 // one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
@@ -119,7 +124,7 @@ export async function spend(env, day, acct, dev, ip) {
     if (n < 0) { await giveBack(env, took, day); return { no: [429, { error: !acct && took.length === 1 ? 'guest' : 'limit' }] }; }
     if (!who.startsWith('ip:')) left = Math.min(left, n);
   }
-  return { left, back: async () => { await giveBack(env, took, day); return left + 1; } };
+  return { left, took, back: async () => { await giveBack(env, took, day); return left + 1; } };
 }
 /* The meter (owner, 2026-12-23): where a student's day stands, only read, never counted. { used, max, by, at: when it starts again,
    up: an account's limit, for a guest, own: the same of his key (own.out: Google said its day is over), free: no limit }.
@@ -423,7 +428,7 @@ const MODES = {
   pwrite: 'اكتب أقسام البروبوزال المطلوبة بصيغة JSON زي ما هو مطلوب تحت، من ملخصات الدراسات المعطاة بس.',
   ptitle: 'اكتب عناوين البروبوزال وكلمات البحث بصيغة JSON زي ما هو مطلوب تحت.',
   hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي وما تكتب إنه إشي بيتكرر أو بينسأل كثير إلا إذا تحت في سؤالين «امتحان سابق» أو أكثر عنه. غطّي كل جوانب الموضوع اللي بالمقاطع: التصنيف، الآلية، الاستعمال، الأعراض الجانبية، التداخلات والممنوع، المراقبة والـ antidote. لحد 20 سطر.',
-  mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. لحد 20 سطر.',
+  mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. القائمة بتنكتب مرة وحدة بس بكل الرد، والطرق بتأشر عليها. إذا الموضوع دوا أو صنف خد كل الأعراض الجانبية وموانع الاستعمال المهمة اللي بالمقاطع، وكل وحدة معها رقم مصدرها. لحد 20 سطر.',
   // the dose calculation done in code (owner's step 3): the AI only picks the formula and copies the values from the
   // question; apps/web/src/lib/duckCalc.js computes it and shows the steps (FORMULAS there: keep the two lists the same)
   calcx: CALCX,
@@ -921,7 +926,7 @@ const CHECKERS = ['groq2', 'vgoss', 'gemini31', 'groq'];
 const GEMMA_READS = true;
 const LIGHT = ['gemma', 'gemma4'];
 const SOON = 45;
-const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_JSON = 12000 /* two exam questions waited 30 s for each busy model in turn (2026-12-23) */, HEDGE_HARD = 3000, WITHIN_VER = 10000;
+const HEDGE_SEE = 2500, HEDGE_PIC = 4000, HEDGE_DRAW = 15000 /* the one asked beside it is also one of 20, and a strong one needs some 14 s */, WITHIN_PIC = 28000, HEDGE_ASK = 8000, HEDGE_JSON = 7000 /* 12 s before the speed targets of 2026-12-27; two exam questions waited 30 s for each busy model in turn (2026-12-23) */, HEDGE_HARD = 3000, WITHIN_VER = 10000;
 // the prepared answers (duckReady.js): Gemma's two models (thousands a day each); at night Flash-Lite's leftovers too. The last fifth of
 // a day stays for students. env.NIGHT: the ids in order
 const NIGHT = ['gemma', 'gemma4', 'gemini31', 'gemini'];
@@ -1021,7 +1026,7 @@ async function gate(env, day, dev, pay) {
   if (!O || !(await ownOk(env)) || (await bump(env, 'k:' + dev, day, OWN_DAY, (env.U || {}).kind)) < 0) return pay();
   let c = null;
   O.pay = async () => { if (!c) { c = pay(); await giveBack(env, ['k:' + dev], day); } const x = await c; if (x.no) O.no = x.no; return !x.no; };
-  return { left: undefined, back: async () => { if (!c) { await giveBack(env, ['k:' + dev], day); return undefined; } const x = await c; return x && x.back ? x.back() : undefined; } };
+  return { left: undefined, took: ['k:' + dev], back: async () => { if (!c) { await giveBack(env, ['k:' + dev], day); return undefined; } const x = await c; return x && x.back ? x.back() : undefined; } };
 }
 // POST /duck/key { gkey, id } → { state }: «اربط مفتاحك», one tiny question with the key
 async function keyCheck(env, body, day, ip) {
@@ -1640,7 +1645,13 @@ export async function duck(path, body, env1, now, ip, origin) {
   try {
     await ensure(env); await startReads(env, now); startNeurons(env);
     if (!roomFor(env, 'all') && path !== '/duck/check') return rest;   // the developers' check still opens, and says so
+    if (path === '/duck/stop') { const dev = devId(body); for (const x of dev && Array.isArray(body.rids) ? body.rids.slice(0, 6) : []) if (RID.test(x)) await bump(env, stopKey(dev, x), dayStr(now), 1); return [200, {}]; }
     r = await withKey(path, body, env, now, ip, origin);
+    // «وقّف»: what he stopped while it was being made is not taken from his day, a few times a day
+    if (!inner && r && r[0] === 200 && !r[1].more && (await stopped(env, body, dayStr(now)))) {
+      if (env.BACK && (await bump(env, 'sx:' + devId(body), dayStr(now), STOPS)) >= 0) await env.BACK();
+      r = [409, { error: 'stopped' }];
+    }
     // who read the message and who picked the passages ('cf', 'vercel', 'gemma'; duckRoute.js aiSmall), for the developers' line of times
     if (!inner && r && r[1] && env.U.by && /^\/duck\/(route|ask)$/.test(path)) r = [r[0], { ...r[1], pv: env.U.by }];
     // where the day stands now goes with every answer that may have cost something, a refused or a returned one too
@@ -1917,7 +1928,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     let acct = null;
     if (body && body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
     // back(): no answer came of it
-    if (!freeOne || isAdminAcct(env, acct)) return gate(env, day, dev, () => spend(env, day, acct, dev, ip));
+    if (!freeOne || isAdminAcct(env, acct)) { const c = await gate(env, day, dev, () => spend(env, day, acct, dev, ip)); env.BACK = c.back; return c; }
     const who = 'ag:' + dev;
     if ((await bump(env, who, day, 10)) < 0 || (!acct && (await bump(env, 'ip:' + ip, day, +env.DUCK_IP_DAY || 200)) < 0)) return { no: [429, { error: 'limit' }] };
     return { left: undefined, back: async () => { await giveBack(env, acct ? [who] : [who, 'ip:' + ip], day); return undefined; } };
@@ -1982,17 +1993,19 @@ async function duckOf(path, body, env, now, ip, origin) {
     const held = new Request(`${key.url}-src-${await sha(dev)}`), had = await store.match(held);
     if (body.gather && had) return [200, { more: 1 }];
     const kept = had ? await had.json() : null;
-    const { no, left, back } = kept ? { left: kept.left, back: async () => kept.left } : await count();
+    const { no, left, back, took } = kept ? { left: kept.left, back: async () => kept.left } : await count();
     if (no) return no;
+    if (kept && kept.took) env.BACK = async () => { await giveBack(env, kept.took, day); await store.drop(held); };
     const t0 = Date.now(), topic = norm(body.find).slice(0, 200);
-    const why = [], K = { env, day, now, q, topic, lang: body.lang, form: body.form, size, file, seen,
+    const why = [], K = { env, day, now, q, topic, stage: (p) => { if (env.LIVE) env.LIVE({ p }); }, lang: body.lang, form: body.form, size, file, seen,
       find: (x, parts) => find(env, origin, { q: x, parts, ids: ids.filter((i) => typeof i === 'string') }),
       web: async (x, press) => (await webRefs(env, x, press)).hits,
       answer: (prompt, sys, big, max, opt) => answer(env, day, prompt, null, sys, big, max, { ...opt, why }),
       polish: async (t) => (await polish(t, freeAsk(env, day, 18000, !!(file || seen)))).t };
     if (body.gather) {
       const s = await sourcesOf(K);
-      await store.put(held, new Response(JSON.stringify({ ...s, left: s.secs.length || file || seen ? left : await back() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=1800' } }));
+      if (await stopped(env, body, day)) return [200, { more: 1, left }];   // not kept, or the next one would find them free
+      await store.put(held, new Response(JSON.stringify({ ...s, took: s.secs.length || file || seen ? took : undefined, left: s.secs.length || file || seen ? left : await back() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=1800' } }));
       return [200, { more: 1, left }];
     }
     const r = await paper(K, kept);
@@ -2091,7 +2104,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v67|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v68|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2176,7 +2189,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const special = own.length && isSpecial(`${q} ${mean}`) && asksDrug(`${q} ${mean}`);
   if (special) {
     const t = fromNotes(`${q} ${mean}`, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
-    if (g && !g.noDrug) return [200, { a: g.lc.a, by: 'duck', src, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] }, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }];
+    if (g && !g.noDrug) { const lc = lineCheck(banFirst(q, g.lc.a), secs, '', isDoseNote); return [200, { a: lc.a, by: 'duck', src, chk: { lines: lc.lines, v: lc.v, nums: [] }, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }]; }
   }
   if (own.length && !(special && allergyOf(`${q} ${mean}`).any)) {
     const head = isEn(q) ? 'The free models are full right now. This is the closest part of the site\'s notes; ask again in a few minutes for a full answer.' : 'الموديلات المجانية مزحومة هلأ. هاد أقرب إشي من شرح الموقع، وارجع اسألني كمان كم دقيقة للجواب الكامل.';
@@ -2237,9 +2250,10 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mode0 === 'calcx') { const j = readJson(raw); if (j) { ['ask', 'note'].forEach((k) => { if (typeof j[k] === 'string') j[k] = dropWords(j[k], strayWords(j[k], q)); }); raw = JSON.stringify(j); } }
     if (needsProof(mode0) && !grad) {
       // both tries of the review share this: with every reviewer busy it took 79 s to say «not reviewed» (2026-12-23)
-      const opt = { mine: !!(file || seen) }, proofEnd = Date.now() + 45000;
+      // a general subject waits less for a busy reviewer; one on doses, allergy, pregnancy or a patient waits as before (owner, 2026-12-27)
+      const care = mode0 === 'pcase' || riskyOf('', `${norm(body.find)}\n${q.slice(0, 200)}`), hedge = care ? HEDGE_ASK : 4000, opt = { mine: !!(file || seen) }, proofEnd = Date.now() + (care ? 45000 : 25000);
       const r = await prove(mode0, raw, { secs, extra: [file ? { h: `ملف الطالب «${file.n}»`, t: file.t } : null, seen ? { h: 'صورة الطالب', t: seen } : null].filter(Boolean), topic: norm(body && body.find).slice(0, 200), lang: body && body.lang === 'en' ? 'en' : '',
-        ask: async (p) => { const ms = proofEnd - Date.now(); if (ms < 3000) return null; const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge: HEDGE_ASK, within: ms })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge: HEDGE_ASK, within: Math.max(1000, proofEnd - Date.now()) })); return g ? g.a : null; } });
+        ask: async (p) => { const ms = proofEnd - Date.now(); if (ms < 3000) return null; const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge, within: care ? ms : Math.min(ms, 16000) })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge, within: Math.max(1000, proofEnd - Date.now()) })); return g ? g.a : null; } });
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; } else keep = false;   // unreadable, so nobody read it over
     }
     out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(textIn(readJson(raw)) || raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
@@ -2472,7 +2486,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noYes(onceSaid(notDirect(tr.a, src2 || secs))) };
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
-    if (!hints && !page.length && !isJson(mode)) { const b = noHeads(banFirst(q, tr.a), risky && doseAsked(q)); if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
+    if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }

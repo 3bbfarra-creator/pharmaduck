@@ -181,6 +181,13 @@ function verdicts(j, n, lines) {
 // a correction is in the point's own language and about its size, and no row of a table (owner's cadmium deck, 2026-12-22: Arabic lines in English slides)
 const AR = /[\u0600-\u06FF]/;
 export const sameShape = (was, now) => AR.test(was) === AR.test(now) && (was.includes('|') || !now.includes('|')) && now.length <= Math.max(140, was.length * 2.2);
+const stem5 = (t) => new Set(words(t).filter((w) => w.length > 2).map((w) => w.replace(/(?:ing|ed|s)$/, '').slice(0, 5)));
+export const selfSame = (t) => { const m = S(t).match(/^(.{4,80}?)\s(?:suggests?|means?|indicates?|is called|refers to|يعني|بتعني|بيعني|بيدل على|بتدل على)\s(.{3,80}?)[.؟!]?$/i); if (!m) return false; const a = stem5(m[1]), b = stem5(m[2]); return b.size > 0 && [...b].every((w) => a.has(w)); };
+// the abbreviations of an exam's right answer and its reason that are neither in its question nor its options have to be in a line it stands on, or beside it
+const saysTerms = (p, l, lines) => {
+  const at = l.map((n) => lines[n - 1]).filter(Boolean), src = lines.filter((x) => at.some((y) => y.k === x.k)).map((x) => `${x.h} ${x.t}`).join('\n').toLowerCase(), given = `${p.h} ${p.see || ''}`.toLowerCase();
+  return (S(p.t).match(/\b[A-Z][A-Z0-9]{1,5}\b|\bnitric oxide\b/g) || []).every((w) => given.includes(w.toLowerCase()) || new RegExp(`\\b${w.toLowerCase()}\\b`).test(src) || (/^(?:NO|nitric oxide)$/.test(w) && /nitric oxide|\bno\b[ -]?(?:release|donor|mediated)/.test(src)));
+};
 export async function prove(mode, raw, { secs, extra = [], topic = '', lang = '', ask }) {
   const j = readJson(raw);
   if (!j) return null;
@@ -213,6 +220,9 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
     if (alien.has(i)) return { is: 'no' };
     const x = v.get(i);
     if (!x) return raw1.has(i) || moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
+    // «MIC creeping up suggests MIC creep» says nothing · an exam's reason names a mechanism its lines never do (carvedilol «releases NO», 2026-12-27)
+    if (selfSame(x.is === 'fix' ? x.t : p.t)) return { is: 'no' };
+    if (mode === 'exam' && x.is === 'ok' && !saysTerms(p, x.l, lines)) return { is: 'no' };
     if (x.is === 'ok') return x.l.length && sameSubject(p, x.l) && (!p.num || sameNumbers(p, `${p.t}`, x.l, lines)) && !moved(p, lines) ? x : { is: 'no' };
     if (x.is === 'fix') { const q = { ...p, t: x.t }; return !p.nofix && x.l.length && sameSubject(q, x.l) && sameNumbers(q, x.t, x.l, lines) && !moved(q, lines) ? x : { is: 'no' }; }
     if (x.is === 'out') return moved(p, lines) ? { is: 'no' } : x;

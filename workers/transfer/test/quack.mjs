@@ -2844,6 +2844,33 @@ await item(208, 'near countries and the same people are near, another age group 
   return all({ near: a.jo >= 1 && b.jo >= 1, kids: a.kids < 2 && c.kids < 2, far: b.far === 0, no: !/20\d\d/.test(t.join()), apart: t.length === 3, asked: /2026/.test(y.join()) }) || JSON.stringify([a, b, c, t]);
 });
 
+await item(209, '«وقّف» gives the question back, a few times a day, and one that ended before it is counted (owner, 2026-12-27)', async () => {
+  const rows = new Map(), real = db.prepare;
+  db.prepare = (sql) => { let a = []; const o = real(sql), mine = /duck_use/.test(sql); return { bind: (...x) => { a = x; o.bind(...x); return new Proxy(o, { get: (t, k) => (k === 'first' && mine && /^SELECT n/.test(sql) ? async () => (rows.has(a[0]) ? { n: rows.get(a[0]) } : null) : k === 'first' && mine && /^INSERT/.test(sql) && /^(?:sp|sx):/.test(a[0]) ? async () => { rows.set(a[0], (rows.get(a[0]) || 0) + 1); return { n: rows.get(a[0]) }; } : t[k]) }); }, first: () => o.first(), all: () => o.all(), run: () => o.run() }; };
+  try {
+    const go = async (rid, stop) => { S = { main: 'Furosemide blocks NKCC2 [1].' }; cache.clear(); use.clear(); const b = { id: 'dev9', q: 'كيف بيشتغل furosemide؟', ids: near(/NKCC2|loop diuretic/i).slice(0, 2), rid }; if (stop) await duck('/duck/stop', { id: 'dev9', rids: [rid] }, env(), Date.now(), '1.1.1.1', 'https://x'); const r = await duck('/duck/ask', b, env(), Date.now(), '1.1.1.1', 'https://x'); return [r[0], r[1].error, use.get('d:dev9') || 0]; };
+    const a = await go('abcdef1', true), b = await go('abcdef2', false), other = (await go('abcdef3', false))[0]; for (let k = 0; k < 7; k++) await go('zzzzz' + k + 'q', true); const last = await go('lastone9', true);
+    return all({ back: a[0] === 409 && a[1] === 'stopped' && a[2] === 0, usual: b[0] === 200 && b[2] === 1 && other === 200, some: last[0] === 409 && last[2] === 1 }) || JSON.stringify([a, b, last]);
+  } finally { db.prepare = real; }
+});
+await item(210, 'parts are written two at a time, in their own places, and the first failure stops the rest (owner, 2026-12-27)', async () => {
+  const D = await toolsLib(); let on = 0, top = 0; const got = [];
+  await D.inPairs([30, 5, 10], async (ms, k) => { on++; top = Math.max(top, on); await new Promise((r) => { setTimeout(r, ms); }); got[k] = ms; on--; });
+  const did = []; let err = ''; try { await D.inPairs([1, 2, 3, 4], async (x) => { did.push(x); if (x === 1) throw new Error('no'); await new Promise((r) => { setTimeout(r, 5); }); }); } catch (e) { err = e.message; }
+  return all({ two: top === 2, order: got.join() === '30,5,10', stop: err === 'no' && did.length < 4 });
+});
+await item(211, 'one thing is said once, reads the way most of it is written, and no card or sentence repeats itself (owner, 2026-12-27)', async () => {
+  const { noTwice } = await import('../src/duckParts.js'), D = await toolsLib(), PF2 = await import('../src/duckProof.js');
+  const a = noTwice('- شو نعمل: راقب الـ potassium والـ creatinine بعد أسبوع من بداية الدوا [1]\n- الآلية: تقليل الـ aldosterone [2]\n- شو نعمل: راقب الـ potassium والـ creatinine بعد أسبوع [2]\n- الشرح ما ذكر إجراءات محددة.\n- ممنوع نعطي spironolactone إذا الـ potassium فوق 5.5 [1]');
+  const say = async (t, src) => { const r = await PF2.prove('exam', JSON.stringify({ qs: [{ q: 'Which beta blocker also causes vasodilation?', o: ['Nebivolol', 'Atenolol', 'Propranolol', 'Timolol'], a: 0, e: t }] }), { secs: [{ h: 'Beta blockers', t: src }], ask: async (p) => JSON.stringify({ p: [[1, [+(p.match(/(\d+)[.:][^\n]*Nebivolol/) || [0, 1])[1]]]] }) }); return JSON.parse(r.a).qs.length; };
+  return all({ once: (a.match(/شو نعمل/g) || []).length === 1, none: !/ما ذكر/.test(a), rest: /الآلية/.test(a) && /5\.5/.test(a),
+    page: noTwice('1. True [1]\n2. True [1]') === '1. True [1]\n2. True [1]',
+    dir: D.dirOf('β-lactams بتوقف بناء جدار البكتيريا') === 'rtl' && D.dirOf('Take it with food (مع الأكل)') === 'ltr' && D.dirOf('الجرعة 5 mg') === 'rtl',
+    card: D.sameCard([{ f: 'Sulfa allergy with thiazides', b: 'thiazides are sulfonamide derivatives, caution allergy' }], { f: 'Thiazides and sulfa', b: 'caution in sulfa allergy: thiazides are sulfonamide derivatives' }) && !D.sameCard([{ f: 'Mechanism of thiazides', b: 'block the NaCl cotransporter' }], { f: 'Side effects of thiazides', b: 'hyponatremia, hyperuricemia, hypokalemia' }),
+    self: PF2.selfSame('Rising resistance suggests resistance rising') && !PF2.selfSame('A high INR suggests bleeding risk'),
+    term: (await say('Nebivolol releases NO from the endothelium', 'Nebivolol is beta1 selective and releases nitric oxide.')) === 1 && (await say('Nebivolol blocks the NKCC2 cotransporter', 'Nebivolol is beta1 selective and releases nitric oxide.')) === 0 }) || a;
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

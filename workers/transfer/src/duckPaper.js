@@ -289,7 +289,9 @@ export async function paper(K, got0) {
   const sys = PAPER_SYS(lang);
   // only Gemini reads this many sources in one go; the others get the start of each
   let less = false;
-  let got = await K.answer(ask(K.size, 60000), sys, true, MAX[K.size], { strong: 'hard', mine, until: Date.now() + 80000 });
+  const stage = K.stage || (() => {}), short = K.size === 's';
+  stage('write');
+  let got = await K.answer(ask(K.size, 60000), sys, true, MAX[K.size], { strong: 'hard', mine, until: Date.now() + (short ? 45000 : 80000), ...(short ? { hedge: 12000 } : {}) });
   if (!got) { less = K.size === 'l'; got = await K.answer(ask(less ? 'm' : K.size, 700), sys, false, 4500, { strong: true, mine, hedge: 20000, skip: new Set(['groq']) }); }
   if (!got) return null;
   let { text, tell } = readPaper(got.a);
@@ -297,16 +299,18 @@ export async function paper(K, got0) {
   // first another model with all the sources in front of it; then, for what is still wrong, another provider (Groq's free minute is too
   // small for a paper with its sources)
   let by = '';
+  stage('review');
   for (let k = 0; k < 2; k++) {
     const bad = issuesOf(text, plan, secs, q, qa);
     if (k && by && !bad.length) break;
     const prompt = `${covers(plan, lang)}المصادر:\n${listOf(secs, k ? 1500 : 60000)}\n\nطلب الطالب:\n${q}\n\nالبحث (كل سطر برقمه):\n${text.split('\n').map((l, i) => (l.trim() ? `${i + 1}: ${l}` : '')).filter(Boolean).join('\n')}${bad.length ? `\n\nانوجد بالفحص، صلّحه كله من المصادر:\n${bad.slice(0, 30).map((x) => `- ${x.k >= 0 ? `سطر ${x.k + 1}: ` : ''}${x.say}`).join('\n')}` : ''}${k && by ? '' : oldOf(text)}`;
-    const r = await K.answer(prompt, REV_SYS(lang), !k, 5000, { mine, within: 40000, ...(k ? { strong: 'check', hedge: 9000, skip: new Set(['groq', got.p]) } : { strong: 'hard', hedge: 15000, not: got.by }) });
+    const r = await K.answer(prompt, REV_SYS(lang), !k, 5000, { mine, within: short ? 25000 : 40000, ...(k ? { strong: 'check', hedge: 9000, skip: new Set(['groq', got.p]) } : { strong: 'hard', hedge: 15000, not: got.by }) });
     const j = r && readJson(r.a);
     if (!j) continue;
     const x = applyRev(text, j, secs, q);
     ({ text } = x); tell = [...tell, ...x.tell]; by = r.by;
   }
+  stage('polish');
   [text] = await K.polish([text]);
   const f = finish(text, plan, secs, q, lang, qa);
   return { a: f.a, secs: f.secs, tell: Array.from(new Set([...tell, ...f.tell])).slice(0, 10), by: got.by, less, reviewed: by };

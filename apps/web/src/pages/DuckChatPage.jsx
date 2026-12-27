@@ -4,10 +4,11 @@ import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
+import DuckWait from '@/components/DuckWait.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
 import { currentAccount } from '@/lib/account';
-import { askDuck, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
+import { askDuck, stopAsk, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -327,6 +328,7 @@ export default function DuckChatPage() {
   useLayoutEffect(() => { const b = box.current; if (b) { b.style.height = 'auto'; b.style.height = b.scrollHeight + 'px'; } }, [q]);
 
   // Google said the key's day is over: said once under the answer, which the site's own share paid for
+  const [stage, setStage] = useState('');   // where a research is: src, write, review, polish
   const outSaid = useRef(false);
   const keyOut = (r) => { const o = !!(r.use && r.use.own && r.use.own.out), first = o && !outSaid.current; outSaid.current = o; return first; };
   // opt: { ids, mode, step } for a chapter's step or quiz (step goes back with the answer for its buttons)
@@ -337,9 +339,10 @@ export default function DuckChatPage() {
     const read = readRef.current;
     readRef.current = null;
     let reply, drafted = false;
+    setStage('');
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { live: (x) => { drafted = !!x; setDraft(x); }, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report', 'brief'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { live: (x) => { drafted = !!x; setDraft(x); }, stage: setStage, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report', 'brief'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
@@ -354,7 +357,7 @@ export default function DuckChatPage() {
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
       if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
-      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed', 'long'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
+      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed', 'long', 'stopped'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     // lv: he watched it being written, so it does not come in again line by line
     setMsgs((m) => [...m, drafted && reply.a ? { ...reply, lv: 1 } : reply]);
     setBusy(false);
@@ -656,7 +659,7 @@ export default function DuckChatPage() {
     if (kind === 'calc') { ask(text, msgs, isSum(text) ? { mode: 'calcx' } : { ...w, hard: 1 }); return; }
     if (kind) {
       let more = '';
-      let ids; if (kind === 'hot') { setBusy(true); try { ({ ids, more } = await hotExtra(text, from)); } catch { /* none */ } }
+      let ids; if (kind === 'hot' || kind === 'mnemo') { setBusy(true); try { ({ ids, more } = await hotExtra(text, from)); if (kind === 'mnemo') more = ''; } catch { /* none */ } }
       ask(text + more, msgs, { mode: kind, find: toolTopic(text, kind), ids });
       return;
     }
@@ -964,6 +967,7 @@ export default function DuckChatPage() {
                     <DesignChips look={r.look} des={r.des} on={(v) => setR('des', v)} t={t} />
                     <InfoFields v={r.info} on={(v) => setR('info', v)} t={t} />
                     <p className="pd-dk-dim">{t(r.form === 'qa' ? 'duck.rq.qaSay' : 'duck.rq.formalSay')} {t(r.look === 'pro' ? 'duck.rq.proSay' : 'duck.rq.siteSay')}</p>
+                    <p className="pd-dk-dim">{t('duck.rq.cost')}</p>
                     <div className="pd-dkc-acts"><button type="button" className="go" disabled={busy} onClick={() => writeReport(i)}><Play size={14} />{t('duck.rq.go')}</button></div>
                   </>
                 )}
@@ -1171,6 +1175,7 @@ export default function DuckChatPage() {
             <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(draft, null, t) }} />
           </div>
         ) : <DuckWalk label={t('duck.thinking')} />)}
+        {busy && !deckRun && !draft && <DuckWait say={stage ? t('duck.stage.' + stage) : t('duck.stage.think')} t={t} />}
         <p className="pd-dk-note">{t('duck.note')}</p>
       </div>
 
@@ -1197,7 +1202,7 @@ export default function DuckChatPage() {
             </ul>
           )}
           {!menu.length && cmdNow && !cmdNow.rest && (
-            <p className="pd-dkc-cmds hint" role="status"><b>{cmdNow.cmd.desc[en ? 'en' : 'ar']}</b><span>{t('duck.cmdEx')} <bdi>{cmdNow.cmd.ex[en ? 'en' : 'ar']}</bdi></span></p>
+            <p className="pd-dkc-cmds hint" role="status"><b>{cmdNow.cmd.desc[en ? 'en' : 'ar']}</b><span>{t(['review', 'convert'].includes(cmdNow.cmd.do) ? 'duck.cmdFile' : 'duck.cmdEx')} <bdi>{cmdNow.cmd.ex[en ? 'en' : 'ar']}</bdi></span></p>
           )}
           {att && (
             <div className={'pd-dkc-att' + (att.bad ? ' bad' : '')}>

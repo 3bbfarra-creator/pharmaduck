@@ -160,6 +160,7 @@ async function readLive(r, onText) {
     for (const l of ls) {
       const j = JSON.parse(l);
       if (j.s) return { ok: j.s < 400, j: j.r || {} };
+      if (j.p) { if (onText.stage) onText.stage(j.p); continue; }   // where a long one is (a research)
       text = j.d ? text + j.d : j.t; onText(text);
     }
   }
@@ -176,7 +177,7 @@ export async function post(path, body, onText = () => {}) {
   } else {
     j = await r.json().catch(() => null);
     // Cloudflare's own error page in place of an answer (3 of 20 on 2026-12-24, never twice for the same question): asked once more
-    if (!j && r.status >= 500 && !onText.again) return post(path, body, Object.assign((x) => onText(x), { again: 1 }));
+    if (!j && r.status >= 500 && !onText.again) return post(path, body, Object.assign((x) => onText(x), { again: 1, stage: onText.stage }));
     j = j || {};
   }
   if (j.own === 'bad') setKey('');   // Google refuses it now (deleted, or stopped)
@@ -186,6 +187,22 @@ export async function post(path, body, onText = () => {}) {
   } else if (j.own === 'bad') put(use, { bad: true });   // the router's step says it too, with no count
   if (!ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; e.ran = j.ran; e.all = j.all; throw e; }
   return j;
+}
+/* «وقّف» (owner, 2026-12-27): the page stops waiting at once, and the worker, told which request (`rid`), gives the question back when it ends.
+   nap() is a tool's rest between two tries, which a stop ends too. */
+const going = new Map();
+const stopErr = () => { const e = new Error('stopped'); e.code = 'stopped'; return e; };
+const newRid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+export const counted = (path, body, on) => new Promise((ok, no) => {
+  const rid = newRid();
+  going.set(rid, no);
+  post(path, { ...body, rid }, on && Object.assign((x) => { if (going.has(rid)) on(x); }, { stage: (p) => { if (going.has(rid) && on.stage) on.stage(p); } })).then(ok, no).finally(() => going.delete(rid));
+});
+export const nap = (ms) => new Promise((ok, no) => { const k = 'nap' + newRid(); going.set(k, no); setTimeout(() => { going.delete(k); ok(); }, ms); });
+export function stopAsk() {
+  const rids = Array.from(going.keys()).filter((k) => !k.startsWith('nap'));
+  going.forEach((no) => no(stopErr())); going.clear();
+  if (rids.length) post('/duck/stop', { id: deviceId(), rids }).catch(() => {});
 }
 /* questions Quack answered at night (duckReady.js in the worker): offered while a student types, and their answer is free */
 let ready = null;
@@ -261,13 +278,18 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     mem: opt.mem || undefined, pids, parts: opt.page ? undefined : opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, look: opt.look || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
   };
   // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)
-  if (opt.mode === 'report' && opt.size) { const r = await post('/duck/ask', { ...body, gather: 1 }); if (!r.more) return r; }
-  let r = await post('/duck/ask', body, opt.live);
-  if (r.rest && !r.a) r = await post('/duck/ask', { ...body, some: undefined }, opt.live);
+  if (opt.mode === 'report' && opt.size) {
+    const st = opt.stage || (() => {});
+    st('src');
+    const r = await counted('/duck/ask', { ...body, live: undefined, gather: 1 }); if (!r.more) return r;
+    return counted('/duck/ask', { ...body, live: 1 }, Object.assign(() => {}, { stage: st }));
+  }
+  let r = await counted('/duck/ask', body, opt.live);
+  if (r.rest && !r.a) r = await counted('/duck/ask', { ...body, some: undefined }, opt.live);
   const add = async (b, no) => {   // no: the number of the one question asked for, which its answer does not carry
     const at = r.a, n = r.src.length, say = (a) => `${at}\n${withNo(a, no).replace(/\[(\d{1,2})\]/g, (_, k) => `[${+k + n}]`)}`;
     if (opt.live) opt.live(at);
-    const x = await post('/duck/ask', b, opt.live && ((t) => opt.live(say(t)))).catch(() => null);
+    const x = await counted('/duck/ask', b, opt.live && ((t) => opt.live(say(t)))).catch(() => null);
     if (!x) { r.a += `\n${/[\u0600-\u06FF]/.test(q) ? 'باقي الأسئلة ما لحقت أجاوبها، ابعتها لحالها.' : 'I did not get to the rest of the questions: send them alone.'}`; r.next = 0; return; }
     const c = r.chk || {}, d = x.chk || {}, V = ['none', 'out', 'mixed', 'site'], lines = (k, a) => a.split('\n').map((_, i) => (k.lines || [])[i] || '');
     Object.assign(r, { a: say(x.a), src: [...r.src, ...(x.src || []).map((s) => ({ ...s, n: s.n + n }))], next: x.next, use: x.use || r.use, left: x.left === undefined ? r.left : x.left, chk: { ...c, ...d, v: c.v === d.v ? c.v : V.includes(c.v) && V.includes(d.v) ? 'mixed' : c.v === 'solved' ? d.v : c.v || d.v,

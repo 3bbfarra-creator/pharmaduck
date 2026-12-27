@@ -1,4 +1,4 @@
-import { post, searchNotes } from '@/lib/duck';
+import { counted, searchNotes } from '@/lib/duck';
 import { deviceId } from '@/lib/leaderboard';
 import { currentAccount } from '@/lib/account';
 
@@ -127,7 +127,7 @@ export async function runReview(d, a, route, set, say) {
     const got = [], miss = f.parts.slice(PARTS_MAX).map(L);
     let stop = null, done = 0, unrev = 0, lone = 0, whole = null;
     const send = async (b) => {
-      for (let k = 0; ; k++) try { return await post('/duck/review', { ...who, name: d.name, lang: d.lang, ...b }); } catch (e) { if (e.code !== 'busy' || k > 1) throw e; await wait(k ? 35000 : 15000); }
+      for (let k = 0; ; k++) try { return await counted('/duck/review', { ...who, name: d.name, lang: d.lang, ...b }); } catch (e) { if (e.code !== 'busy' || k > 1) throw e; await wait(k ? 35000 : 15000); }
     };
     const part = async (p, i) => {
       if (stop) { miss.push(L(p)); return; }

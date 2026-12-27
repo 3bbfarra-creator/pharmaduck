@@ -64,6 +64,20 @@ export const covered = (x, a) => {
   const w = words(x).filter((y) => !ASKING.has(y)).map(bare);
   return w.length > 1 && String(a).replace(/:\s*\n\s*[-•*]\s*/g, ': ').split(/(?<=[.؛;!])\s+|\n/).some((l) => { if (!/\[\d+\]/.test(l) || /مش موجود|ما لقيت|not in the/i.test(l)) return false; const h = new Set(words(l).map(bare)); return w.every((y) => h.has(y)) && h.size >= w.length + 4; });
 };
+/* One thing said once (owner, 2026-12-27: «شو نعمل» came three times in one answer, and «the notes give no steps» beside it). A line most of whose words
+   are in one line before it goes; never one with a number or a ban that line does not have, nor a table's or a list's head */
+const ACTS = /شو (?:نعمل|بنعمل|لازم)|what to do|بديل|بدائل|alternative|راقب|مراقبة|monitor/i, NOACT = /(?:الشرح|المصادر?|المقاطع|notes?|sources?)[^.\n]{0,30}(?:ما (?:ذكر|حكى|حكت|فيه)|do(?:es)? not (?:mention|give|say))[^.\n]{0,40}(?:إجراء|اجراء|خطوات|شو نعمل|steps|what to do|action)/i;
+export function noTwice(a) {
+  const seen = [], ls = String(a).split('\n'), acts = ls.some((l) => ACTS.test(l) && !NOACT.test(l));
+  return ls.filter((l) => {
+    if (acts && NOACT.test(l)) return false;
+    const t = l.replace(/\[\d+\]/g, ''), w = Array.from(new Set(words(t).map(bare))), nums = t.match(/\d+(?:\.\d+)?/g) || [], ban = BAN.test(ar(t)), label = (t.match(/^[\s\-•*]*([^:\n]{3,30}?)\**\s*:/) || [])[1] || '';
+    if (w.length < 4 || /\|/.test(l) || /:\s*\**\s*$/.test(t)) return true;
+    const again = seen.some((x) => nums.every((n) => x.nums.includes(n)) && (!ban || x.ban) && w.filter((y) => x.w.has(y)).length >= w.length * (label && label === x.label ? 0.55 : 0.8));
+    if (!again) seen.push({ w: new Set(w), nums, ban, label });
+    return !again;
+  }).join('\n');
+}
 export const noPart = (x, en) => (en ? `"${x}": I found no reliable source for this part, so ask your doctor or lecturer.` : `«${x}»: ما لقيت مصدر موثوق لهالجزء، فاسأل فيه الدكتور أو الصيدلي.`);
 
 /* A page of questions (owner, 2026-12-24: five pasted from Moodle: searched as the first one only, one lost in the review, the rest numbered

@@ -155,7 +155,7 @@ export async function siteQuestions(t, route, n) {
   let look = `${t.topic} ${t.ch ? t.ch.c : ''}`;
   const ch = await chapterOf(t.ch);
   if (ch) look += ' ' + ch.hs.join(' ') + ' ' + ch.en.join(' ');
-  if (!r) { try { const f = await searchNotes(t.topic, route, 3); if (f[0]) { r = f[0].r; look += ' ' + f.map((x) => x.h).join(' '); } } catch { /* none */ } }
+  if (!r) { try { const f = await searchNotes(t.topic, route, 12), k = f.find((x) => bankOf(x.r)); /* the nearest subject that has a bank: «warfarin» is first in the interactions game, which has none */ if (k) { r = k.r; look += ' ' + f.filter((x) => x.r === r).slice(0, 3).map((x) => x.h).join(' '); } } catch { /* none */ } }
   const key = bankOf(r);
   if (!key) return [];
   let all = [];
@@ -172,6 +172,18 @@ export async function siteQuestions(t, route, n) {
   }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
   // azithromycin is not offered for a pregnant woman's UTI (workers/transfer/src/duckKeep.js); the bank itself stays as it is
   return scored.slice(0, n).map(([, x]) => mixed(x)).map((x) => (/pregnan|حامل/i.test(x.q) && /cystitis|\buti\b|urinary|بول|مثانة/i.test(x.q) && /azithromycin/i.test(x.e || '') ? { ...x, e: x.e.replace(/\s*(?:أو|،|,|or)\s*azithromycin/gi, '') } : x));
+}
+// which way a text reads: by most of it, not by its first letter («β-blockers بتقلل النبض» came out left to right; owner, 2026-12-27)
+export const dirOf = (t) => { const s = String(t || '').replace(/\([^)]*\)/g, ' '), a = (s.match(/[\u0600-\u06FF]/g) || []).length, l = (s.match(/[a-z]/gi) || []).length; return a && a >= l * 0.25 ? 'rtl' : l ? 'ltr' : 'auto'; };
+// two cards that say one thing: the same front, or most of the shorter one's words
+const cardWords = (c) => new Set(words(`${c.f} ${c.b}`).filter((w) => w.length > 2));
+export const sameCard = (list, c) => { const w = cardWords(c), f = words(c.f).join(' '); return list.some((x) => { if (words(x.f).join(' ') === f) return true; const y = cardWords(x), n = Math.min(w.size, y.size); return n > 3 && [...w].filter((z) => y.has(z)).length >= n * 0.75; }); };
+// two at a time, in order; the first that fails stops the rest
+export async function inPairs(list, fn) {
+  let k = 0, bad = null;
+  const one = async () => { while (k < list.length && !bad) { const i = k++; try { await fn(list[i], i); } catch (e) { bad = bad || e; } } };
+  await Promise.all([one(), one()]);
+  if (bad) throw bad;
 }
 // «شو المهم» (a TEXT tool): the question goes with the stems of the site's past questions on it
 export async function hotExtra(q, route) {
@@ -207,6 +219,7 @@ export const Q = {
   cards: (t, n, avoid) => [
     `اكتب ${n} بطاقة حفظ (flashcards) عن ${nameOf(t)}.${doc(t)}`,
     'f وجه البطاقة: مصطلح أو اسم دواء أو سؤال قصير. b ظهرها: الجواب بسطر أو سطرين (التعريف، الآلية، الاستخدام، الأثر الجانبي المهم، أو الرقم). بالإنجليزي مع كلمة عربي إذا بتوضّح.',
+    avoid.length ? '' : 'إذا الموضوع دواء أو صنف، أول بطاقة عن آلية العمل: على شو بيشتغل بالزبط ووين. كل بطاقة معلومة غير الباقي بالمعنى، مش بس بالكلمات.',
     avoid.length ? `ما تكرر هدول:\n${avoid.map((x) => '- ' + x).join('\n')}` : '',
     'الصيغة بالضبط:\n{"cards":[{"f":"...","b":"..."}]}',
   ].filter(Boolean).join('\n\n'),

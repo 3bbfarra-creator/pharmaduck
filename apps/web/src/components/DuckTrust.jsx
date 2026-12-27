@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe, Paperclip } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
+import { dirOf } from '@/lib/duckTools';
 import { FORMULAS, compute, ends, inQuestion, round, settle } from '@/lib/duckCalc';
 
 /* How far a Quack answer can be trusted (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي» → the 8 steps). The worker's
@@ -32,8 +33,8 @@ export function answerHtml(a, chk, t) {
     const m = l.match(/^\s*[-•*]\s+(.*)$/);
     if (m && !list) { out += '<ul>'; list = true; }
     if (!m && list) { out += '</ul>'; list = false; }
-    if (m) out += `<li>${wrap(inline(m[1], k), k)}</li>`;
-    else if (l.trim()) out += `<p>${wrap(inline(l, k), k)}</p>`;
+    if (m) out += `<li dir="${dirOf(m[1])}">${wrap(inline(m[1], k), k)}</li>`;
+    else if (l.trim()) out += `<p dir="${dirOf(l)}">${wrap(inline(l, k), k)}</p>`;
   });
   return out + (list ? '</ul>' : '');
 }

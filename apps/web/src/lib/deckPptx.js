@@ -192,7 +192,7 @@ export async function deckPptx(d) {
       else if (lay === 'compare' && x.s.cols) compare(s, { ...x, pts: ps }, x0, TOP, w, h);
       else if (lay === 'key' && x.s.big) await keyFact(s, { ...x, pts: ps }, x0, TOP, w, h);
       else list(s, ps, x0, TOP, w, h);
-      if (src) put(s, (rtl ? 'المصدر: ' : 'Source: ') + Array.from(new Set(x.s.refs.map((r) => (r.k === 'lib' ? r.c : r.s)))).join(' · '), M, H - 78, W - 2 * M, 34, 20, { color: T.muted, valign: 'middle' });
+      if (src) put(s, (rtl ? 'المصدر: ' : 'Source: ') + Array.from(new Set(x.s.refs.map((r) => r.s || r.c))).join(' · '), M, H - 78, W - 2 * M, 34, 20, { color: T.muted, valign: 'middle' });
       if (d.show.notes && x.s.notes) s.addNotes(x.s.notes);
     }
     let from = 0;

@@ -1,18 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DuckKey from '@/components/DuckKey.jsx';
 import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy, Globe } from 'lucide-react';
-import { askDuck, chapters as allChapters } from '@/lib/duck';
+import { askDuck, chapters as allChapters, nap, stopAsk } from '@/lib/duck';
+import DuckWait from '@/components/DuckWait.jsx';
 import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
 import { THEME_KEYS } from '@/lib/duckDeck';
 import { layoutFlow, BW, BH } from '@/lib/duckFlow';
-import { Q, noteQ, READ, jsonOf, sectionGroups, siteQuestions, nameOf, makePlan, tooTight, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+import { Q, noteQ, READ, jsonOf, sectionGroups, inPairs, sameCard, dirOf, siteQuestions, nameOf, makePlan, tooTight, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
    معينة تبين يقدر يشيلها» (owner, 2026-12-21) holds here too: parts can be hidden (d.hid) and brought back. */
 const ICON = { exam: ClipboardCheck, sum: FileText, cards: Layers, table: Table2, flow: Workflow, patient: Stethoscope, viva: MessagesSquare, poster: LayoutTemplate, plan: CalendarDays };
-const ERRS = ['limit', 'guest', 'ownout', 'day', 'net'];
+const ERRS = ['limit', 'guest', 'ownout', 'day', 'net', 'stopped'];
 const DAY = 864e5;
 const BOX_DAYS = [0, 1, 3, 7, 14, 30];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -107,43 +108,57 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       setSay(T('examSite'));
       // «خليهم 20 سؤال» (lib/duckEdit.js): the questions already there and their answers stay, only the missing are written
       const had = d.keep && d.qs ? d.qs : [];
-      const site = had.length || d.src === 'ai' ? [] : await siteQuestions(d, route, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
-      const qs = had.length ? had.slice() : site.map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind }));
+      const own = d.src === 'ai' ? [] : (await siteQuestions(d, route, d.n)).map((x) => ({ q: x.q, o: x.o, a: x.a, e: x.e, by: x.kind })).filter((x) => !had.some((y) => y.q === x.q));
+      const qs = had.length ? had.slice() : own.splice(0, d.src === 'site' ? d.n : Math.ceil(d.n / 2));
       const groups = await sectionGroups(d, route, 6);
-      up({ ...(had.length ? {} : { rev: undefined }), short: 0 });   // the questions kept keep their note too
+      up({ ...(had.length ? {} : { rev: undefined, fin: 0 }), ans: had.length ? d.ans || {} : {}, short: 0 });   // the questions kept keep their note too
+      // each is shown as soon as it is there, and answered while the rest are written; its place never moves (owner, 2026-12-27)
+      const show = () => { const now = qs.slice(); if (now.length) up((x) => ({ st: 'done', qs: now, at: x.st === 'done' && !had.length ? x.at : Date.now() })); };
+      show();
       // two more than are missing, since the review takes out some: fewer come out only when that was not enough
       for (let b = 0; qs.length < d.n && b < 4; b++) {
         setSay(T('examAi').replace('{k}', qs.length + 1).replace('{n}', d.n));
-        let got;
+        let got, late = false;
+        // the last ones not back in time: the site's own questions on it take their place, and what was asked is stopped and not counted
+        const spare = own.length >= d.n - qs.length && d.src === 'mix' ? setTimeout(() => { late = true; stopAsk(); }, 25000) : 0;
         try { got = await json('exam', Q.exam(d, Math.min(10, d.n - qs.length + 2), qs.slice(-15).map((x) => x.q.slice(0, 80))), groups[b % groups.length].ids); } catch (x) {
           // nothing of this part was backed by its source: a question from another part instead
           if (x.code === 'nosrc' && b < 3 && b + 1 < groups.length) continue;
+          if ((late || ['nosrc', 'busy', 'bad'].includes(x.code)) && d.src === 'mix' && own.length) break;
           if (x.code === 'nosrc' && qs.length) break;
-          throw x;
-        }
+          up({ short: d.n }); throw x;
+        } finally { clearTimeout(spare); }
         qs.push(...got.slice(0, d.n - qs.length));
+        show();
       }
-      up({ st: 'done', qs: had.length ? qs : qs.sort(() => Math.random() - 0.5), ans: had.length ? d.ans || {} : {}, fin: 0, keep: 0, at: Date.now(), short: qs.length < d.n ? d.n : 0 });
+      if (d.src === 'mix') qs.push(...own.splice(0, d.n - qs.length));
+      show();
+      up({ st: 'done', keep: 0, short: qs.length < d.n ? d.n : 0 });
     }),
     sum: () => work(async () => {
-      const groups = await sectionGroups(d, route, 5);
-      const secs = [];
-      for (let k = 0; k < groups.length; k++) {
-        setSay(T('sumPart').replace('{k}', k + 1).replace('{n}', groups.length));
-        try { secs.push(...(await json('sum', Q.sum(d, groups[k]), groups[k].ids))); } catch (x) { if (x.code !== 'nosrc' || (k === groups.length - 1 && !secs.length)) throw x; }
-        const done = secs.slice();
-        up({ secs: done });
-      }
+      const groups = await sectionGroups(d, route, 5), parts = groups.map(() => null);
+      const said = () => setSay(T('sumPart').replace('{k}', Math.min(groups.length, parts.filter(Boolean).length + 1)).replace('{n}', groups.length));
+      said();
+      // two parts at a time, which is what the free models' minute holds; each is shown in its own place
+      await inPairs(groups, async (g, k) => {
+        try { parts[k] = await json('sum', Q.sum(d, g), g.ids); } catch (x) { if (x.code !== 'nosrc') throw x; parts[k] = []; }
+        const done = parts.filter(Boolean).flat();
+        said(); up({ secs: done });
+      });
+      const secs = parts.flat();
+      if (!secs.length) { const e = new Error('nosrc'); e.code = 'nosrc'; throw e; }
       up({ st: 'done', secs });
     }),
     cards: () => work(async () => {
       const groups = await sectionGroups(d, route, 6);
-      const cards = d.keep && d.cards ? d.cards.slice() : [];
+      const cards = d.keep && d.cards ? d.cards.slice() : [], add = (l) => l.forEach((c) => { if (cards.length < d.n && !sameCard(cards, c)) cards.push(c); });
+      // forty: each half from other sections, at the same time
+      if (!cards.length && d.n > 20 && groups.length > 1) { setSay(T('cardsAi').replace('{k}', 0).replace('{n}', d.n)); await inPairs(groups.slice(0, 2), async (g) => { try { add(await json('cards', Q.cards(d, 20, []), g.ids)); } catch (x) { if (x.code !== 'nosrc') throw x; } }); }
       for (let b = 0; cards.length < d.n && b < 4; b++) {
         setSay(T('cardsAi').replace('{k}', cards.length).replace('{n}', d.n));
         let got;
         try { got = await json('cards', Q.cards(d, Math.min(20, d.n - cards.length), cards.slice(-20).map((x) => x.f)), groups[b % groups.length].ids); } catch (x) { if (x.code === 'nosrc' && cards.length) break; throw x; }
-        cards.push(...got.slice(0, d.n - cards.length));
+        add(got);
       }
       up({ st: 'done', cards, pos: 0, flip: 0, keep: 0, short: cards.length < d.n ? d.n : 0 });
     }),
@@ -177,7 +192,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}
     </div>
   );
-  const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;
+  const wait = say && <DuckWait say={say} t={t} />;
   const docGone = d.doc && !docFor('');
 
   /* ---------- setup ---------- */
@@ -287,7 +302,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   const rtlOf = (lang) => lang !== 'en';
 
   /* ---------- the mock exam ---------- */
-  if (d.kind === 'exam') return box(<Exam d={d} up={up} T={T} again={again} onSend={onSend} />);
+  if (d.kind === 'exam') return box(<Exam d={d} up={up} T={T} again={again} onSend={onSend} busy={busy} />);
 
   /* ---------- the summary ---------- */
   if (d.kind === 'sum') {
@@ -305,15 +320,15 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       <p className="pd-dk-dim">{d.st === 'done' ? T('hideSay') : ''}</p>
       <div className="pd-dkd-slides">
         {secs.map((s, k) => (hid.has(`s${k}`)
-          ? <div key={k} className="pd-dkd-slide gone"><b dir="auto">{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
+          ? <div key={k} className="pd-dkd-slide gone"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
           : (
             <div key={k} className="pd-dkd-slide">
-              <div className="pd-dkd-top"><b dir="auto">{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div>
+              <div className="pd-dkd-top"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div>
               {s.en && s.en !== s.h && <small className="pd-dkd-src" dir="ltr">{s.en}</small>}
-              {s.idea && <p className="pd-dkt-idea" dir="auto">{s.idea}</p>}
-              <div className="pd-dkd-body"><ul>{s.pts.map((p, j) => (hid.has(`p${k}.${j}`) ? null : <li key={j}><span dir="auto">{p}</span><button type="button" onClick={() => toggle(`p${k}.${j}`)} aria-label={T('hide')}><X size={13} /></button></li>))}</ul></div>
-              {s.table && !hid.has(`t${k}`) && <div className="pd-dkt-tw"><table className="pd-dkt-table"><thead><tr>{s.table.head.map((h, j) => <th key={j} dir="auto">{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r, j) => <tr key={j}>{r.map((c, i) => <td key={i} dir="auto">{c}</td>)}</tr>)}</tbody></table><button type="button" className="pd-dkd-back" onClick={() => toggle(`t${k}`)}><EyeOff size={13} />{T('hideTable')}</button></div>}
-              {s.key && !hid.has(`k${k}`) && <p className="pd-dkt-key" dir="auto">{s.key}<button type="button" onClick={() => toggle(`k${k}`)} aria-label={T('hide')}><X size={13} /></button></p>}
+              {s.idea && <p className="pd-dkt-idea" dir={dirOf(s.idea)}>{s.idea}</p>}
+              <div className="pd-dkd-body"><ul>{s.pts.map((p, j) => (hid.has(`p${k}.${j}`) ? null : <li key={j}><span dir={dirOf(p)}>{p}</span><button type="button" onClick={() => toggle(`p${k}.${j}`)} aria-label={T('hide')}><X size={13} /></button></li>))}</ul></div>
+              {s.table && !hid.has(`t${k}`) && <div className="pd-dkt-tw"><table className="pd-dkt-table"><thead><tr>{s.table.head.map((h, j) => <th key={j} dir={dirOf(h)}>{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r, j) => <tr key={j}>{r.map((c, i) => <td key={i} dir="auto">{c}</td>)}</tr>)}</tbody></table><button type="button" className="pd-dkd-back" onClick={() => toggle(`t${k}`)}><EyeOff size={13} />{T('hideTable')}</button></div>}
+              {s.key && !hid.has(`k${k}`) && <p className="pd-dkt-key" dir={dirOf(s.key)}>{s.key}<button type="button" onClick={() => toggle(`k${k}`)} aria-label={T('hide')}><X size={13} /></button></p>}
               {[...hid].some((h) => h.startsWith(`p${k}.`) || h === `t${k}` || h === `k${k}`) && <button type="button" className="pd-dkd-back" onClick={() => up((x) => ({ hid: x.hid.filter((h) => !(h.startsWith(`p${k}.`) || h === `t${k}` || h === `k${k}`)) }))}><RotateCcw size={13} />{T('bringAll')}</button>}
             </div>
           )))}
@@ -341,15 +356,15 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     const csv = () => downloadCsv([cols.map((k) => tb.head[k]), ...rows.map((x) => cols.map((k) => x.r[k]))], safeName(tb.title || d.topic, '.csv'));
     const copy = () => { try { navigator.clipboard.writeText([cols.map((k) => tb.head[k]), ...rows.map((x) => cols.map((k) => x.r[k]))].map((r) => r.join('\t')).join('\n')); up({ copied: Date.now() }); } catch { /* no clipboard */ } };
     return box(<>
-      {tb.title && <p className="pd-dkt-title" dir="auto">{tb.title}</p>}
+      {tb.title && <p className="pd-dkt-title" dir={dirOf(tb.title)}>{tb.title}</p>}
       <div className="pd-dkt-tw">
         <table className="pd-dkt-table">
           <thead><tr>{cols.map((k) => <th key={k} dir="auto">{tb.head[k]}{k > 0 && <button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button>}</th>)}{from.length > 0 && <th>{T('srcCol')}</th>}</tr></thead>
-          <tbody>{rows.map((x) => <tr key={x.k}>{cols.map((k) => <td key={k} dir="auto">{x.r[k] || <i className="pd-dk-dim">{T('noCell')}</i>}{k === 0 && <button type="button" onClick={() => toggle(`r${x.k}`)} aria-label={T('hide')}><X size={12} /></button>}</td>)}{from.length > 0 && <td dir="ltr">{(tb.rsrc[x.k] || []).filter((n) => from.some((s) => s.n === n)).map((n) => `[${from.findIndex((s) => s.n === n) + 1}]`).join(' ') || '—'}</td>}</tr>)}</tbody>
+          <tbody>{rows.map((x) => <tr key={x.k}>{cols.map((k) => <td key={k} dir={dirOf(x.r[k])}>{x.r[k] || <i className="pd-dk-dim">{T('noCell')}</i>}{k === 0 && <button type="button" onClick={() => toggle(`r${x.k}`)} aria-label={T('hide')}><X size={12} /></button>}</td>)}{from.length > 0 && <td dir="ltr">{(tb.rsrc[x.k] || []).filter((n) => from.some((s) => s.n === n)).map((n) => `[${from.findIndex((s) => s.n === n) + 1}]`).join(' ') || '—'}</td>}</tr>)}</tbody>
         </table>
       </div>
-      {from.length > 0 && <ol className="pd-dk-dim">{from.map((s) => <li key={s.n} dir="auto">{s.h}{s.s ? ` · ${s.s}` : ''}</li>)}</ol>}
-      {tb.note && <p className="pd-dkt-key" dir="auto">{tb.note}</p>}
+      {from.length > 0 && <ol className="pd-dk-dim">{from.map((s) => <li key={s.n} dir={dirOf(s.h)}>{s.h}{s.s ? ` · ${s.s}` : ''}</li>)}</ol>}
+      {tb.note && <p className="pd-dkt-key" dir={dirOf(tb.note)}>{tb.note}</p>}
       {hid.size > 0 && <button type="button" className="pd-dkd-back" onClick={() => up({ hid: [] })}><RotateCcw size={13} />{T('bringAll')}</button>}
       <div className="pd-dkc-acts">
         <button type="button" className="go" onClick={csv}><Download size={14} />{T('excel')}</button>
@@ -380,10 +395,10 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       {secs.length > 0 && <DrawPreview draw={drawIt} dep={JSON.stringify(paper)} tall label={T('k_poster')} />}
       {looks}
       <div className="pd-dkt-poster">
-        <div className="pd-dkt-ph"><b dir="auto">{po.title}</b>{po.sub && <span dir="auto">{po.sub}</span>}{d.who && <small dir="auto">{d.who}</small>}</div>
+        <div className="pd-dkt-ph"><b dir={dirOf(po.title)}>{po.title}</b>{po.sub && <span dir="auto">{po.sub}</span>}{d.who && <small dir="auto">{d.who}</small>}</div>
         {po.secs.map((s, k) => (hid.has(`s${k}`)
-          ? <div key={k} className="pd-dkd-slide gone"><b dir="auto">{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
-          : <div key={k} className="pd-dkd-slide"><div className="pd-dkd-top"><b dir="auto">{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div><div className="pd-dkd-body"><ul>{s.pts.map((p, j) => <li key={j}><span dir="auto">{p}</span></li>)}</ul></div></div>))}
+          ? <div key={k} className="pd-dkd-slide gone"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
+          : <div key={k} className="pd-dkd-slide"><div className="pd-dkd-top"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div><div className="pd-dkd-body"><ul>{s.pts.map((p, j) => <li key={j}><span dir={dirOf(p)}>{p}</span></li>)}</ul></div></div>))}
         {po.key.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('key')} onChange={() => toggle('key')} />{T('keyMsgs')}</label>}
         {po.refs.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('refs')} onChange={() => toggle('refs')} />{T('refs')}</label>}
       </div>
@@ -430,7 +445,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
 }
 
 /* ---------- the exam itself ---------- */
-function Exam({ d, up, T, again, onSend }) {
+function Exam({ d, up, T, again, onSend, busy }) {
   const [now, setNow] = useState(Date.now());
   const left = d.time ? d.at + d.time * 60000 - now : 0;
   useEffect(() => {
@@ -455,19 +470,19 @@ function Exam({ d, up, T, again, onSend }) {
       <ol className="pd-dkt-qs">
         {qs.map((q, k) => (
           <li key={k} className={d.fin ? (d.ans[k] === q.a ? 'ok' : 'no') : ''}>
-            <p dir="auto"><b>{k + 1}.</b> {q.q}{q.by !== 'ai' && <small className="pd-dkt-tag">{T(q.by === 'past' ? 'tagPast' : 'tagBank')}</small>}</p>
+            <p dir={dirOf(q.q)}><b>{k + 1}.</b> {q.q}{q.by !== 'ai' && <small className="pd-dkt-tag">{T(q.by === 'past' ? 'tagPast' : 'tagBank')}</small>}</p>
             <div className="pd-dkt-opts">
               {q.o.map((o, j) => {
                 const cls = d.fin ? (j === q.a ? 'right' : d.ans[k] === j ? 'wrong' : '') : d.ans[k] === j ? 'on' : '';
-                return <button type="button" key={j} className={cls} onClick={() => pick(k, j)} disabled={!!d.fin} dir="auto"><i>{'abcdef'[j]}</i>{o}</button>;
+                return <button type="button" key={j} className={cls} onClick={() => pick(k, j)} disabled={!!d.fin} dir={dirOf(o)}><i>{'abcdef'[j]}</i>{o}</button>;
               })}
             </div>
-            {!!d.fin && q.e && <p className="pd-dkt-why" dir="auto">{q.e}</p>}
+            {!!d.fin && q.e && <p className="pd-dkt-why" dir={dirOf(q.e)}>{q.e}</p>}
           </li>
         ))}
       </ol>
       <div className="pd-dkc-acts">
-        {!d.fin && <button type="button" className="go" onClick={() => up({ fin: 1 })}><Check size={14} />{T('submit')}</button>}
+        {!d.fin && <button type="button" className="go" onClick={() => up({ fin: 1 })} disabled={busy}><Check size={14} />{T('submit')}</button>}
         {!!d.fin && wrong.length > 0 && <button type="button" className="go" onClick={() => up({ qs: wrong, ans: {}, fin: 0, at: Date.now() })}><RotateCcw size={14} />{T('redoWrong').replace('{n}', wrong.length)}</button>}
         {!!d.fin && <button type="button" onClick={() => onSend(`لخصلي ${nameOf(d)}`)}><FileText size={14} />{T('toSum')}</button>}
         {again}
@@ -507,8 +522,8 @@ function Cards({ d, up, list, T, again, hid, toggle, bring }) {
       {mode === 'study' && (cur ? (
         <div className="pd-dkt-card-w">
           <button type="button" className={'pd-dkt-card' + (flip ? ' flip' : '')} onClick={() => setFlip((v) => !v)}>
-            <span className="f" dir="auto">{cur.f}</span>
-            {flip ? <span className="b" dir="auto">{cur.b}</span> : <small>{T('tapFlip')}</small>}
+            <span className="f" dir={dirOf(cur.f)}>{cur.f}</span>
+            {flip ? <span className="b" dir={dirOf(cur.b)}>{cur.b}</span> : <small>{T('tapFlip')}</small>}
           </button>
           {flip && <div className="pd-dkc-acts"><button type="button" onClick={() => mark(false)}><X size={14} />{T('notYet')}</button><button type="button" className="go" onClick={() => mark(true)}><Check size={14} />{T('gotIt')}</button></div>}
         </div>
@@ -516,8 +531,8 @@ function Cards({ d, up, list, T, again, hid, toggle, bring }) {
       {mode === 'all' && (
         <ul className="pd-dkt-clist">
           {list.map((c, k) => (hid.has(`c${k}`)
-            ? <li key={k} className="gone"><span dir="auto">{c.f}</span><button type="button" onClick={() => bring(`c${k}`)}><RotateCcw size={12} /></button></li>
-            : <li key={k}><b dir="auto">{c.f}</b><span dir="auto">{c.b}</span><button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button></li>))}
+            ? <li key={k} className="gone"><span dir={dirOf(c.f)}>{c.f}</span><button type="button" onClick={() => bring(`c${k}`)}><RotateCcw size={12} /></button></li>
+            : <li key={k}><b dir={dirOf(c.f)}>{c.f}</b><span dir={dirOf(c.b)}>{c.b}</span><button type="button" onClick={() => toggle(`c${k}`)} aria-label={T('hide')}><X size={12} /></button></li>))}
         </ul>
       )}
       <div className="pd-dkc-acts">
@@ -575,8 +590,8 @@ function Patient({ d, up, T, again, busy, work, call }) {
     <>
       <p className="pd-dkt-who"><Stethoscope size={14} aria-hidden="true" /><span dir="auto">{cs.who}</span></p>
       <div className="pd-dkt-talk">
-        <p className="pt" dir="auto">{cs.say}</p>
-        {(d.log || []).map((x, k) => <p key={k} className={x.me ? 'me' : 'pt'} dir="auto">{x.t}</p>)}
+        <p className="pt" dir={dirOf(cs.say)}>{cs.say}</p>
+        {(d.log || []).map((x, k) => <p key={k} className={x.me ? 'me' : 'pt'} dir={dirOf(x.t)}>{x.t}</p>)}
       </div>
       {!d.grade && (
         <>
@@ -593,9 +608,9 @@ function Patient({ d, up, T, again, busy, work, call }) {
       )}
       {d.grade && (
         <>
-          <div className="pd-dk-txt pd-dkt-grade" dir="auto">{d.grade.split('\n').filter(Boolean).map((l, k) => <p key={k}>{l}</p>)}</div>
+          <div className="pd-dk-txt pd-dkt-grade" dir="auto">{d.grade.split('\n').filter(Boolean).map((l, k) => <p key={k} dir={dirOf(l)}>{l}</p>)}</div>
           <details className="pd-dkt-case"><summary>{T('theCase')}</summary>
-            <dl>{['dx', 'hx', 'meds', 'allergy', 'vitals', 'labs', 'plan'].filter((k) => cs[k]).map((k) => <React.Fragment key={k}><dt>{T('c_' + k)}</dt><dd dir="auto">{cs[k]}</dd></React.Fragment>)}</dl>
+            <dl>{['dx', 'hx', 'meds', 'allergy', 'vitals', 'labs', 'plan'].filter((k) => cs[k]).map((k) => <React.Fragment key={k}><dt>{T('c_' + k)}</dt><dd dir={dirOf(cs[k])}>{cs[k]}</dd></React.Fragment>)}</dl>
           </details>
           <div className="pd-dkc-acts">{again}</div>
         </>

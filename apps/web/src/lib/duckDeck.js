@@ -106,6 +106,7 @@ export const outlineQ = (d) => [
   spec(d),
   'رتّب السلايدات زي عرض حقيقي: مقدمة أو تعريف، بعدين المحتوى بترتيب منطقي (مثلاً: Pathophysiology, Diagnosis, Treatment…)، وآخر سلايد «Summary» أو «الخلاصة».',
   `drug: true إذا العرض عن دواء أو صنف أدوية كعلاج، غير هيك false (التسمّم فيه، تصنيعه، تاريخه: false، والخطة بتمشي على الموضوع نفسه). لما true الخطة لازم تغطي كل هدول: ${Object.entries(PARTS).map(([k, v]) => `${v} ("${k}")`).join('، ')}. اللي ما بيوسعه العدد ادمجه مع غيره بسلايد واحد وعنوانه بيحكي الاتنين. سلايد كامل عن مرض أو عرَض جانبي واحد بس بعد ما يتغطوا كلهم.`,
+  'ما في سلايدين لنفس الفكرة: إذا عنوانين بيجاوبوا نفس السؤال ادمجهم، وحط مكان التاني فكرة جديدة.',
   'p لكل سلايد: قائمة الأجزاء اللي عنوانه بيغطيها من هدول، أو [] إذا ما بيغطي ولا وحدة.',
   'k لكل سلايد: "intro" أو "body" أو "case" أو "sum" (الأخير بس).',
   'الصيغة بالضبط:',
@@ -120,6 +121,7 @@ export const fillQ = (d, pos) => [
   d.plan.slides.map((s, k) => `${k + 1}. ${s.t}`).join('\n'),
   `اكتب هلأ السلايدات رقم ${pos.map((k) => k + 1).join('، ')} بس (n = رقمها بالخطة)، كل واحد بعنوانه من الخطة ونقاطه كلها عن هالعنوان، وما تكرر معلومة بسلايد تاني من الخطة.`,
   'سلايد «sum» نقاطه أهم الرسائل من العرض كله.',
+  'ما تزيد درجة ما بالمصدر: severe أو significant أو always بس إذا المصدر قالها عن نفس الإشي.',
   ...pos.filter((k) => (d.plan.slides[k].p || []).length).map((k) => `سلايد ${k + 1} لازم يغطي: ${d.plan.slides[k].p.map((x) => PARTS[x]).join('، ')}.`),
   ...pos.filter((k) => d.plan.slides[k].note).map((k) => `بسلايد ${k + 1} الطالب طلب: ${d.plan.slides[k].note}`),
   [
@@ -250,13 +252,13 @@ const redoQ = (d) => `\n\nمهم: المحاولة السابقة طلعت نا�
    once more by itself with other sections of the notes, free, before it is said to have no source (owner, 2026-12-23: three slides
    «had no source», and one tap on «كمّل الباقي» wrote them from the notes).
    ask(q, { ids, redo }) → the worker's answer · on({ slides, … }) after each part → the deck's new fields */
-export async function writeDeck(d, { ask, route = '', on = () => {}, say = () => {}, rest = [20, 40] }) {
+export async function writeDeck(d, { ask, route = '', on = () => {}, say = () => {}, rest = [20, 40], nap = (ms) => new Promise((ok) => { setTimeout(ok, ms); }) }) {
   const cur = { slides: { ...d.slides }, rev: Object.keys(d.slides || {}).length ? d.rev : undefined, nosrc: [], left: d.left, nums: d.nums || [] };
   const slideAt = (k) => d.plan.slides[k];
   const part = async (pos, ids, redo) => {
     let r;
     // every free model busy: waited for, and asked again by itself
-    for (let k = 0; !r; k++) try { r = await ask(fillQ(d, pos) + (redo ? redoQ(d) + '\n\nJSON فقط.' : ''), { ids, redo, pos, look: lookOf(d, pos.map(slideAt)) }); } catch (e) { if (e.code !== 'busy' || k >= rest.length) throw e; await new Promise((z) => { setTimeout(z, rest[k] * 1000); }); }
+    for (let k = 0; !r; k++) try { r = await ask(fillQ(d, pos) + (redo ? redoQ(d) + '\n\nJSON فقط.' : ''), { ids, redo, pos, look: lookOf(d, pos.map(slideAt)) }); } catch (e) { if (e.code !== 'busy' || k >= rest.length) throw e; await nap(rest[k] * 1000); }
     const rev = (r.chk && r.chk.rev) || null;
     if (rev) cur.rev = { out: ((cur.rev || {}).out || 0) + (rev.out || 0), un: ((cur.rev || {}).un || 0) + (rev.n && (!rev.by || rev.un) ? 1 : 0) };
     if (typeof r.left === 'number') cur.left = r.left;
@@ -264,7 +266,8 @@ export async function writeDeck(d, { ask, route = '', on = () => {}, say = () =>
     if (r.chk && r.chk.nums) cur.nums = Array.from(new Set([...cur.nums, ...r.chk.nums.map((x) => x.n)])).slice(0, 20);
     return { got: fillOf(jsonOf(r.a), pos, d.plan, r.src), cut: !!(rev && rev.cut) };
   };
-  for (const pos of chunksOf({ ...d, slides: cur.slides })) {
+  // two chunks at a time (owner, 2026-12-27: six slides took two minutes); what one of them wrote stays when the other fails
+  const chunk = async (pos) => {
     say(Object.keys(cur.slides).length + 1);
     const ids = await idsOf(d, pos.map(slideAt), route), one = await part(pos, ids);
     let { got } = one;
@@ -284,7 +287,12 @@ export async function writeDeck(d, { ask, route = '', on = () => {}, say = () =>
     if (cut && tried) cur.nosrc = [...cur.nosrc, ...pos.map((k) => slideAt(k).i).filter((i) => !got[i])];
     Object.assign(cur.slides, got);
     on({ ...cur, slides: { ...cur.slides } });
-  }
+  };
+  const left = chunksOf({ ...d, slides: cur.slides });
+  let bad = null;
+  const line = async () => { while (left.length && !bad) { try { await chunk(left.shift()); } catch (e) { bad = bad || e; } } };
+  await Promise.all([line(), line()]);
+  if (bad) throw bad;
   return cur;
 }
 // all of it from outside the notes: only when no slide was proven from them
@@ -303,7 +311,7 @@ export function keptOf(d) {
 export function refsOf(d, kept) {
   const seen = new Map();
   kept.forEach((x) => x.s.refs.forEach((r) => {
-    const line = r.k === 'lib' ? `${r.c} — ${r.s}` : `${r.s}${r.c ? ' — ' + r.c : ''} — ${r.h}`;
+    const line = r.k === 'lib' ? `${r.s || r.c} — سلايدات المادة` : `${r.s}${r.c ? ' — ' + r.c : ''} — ${r.h}`;
     if (!seen.has(line)) seen.set(line, 1);
   }));
   return Array.from(seen.keys());
