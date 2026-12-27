@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, Download, Maximize, WifiOff, Zap } from 'lucide-react';
+import { Bell, Download, WifiOff, Zap } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { useInstall, promptInstall } from '@/lib/utils';
 
@@ -32,7 +32,7 @@ const PdInstallSteps = ({ tx, onClose }) => createPortal(
     </div>
   </div>, document.body);
 
-const PERKS = [WifiOff, Bell, Maximize, Zap];
+const PERKS = [WifiOff, Bell, Zap];
 
 export default function InstallButton() {
   const mode = useInstall();
