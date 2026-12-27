@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v102h';   // v102h (2026-12-27): بطاقة «مختبر تخطيط القلب» جنب «كمّل من وين وقفت» · v102g (2026-12-27): «تداخل ولا آمن؟» — 3 أزواج صاروا خطير وجملة الميثوتريكسات العالي · v102f (2026-12-27): Quack — أمر «/بحث عن …» ما بيكرر «عن» · v102e (2026-12-27): اللي خلّص مرحلة 20 قبل المراحل الجديدة بتنفتحله 21، ونقاط صاحب الموقع من 21 · v102d (2026-12-27): مراحل Mega Duck المفتوحة بكود ما بتنحسب بلوحة المتصدرين · v102c (2026-12-27): لوحة المتصدرين بتحسب مراحل Mega Duck من 21 إلى 70 · v101z (2026-12-27): Quack — زر «وقّف» بيرجّع السؤال، ومراحل البحث، والامتحان بيبيّن أول بأول، والملخص والعرض جزئين مع بعض · v101y (2026-12-27): Quack — المخطط بترتيبه، وخطة للشابتر المطلوب، وجدول بمصدر لكل صف، وسرعة المحلول، وخيارات البنك مخلوطة · v101x (2026-12-26): «استهلاك Quack» بيعرض عدد الأسئلة المحلولة · v101w (2026-12-26): Quack — Vercel بيكتب وبيراجع لما تخلص حصة Groq أو يتأخر Google، بسقف باليوم · v101v (2026-12-26): حلول جاهزة لأسئلة أكثر (الجرعات والمرضى والمتروكة)، ومقالات أدوية مراجعة على مراجع · v101u (2026-12-26): Quack — بروبوزال: الرقم الأساسي بالملخص بيوصل كامل، وكل جامعات المكان بدل القرعة · v101t (2026-12-26): Quack — Vercel بيقرأ الرسالة وبينتقي المقاطع لما تخلص حصة Cloudflare، ولوحة المطورين بتعرض مين قرأ · v101s (2026-12-26): أسئلة الرسمات والمقالي والخيارات الناقصة بالحلول الجاهزة، وأربع أسئلة مصحّحة حسب المرجع · v101r (2026-12-26): Quack — سطر الأوقات بيعرض وقت فهم الرسالة · v101k (2026-12-25): Quack — «راجعلي ملفي»: أغلاط الملف وشو يسوي وجاهز ولا لأ · v101i (2026-12-25): Quack — سؤال مقروء بغلطة حرف بينلقى بالحلول الجاهزة، والصفحة بتاخد المحلول منها عطول · v101f (2026-12-25): Quack — سلايد المرض من فصله · عرض انطلب بالعربي بيطلع بالعربي · v101d (2026-12-24): سؤالين مصحّحين بالكيمياء الدوائية 2 · v101c (2026-12-24): «افحص الموديلات» بيعرض وين بتروح حصة Workers AI · v101a (2026-12-24): حركات الواجهة وMega Duck و62 مشهد جديد بالشرح · v100l (2026-12-24): Quack — نص ملصوق بالرسالة بيتلخص من حاله · v100k: طلبات أقل للسيرفر — قائمة التحديات مرة وحدة، والمزامنة بتسأل كل 5 دقايق لما ما في جديد
+const VERSION = 'v102i';   // v102i (2026-12-27): «دواء اليوم» صفحة جديدة (بطاقة وسؤال كل يوم)، واللعبة صار اسمها «خمّن الدواء» · v102h (2026-12-27): بطاقة «مختبر تخطيط القلب» جنب «كمّل من وين وقفت» · v102g (2026-12-27): «تداخل ولا آمن؟» — 3 أزواج صاروا خطير وجملة الميثوتريكسات العالي · v102f (2026-12-27): Quack — أمر «/بحث عن …» ما بيكرر «عن» · v102e (2026-12-27): اللي خلّص مرحلة 20 قبل المراحل الجديدة بتنفتحله 21، ونقاط صاحب الموقع من 21 · v102d (2026-12-27): مراحل Mega Duck المفتوحة بكود ما بتنحسب بلوحة المتصدرين · v102c (2026-12-27): لوحة المتصدرين بتحسب مراحل Mega Duck من 21 إلى 70 · v101z (2026-12-27): Quack — زر «وقّف» بيرجّع السؤال، ومراحل البحث، والامتحان بيبيّن أول بأول، والملخص والعرض جزئين مع بعض · v101y (2026-12-27): Quack — المخطط بترتيبه، وخطة للشابتر المطلوب، وجدول بمصدر لكل صف، وسرعة المحلول، وخيارات البنك مخلوطة · v101x (2026-12-26): «استهلاك Quack» بيعرض عدد الأسئلة المحلولة · v101w (2026-12-26): Quack — Vercel بيكتب وبيراجع لما تخلص حصة Groq أو يتأخر Google، بسقف باليوم · v101v (2026-12-26): حلول جاهزة لأسئلة أكثر (الجرعات والمرضى والمتروكة)، ومقالات أدوية مراجعة على مراجع · v101u (2026-12-26): Quack — بروبوزال: الرقم الأساسي بالملخص بيوصل كامل، وكل جامعات المكان بدل القرعة · v101t (2026-12-26): Quack — Vercel بيقرأ الرسالة وبينتقي المقاطع لما تخلص حصة Cloudflare، ولوحة المطورين بتعرض مين قرأ · v101s (2026-12-26): أسئلة الرسمات والمقالي والخيارات الناقصة بالحلول الجاهزة، وأربع أسئلة مصحّحة حسب المرجع · v101r (2026-12-26): Quack — سطر الأوقات بيعرض وقت فهم الرسالة · v101k (2026-12-25): Quack — «راجعلي ملفي»: أغلاط الملف وشو يسوي وجاهز ولا لأ · v101i (2026-12-25): Quack — سؤال مقروء بغلطة حرف بينلقى بالحلول الجاهزة، والصفحة بتاخد المحلول منها عطول · v101f (2026-12-25): Quack — سلايد المرض من فصله · عرض انطلب بالعربي بيطلع بالعربي · v101d (2026-12-24): سؤالين مصحّحين بالكيمياء الدوائية 2 · v101c (2026-12-24): «افحص الموديلات» بيعرض وين بتروح حصة Workers AI · v101a (2026-12-24): حركات الواجهة وMega Duck و62 مشهد جديد بالشرح · v100l (2026-12-24): Quack — نص ملصوق بالرسالة بيتلخص من حاله · v100k: طلبات أقل للسيرفر — قائمة التحديات مرة وحدة، والمزامنة بتسأل كل 5 دقايق لما ما في جديد
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;
@@ -16,7 +16,7 @@ const CDN = `pd-cdn-${VERSION}`;
 const IMG = 'pd-img';   // pictures of the pathology notes: no version in the name, so a new version doesn't download them again
 const KEEP = [PAGES, ASSETS, STATIC, CDN, IMG];
 
-const ROUTES = ['/', '/challenges', '/genetics', '/pharmacotherapy', '/toxicology', '/drug-design', '/ecg', '/biochem', '/biochem/1', '/biochem/2', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2', '/pharmaceutics/3', '/medchem', '/medchem/1', '/medchem/2', '/medchem/3', '/organic', '/organic/1', '/organic/2', '/organic/iupac', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/interaction-or-safe', '/busy-pharmacy', '/duck-hospital', '/drugs', '/leaderboard', '/grad-project', '/pregnancy-safe', '/account', '/members', '/pdf-search'];
+const ROUTES = ['/', '/challenges', '/genetics', '/pharmacotherapy', '/toxicology', '/drug-design', '/ecg', '/biochem', '/biochem/1', '/biochem/2', '/anatomy', '/botany', '/research', '/micro', '/pathology', '/pharmaceutics', '/pharmaceutics/1', '/pharmaceutics/2', '/pharmaceutics/3', '/medchem', '/medchem/1', '/medchem/2', '/medchem/3', '/organic', '/organic/1', '/organic/2', '/organic/iupac', '/fun', '/mega-duck', '/dashboard', '/games', '/drug-of-the-day', '/daily-drug', '/interaction-or-safe', '/busy-pharmacy', '/duck-hospital', '/drugs', '/leaderboard', '/grad-project', '/pregnancy-safe', '/account', '/members', '/pdf-search'];
 const STATIC_WARM = [
   '/challenge/scenes.js', '/challenge/scenes/toxdamage.js', '/challenge/scenes/venom.js', '/challenge/scenes/iontrap.js', '/challenge/scenes/ros.js', '/challenge/scenes/celldeath.js', '/challenge/scenes/cellinjury.js', '/challenge/scenes/charcoal.js', '/challenge/scenes/steps.js', '/challenge/scenes/napqi.js', '/challenge/scenes/salicylate.js', '/challenge/scenes/leadbone.js', '/challenge/scenes/ocaxon.js', '/challenge/scenes/gcms.js', '/challenge/scenes/cyanide.js', '/challenge/scenes/methanol.js', '/challenge/scenes/figure/body-base.png', '/challenge/scenes/figure/body-brain.png', '/challenge/scenes/figure/body-heart.png', '/challenge/scenes/figure/body-kidney.png', '/challenge/scenes/figure/body-liver.png', '/challenge/scenes/figure/body-lung.png', '/challenge/scenes/figure/body-gut.png', '/challenge/scenes/figure/body-nerve.png', '/challenge/scenes/figure/body-bone.png', '/challenge/scenes/adapt.js', '/challenge/scenes/iupac.js', '/challenge/scenes/alcohol.js', '/challenge/scenes/asthma.js', '/challenge/scenes/betalactam.js', '/challenge/scenes/betaox.js', '/challenge/scenes/bilirubin.js', '/challenge/scenes/body.png', '/challenge/scenes/chromatin.js', '/challenge/scenes/coag.js', '/challenge/scenes/cox.js', '/challenge/scenes/death.js', '/challenge/scenes/disease.js', '/challenge/scenes/diuretics.js', '/challenge/scenes/dopamine.js', '/challenge/scenes/dvt.js', '/challenge/scenes/e1e2.js', '/challenge/scenes/edema.js', '/challenge/scenes/emulsion.js', '/challenge/scenes/enzyme.js', '/challenge/scenes/extract.js', '/challenge/scenes/feedback.js', '/challenge/scenes/gaba.js', '/challenge/scenes/gall.js', '/challenge/scenes/genether.js', '/challenge/scenes/glycogen.js', '/challenge/scenes/glycolysis.js', '/challenge/scenes/gram.js', '/challenge/scenes/griffith.js', '/challenge/scenes/growth.js', '/challenge/scenes/gyrase.js', '/challenge/scenes/hemoglobin.js', '/challenge/scenes/inflam.js', '/challenge/scenes/inhaler.js', '/challenge/scenes/insulin.js', '/challenge/scenes/kinase.js', '/challenge/scenes/lacop.js', '/challenge/scenes/leuko.js', '/challenge/scenes/lipo.js', '/challenge/scenes/markov.js', '/challenge/scenes/mhc.js', '/challenge/scenes/muscle.js', '/challenge/scenes/nachan.js', '/challenge/scenes/nephron.js', '/challenge/scenes/nerve.js', '/challenge/scenes/nondisj.js', '/challenge/scenes/p53.js', '/challenge/scenes/parietal.js', '/challenge/scenes/pk.js', '/challenge/scenes/plaque.js', '/challenge/scenes/pointmut.js', '/challenge/scenes/polymer.js', '/challenge/scenes/portal.js', '/challenge/scenes/protein.js', '/challenge/scenes/radical.js', '/challenge/scenes/repair.js', '/challenge/scenes/replfork.js', '/challenge/scenes/resist.js', '/challenge/scenes/ribo.js', '/challenge/scenes/rnai.js', '/challenge/scenes/rs.js', '/challenge/scenes/shock.js', '/challenge/scenes/sn.js', '/challenge/scenes/spore.js', '/challenge/scenes/steril.js', '/challenge/scenes/stomach.js', '/challenge/scenes/sulfa.js', '/challenge/scenes/suspension.js', '/challenge/scenes/synapse.js', '/challenge/scenes/tablet.js', '/challenge/scenes/transcribe.js', '/challenge/scenes/translate.js', '/challenge/scenes/transport.js', '/challenge/scenes/vascular.js', '/challenge/scenes/virus.js', '/challenge/scenes/vitd.js', '/challenge/scenes/pneumonia.js', '/challenge/scenes/flu.js', '/challenge/scenes/sinus.js', '/challenge/scenes/meningitis.js', '/challenge/scenes/uti.js', '/challenge/scenes/mastcell.js', '/challenge/scenes/icspk.js', '/challenge/scenes/raas.js', '/challenge/scenes/angina.js', '/challenge/scenes/hpylori.js', '/challenge/scenes/reflux.js', '/challenge/scenes/arf.js',
   '/challenge/ecg-core.js', '/challenge/ecg-data.js', '/challenge/ecg-lab.js', '/challenge/ecg.js',
@@ -119,6 +119,7 @@ async function warmUp() {
   if (shell) await crawlAssets(shell);
   const stat = await caches.open(STATIC);
   await pool(STATIC_WARM, 4, (u) => addIfMissing(stat, u, { cache: 'no-cache' }));
+  await warmDaily().catch(() => {});
   await addIfMissing(await caches.open(CDN), THREE_URL, { mode: 'cors' });
   await warmPics(PATHO_PICS);   // 2026-12-17: the pathology pictures work offline even before the challenge is opened
 }
@@ -165,6 +166,24 @@ function refs(text, insideAssets) {
   return [...out];
 }
 
+/* «دواء اليوم» (2026-12-27): the list, and only the cards of today and the next 7 days (50 cards a file: one file or two). Runs again
+   while the site is used, so the next file is here before its day comes. */
+async function warmDaily() {
+  const cache = await caches.open(STATIC);
+  const res = await fetch('/daily/index.json', { cache: 'no-cache' });
+  if (!res.ok) return;
+  const x = await res.clone().json();
+  await cache.put('/daily/index.json', res);
+  const [y, m, d] = x.start.split('-').map(Number), now = new Date();
+  const n = Math.max(0, Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 864e5));
+  for (const k of new Set([0, 1, 2, 3, 4, 5, 6, 7].map((i) => Math.floor(((n + i) % x.d.length) / 50)))) {
+    const path = `/daily/${k}.json`, q = `?v=${x.v}`, hit = await cache.match(path, MO);
+    if (hit && new URL(hit.url).search === q) continue;
+    const r = await fetch(path + q);
+    if (r.ok) await cache.put(path, r);
+  }
+}
+
 async function warmMegaDuck() {
   const cache = await caches.open(STATIC);
   for (const u of MEGA_DUCK_BG) await addIfMissing(cache, u);
@@ -186,7 +205,7 @@ self.addEventListener('fetch', (event) => {
       event.waitUntil(warmMegaDuck().catch(() => {}));
       return event.respondWith(cacheFirst(req, STATIC));
     }
-    if (/^\/(challenge|games|icons|vendor)\//.test(url.pathname) || url.pathname === '/manifest.webmanifest' || url.pathname === '/og-image.png') {
+    if (/^\/(challenge|games|daily|icons|vendor)\//.test(url.pathname) || url.pathname === '/manifest.webmanifest' || url.pathname === '/og-image.png') {
       // 2026-12-03: saved under the plain path, without the ?v= token. The warm-up saves `/games/ddi.js`, while the page
       // asks for `/games/ddi.js?v=20261203`, and a cache match counts the query, so every one of those files used to miss
       // the cache and go to the network — on a slow line the game could sit there loading for a minute. The token still
@@ -212,7 +231,7 @@ async function page(event, url) {
     const res = (await event.preloadResponse) || (await fetch(event.request));
     if (res.ok && isHtml(res)) {
       await cache.put(key, res.clone());
-      if (Date.now() - lastWarm > 10 * 60 * 1000) event.waitUntil(res.clone().text().then((h) => { lastWarm = Date.now(); return crawlAssets(h); }).catch(() => {}));
+      if (Date.now() - lastWarm > 10 * 60 * 1000) event.waitUntil(res.clone().text().then((h) => { lastWarm = Date.now(); return Promise.all([crawlAssets(h), warmDaily()]); }).catch(() => {}));
       if (key.startsWith('/mega-duck')) event.waitUntil(warmMegaDuck().catch(() => {}));
     }
     return res;

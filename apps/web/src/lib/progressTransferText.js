@@ -15,7 +15,7 @@ export const TX = {
     done: '✓ انتقل التقدم! بنفتح الموقع من جديد…', undo: 'رجّع التقدم القديم لهالجهاز', undone: '✓ رجع التقدم القديم',
     nothing: 'ما في تقدم محفوظ على هالجهاز لسا.', close: 'إغلاق', keys: (n) => `${n} إشي محفوظ`,
     g: { pdg: (x) => `💊 تحدي الفارما · ${x} XP`, mega: (s, c) => `🦆 Mega Duck · ${s} مراحل · 🪙 ${c}`, fun: (c, t) => `🧪 أن تكون صيدلياً · ${c} ضربة · ${t} نص`,
-      rush: (d, w) => `🏪 الصيدلية مزحومة · يوم ${d} · ${w} ₪`, dod: (p) => `🔤 دواء اليوم · لعبت ${p} مرة`, ddi: (b) => `⚡ تداخل ولا آمن؟ · أعلى نتيجة ${b}` },
+      rush: (d, w) => `🏪 الصيدلية مزحومة · يوم ${d} · ${w} ₪`, dod: (p) => `🔤 ${window.pdDailyOn?.() ? 'خمّن الدواء' : 'دواء اليوم'} · لعبت ${p} مرة`, ddi: (b) => `⚡ تداخل ولا آمن؟ · أعلى نتيجة ${b}` },
   },
   en: {
     title: 'Move my progress', sub: 'Move game progress between the browser and the app', tabOut: 'From this device', tabIn: 'To this device',
@@ -31,7 +31,7 @@ export const TX = {
     done: '✓ Progress moved! Reloading…', undo: 'Bring back the old progress of this device', undone: '✓ Old progress is back',
     nothing: 'No saved progress on this device yet.', close: 'Close', keys: (n) => `${n} saved items`,
     g: { pdg: (x) => `💊 Pharma Challenge · ${x} XP`, mega: (s, c) => `🦆 Mega Duck · ${s} stages · 🪙 ${c}`, fun: (c, t) => `🧪 Being a Pharmacist · ${c} hits · ${t} texts`,
-      rush: (d, w) => `🏪 Busy pharmacy · day ${d} · ${w} ₪`, dod: (p) => `🔤 Drug of the day · played ${p}`, ddi: (b) => `⚡ Interaction or safe? · best ${b}` },
+      rush: (d, w) => `🏪 Busy pharmacy · day ${d} · ${w} ₪`, dod: (p) => `🔤 ${window.pdDailyOn?.() ? 'Guess the drug' : 'Drug of the day'} · played ${p}`, ddi: (b) => `⚡ Interaction or safe? · best ${b}` },
   },
 };
 

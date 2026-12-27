@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
-import { snapshot, encode, decode, shortCode, makeShort, redeemShort, summary, readBackup, applyProgress, undoProgress } from '@/lib/progressTransfer';
+import { snapshot, encode, decode, shortCode, makeShort, redeemShort, summary, readBackup, applyProgress, keepMyDays, undoProgress } from '@/lib/progressTransfer';
 import { TX, CSS } from '@/lib/progressTransferText';
 
 /* «نقل تقدمي» (2026-11-20): move every game's progress between the browser and the installed app.
@@ -65,7 +65,7 @@ export default function ProgressTransfer({ open, onClose }) {
   const apply = async () => {
     setMsg(null); setBusy(true);
     try {
-      await applyProgress(found.o);
+      await applyProgress(keepMyDays(found.o));
       setMsg(['ok', t.done]); setTimeout(() => window.location.reload(), 1200);
     } catch (e) { setMsg(['bad', e.message === 'full' ? t.full : t.bad]); setBusy(false); }
   };

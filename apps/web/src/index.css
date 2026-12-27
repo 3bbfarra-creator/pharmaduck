@@ -2108,6 +2108,18 @@ html.pd-dusk,html.pd-dusk.dark{--background: 268 38% 7%;--foreground: 265 30% 96
 .pd .pd-push + .pd-tg{margin-inline-start: 8px}
 .pd .pd-off-top .pd-tg{margin-inline-start: 0}
 .pd-home-top > .pd-tg{flex: none}
+/* «دواء اليوم» on the home page (2026-12-27): beside the bell when it is alone; with «ثبّت التطبيق» or the new-files badge there is no
+   room on a phone, so it takes a line of its own under them (.two) */
+.pd .pd-daily{display: inline-flex;align-items: center;gap: 9px;max-width: 260px;min-height: 46px;padding: 4px 12px;border-radius: 16px;text-align: start;color: var(--pd-text);border: 1px solid var(--pd-line-2);background: var(--pd-glass)}
+.pd .pd-daily-ic{position: relative;flex: none;display: grid;color: var(--pd-accent)}
+.pd .pd-daily-ic i{position: absolute;top: -4px;inset-inline-end: -5px;width: 9px;height: 9px;border-radius: 50%;background: #FACC15;box-shadow: 0 0 0 2px var(--pd-bg)}
+html.pd-light .pd .pd-daily-ic i{background: #CA8A04}
+.pd .pd-daily-tx{flex: 1;min-width: 0;display: grid;line-height: 1.35}
+.pd .pd-daily-tx small{font-size: 11.5px;color: var(--pd-muted)}
+.pd .pd-daily-tx b{font-size: 14.5px;font-weight: 700;overflow: hidden;text-overflow: ellipsis;text-align: start;unicode-bidi: isolate}
+html[dir="rtl"] .pd .pd-daily-tx b{text-align: right}
+.pd .pd-daily .pd-fwd{flex: none;color: var(--pd-muted)}
+@media (max-width: 720px){.pd-home-top.two{flex-wrap: wrap}}
 .pd-tg-bg{position: absolute;inset: 0;z-index: -1;border-radius: inherit;opacity: 0;transition: opacity .55s ease}
 .pd-tg-bg.l{background: linear-gradient(90deg,#FFFFFF,#E7E0FF 70%,#D9CCFF)}
 .pd-tg-bg.s{background: linear-gradient(90deg,#6B4AA6,#A86A8C 48%,#C9962B)}

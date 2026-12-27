@@ -14,6 +14,7 @@ import { isLowPower, subscribeLowPower } from './lib/power.js';
 import { startLeaderboardSync } from './lib/leaderboard.js';
 import { startMembersSync } from './lib/members.js';
 import { useTw, tweakCard, orderList, flagOn, twEdit, twNow, editProps, twText, SECTION_DEFAULTS } from './lib/tweaks.js';
+import { dailyOn } from './lib/dailyDrug.js';
 import DevLayer from './components/DevLayer.jsx';
 import QuestionFix from './components/QuestionFix.jsx';
 import { applyFixes } from './lib/fixes.js';
@@ -29,7 +30,7 @@ import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
 import ChallengeLoading, { afterIntro } from './components/ChallengeLoading.jsx';
 import { useOnline } from './lib/utils';
-import { WifiOff, Lock, Trophy, Gamepad2, Bird, FlaskConical, FileText, Check, X } from 'lucide-react';
+import { WifiOff, Lock, Trophy, Gamepad2, Bird, FlaskConical, FileText, Check, X, Pill } from 'lucide-react';
 import { isFresh } from '@/lib/fresh';
 import { lineIcon } from '@/lib/lineIcons';   // emoji -> thin line icons (2026-12-01)   // «جديد» badges: 2 days after `added`
 // framer-motion's features load after the first paint (LazyMotion in PowerMotion below)
@@ -40,6 +41,7 @@ const MegaDuckPharmaPage = React.lazy(() => import('./pages/game/MegaDuckPharmaP
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage.jsx'));
 const FunPage = React.lazy(() => import('./pages/FunPage.jsx'));
 // «دليل الأدوية» (2026-11-25): the page and its data (src/data/drugs.json) load only when /drugs opens
+const DailyDrugPage = React.lazy(() => import('./pages/DailyDrugPage.jsx'));
 const DrugsPage = React.lazy(() => import('./pages/DrugsPage.jsx'));
 const LeaderboardPage = React.lazy(() => import('./pages/LeaderboardPage.jsx'));
 const MembersPage = React.lazy(() => import('./pages/MembersPage.jsx'));
@@ -934,6 +936,9 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 const SHOW_DD = true;   // تصميم الدواء: نشر 2026-12-16 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+/* 2026-12-27: «دواء اليوم» (/daily-drug) — test site and dev only until the owner says «انشر»; then make it true. The game
+   «دواء اليوم» is called «خمّن الدواء» wherever this is on. */
+const SHOW_DAILY_DRUG = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 const SHOW_ECG = true;   // مختبر تخطيط القلب: نشر 2026-12-24 (طلب صاحب الموقع)
 // «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
 const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
@@ -941,9 +946,10 @@ const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to h
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
-Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, ecg: SHOW_ECG, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
+Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, daily: SHOW_DAILY_DRUG, ecg: SHOW_ECG, members: SHOW_MEMBERS, grad: SHOW_GUIDE });
 // the doors to /ecg in the notes (notes-blocks.js) and the hospital show only while the section is on
 if (typeof window !== 'undefined') window.pdEcgOn = () => flagOn(twNow(), 'ecg', SHOW_ECG);
+if (typeof window !== 'undefined') window.pdDailyOn = () => dailyOn();
 // «ابني تحدي» (2026-12-13): a challenge built on the site, run by the shared engine; ?draft=1 shows a developer's draft.
 // A page made with the old «أضف شي جديد» (ch.kind 'page'; its editor went on 2026-12-14) is still drawn by components/CustomPage.jsx
 function CustomChallengePage() {
@@ -1162,7 +1168,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261227a';   // 2026-12-27 a: تداخلات · 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261227b';   // 2026-12-27 b: خمّن الدواء · a: تداخلات · 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -1255,7 +1261,7 @@ const GamesPage = () => {
   const { tw, editing } = useTw();
   const GF = { title: ['title', 'titleEn'], sub: ['sub', 'subEn'] };
   const built = useLiveChallenges();   // «أضف شي جديد» (2026-12-13): a developer's page set to show here ('pgg')
-  const shownGames = [...GAMES.filter((g) => !g.flag || flagOn(tw, g.flag, g.flagDefault)),
+  const shownGames = [...GAMES.filter((g) => !g.flag || flagOn(tw, g.flag, g.flagDefault)).map((g) => (g.k === 'dod' && dailyOn(tw) ? { ...g, title: 'خمّن الدواء', titleEn: 'Guess the drug', sub: 'احزر اسم الدواء بـ 6 محاولات · دواء جديد كل يوم' } : g)),
     ...built.filter((m) => m.grp === 'pgg').map((m) => ({ k: 'pg-' + m.slug, icon: m.icon || '🎮', to: linkOf(m), title: m.title, titleEn: m.en || m.title, sub: m.en || '', subEn: m.en || '', page: true }))];
   const games = orderList(tw, 'game', shownGames.map((g) => tweakCard(tw['game:' + g.k], g, GF))).filter((g) => editing || !g.hidden);
   const editGame = (g) => twEdit({ kind: 'card', target: 'game:' + g.k, label: g.title, orig: { icon: g.icon, title: g.title, sub: g.sub } });
@@ -1776,6 +1782,7 @@ const TXT = {
     challenges: 'التحديات', challengesSub: 'كل التحديات المنشورة شغالة بدون نت، مع الشرح والصور',
     resume: (n) => `كمّل: ${n}`, resumeSub: (s, m) => `${s} من ${m} نجمة`, resumeNo: 'كمّل من وين وقفت', cont: 'كمّل',
     games: 'الألعاب', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة',
+    daily: 'دواء اليوم', dailySub: 'بطاقة دواء وسؤال واحد باليوم',
     mega: 'Mega Duck', megaNew: 'ابدأ المغامرة', megaProg: (s, c) => `فاتح ${s} من 10 مراحل · ${c} عملة`,
     fun: 'أن تكون صيدلياً', funSub: 'كل شي شغال إلا العداد المشترك',
     tabs: 'شو بدك تفتح؟', tabDrugs: 'دليل الأدوية', tabDose: 'حساب الجرعات', tabPlay: 'الألعاب والتحديات',
@@ -1796,6 +1803,7 @@ const TXT = {
     challenges: 'Challenges', challengesSub: 'Every published challenge works offline, with its lessons and pictures',
     resume: (n) => `Continue: ${n}`, resumeSub: (s, m) => `${s} of ${m} stars`, resumeNo: 'Continue where you left off', cont: 'Continue',
     games: 'Games', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy',
+    daily: 'Drug of the day', dailySub: 'One drug card and one question a day',
     mega: 'Mega Duck', megaNew: 'Start the adventure', megaProg: (s, c) => `${s} of 10 stages unlocked · ${c} coins`,
     fun: 'Being a Pharmacist', funSub: 'Everything works except the shared counter',
     tabs: 'What do you want to open?', tabDrugs: 'Drug guide', tabDose: 'Dose calculator', tabPlay: 'Games & challenges',
@@ -1881,6 +1889,7 @@ function Card({ icon, title, sub, pct, action, onClick, i = 0 }) {
 }
 
 function OfflineHome() {
+  const { tw } = useTw();
   const tx = useTxt();
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -1935,7 +1944,8 @@ function OfflineHome() {
           {last && <Card i={0} icon={last.icon} title={tx.resume(t(last.name))} sub={tx.resumeSub(last.s, last.max)} pct={Math.round((last.s / last.max) * 100)} action={tx.cont} onClick={() => navigate(last.path)} />}
           <Card i={1} icon={<Trophy />} title={tx.challenges} sub={tx.challengesSub} action={tx.open} onClick={() => navigate('/challenges')} />
           {/* the games list (/games) works offline too (2026-11-20) */}
-          <Card i={2} icon={<Gamepad2 />} title={tx.games} sub={tx.gamesSub} action={tx.open} onClick={() => navigate('/games')} />
+          <Card i={2} icon={<Gamepad2 />} title={tx.games} sub={dailyOn(tw) ? tx.gamesSub.replace('دواء اليوم', 'خمّن الدواء').replace('Drug of the day', 'Guess the drug') : tx.gamesSub} action={tx.open} onClick={() => navigate('/games')} />
+          {dailyOn(tw) && <Card i={2} icon={<Pill />} title={tx.daily} sub={tx.dailySub} action={tx.open} onClick={() => navigate('/daily-drug')} />}
           <Card i={3} icon={<Bird />} title={tx.mega} sub={mg ? tx.megaProg(mg.stages, mg.coins) : tx.megaNew} action={tx.play} onClick={() => navigate('/mega-duck')} />
           <Card i={4} icon={<FlaskConical />} title={tx.fun} sub={tx.funSub} action={tx.open} onClick={() => navigate('/fun')} />
         </div>
@@ -2154,6 +2164,7 @@ function App() {
               {/* «دليل الحامل» lives in the drug guide now (2026-11-28); the old address opens that tab */}
               <Route path="/pregnancy-safe" element={<Navigate to="/?tab=drugs&guide=preg" replace />} />
               <Route path="/drug-of-the-day" element={<MiniGamePage id="dod" />} />
+              <Route path="/daily-drug" element={<FlagGate name="daily" dflt={SHOW_DAILY_DRUG} to="/"><Suspense fallback={<PageLoading />}><DailyDrugPage /></Suspense></FlagGate>} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
               {SHOW_DUCK && <Route path="/ask-duck" element={null} />}
