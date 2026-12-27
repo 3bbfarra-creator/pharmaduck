@@ -2885,6 +2885,11 @@ await item(213, 'four drugs: every pair is told, one «what to do», and no mark
     mark: noMark('بدو جرعة cephalexin؟', '❌ غلط\n\nما بنعطي cephalexin [1].') === 'ما بنعطي cephalexin [1].', kept: /^❌/.test(noMark('Aspirin is a prodrug. صح ولا غلط؟', '❌ غلط\nهو active.')), only: noMark('x?', '✅ صح') === '✅ صح' }) || a;
 });
 
+await item(214, 'with every model out the interactions table answers by itself, free (owner, 2026-12-27)', async () => {
+  const r = await ask({ q: 'بصير ناخد colchicine مع clarithromycin؟', mode: 'ddi' }, { main: null });
+  return all({ ok: r.status === 200, no: /^لأ، مش آمن/.test(r.a || ''), sev: /خطير/.test(r.a || ''), src: /pubmed/.test(JSON.stringify(r.src || '')), free: !r.used }) || JSON.stringify(r).slice(0, 600);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
