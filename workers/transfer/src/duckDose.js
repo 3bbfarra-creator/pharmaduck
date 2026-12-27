@@ -121,7 +121,12 @@ function readSources(texts) {
     let last = [];
     return { own: !!x.own, mine: !!x.mine, title, all: digits(x.t), rows: rows.map((r) => {
       const dr = drugsOf(r).map((d) => d.w);
-      const ds = dosesOf(r).map((d) => ({ ...d, drugs: d.drugs.length ? d.drugs : [...last, ...title] }));
+      // a web page's table, all in one line: whose column an amount is in is not known, and «24 hours |» is how often
+      const grid = /-{3}\s*\|/.test(r), sr = digits(r), every = grid && /interval|frequency/i.test(sr);
+      const ds = dosesOf(r).map((d, i, l) => {
+        const h = every && !d.keys.length ? sr.slice(d.end, i + 1 < l.length ? l[i + 1].at : d.end + 60).match(/\|\s*(\d{1,2})\s*(?:h(?:ou)?rs?|h)\s*\|/i) : null;
+        return { ...d, ...(h ? { keys: [h[1]] } : {}), drugs: grid && dr.length > 1 ? dr : d.drugs.length ? d.drugs : [...last, ...title] };
+      });
       if (dr.length) last = dr;
       const s = digits(r);
       // «Cefotaxime IV | 100–150 in 2 doses» under «mg/kg»: numbers whose unit is in the table's title
@@ -162,7 +167,7 @@ const LEAD = /(?:[،,]\s*)?(?:(?:و|أو|او|or|and)\s+)?(?:(?:و?ب?(?:ال)?�
 const DOSEY = /جرع|\bdos(?:e|es|age|ing)\b|أقصى|\bmax/i;
 const DANGER = new RegExp(`${/ممنوع|ما بينفع|ما بتاخد|نتجنب|نتجنّب|بنتجنب|تجنب|تجنّب|خطر|avoid|contraindicat|not recommended|unsafe/.source}|${NO_FUS}`, 'i');
 // «ما تتجاوزي 3 g»: without the number the sentence says something else, so it goes whole
-const BOUND = /(?:(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|(?:ت|ي|ن)?تجاوز\p{L}*|(?:ت|ي|ن)زيد\p{L}*(?:\s+عن)?|زيادة عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|(?<!\p{L})(?:لـ|إلى|الى|to)|[<>≤≥])\s*(?:الـ?\s*)?(?:\**\s*[([«"]\s*)?(?:الـ?\s*)?$/iu;
+const BOUND = /(?:(?:regimen|schedule|course|total) of|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من|فوق|تحت|لحد|(?:ت|ي|ن)?تجاوز\p{L}*|(?:ت|ي|ن)زيد\p{L}*(?:\s+عن)?|زيادة عن|more than|less than|over|above|below|under|up to|exceed(?:ing|s)?|(?<!\p{L})(?:لـ|إلى|الى|to)|[<>≤≥])\s*(?:الـ?\s*)?(?:\**\s*[([«"]\s*)?(?:الـ?\s*)?$/iu;
 const LASTS = /^\s*(?:،\s*)?(?:لمدة|ولمدة|لـ?|for|x|×)\s*\d{1,2}(?:\s*(?:-|–|to)\s*\d{1,2})?\s*(?:أيام|ايام|يوم|أسابيع|اسابيع|days?|weeks?|doses|جرعات)(?![\p{L}])/iu;
 const REF = /[ \t]*\[\d{1,2}\]/g;
 

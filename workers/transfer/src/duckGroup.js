@@ -197,7 +197,7 @@ const spots = (u, w) => {
   const ds = found(u), hit = (x) => partsOf(x).some((p) => same(p, w)) || (x.cls && saysFam(w, x.cls));
   return ds.filter(hit).map((x) => { const next = ds.find((y) => y.at >= x.end && !hit(y)); return { at: x.at, to: next ? next.at : u.length }; });
 };
-const unitsOf = (t) => String(t || '').split(/\n|(?<=[.؛;])\s+/);
+const unitsOf = (t) => String(t || '').split(/\n|\s*\[\.\.\.\]\s*|\s#{1,4}\s|(?<=[.؛;])\s+/);
 const limited = (u, x) => LIMIT.test(ar(u.slice(x.at, x.to))) || BEFORE.test(ar(u.slice(0, x.at)));
 const quote = (u, x) => {
   let s = u.replace(/\[\d+\]/g, '').trim();
@@ -489,7 +489,8 @@ export function groupGuard(a, groups, secs, own, asked) {
     // «الممنوع:» and the list under it
     if (/[:：]\**\s*$/.test(l) && !all.length) { ban = bans(l); gone = false; out.push(l); return; }
     if (!l.trim()) { ban = false; out.push(l); return; }
-    if (!all.length) { if (!(gone && FOLLOWS.test(ar(l)))) { gone = false; out.push(l); } return; }
+    if (!all.length) { if (!(gone && (FOLLOWS.test(ar(l)) || hasAmount(l)))) {   // its doses under it too: amoxicillin's stayed with no name, for a boy allergic to it (2026-12-27)
+ gone = false; out.push(l); } return; }
     let lost = false, open = false;
     const cut0 = cut;
     // «does not belong to the penicillin or cephalosporin classes»: the second of them too
