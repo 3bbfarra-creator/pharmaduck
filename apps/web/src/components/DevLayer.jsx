@@ -419,7 +419,7 @@ export default function DevLayer({ QuestionFix }) {
     if (!st.dev || !st.editing) return undefined;
     const on = (e) => {
       const t = e.target && e.target.closest ? e.target : null;
-      if (!t || t.closest('.pd-dock,.pd-dock-tip,.pd-tw-back,[data-tw-ed],input,textarea,select,.pd-bd-bar,.pd-dv,.pd-bd')) return;   // the developers' own pages work as usual
+      if (!t || t.closest('.pd-dock,.pd-dock-tip,.pd-tw-back,[data-tw-ed],.pd-tw-edc,.pd-tw-order,input,textarea,select,.pd-bd-bar,.pd-dv,.pd-bd')) return;   // the developers' own pages work as usual
       const el = pickElement(t);
       if (!el) return;
       e.preventDefault(); e.stopPropagation();

@@ -11,7 +11,7 @@ import sessionJournalPlugin from './plugins/session-journal/vite-plugin-session-
 import ecommerceTrackingPlugin from './plugins/ecommerce-tracking/vite-plugin-ecommerce-tracking.js';
 import sharePagesPlugin from './plugins/vite-plugin-share-pages.js';   // a link preview per page (2026-12-04)
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -458,7 +458,22 @@ logger.error = (msg, options) => {
 	loggerError(msg, options);
 }
 
+// The ECG lab's card on /challenges: the case ids and one normal beat (100px a second, 40px a mV), read from the lab's own
+// files at build time, so the page loads none of them (App.jsx, EcgStrip).
+const ecgCard = () => {
+	const win = {};
+	for (const f of ['ecg-core.js', 'ecg-data.js']) {
+		new Function('window', readFileSync(path.join(__dirname, 'public/challenge', f), 'utf8'))(win);
+	}
+	const { wave, FS } = win.pdEcg, w = 80;   // 75 beats a minute
+	const { samples, marks } = wave({ hr: 75, fixed: true }, 3, 1), from = Math.round((marks.beats[1].p[0] - 0.08) * FS);
+	let beat = '';
+	for (let x = 0; x <= w; x++) beat += `${x ? 'L' : 'M'}${x} ${(45 - samples[from + Math.round(x / 100 * FS)] * 40).toFixed(1)}`;
+	return { ids: win.PD_ECG.cases.map((c) => c.id), beat, w };
+};
+
 export default defineConfig({
+	define: { __ECG_CARD__: JSON.stringify(ecgCard()) },
 	customLogger: logger,
 	plugins: [
 		...(isDev ? [inlineEditPlugin(), editModeDevPlugin(), iframeRouteRestorationPlugin(), sitePagesPlugin(), pocketbaseAuthPlugin(), sessionJournalPlugin()] : []),
