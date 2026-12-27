@@ -25,21 +25,28 @@ export function deviceId() {
   } catch { return ''; }
 }
 
+/* What a save from before `lbStage` counts (useGameSave.js takes it once, then clearStage() goes on from there).
+   `code`: a code opened stages in this save. Such a player keeps the stage the board already gave him (it counted to 20). */
+export function megaPast(save) {
+  const unlocked = save.unlockedStages || [];
+  const fw = save.farthestWave || {};
+  const bosses = (save.codexUnlocked && save.codexUnlocked.bosses) || [];
+  // stages 1–20 have 10 waves, 21–70 have 7 (stageWaves() in gameData.js, not imported: it is not in the first download)
+  const open = (s) => unlocked.includes(s + 1), done = (s) => (fw[s] || 0) >= (s > 20 ? 7 : 10);
+  let code = (save.cheatCodesUsed || []).includes('GIVEMEALL7772');
+  for (let s = 20; s < 70; s++) if (open(s) && !done(s)) code = true;   // the next stage is open, this one was never finished
+  let stage = 0;
+  for (let s = 1; s <= (code ? 20 : 70); s++) {
+    if (done(s) && (open(s) || ((s === 20 || s === 70) && bosses.includes('b' + s)))) stage = s;
+  }
+  return { stage, code };
+}
+
 // Mega Duck points = monsters defeated + 1000 for each stage really cleared (boss beaten, not opened by a code)
 export function megaStats(save) {
   if (!save || typeof save !== 'object') return null;
   const kills = Object.values(save.monsterKills || {}).reduce((a, b) => a + (Number(b) || 0), 0);
-  const unlocked = save.unlockedStages || [];
-  const fw = save.farthestWave || {};
-  const bosses = (save.codexUnlocked && save.codexUnlocked.bosses) || [];
-  let stage = 0;
-  // 70 stages; 1–20 have 10 waves, 21–70 have 7 (stageWaves() in gameData.js, not imported: it is not in the first download)
-  for (let s = 1; s <= 70; s++) {
-    const open = unlocked.includes(s + 1), boss = bosses.includes('b' + s);
-    // from 21 on the boss must be beaten too: a code that opens every stage is not a win
-    const beaten = (fw[s] || 0) >= (s > 20 ? 7 : 10) && (s < 20 ? open : s === 20 ? open || boss : boss && (open || s === 70));
-    if (beaten) stage = s;
-  }
+  const stage = save.lbStage ?? megaPast(save).stage;
   return { score: kills + stage * 1000, stage, kills, charId: save.equippedCharacter || '' };
 }
 
