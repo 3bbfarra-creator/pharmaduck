@@ -102,7 +102,7 @@ export function myProgress() {
   };
 }
 
-/* ---------- drug of the day ---------- */
+/* ---------- drug of the day: the answer of «خمّن الدواء», not the page /daily-drug ---------- */
 const DOD_FILES = ['dod-data', 'dod-data-1b', 'dod-data-2'];
 const dodNo = (D, d) => { const s = D.start.split('-'); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(+s[0], +s[1] - 1, +s[2])) / 864e5); };
 // the same mixed order as public/games/dod.js (keep the two the same)

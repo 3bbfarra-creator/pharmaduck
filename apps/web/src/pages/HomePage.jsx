@@ -24,6 +24,8 @@ import { useFavCount } from '@/components/FileCard';
 import EditableText from '@/components/EditableText';
 import { useInstall, promptInstall, dismissInstall } from '@/lib/utils';
 import PushBell from '@/components/PushBell';
+import DailyPill from '@/components/DailyPill';
+import { dailyOn } from '@/lib/dailyDrug';
 import { readGender, saveGender, drTitle } from '@/lib/gender';
 import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Banner } from '@/components/DevLayer.jsx';
@@ -1473,15 +1475,16 @@ const HomePage = () => {
     <section className="pd pd-home2">
       <div className="pd-wrap">
         {/* «ثبّت التطبيق» stays on the home page whenever the phone/browser can install it, next to the new-files badge */}
-        <div className="pd-home-top">
+        <div className={`pd-home-top${dailyOn(tw) && (installMode !== 'none' || newCount > 0) ? ' two' : ''}`}>
           {installMode !== 'none' && <PdInstallPill mode={installMode} />}
           {newCount > 0 ? (
             <button type="button" className="pd-badge fd" style={{ animationDelay: '.1s' }} onClick={() => window.dispatchEvent(new Event('pd:newfiles'))}>
               <i aria-hidden="true" />{newCount.toLocaleString('en')} {L('newSince')}
             </button>
-          ) : installMode === 'none' && totalFiles > 0 && (
+          ) : installMode === 'none' && totalFiles > 0 && !dailyOn(tw) && (
             <span className="pd-badge fd" style={{ animationDelay: '.1s' }}><i aria-hidden="true" />{totalFiles.toLocaleString('en')} {L('files')}</span>
           )}
+          {dailyOn(tw) && <DailyPill />}
           <PushBell />
           <ThemeToggle />
         </div>

@@ -18,6 +18,7 @@ import { isFresh } from '@/lib/fresh';
 import { useAccount, startAccountSync, accountsShown, useIsAdmin } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
+import { dailyOn } from '@/lib/dailyDrug';
 import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { isMenuGrp, placeOf } from '@/lib/builder/xpPlace';
 import { onQuack, useBackClose } from '@/lib/backClose';
@@ -233,7 +234,7 @@ const Header = ({ onHomeClick }) => {
     ...(flagOn(tw, 'grad', true) ? [{ key: 'grad', icon: '🎓', Icon: GraduationCap, label: language === 'en' ? 'Graduation project' : 'مشروع التخرج', tip: language === 'en' ? 'Graduation project helper' : 'مساعد مشروع التخرج', sub: language === 'en' ? 'Your review, step by step' : 'مراجعتك خطوة بخطوة', to: '/grad-project', current: path === '/grad-project' }] : []),
     // «خلّي الـ PDF بيبحث» (owner, 2026-12-14: «هاي الاداة هتكون للكل»): a scanned PDF back with a hidden text layer
     { key: 'pdfsearch', icon: '🔎', Icon: FileSearch, label: language === 'en' ? 'Searchable PDF' : 'خلّي الـ PDF بيبحث', tip: language === 'en' ? 'Make a scanned PDF searchable' : 'خلّي الـ PDF الممسوح بيبحث', sub: language === 'en' ? 'Scanned file in, searchable file out' : 'ملف ممسوح بيرجعلك فيه بحث ونسخ', to: '/pdf-search', current: path === '/pdf-search', added: '2026-12-14' },
-    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
+    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : dailyOn(tw) ? 'خمّن الدواء وألعاب صيدلة جديدة' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
     { key: 'mega', icon: '🦆', Icon: Bird, label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
