@@ -33,8 +33,11 @@ export function megaStats(save) {
   const fw = save.farthestWave || {};
   const bosses = (save.codexUnlocked && save.codexUnlocked.bosses) || [];
   let stage = 0;
-  for (let s = 1; s <= 20; s++) {
-    const beaten = (fw[s] || 0) >= 10 && (unlocked.includes(s + 1) || (s === 20 && bosses.includes('b20')));
+  // 70 stages; 1–20 have 10 waves, 21–70 have 7 (stageWaves() in gameData.js, not imported: it is not in the first download)
+  for (let s = 1; s <= 70; s++) {
+    const open = unlocked.includes(s + 1), boss = bosses.includes('b' + s);
+    // from 21 on the boss must be beaten too: a code that opens every stage is not a win
+    const beaten = (fw[s] || 0) >= (s > 20 ? 7 : 10) && (s < 20 ? open : s === 20 ? open || boss : boss && (open || s === 70));
     if (beaten) stage = s;
   }
   return { score: kills + stage * 1000, stage, kills, charId: save.equippedCharacter || '' };
