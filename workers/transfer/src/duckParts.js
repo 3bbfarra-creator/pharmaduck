@@ -149,11 +149,14 @@ export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one
 // plain: an ordinary question; a line from the same sources, with no English word of its own, is the answer again when half of it is there
 const BAN = new RegExp(`${/ممنوع|ممنوعة|بنتجنب|تجنّ?ب|ما بن(?:فع|عطي)|\bavoid|contraindicat|should not|must not/.source}|${NO_FUS}`, 'i');
 export function newIn(a, add, q = '', plain = false) {
+  const drugs = subsOf(`${a} ${q}`);
   const latin = (t) => t.toLowerCase().match(/[a-z]{3,}/g) || [], refs = (t) => t.match(/\[\d+\]/g) || [], old = new Set([...latin(`${a} ${q}`), ...refs(a)]), has = new Set(words(a)), asked = new Set(words(q)), nums = new Set(`${a} ${q}`.match(/\d+(?:\.\d+)?/g)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
   return String(add).split('\n').filter((l) => {
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
     const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
     if (q && words(t).length && ((BAN.test(ar(t)) && !BAN.test(ar(a))) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
+    // for a dose or a patient too: the same drugs from the same source, and no new number or ban (2026-12-27)
+    if (!plain && subsOf(t).size && refs(l).length && [...subsOf(t)].every((x) => drugs.has(x)) && refs(l).some((x) => a.includes(x)) && !BAN.test(ar(t)) && words(t).filter((x) => has.has(x) || asked.has(x)).length >= words(t).length * 0.4) return false;
     const all = Array.from(new Set(words(t))), w0 = all.filter((x) => !asked.has(x) || has.has(x)), w = w0.length ? w0 : all; const same = plain && refs(l).length && [...latin(t), ...refs(l)].every((x) => old.has(x)); return w.length && w.filter((x) => has.has(x)).length < w.length * (same ? 0.5 : 0.7); }).join('\n');
 }
 
