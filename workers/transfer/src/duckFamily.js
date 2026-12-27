@@ -152,6 +152,9 @@ export function tellAllergy(q, j, stem = q) {
   // question on bloody diarrhea was read as an NSAID allergy)
   const word = ar(j.word || '').trim();
   if (!mayBeAllergic(stem) && !(word.length > 2 && s.includes(word))) return;
+  // «what is the dose of levofloxacin?», «can he take ibuprofen?»: the one drug it asks about, and nothing that happened (2026-12-27: read as
+  // an allergy to it, and the right dose was taken out)
+  if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن)(?!\p{L})|\b(?:can|may|is|safe|should)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
   const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
   found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
   // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question

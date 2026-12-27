@@ -62,6 +62,14 @@ export function tidyText(a) {
     .split('\n').map((l) => l.replace(/(^|[\s(«:،.])\*(?![\s*])([^*\n]+?)\*(?=$|[\s).،:»!?؟])/g, '$1$2').replace(/^\s*#{1,6}\s+(.+)$/, '**$1**').replace(/\*{4}/g, '**')).join('\n');
 }
 // «Answer:» once: an English question in two parts had it on each (owner, 2026-12-26). The lines keep their count
+// «نعم، ممنوع» on «is propranolol suitable?» (2026-12-27): the word goes with what is said after it
+export const noYes = (a) => String(a).replace(/^(\s*\**)(?:نعم|[أا]ه|[أا]يوا?|yes)(\**\s*[،,.:]\s*\**)(?=(?:هو |it is |it's )?(?:ممنوع|ما بي?نفع|غير (?:مناسب|آمن)|مش (?:مناسب|آمن)|لا ي|contraindicated|not |avoid))/i, (m, s, e) => s + (/yes/i.test(m) ? 'No' : 'لأ') + e);
+// a writer that stopped in the middle of a word and began its lines again, in one reply: the first of the two goes
+export function restarted(a) {
+  let t = String(a);
+  for (const l of t.split('\n')) { const k = l.trim().slice(0, 50), i = k.length < 50 ? -1 : t.indexOf(k), j = i < 0 ? -1 : t.indexOf(k, i + 50); if (j > 0) t = t.slice(0, i) + t.slice(j); }
+  return t;
+}
 export function onceSaid(a) {
   let n = 0;
   return String(a).split('\n').map((l) => l.replace(/^(\s*(?:[-•]\s+)?)\**(?:answer|الجواب)\**\s*[:：]\**\s*/i, (m, s) => (n++ ? s : m))).join('\n');
