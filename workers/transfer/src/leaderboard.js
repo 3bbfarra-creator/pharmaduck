@@ -118,7 +118,7 @@ export async function lbSubmit(body, env, now) {
   const md = body.md || {}, ph = body.ph || {};
   const v = {
     name: cleanName(body.name), gender: body.gender === 'f' ? 'f' : (body.gender === 'm' ? 'm' : ''),
-    md_score: int(md.score, 50000000), md_stage: int(md.stage, 20), md_char: txt(md.char, 40),
+    md_score: int(md.score, 50000000), md_stage: int(md.stage, 70), md_char: txt(md.char, 40),
     ph_texts: int(ph.texts, 1000), ph_clicks: int(ph.clicks, 100000000), ph_ach: int(ph.ach, 1000), ph_rare: txt(ph.rare, 20),
   };
   const week = weekOf(now);
