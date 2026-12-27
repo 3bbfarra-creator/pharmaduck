@@ -2944,6 +2944,14 @@ await item(219, 'a drug the answer itself, with its source, keeps from a pregnan
   return all({ self: of(real) === 'ginger', en: of('Ginger helps [1]. It is best avoided during pregnancy [1].') === 'ginger', gone: !/هو الخيار الوحيد/.test(r.a), time: !of('Avoid TMP-SMX in pregnancy near term [1].'), bare: !of('Ginger: avoid in pregnancy.'), other: !of(real, ['child']) }) === true || JSON.stringify([of(real), r.a]);
 });
 
+await item(220, '«it is preferable to avoid it during pregnancy» in a slide is of the drug the slide is on, and a run of bullets is no warning (owner, 2026-12-27)', async () => {
+  const G2 = await import('../src/duckGroup.js'), of = (t) => G2.selfNo(t, ['preg'], true).map((x) => x.t.split(':')[0]).join();
+  const slide = 'The efficacy of ginger was studied.\nData on pregnant women indicate no toxicity of\nginger root. As a precautionary measure, it is preferable to avoid the its during pregnancy.';
+  const run = 'Interventions include: changes in diet. Oral ginger • acupressure bands • avoiding iron-containing preparations in pregnancy';
+  const c = G2.cautions('ممكن تاخد ginger [1].', ['preg'], [{ h: 'x', t: run }], 'حامل وعندها غثيان، شو نعطيها؟').join();
+  return all({ slide: of(slide) === 'ginger', other: !of('Ginger is used. Alcohol should be avoided in pregnancy.'), named: !of('Ginger is used. Valerian and it: avoid valerian in pregnancy.'), run: !/iron/.test(c) }) === true || JSON.stringify([of(slide), c]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -1408,7 +1408,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   if (gs.includes('child') && !page) { const k = kidDose(g.a, secs, asked); if (k.cut) { g.a = k.a; g.cut += k.cut; } }
   let miss = false;
   if (!mcq && !page) { const w = afterRow(g.a, asked, doseAsked(asked)); g.a = w.a; g.cut += w.cut; miss = w.miss; }
-  const r = groupGuard(g.a, gs, [...secs, ...(secs.proof || []), ...selfNo(first, gs)], own, about);
+  const r = groupGuard(g.a, gs, [...secs, ...(secs.proof || []), ...selfNo(first, gs), ...secs.filter((d) => d.k !== 'web').flatMap((d) => selfNo(d.t, gs, true))], own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
   const row = r.broken && !verdict(asked, r.a) && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
   if (row) a = first = row;
@@ -2115,7 +2115,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v73|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v74|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2321,7 +2321,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => (g === 'renal' && crOf(q) ? `${drugs.join(' ') || what} dosage in renal impairment creatinine clearance table prescribing information` : g === 'child' ? `${drugs.join(' ') || what} dose in children mg/kg every hours maximum daily dose` : `${what} maximum daily dose in ${groupEn(g)}`)) : [];
       // the drug's own leaflet is asked beside the search (duckLabel.js)
       const lab = drugs.length && drugs.length < 3 && (asksDose || asksSafe(q)) ? labelOf(cache, drugs, q, mean).catch(() => ({ hits: [] })) : { hits: [] };
-      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
+      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2).map((x) => (x.trim().split(/\s+/).length < 3 ? `${bareQ(mean) || q} ${x}` : x)) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       // nothing came back at all, which is a busy search more often than an empty web: the question itself, once more
       if (!fs.some((f) => f.hits.length)) fs[0] = await lap('web', cachedWeb(cache, `${q} treatment`, () => webFind(env, `${q} treatment`)).catch(() => ({ hits: [] })));
       const lh = (await lab).hits;

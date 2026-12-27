@@ -144,12 +144,13 @@ const AVOIDS = /(?:avoid\w*|not (?:be )?(?:recommended|used)|تجنب\S*|لا ي
 const PARTLY = /unless|high[- ]?dose|large|if possible|excessive|prolonged|long[- ]term|الا اذا|عاليه|كبيره|طويل|عند الامكان/i;
 // an answer that says of a drug, with its source, «better avoided in pregnancy» does not offer it to her, and the review may have taken that
 // line out and left the offer (2026-12-27). → rows for the sources, one for each such drug
-export function selfNo(text, groups) {
+// loose: a source's own text, where «it is preferable to avoid it during pregnancy» is of the drug the sentences before were on
+export function selfNo(text, groups, loose = false) {
   if (!groups.includes('preg')) return [];
   let last = null; const out = new Map();
-  String(text || '').split(/\n|(?<=[.؛;])\s+/).forEach((u) => {
+  (loose ? String(text || '').replace(/([^.:;\n])\n(?=[a-z])/g, '$1 ') : String(text || '')).split(/\n|(?<=[.؛;])\s+/).forEach((u) => {
     const x = ar(u), m = AVOIDS.exec(x), ds = found(u);
-    if (m && /\[\d/.test(u) && !PARTLY.test(x) && !/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x)) { const d = ds.length ? ds.length === 1 ? ds[0] : null : last; if (d && !d.cls) out.set(d.id, d.w); }
+    if (m && (loose ? !ds.length && /\b(?:it|its)\b/i.test(u) : /\[\d/.test(u)) && !PARTLY.test(x) && !/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x)) { const d = ds.length ? ds.length === 1 ? ds[0] : null : last; if (d && !d.cls) out.set(d.id, d.w); }
     if (ds.length) last = ds[ds.length - 1];
   });
   return Array.from(out.values()).map((w) => ({ h: '', t: `${w}: contraindicated in pregnancy` }));
@@ -274,7 +275,7 @@ export function cautions(a, groups, secs, asked, crossed = []) {
     const time = !groups.includes('preg') ? null : nit && d.id === nit.id ? TERM : partsOf(d).length > 1 ? TIME[w] : null;
     const full = lines.some((l) => LIMIT.test(ar(l)) && (!time || time.test(ar(l))) && spots(l, w).length);
     if (full) return;
-    for (let n = 0; n < secs.length; n++) for (const u of unitsOf(cols(secs[n].t))) {
+    for (let n = 0; n < secs.length; n++) for (const u of unitsOf(cols(secs[n].t)).flatMap((x) => (/^[^•]*:\s*•/.test(x) ? [x] : x.split(/\s•\s/)))) {   // «• oral ginger • avoiding iron-containing preparations»: two things
       // a row of a table with its cells run together, or a line on pregnancy for someone who is not pregnant, is no warning to quote
       if (!inGroup(groups, secs[n], u) || (u.match(/\|/g) || []).length > 5 || (!groups.includes('preg') && /pregnan|حامل|الحمل/i.test(u))) continue;
       const x = spots(u, w).find((y) => limited(u, y) && (!time || time.test(ar(u))));
