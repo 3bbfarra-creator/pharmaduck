@@ -390,7 +390,7 @@ async function head(ctx, T, x, d, rtl, n) {
 }
 function foot(ctx, T, x, d, rtl) {
   if (!d.show.src || !x.s.refs || !x.s.refs.length) return;
-  const t = (rtl ? 'المصدر: ' : 'Source: ') + Array.from(new Set(x.s.refs.map((r) => (r.k === 'lib' ? r.c : r.s)))).join(' · ');
+  const t = (rtl ? 'المصدر: ' : 'Source: ') + Array.from(new Set(x.s.refs.map((r) => r.s || r.c))).join(' · ');
   const L = fit(ctx, t, W - 2 * M, 40, { max: 22, min: 18, rows: 1 });
   lines(ctx, L, M, H - 70, W - 2 * M, { color: T.faint, rtl });
 }

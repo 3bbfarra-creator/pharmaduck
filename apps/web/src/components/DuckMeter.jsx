@@ -85,7 +85,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     };
     const again = () => { if (document.visibilityState === 'visible') loadUse(); };
     const gone = () => loadUse();   // it fails, and the ring empties
-    const evs = [[window, 'pd:duck-use', on], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again]];
+    const evs = [[window, 'pd:duck-use', on], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again], [window, 'focus', again], [window, 'pageshow', again]];
     evs.forEach(([x, k, f]) => x.addEventListener(k, f));
     const off = whenLanded(loadUse);
     return () => { off(); evs.forEach(([x, k, f]) => x.removeEventListener(k, f)); };

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import DuckKey from '@/components/DuckKey.jsx';
 import { countQ } from '@/lib/duckTools';
 import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
-import { askDuck } from '@/lib/duck';
+import { askDuck, nap } from '@/lib/duck';
+import DuckWait from '@/components/DuckWait.jsx';
 import { DESIGNS, MIN_STUDIES, LOW_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
   writeSetup, jobsOf, stagesOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, overClaims, coverOf, headsOf,
   rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, warnsOf, HOLD } from '@/lib/duckProp';
@@ -12,7 +13,7 @@ import DrawPreview from '@/components/DrawPreview.jsx';
 
 /* «بروبوزال» card (lib/duckProp.js tells the steps). `d` is the proposal as the chat keeps it ({ prop }), `set(fn)`
    changes it there. Only the title suggestions cost a question; the database searches are counted apart. */
-const ERRS = ['limit', 'guest', 'ownout', 'day', 'net'];
+const ERRS = ['limit', 'guest', 'ownout', 'day', 'net', 'stopped'];
 
 function Chips({ v, opts, on, dis }) {
   return (
@@ -101,7 +102,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}
     </div>
   );
-  const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;
+  const wait = say && <DuckWait say={say} t={t} />;
 
   // only for a signed-in student
   if (!signedIn()) {
@@ -205,7 +206,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
         try { return await askDuck(jobQ(cur, job, (again || 0) + tr * 7) + (tr ? '\n\nJSON only.' : ''), route, [], { mode: 'pwrite', ids: [], ...jobOpt(cur, job) }); } catch (x) {
           if (!['busy', 'net'].includes(x.code) || rest >= 3 || stop) throw x;
           setSay(T('resting'));
-          await new Promise((ok) => { setTimeout(ok, 20000 + rest * 15000); });
+          await nap(20000 + rest * 15000);
           tell(job);
         }
       }

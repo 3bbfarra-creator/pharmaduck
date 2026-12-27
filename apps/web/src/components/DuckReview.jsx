@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Check, CircleAlert, ClipboardCheck, ExternalLink, LoaderCircle, LogIn, Play, Plus, RefreshCw, TriangleAlert } from 'lucide-react';
+import DuckWait from '@/components/DuckWait.jsx';
 import DuckKey from '@/components/DuckKey.jsx';
 import { isRunning, partsOf, PARTS_MAX, runReview, verdictOf } from '@/lib/duckReview';
 
@@ -31,11 +32,11 @@ export default function DuckReview({ d, att, t, busy, route, setBusy, set, onSig
       <div className="pd-dkc-duck pd-dkc-rq pd-dkd">
         {head}{name}
         {!att ? <div className="pd-dkc-acts"><span className="pd-dk-dim">{t('duck.conv.gone')}</span><button type="button" onClick={onAgain}><Plus size={14} />{t('duck.att.add')}</button></div>
-          : on || left ? <p className="pd-dkd-say" role="status"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{left ? T('w_pics', { n: left }) : k === 'part' && all < 2 ? T('w_one') : T('w_' + k, { n, all })}</p>
+          : on || left ? <DuckWait say={left ? T('w_pics', { n: left }) : k === 'part' && all < 2 ? T('w_one') : T('w_' + k, { n, all })} t={t} />
             : cost > 0 && (
               <>
                 {cost > 1 && <p className="pd-dk-dim">{T('cost', { n: cost })}</p>}
-                {err && <div className="pd-dkd-err"><span>{t('duck.err.' + (['limit', 'guest', 'ownout', 'day', 'net'].includes(err) ? err : 'busy'))}</span>
+                {err && <div className="pd-dkd-err"><span>{t('duck.err.' + (['limit', 'guest', 'ownout', 'day', 'net', 'stopped'].includes(err) ? err : 'busy'))}</span>
                   {err === 'guest' && <button type="button" onClick={onSignIn}><LogIn size={14} />{t('duck.signin')}</button>}
                   {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}</div>}
                 <div className="pd-dkc-acts"><button type="button" className="go" disabled={busy} onClick={go}>{err ? <RefreshCw size={14} /> : <Play size={14} />}{err ? t('duck.retry') : T('go')}</button></div>

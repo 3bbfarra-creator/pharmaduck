@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import DuckKey from '@/components/DuckKey.jsx';
 import { Presentation, LoaderCircle, ArrowUp, ArrowDown, X, Plus, Download, RotateCcw, Check, Eye, EyeOff, ListOrdered, Settings2, FileText, LogIn, ChevronLeft, ChevronRight, FileDown, Pencil, Globe } from 'lucide-react';
-import { askDuck } from '@/lib/duck';
+import { askDuck, nap } from '@/lib/duck';
+import DuckWait from '@/components/DuckWait.jsx';
 import { countQ } from '@/lib/duckTools';
 import NoteLine from '@/components/DuckNote';
 import { N_OPTS, LANGS, AUDS, DETAIL, THEMES, THEME_KEYS, SHOW, pOf, costOf, outlineQ, lacks, lackQ, refsOf, refPages, idsOf, jsonOf, planOf, chunksOf, sid, keptOf, writeDeck, allOut } from '@/lib/duckDeck';
@@ -10,7 +11,7 @@ import { DECK, desOf } from '@/lib/duckDesigns';
 /* «برزنتيشن» card in «Quack» (lib/duckDeck.js tells the steps). `d` is the deck as the chat keeps it (a message
    { deck }), `set(fn)` changes it there, so it is saved with the chat. `docFor(q)` gives the file sent with the request,
    while the page is open (a file is never kept in the chat). Each request to the worker costs one question of the day. */
-const ERRS = ['limit', 'guest', 'ownout', 'day', 'net'];
+const ERRS = ['limit', 'guest', 'ownout', 'day', 'net', 'stopped'];
 
 function Chips({ v, opts, on, label, dis }) {
   return (
@@ -62,7 +63,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
     up({ st: 'build', rev: had ? d.rev : undefined, nosrc: [] });
     try {
       const cur = await writeDeck(d, {
-        route,
+        route, nap,
         say: (k) => setSay(T('writing').replace('{k}', Math.min(k, all)).replace('{n}', all)),
         ask: (q, { ids, redo, pos, look }) => askDuck(q, route, [], { mode: 'deckfill', lang: d.lang, ids, find: d.topic, look, ...(redo ? { redo: 1 } : {}), ...(docFor(d.topic + ' ' + pos.map((k) => d.plan.slides[k].t).join(' ')) || {}) }),
         on: ({ slides, left, rev, nosrc, nums }) => { had = Object.keys(slides).length; up((x) => ({ slides: { ...x.slides, ...slides }, left, rev, nosrc, ...(nums.length ? { nums } : {}) })); },
@@ -132,7 +133,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
       {(err === 'guest' || err === 'limit') && <DuckKey t={t} />}
     </div>
   );
-  const wait = say && <p className="pd-dkd-say"><LoaderCircle size={15} className="pd-dk-spin" aria-hidden="true" />{say}</p>;
+  const wait = say && <DuckWait say={say} t={t} />;
 
   if (d.st === 'setup') {
     return (
@@ -304,7 +305,7 @@ export default function DuckDeck({ d, set, busy, setBusy, route, docFor, t, en, 
           </div>
           {dl === 'bad' && <p className="pd-dkd-err"><span>{T('dlBad')}</span></p>}
           <p className="pd-dk-dim">{T('dlSay')}</p>
-          <p className="pd-dk-dim">{T('kept').replace('{n}', kept.length + (d.show.cover ? 1 : 0) + (d.show.refs ? refPages(refsOf(d, kept)).length : 0))}</p>
+          <p className="pd-dk-dim">{T('kept').replace('{n}', kept.length + (d.show.cover ? 1 : 0) + (d.show.refs ? refPages(refsOf(d, kept)).length : 0)).replace('{c}', kept.length)}</p>
         </>
       )}
     </div>
