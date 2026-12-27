@@ -100,12 +100,10 @@ if (typeof window !== 'undefined') {
   checkNow();
 }
 
-/* "Install the app" button on the home page (approved 2026-11-17).
+/* "Install the app" (approved 2026-11-17; since 2026-12-27 an icon in the top bar, components/InstallButton.jsx).
    Android / desktop Chrome: we keep the browser's install event and open its install window from our button.
    iPhone Safari: there is no install event, so the button shows the 3 Add to Home Screen steps instead.
-   Hidden when the app is already installed or opened from its icon, and for 14 days after ✕. */
-const INSTALL_DISMISS_KEY = 'pdx_install_dismiss';
-const INSTALL_DISMISS_DAYS = 14;
+   Hidden when the app is already installed or opened from its icon. */
 let deferredInstall = null;
 let installMode = 'none';            // 'prompt' | 'ios' | 'none'
 const installListeners = new Set();
@@ -122,13 +120,9 @@ export function isIosSafari() {
   return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV/.test(ua);
 }
 
-function installDismissedRecently() {
-  try { return Date.now() - (+localStorage.getItem(INSTALL_DISMISS_KEY) || 0) < INSTALL_DISMISS_DAYS * 864e5; } catch (e) { return false; }
-}
-
 function refreshInstall() {
   let next = 'none';
-  if (!isStandalone() && !installDismissedRecently()) next = deferredInstall ? 'prompt' : (isIosSafari() ? 'ios' : 'none');
+  if (!isStandalone()) next = deferredInstall ? 'prompt' : (isIosSafari() ? 'ios' : 'none');
   if (next !== installMode) { installMode = next; installListeners.forEach((fn) => fn()); }
 }
 
@@ -136,19 +130,14 @@ export function useInstall() {
   return useSyncExternalStore((fn) => { installListeners.add(fn); return () => installListeners.delete(fn); }, () => installMode, () => 'none');
 }
 
-export function dismissInstall() {
-  try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch (e) { /* storage may be blocked */ }
-  refreshInstall();
-}
-
-/* opens Chrome's install window; if the visitor says no, the button rests for 14 days like ✕ */
+/* opens Chrome's install window; if the visitor says no, the button goes until the browser offers it again */
 export async function promptInstall() {
   const e = deferredInstall;
   if (!e) return false;
   deferredInstall = null;
   let accepted = false;
   try { e.prompt(); const choice = await e.userChoice; accepted = !!choice && choice.outcome === 'accepted'; } catch (err) { /* prompt can only be used once */ }
-  if (!accepted) dismissInstall(); else refreshInstall();
+  refreshInstall();
   return accepted;
 }
 

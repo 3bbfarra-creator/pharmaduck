@@ -484,6 +484,8 @@ export const translations = {
         allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة]', endText: 'وصلت[|ي] آخر الطريق'
       },
       installApp: 'ثبّت التطبيق',
+      inst: { title: 'ليش تثبّت التطبيق؟', h0: 'بيشتغل بدون نت', d0: 'التحديات والألعاب بتضل معك', h1: 'إشعارات', d1: 'معلومات صيدلانية وأخبار الموقع',
+        h2: 'شاشة كاملة', d2: 'بدون شريط المتصفح', h3: 'بكبسة وحدة', d3: 'البطة على شاشتك، وما بدها متجر' },
       // «أدوية آمنة للحامل» (2026-11-28, pages/PregnancySafePage.jsx; the drug notes in src/data/pregnancySafe.js are Arabic)
       preg: { title1: 'أدوية آمنة', title2: 'للحامل', guides: 'نوع الدليل', tabFull: 'الدليل الكامل', tabPreg: 'دليل الحامل', count: '{n} دواء', menu: 'أدوية آمنة للحامل', menuSub: 'بالاسم العلمي والتجاري',
         lead: 'الأدوية اللي مراجع النسائية والتوليد بتعتبرها آمنة عموماً بالحمل، مرتبة حسب الشكوى، مع شروط كل واحد.',
@@ -1028,6 +1030,8 @@ export const translations = {
         allOf: 'All semesters of', endTitle: 'Congratulations, doctor', endText: "You've reached the end of the road"
       },
       installApp: 'Install the app',
+      inst: { title: 'Why install the app?', h0: 'Works offline', d0: 'Challenges and games stay with you', h1: 'Notifications', d1: 'Pharmacy facts and site news',
+        h2: 'Full screen', d2: 'No browser bar', h3: 'One tap away', d3: 'The duck on your screen, no app store' },
       preg: { title1: 'Pregnancy-safe', title2: 'medicines', guides: 'Guide', tabFull: 'Full guide', tabPreg: 'Pregnancy guide', count: '{n} medicines', menu: 'Pregnancy-safe medicines', menuSub: 'Generic and trade names',
         lead: 'Medicines that obstetrics sources consider generally safe in pregnancy, by complaint, with each one\'s conditions. Notes are in Arabic.',
         warn: 'Generally safe is not safe for every pregnancy: always at the labelled dose, for the shortest time, after asking a doctor or pharmacist, especially in the first 3 months or with a chronic condition.',
