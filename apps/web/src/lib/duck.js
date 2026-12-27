@@ -91,6 +91,35 @@ export async function searchNotes(q, route = '', n = 4) {
   return scored.filter(([s]) => s >= top * 0.35).slice(0, n).map(([, i]) => docs[i]);
 }
 
+// a wide topic («β-lactam antibiotics», «anticoagulants»): sections of every chapter that covers it, not the nearest few, which came all from one
+// (owner, 2026-12-27). The words its best sections share (its drugs) find the chapters that go by them; then each chapter gives one section a turn
+const PLAIN = /^(?:drugs?|antibiotics?|agents?|therapy|treatment|patients?|disease|effects?|used|with|from|into|that|this|also|other|more|than|dose|acute|chronic|high|after|before|oral|classification|mechanism|general)$/;
+export async function broad(topic, n = 12) {
+  const { docs, toks, df, avg } = await load(), N = docs.length;
+  const idf = (w) => Math.log(1 + (N - (df.get(w) || 0) + 0.5) / ((df.get(w) || 0) + 0.5));
+  const score = (i, ws) => ws.reduce((a, w) => { const f = toks[i].tf.get(w); return f ? a + idf(w) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * (toks[i].len / avg))) : a; }, 0);
+  const all = Array.from(new Set(words(topic))), own = all.filter((w) => !PLAIN.test(w)), ws = own.length ? own : all;
+  // the chapter that goes by its name («Antidiabetics» for diabetes), and the drug chapter it is in: whole, and first
+  const stem = (w) => w.slice(0, Math.max(5, w.length - 2)), titled = (d) => d.c && ws.every((w) => words(`${d.c} ${d.ce}`).some((x) => (w.length > 5 ? x.includes(stem(w)) : x === w)));
+  const home = docs.filter((d) => titled(d)), homes = new Set(home.map((d) => `${d.r}|${d.c}`));
+  const near = [...docs.map((d, i) => [homes.has(`${d.r}|${d.c}`) ? 99 : 0, i]).filter(([x]) => x).slice(0, 8), ...docs.map((d, i) => [ws.filter((w) => toks[i].tf.has(w)).length >= Math.ceil(ws.length * 0.6) ? score(i, ws) : 0, i]).filter(([x]) => x > 0).sort((x, z) => z[0] - x[0]).slice(0, 12)].slice(0, 12);
+  if (!near.length) return [];
+  const sum = new Map();
+  near.forEach(([, i]) => toks[i].tf.forEach((f, w) => { if (/^[a-z][a-z-]{4,}$/.test(w) && !PLAIN.test(w) && !ws.includes(w) && df.get(w) < N / 25) { const x = sum.get(w) || [0, 0]; sum.set(w, [x[0] + 1, x[1] + Math.min(f, 4) * idf(w)]); } }));
+  const kin = Array.from(sum).filter(([, x]) => x[0] >= Math.min(3, Math.max(2, near.length / 3))).sort((a, z) => z[1][0] * z[1][1] - a[1][0] * a[1][1]).slice(0, 6).map(([w]) => w);
+  const at = new Map();
+  docs.forEach((d, i) => { const x = score(i, ws) + (d.c ? score(i, kin) * 0.5 : 0); if (x > 0) { const k = `${d.r}|${d.c}`; (at.get(k) || at.set(k, []).get(k)).push([x, d]); } });
+  if (!at.size) return home.slice(0, n);
+  const chs = Array.from(at.values()).map((l) => l.sort((a, z) => z[0] - a[0])).map((l) => [l.slice(0, 4).reduce((a, x) => a + x[0], 0) * (l[0][1].c ? 1 : 0.4), l]).sort((a, z) => z[0] - a[0]);
+  const good = chs.filter(([x]) => x >= chs[0][0] * 0.3).slice(0, 6), out = home.slice(0, Math.ceil(n / 2));
+  const rx = good.map(([, l]) => l[0][1]).find((d) => d.r === '/challenge');
+  const turn = (r) => good.forEach(([, l]) => { if (l[r] && out.length < n && l[r][0] >= l[0][0] * 0.25 && !out.includes(l[r][1])) out.push(l[r][1]); });
+  turn(0);
+  if (rx && !home.some((d) => d.r === rx.r)) out.push(...docs.filter((d) => d.r === rx.r && d.c === rx.c && !out.includes(d)).slice(0, Math.max(0, n - out.length)));
+  for (let r = 1; out.length < n && r < 6; r++) turn(r);
+  return out;
+}
+
 // hist: the chat's earlier turns [{ q, a }]; a short follow-up («وليش؟») is searched together with the question before it
 /* The student's own free Gemini key (owner, 2026-12-22; components/DuckKey.jsx): on this device only. «token» in its name keeps it out
    of «حسابي» and «نقل تقدمي» (SKIP in progressTransfer.js). The worker uses it for the request it comes with and stores nothing. */

@@ -164,7 +164,7 @@ const down = new Map();
 const said = (r) => (typeof r === 'string' ? r : r && (r.response ?? (((r.choices || [])[0] || {}).message || {}).content));
 // one request to a small model: read(text) → the result, or null when it can't be used and the next model is asked.
 // env.SPARE(job, sys, text, max, ms): Google's Gemma, for the jobs in SPARED when Cloudflare answers none of them (owner, 2026-12-26)
-const SPARED = ['allergy', 'left', 'hint', 'mem'];
+const SPARED = ['webq', 'allergy', 'left', 'hint', 'mem'];
 // opt: job: its name in the day's count (duckNeurons.js) · max tokens · ms before giving up on a model · tries: how many may be slow or unreadable;
 // one that fails at once takes none of them, so the only try of best() is not lost on a retired model
 // env.CF_OFF: the developers' check, as if Cloudflare's day were over. Who answered goes in env.U.by[job]: 'cf', 'vercel' or 'gemma'

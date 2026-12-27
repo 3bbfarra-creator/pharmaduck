@@ -9,7 +9,7 @@
      viva (discussion questions), poster (→ PDF), plan (a study plan made here, without the AI, → calendar).
    Every request to the worker counts as one question of the day; each card says how many before it starts.
    Pictures and drawings are never made up: a diagram is drawn here from the AI's steps, as boxes and arrows. */
-import { searchNotes, findChapter, chapters, words } from '@/lib/duck';
+import { searchNotes, broad, findChapter, chapters, words } from '@/lib/duck';
 
 /* ---------- what a message asks for ---------- */
 const T = [
@@ -55,6 +55,7 @@ export function briefAsk(q) {
 /* ---------- the topic and the chapter ---------- */
 const ASKW = /(^|\s)[وبلف]?(اعمل(ي|لي)?|سو[ّ]?ي(لي)?|ابني(لي)?|حضر(لي)?|جهز(لي)?|بدي|ساعدني|اكتب(لي)?|ممكن|لو سمحت|please|pls|make|create|build|prepare|give me|i need|i want|me|a|an|the|عن|على|عليه|عليها|فيه|فيها|حول|بخصوص|موضوع|لموضوع|ل|لي|في|من|بين|about|on|of|for|with|between|هاد|هاي|هذا|هذه|هدول|هيك|this|these|that)(?=\s|$)/gi;
 export function topicOf(q, kind) {
+  if (kind === 'plan') q = String(q).replace(/(خط[ةه]|جدول)(\s+(?:دراس[ةه]|مذاكر[ةه]|مراجع[ةه]))?\s+لل?(?=[\u0600-\u06FF]{4})/, '$1$2 ');   // «خطة لمضادات التخثر»: the ل is «for»
   const [, re] = T.find(([k]) => k === kind) || [0, /$^/];
   let t = NWORD.reduce((s, [re]) => s.replace(re, ' '), String(q)).replace(/[٠-٩\d]{1,3}\s*(سؤال|أسئل[ةه]|اسئل[ةه]|بطاق[ةه]|بطاقات|questions?|cards?|يوم|أيام|ايام|days?)/gi, ' ');
   t = t.replace(re, ' ').replace(/(امتحان|اختبار|كويز|تجريبي[ةه]?|بطاقات|جدول|مقارن[ةه]|سؤال|أسئل[ةه]|اسئل[ةه]|النقاط|questions?|cards?|exam|quiz|test|شابتر|chapter)/gi, ' ');
@@ -104,10 +105,10 @@ export async function newTool(kind, q, route, docName) {
     cards: { n: n ? Math.max(5, Math.min(60, n)) : 20 },
     table: { aspects: '' },
     flow: {},
-    viva: { n: n ? Math.max(5, Math.min(20, n)) : 10, aud: 'grad' },
+    viva: { n: n ? Math.max(5, Math.min(20, n)) : 10, aud: /شفوي|دكتور|oral/i.test(q) ? 'doc' : 'grad', lang: /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en' },
     poster: { who: '' },
     patient: { lvl: 'm' },
-    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: [] },
+    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: ch ? [ch.c] : [] },
   }[kind] || {};
   return { ...base, ...more };
 }
@@ -118,22 +119,36 @@ export async function chapterOf(ch) {
   return (await chapters()).find((x) => x.r === ch.r && x.c === ch.c) || null;
 }
 // the sections a tool reads, in groups of `size` for one request each
-export async function sectionGroups(t, route, size = 6) {
+// wide: one group, for a tool that makes one request
+export async function sectionGroups(t, route, size = 6, wide = false) {
   const ch = await chapterOf(t.ch);
   if (ch) {
+    // one request on a whole chapter: sections from all along it, not its first ones
+    if (wide && ch.ids.length > 8) { const at = Array.from({ length: 8 }, (_, k) => Math.round((k * (ch.ids.length - 1)) / 7)); return [{ ids: at.map((k) => ch.ids[k]), hs: at.map((k) => ch.hs[k]) }]; }
     const out = [];
     for (let k = 0; k < ch.ids.length; k += size) out.push({ ids: ch.ids.slice(k, k + size), hs: ch.hs.slice(k, k + size) });
     return out;
   }
   let found = [];
-  try { found = await searchNotes(t.topic || (t.ch && t.ch.c) || '', route, size); } catch { /* none */ }
-  return [{ ids: found.map((x) => x.i), hs: found.map((x) => x.h) }];
+  try { found = await broad(t.topic || (t.ch && t.ch.c) || '', wide ? 8 : size * 2); } catch { /* none */ }
+  const of = (l) => ({ ids: l.map((x) => x.i), hs: l.map((x) => x.h) });
+  // the two requests take turns over the list, so both have the nearest ones
+  return wide || found.length <= size ? [of(found.slice(0, 8))] : [0, 1].map((k) => of(found.filter((_, j) => j % 2 === k)));
 }
 export const nameOf = (t) => (t.ch ? `${t.ch.c} (${t.ch.s})` : '') || t.topic || t.doc || '';
 
 // route of a challenge → its bank in lib/xpDoors.js QBANKS
 const BANK = [['/challenge', 'pharma'], ['/organic', 'org'], ['/medchem', 'med'], ['/toxicology', 'tox'], ['/drug-design', 'dd'], ['/genetics', 'gen'], ['/pathophys', 'phys'], ['/pharmacotherapy', 'rx']];
 const bankOf = (r) => (BANK.find(([p]) => r === p || String(r).startsWith(p + '/')) || [])[1] || '';
+// the bank keeps the right answer first (owner, 2026-12-27): its options are mixed, unless their order means something («A and B», «all of the
+// above», an explanation that names a letter). The years' own exams stay as they were
+export function mixed(x, rnd = Math.random) {
+  if (x.kind === 'past' || x.o.length < 3 || x.o.some((o) => /\b(?:all|none|both|neither|any)\b.{0,20}\b(?:above|below|these|them|options?|answers?)\b|^\W*(?:both|neither)\b|كل ما (?:سبق|ذكر)|جميع ما|لا شيء مما|(?:^|\W)[a-e]\s*(?:&|\+|,|and|or|و)\s*[a-e](?:\W|$)|^\s*(?:true|false|صح|خط[أا])\b/i.test(o))
+    || /(?<!\p{L})(?:options?|choices?|answers?|(?:ال)?(?:خيار|جواب))\s*\(?[a-e1-5أبجدهـ]\)?(?![\p{L}\d])|(?:^|\s)\(?[A-E]\)/iu.test(x.e || '')) return x;
+  const at = x.o.map((_, i) => i);
+  for (let i = at.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [at[i], at[j]] = [at[j], at[i]]; }
+  return { ...x, o: at.map((i) => x.o[i]), a: at.indexOf(x.a) };
+}
 /* the site's questions on a topic or chapter: its subject's bank and past exams, the ones sharing the most words with it */
 export async function siteQuestions(t, route, n) {
   let r = t.ch ? t.ch.r : '';
@@ -156,16 +171,19 @@ export async function siteQuestions(t, route, n) {
     return [on ? s + (x.kind === 'past' ? 0.5 : 0) : 0, x];
   }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
   // azithromycin is not offered for a pregnant woman's UTI (workers/transfer/src/duckKeep.js); the bank itself stays as it is
-  return scored.slice(0, n).map(([, x]) => (/pregnan|حامل/i.test(x.q) && /cystitis|\buti\b|urinary|بول|مثانة/i.test(x.q) && /azithromycin/i.test(x.e || '') ? { ...x, e: x.e.replace(/\s*(?:أو|،|,|or)\s*azithromycin/gi, '') } : x));
+  return scored.slice(0, n).map(([, x]) => mixed(x)).map((x) => (/pregnan|حامل/i.test(x.q) && /cystitis|\buti\b|urinary|بول|مثانة/i.test(x.q) && /azithromycin/i.test(x.e || '') ? { ...x, e: x.e.replace(/\s*(?:أو|،|,|or)\s*azithromycin/gi, '') } : x));
 }
 // «شو المهم» (a TEXT tool): the question goes with the stems of the site's past questions on it
 export async function hotExtra(q, route) {
   const t = { topic: topicOf(q, 'hot'), ch: null };
   try { const f = await findChapter(q, route); if (f && f.pick) t.ch = { s: f.pick.s, r: f.pick.r, c: f.pick.c }; } catch { /* none */ }
-  const qs = await siteQuestions(t, route, 15);
-  if (!qs.length) return '';
-  return '\n\nأسئلة سابقة من الموقع عن الموضوع:\n' + qs.map((x, k) => `${k + 1}. ${x.q.replace(/\s+/g, ' ').slice(0, 220)}${x.kind === 'past' ? ' (امتحان سابق)' : ''}`).join('\n');
+  const [qs, g] = await Promise.all([siteQuestions(t, route, 15), sectionGroups(t, route, 8, true)]);
+  return { ids: g[0].ids, more: qs.length ? '\n\nأسئلة من الموقع عن الموضوع:\n' + qs.map((x, k) => `${k + 1}. ${x.q.replace(/\s+/g, ' ').slice(0, 220)}${x.kind === 'past' ? ' (امتحان سابق)' : ''}`).join('\n') : '' };
 }
+// a question of a past year's exam (owner, 2026-12-27): those are left out of Quack's sources on purpose, so he says so, says where they are, and
+// offers ones like them. Not when he sends one to be solved or explained
+export const pastAsk = (q) => q.length < 140 && /(?:سؤال|(?:أ|ا)سئل[ةه]|امتحان\S*).{0,18}(?:سابق|سنوات|السنين|قديم)|past (?:exams?|papers?|questions?)|previous (?:years?|exams?)/i.test(q) && /(?:أ|ا)?عطي|جيب|هات|بدي|بدنا|ورج|في عند|عندك|اعرض|طلع|give|show|get|have|want|find/i.test(q) && !/حل[ّ]?|اشرح|ليش|solve|explain|راجع/i.test(q);
+export const pastTopic = (q) => topicOf(q, 'exam').replace(/(?:سابق\S*|سنوات|السنين|قديم\S*|من|past|previous|years?|papers?)/gi, ' ').replace(/(?<!\p{L})(?:(?:أ|ا)?عطي\S*|جيب\S*|هات\S*|بدنا|ورجيني|عندك|اعرض\S*|show|get|have|want|find|any)(?!\p{L})/giu, ' ').replace(/\s+/g, ' ').trim();
 
 /* ---------- the requests (JSON shapes the worker's TOOL_SYS answers) ---------- */
 const LANG = { en: 'بالإنجليزي كله', ar: 'بالعربي البسيط والمصطلحات بالإنجليزي', mix: 'العناوين والمصطلحات بالإنجليزي، والشرح بالعربي البسيط' };
@@ -195,7 +213,7 @@ export const Q = {
   table: (t) => [
     `اعمل جدول مقارنة: ${t.topic}.${doc(t)}`,
     t.aspects ? `قارن من ناحية: ${t.aspects}.` : 'اختار أهم نواحي المقارنة للامتحان (الآلية، الاستخدام، الآثار الجانبية، الجرعة، الميزات… حسب الموضوع)، 5–9 صفوف.',
-    'head: أول خانة «وجه المقارنة» وبعدها أسماء اللي بنقارنهم. rows: كل صف أول خانة اسم الناحية وبعدها قيمة لكل واحد، قصيرة. note: أهم فرق بجملة.',
+    'head: أول خانة «وجه المقارنة» وبعدها أسماء اللي بنقارنهم. rows: كل صف أول خانة اسم الناحية وبعدها قيمة لكل واحد، قصيرة، بدون إعادة اسم الناحية جوّاها. قيمة مش بالمقاطع اكتبها «—». note: أهم فرق بجملة.',
     'الصيغة بالضبط:\n{"title":"...","head":["","A","B"],"rows":[["...","...","..."]],"note":"..."}',
   ].join('\n\n'),
   flow: (t) => [
@@ -209,8 +227,11 @@ export const Q = {
     'الصيغة بالضبط:\n{"title":"...","who":"...","say":"...","hx":"...","meds":"...","allergy":"...","vitals":"...","labs":"...","dx":"...","plan":"...","keys":["..."]}',
   ].join('\n\n'),
   viva: (t) => [
-    `اكتب ${t.n} سؤال ممكن ${t.aud === 'doc' ? 'الدكتور يسألها بالامتحان الشفوي' : 'لجنة المناقشة تسألها للطالب'} عن ${nameOf(t)}، مع جواب نموذجي قصير لكل سؤال.${doc(t)}`,
-    'نوّع: أسئلة أساسية، ليش ومش كيف، نقاط ضعف وحدود، وأسئلة «شو لو». a جواب 2–3 جمل. tip نصيحة قصيرة لكيف يجاوب.',
+    t.aud === 'doc' ? `اكتب ${countQ(t.n)} ممكن الدكتور يسألها بالامتحان الشفوي عن ${nameOf(t)}، مع جواب نموذجي قصير لكل سؤال.${doc(t)}`
+      : `اكتب ${countQ(t.n)} ممكن لجنة المناقشة تسألها للطالب عن مشروع تخرجه: «${nameOf(t)}»، مع جواب نموذجي قصير لكل سؤال.${doc(t)}`,
+    t.aud === 'doc' ? 'نوّع: أسئلة أساسية، ليش ومش كيف، نقاط ضعف وحدود، وأسئلة «شو لو».'
+      : `الأسئلة عن المشروع نفسه: ليش هالموضوع، سؤال البحث، تصميم الدراسة وليش هو، العينة وحجمها وكيف انختارت، أداة جمع البيانات وصدقها، التحيّز وكيف قللوه، الأخلاقيات والموافقة، التحليل الإحصائي، حدود الدراسة، وشو بتضيف.${t.doc ? ' خدها من الملف نفسه: أرقامه وعينته وتصميمه.' : ' تفاصيل ما بتعرفها عن مشروعه (رقم العينة، المكان) ما تخترعها: خلي الجواب يقول وين يحط رقمه هو.'}`,
+    `a جواب 2–3 جمل. tip نصيحة قصيرة لكيف يجاوب. السؤال والجواب والنصيحة كلهم ${LANG[t.lang === 'en' ? 'en' : 'ar']}.`,
     'الصيغة بالضبط:\n{"qs":[{"q":"...","a":"...","tip":"..."}]}',
   ].join('\n\n'),
   poster: (t) => [
@@ -242,6 +263,8 @@ const unSrc = (s) => { const t = s
   .replace(new RegExp(`(?:the\\s+)?${REF}\\s*(?:(?:clearly |explicitly |specifically )?(?:states?|says?|mentions?|notes?|shows?|indicates?|explains?)(?: that)?|(?:بيقول|بيحكي|بيذكر|يذكر|ذكر)(?: انه| إنه| أن)?)\\s*[,:]?\\s*`, 'gi'), '')
   .replace(new RegExp(`\\s*\\(\\s*${REF}\\s*\\)`, 'gi'), '').replace(new RegExp(`\\s*${REF}`, 'gi'), ' ').replace(/\s+([.,،؛;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 return t.replace(/(^|[.!?]\s+)([a-z])(?=[a-z]+[\s,])/g, (m, b, c) => b + c.toUpperCase()); };
+// a cell without its row's name said again («Pregnancy: safe» in the row Pregnancy); a dash is an empty cell, and the card says so
+const cellOf = (c, row) => { const t = String(c || '').trim(), n = String(row || '').trim().toLowerCase(), k = t.toLowerCase().startsWith(n) && n ? t.slice(n.length).match(/^\s*[:：–-]\s*(.+)$/s) : null; return /^[\s—–\-.]*$|^(?:n\/?a|not (?:mentioned|stated|available)|غير مذكور|مش مذكور)\.?$/i.test(t) ? '' : k ? k[1] : t; };
 export const READ = {
   // AI questions get their options shuffled (a model tends to put the answer first)
   exam: (j) => arr(j && j.qs).map((x) => {
@@ -260,7 +283,7 @@ export const READ = {
   table: (j) => {
     const head = arr(j && j.head).map((y) => str(y, 80));
     const rows = arr(j && j.rows).map((r) => arr(r).map((y) => str(y, 300))).filter((r) => r.length >= 2).slice(0, 20);
-    return head.length >= 3 && rows.length ? { title: str(j.title, 140), head, rows: rows.map((r) => head.map((_, k) => r[k] || '')), note: str(j.note, 300) } : null;
+    return head.length >= 3 && rows.length ? { title: str(j.title, 140), head, rows: rows.map((r) => head.map((_, k) => (k ? cellOf(r[k], r[0]) : r[0]))), rsrc: arr(j.rsrc).map(arr), note: str(j.note, 300) } : null;
   },
   flow: (j) => {
     const nodes = arr(j && j.nodes).map((x) => ({ id: str(x && x.id, 20), t: str(x && x.t, 60), s: str(x && x.s, 80) })).filter((x) => x.id && x.t).slice(0, 16);
@@ -281,31 +304,41 @@ export const READ = {
 
 /* ---------- the study plan (made here, no AI) ---------- */
 const DAY = 864e5;
+// what a chapter takes, in minutes: its text read slowly (60 letters a minute), then as long again by half to go over it and be asked on it
+export const minsOf = (c) => Math.max(30, Math.round((c.ls.reduce((a, x) => a + x, 0) / 60) * 1.5 / 5) * 5);
+// ph: 'learn' | 'again' | 'ask' when a chapter has several days (owner, 2026-12-27: «مضادات التخثر بـ 3 أيام» gave the 32 chapters of the subject)
 export function makePlan(chs, days, mins) {
-  const n = Math.max(1, Math.min(60, days));
-  const review = n >= 3 ? 1 : 0;
-  const mock = n >= 6 ? 1 : 0;
-  const study = Math.max(1, n - review - mock);
-  const weights = chs.map((c) => Math.max(1, c.ls.reduce((a, x) => a + x, 0)));
-  const total = weights.reduce((a, x) => a + x, 0);
-  const per = total / study;
-  const out = [];
-  let day = [], load = 0;
-  chs.forEach((c, k) => {
-    // a chapter bigger than a day takes several days, in parts
-    const parts = Math.max(1, Math.round(weights[k] / per));
-    for (let p = 0; p < parts; p++) {
-      day.push({ c: c.c, r: c.r, s: c.s, part: parts > 1 ? `${p + 1}/${parts}` : '' });
-      load += weights[k] / parts;
-      if (load >= per * 0.95 && out.length < study - 1) { out.push(day); day = []; load = 0; }
-    }
-  });
-  if (day.length) out.push(day);
+  const n = Math.max(1, Math.min(60, days)), study = Math.max(1, n - (n >= 6 ? 2 : n >= 3 ? 1 : 0));
+  const need = chs.map(minsOf), total = need.reduce((a, x) => a + x, 0), per = total / study;
+  const out = Array.from({ length: study }, () => []), put = (k, c, x) => out[Math.min(study - 1, k)].push({ c: c.c, r: c.r, s: c.s, part: '', ...x, k: 'ch' });
+  if (chs.length < study) {
+    // fewer chapters than days: each has days of its own, by its length: understood, gone over, then asked on
+    const own = chs.map(() => 1);
+    for (let left = study - chs.length; left > 0; left--) own[need.reduce((b, x, k) => (x / own[k] > need[b] / own[b] ? k : b), 0)]++;
+    let at = 0;
+    chs.forEach((c, k) => {
+      const m = own[k], learn = Math.max(1, m - 2), each = Math.max(15, Math.round(need[k] / m / 5) * 5);
+      for (let i = 0; i < m; i++) put(at + i, c, { m: each, ...(m === 1 ? {} : i === m - 1 ? { ph: 'ask' } : i >= learn ? { ph: 'again' } : { ph: 'learn', part: learn > 1 ? `${i + 1}/${learn}` : '' }) });
+      at += m;
+    });
+  } else {
+    let gone = 0;
+    chs.forEach((c, k) => {
+      // a chapter bigger than a day takes several days, in parts
+      const parts = Math.max(1, Math.round(need[k] / per)), one = need[k] / parts;
+      for (let p = 0; p < parts; p++, gone += one) put(Math.floor((gone + one / 2) / per), c, { m: Math.max(15, Math.round(one / 5) * 5), part: parts > 1 ? `${p + 1}/${parts}` : '' });
+    });
+  }
   const start = new Date(); start.setHours(0, 0, 0, 0);
-  const plan = out.map((tasks) => ({ tasks: tasks.map((x) => ({ ...x, k: 'ch' })) }));
-  if (mock) plan.push({ tasks: [{ k: 'mock' }] });
-  if (review) plan.push({ tasks: [{ k: 'review' }] });
+  const plan = out.filter((x) => x.length).map((tasks) => ({ tasks }));
+  if (n >= 6) plan.push({ tasks: [{ k: 'mock' }] }, { tasks: [{ k: 'review' }] });
+  else if (n >= 3) plan.push({ tasks: [{ k: 'mock' }, { k: 'review' }] });
   return plan.map((d, i) => ({ ...d, at: start.getTime() + i * DAY, mins, done: [] }));
+}
+// more than the days hold → { need, have } in hours, else null
+export function tooTight(chs, days, mins) {
+  const study = Math.max(1, days - (days >= 6 ? 2 : days >= 3 ? 1 : 0)), need = chs.map(minsOf).reduce((a, x) => a + x, 0), have = study * mins;
+  return need > have * 1.1 ? { need: Math.round(need / 60), have: Math.round((have / 60) * 10) / 10 } : null;
 }
 
 /* ---------- files ---------- */

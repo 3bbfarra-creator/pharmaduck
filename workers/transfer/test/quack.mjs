@@ -20,7 +20,7 @@ globalThis.caches = { default: { match: async (r) => { const v = cache.get(r.url
 const json = (x) => new Response(JSON.stringify(x), { headers: { 'content-type': 'application/json' } });
 const say = (sys, us, p) => {
   seen.push({ sys, us, p });
-  const f = /^You check whether an answer leaves/.test(sys) ? S.left ?? null : /^You judge how close/.test(sys) ? S.grade ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
+  const f = /^You check whether an answer leaves/.test(sys) ? S.left ?? null : /^You judge how close/.test(sys) ? S.grade ?? null : /asks for a web search/.test(sys) ? S.webq ?? null : /^You edit paragraphs/.test(sys) ? S.style ?? null : /^You correct paragraphs/.test(sys) ? S.facts ?? null : /مراجع علمي/.test(sys) ? S.verify ?? '{"bad":[]}' : /مدقق علمي/.test(sys) ? S.proof ?? null : /"told"/.test(sys) ? S.told ?? '{"told":false}' : /"use"/.test(sys) ? S.pick ?? '{"use":[1,2,3]}' : /You route messages/.test(sys) ? S.route ?? null : S.main;
   return typeof f === 'function' ? f(us, sys, p) : f;
 };
 globalThis.fetch = async (u, o = {}) => {
@@ -2784,6 +2784,64 @@ await item(201, 'a child\'s dose by his weight comes from the leaflet in code, a
   const h = D.noHeads('For a child:\n\n1. For fever:\n - If the temperature is less than 102.5°F[1]\n2. For arthritis:\n3. By weight: 200 mg [1]\n4. Other:', true);
   const q2 = 'حساسية بنسلين شديدة ومكتوبله cefalexin'; F.tellAllergy && F.tellAllergy(q2, { to: 'penicillin and other beta-lactams (cephalosporins)', word: 'بنسلين', how: 'severe' });
   return all({ two: kilo.length === 2 && !/Neonat/.test(kilo.join()), sum: /10 mg\/kg × 18 kg = 180 mg/.test(a), cap: /720 mg/.test(a), many: many.length === 0, heads: h === 'For a child:\n\n3. By weight: 200 mg [1]', near: /العيلتين قراب/.test(G.banFirst(q2, 'x')) }) || [a, h, G.banFirst(q2, 'x'), kilo].join('\n|');
+});
+
+const toolsLib = () => import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckTools.js'), 'utf8').replace(/^import [\s\S]*?;$/gm, '') + '\nconst words = (t) => String(t).toLowerCase().match(/[a-zα-ωء-ي]{3,}/g) || [];'));
+await item(202, 'a diagram with a feedback keeps its order: the arrow that goes back is out of the levels (owner, 2026-12-27)', async () => {
+  const { layoutFlow, backEdges } = await import(path.join(WEB, 'lib/duckFlow.js')), N = (...a) => a.map((id) => ({ id, t: id }));
+  const f = (e, n) => ({ nodes: N(...n), edges: e }), lv = (x) => layoutFlow(x).lvl;
+  const raas = f([['ag', 'a1', ''], ['ren', 'a1', ''], ['a1', 'a2', 'ACE'], ['a2', 'ald', ''], ['ald', 'ren', 'negative feedback']], ['ag', 'ren', 'a1', 'a2', 'ald']), l = lv(raas);
+  const two = f([['h', 'p', 'CRH'], ['p', 'c', 'ACTH'], ['c', 'p', 'inhibits'], ['c', 'h', 'inhibits']], ['h', 'p', 'c']), none = f([['a', 'b', ''], ['b', 'c', ''], ['a', 'c', '']], ['a', 'b', 'c']);
+  return all({ order: l.ren === 0 && l.a1 === 1 && l.a2 === 2 && l.ald === 3, side: layoutFlow(raas).edges.filter((e) => e.back).length === 1, two: backEdges(two).size === 2 && lv(two).c === 2, none: backEdges(none).size === 0 && lv(none).c === 2, self: backEdges(f([['a', 'a', '']], ['a'])).size === 1 }) || JSON.stringify(l);
+});
+await item(203, 'mL/h is worked out, a drop factor is never made up, and every answer asked for is shown (owner, 2026-12-27)', async () => {
+  const C = await import(path.join(WEB, 'lib/duckCalc.js')), q = 'D5W 500 mL over 4 hours: how many grams of dextrose and how fast?';
+  const run = (qq, steps, miss = []) => { const c = C.settle({ ask: '', miss, steps }, qq); return { c, done: C.compute(c) }; };
+  const two = run(q, [{ f: 'pct', v: { pct: [5, '%'], volume: [500, 'mL'] }, q: {} }, { f: 'drip', v: { volume: [500, 'mL'], time: [4, 'h'], factor: [1, 'gtt/mL'] }, q: {} }]);
+  const ends = C.ends(two.done).map((s) => `${s.run.x} ${s.run.u}`).join(' | ');
+  const drops = run('1 L over 8 hours, how many drops per minute?', [{ f: 'drip', v: { volume: [1, 'L'], time: [8, 'h'], factor: [20, 'gtt/mL'] }, q: {} }]), given = run('1 L over 8 h with a drop factor of 15 gtt/mL', [{ f: 'drip', v: { volume: [1, 'L'], time: [8, 'h'], factor: [15, 'gtt/mL'] }, q: {} }]);
+  const src = fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8');
+  return all({ both: /25 g/.test(ends) && /125 mL\/h/.test(ends), miss: drops.c.miss.includes('factor') && !drops.done[0].run, given: !given.c.miss.length && Math.round(given.done[0].run.x) === 31, same: Object.keys(C.FORMULAS).every((k) => new RegExp(`['· ]${k}: `).test(src)) }) || ends;
+});
+await item(204, 'a plan keeps the chapter asked for, spreads it over the days with a mock exam, and says when the time is short; bank options are mixed (owner, 2026-12-27)', async () => {
+  const D = await toolsLib(), ch = (c, n) => ({ c, r: '/x', s: 'S', ls: [n] }), kinds = (p) => p.map((d) => d.tasks.map((x) => x.ph || x.k).join('+')).join(' / ');
+  const one = D.makePlan([ch('Anticoagulants', 1400)], 3, 120), long = D.makePlan([ch('a', 4000)], 7, 120), many = D.makePlan(Array.from({ length: 12 }, (_, k) => ch('c' + k, 3000 + 400 * k)), 10, 120), mins = many.slice(0, 8).map((d) => d.tasks.reduce((a, x) => a + x.m, 0));
+  const x = { o: ['right', 'b', 'c', 'd'], a: 0, e: 'because', kind: 'tox' }, m = Array.from({ length: 40 }, () => D.mixed(x)), keep = [{ ...x, o: ['a1', 'b1', 'All of the above'] }, { ...x, o: ['x', 'y', 'Both A and B'] }, { ...x, e: 'الخيار B غلط' }, { ...x, kind: 'past' }].every((y) => D.mixed(y) === y);
+  return all({ one: kinds(one).startsWith('learn / ask / mock+review'), long: /again/.test(kinds(long)) && /ask/.test(kinds(long)) && kinds(long).endsWith('mock / review'), many: many.length === 10 && Math.max(...mins) < 2.5 * Math.min(...mins), allIn: new Set(many.flatMap((d) => d.tasks.map((t) => t.c)).filter(Boolean)).size === 12,
+    tight: !!D.tooTight(Array.from({ length: 32 }, () => ch('x', 5000)), 3, 120) && !D.tooTight([ch('x', 1400)], 3, 120), mix: m.every((y) => y.o[y.a] === 'right') && new Set(m.map((y) => y.a)).size > 2, keep }) || kinds(one) + ' || ' + kinds(long) + ' || ' + mins;
+});
+await item(205, 'a past year\'s question is told to be no source of his; a cell without its row\'s name, an empty one empty (owner, 2026-12-27)', async () => {
+  const D = await toolsLib(), yes = ['أعطيني سؤال من امتحان سابق عن الـ diuretics', 'بدي أسئلة سنوات الفارما', 'give me a past exam question on heparin'], no = ['حل هاد السؤال من امتحان سابق', 'شو يعني first pass', 'اعملي امتحان عن heparin'];
+  const t = D.READ.table({ title: 'x', head: ['', 'A', 'B'], rows: [['Pregnancy', 'Pregnancy: safe', '—'], ['Route', 'IV', 'oral']], rsrc: [[2], [1, 3]] });
+  return all({ yes: yes.every(D.pastAsk), no: !no.some(D.pastAsk), topic: /diuretics/.test(D.pastTopic(yes[0])) && !/امتحان|سابق|سؤال/.test(D.pastTopic(yes[0])), cell: t.rows[0][1] === 'safe' && t.rows[0][2] === '', src: t.rsrc[1].join() === '1,3' }) || D.pastTopic(yes[0]) + JSON.stringify(t);
+});
+
+await item(206, 'a citation is no number of the card, a patient\'s grade has no inner words, and a table\'s row names its source (owner, 2026-12-27)', async () => {
+  const d = docs.find((x) => /heparin/i.test(x.t) && /antithrombin/i.test(x.t)), ln = d.t.split(/\n/).find((x) => /antithrombin/i.test(x));
+  const fl = await ask({ q: 'ارسم', mode: 'flow', ids: [d.i], find: 'heparin' }, { main: JSON.stringify({ title: 'heparin', nodes: [{ id: '19', t: 'heparin [11]' }, { id: '23', t: 'antithrombin 987 mg' }], edges: [['19', '23', '']] }), proof: null });
+  const nums = (fl.chk.nums || []).map((x) => x.n).join(' ');
+  const proof = (us) => { const l = us.split('\n').find((x) => /^\d+\. /.test(x) && /antithrombin/i.test(x)); return JSON.stringify({ p: [[1, [+l.match(/^\d+/)[0]]]] }); };
+  const tb = await ask({ q: 'جدول', mode: 'table', ids: [d.i], find: 'heparin' }, { main: JSON.stringify({ title: 'heparin', head: ['', 'heparin', 'x'], rows: [['Mechanism', ln.replace(/\*/g, '').slice(0, 200), '—']], note: '' }), proof });
+  const g = await ask({ q: 'قيّم', mode: 'pgrade', ids: [d.i] }, { main: 'الصح: سألت عن الحساسية [1].\nالناقص: من الـ keys ما سألت عن الأدوية.' });
+  return all({ cite: !/\b(?:11|19|23)\b/.test(nums), real: /987/.test(nums), row: /"rsrc":\[\[1\]\]/.test(tb.a), grade: !/\[1\]|keys/.test(g.a) && /الأدوية/.test(g.a) }) || `${nums} | ${tb.a.slice(0, 500)} | ${g.a}`;
+});
+await item(207, 'a web search is a medical line in English, results about something else are dropped, and nothing found is not counted (owner, 2026-12-27)', async () => {
+  const E = { TAVILY_API_KEY: 'x', OPENROUTER_API_KEY: 'x' }, asked = [], webq = JSON.stringify({ q: 'GOLD (Global Initiative for Chronic Obstructive Lung Disease) triple therapy COPD', alt: 'COPD inhaled triple therapy report', must: ['copd', 'obstructive'] });
+  const T1 = (o) => { asked.push(o.query); return [{ url: 'https://www.nice.org.uk/gold', title: 'Gold jewellery', content: 'Gold prices and therapy of gold rings', score: 0.9 }, ...(asked.length > 1 ? [{ url: 'https://goldcopd.org/x', title: 'COPD report', content: 'Triple therapy in COPD with chronic obstructive disease', score: 0.9 }] : [])]; };
+  const a = await ask({ q: 'شو بتحكي GOLD عن triple therapy؟', mode: 'web' }, { webq, main: 'بالـ COPD، الـ triple therapy موجودة بالتقرير [1].', tavily: T1, web0: 1, epmc: [] }, E), first = asked[0];
+  const b = await ask({ q: 'شو بتحكي GOLD عن شي تاني؟', mode: 'web' }, { webq, main: 'x', tavily: [{ url: 'https://www.nice.org.uk/gold', title: 'Gold jewellery', content: 'Gold prices', score: 0.9 }], web0: 1, epmc: [] }, E);
+  return all({ en: /Obstructive/.test(first) && !/[\u0600-\u06FF]/.test(first), on: a.src.length > 0 && a.src.every((x) => /COPD/.test(x.h)), none: b.none === 1 && b.used === 0 }) || JSON.stringify([asked, a, b]).slice(0, 1200);
+});
+
+await item(208, 'near countries and the same people are near, another age group is not direct, and five titles are five studies with no year (owner, 2026-12-27)', async () => {
+  const G = await import('../src/duckPropCheck.js'), PR = PP;
+  const about = { title: 'Herbal medicine use among pregnant women in Hebron, Palestine: a cross-sectional survey', topic: 'herbal medicine use in pregnancy', pop: 'pregnant women', place: 'Hebron', design: 'survey', rq: '', core: [['herbal', 'medicinal plant'], ['use', 'consumption']], asp: { problem: ['herbal medicine use', 'use of herbal'], setting: ['antenatal clinic', 'hospital'], people: ['pregnan', 'antenatal'] }, same: [['herbal medicine', 'medicinal plants', 'herbs']], area: [['hebron'], ['palestin', 'west bank'], ['jordan', 'egypt', 'lebanon', 'arab']] };
+  const l = [['jo', 'Attitudes to herbal products among pregnant women in Jordan', 'A cross-sectional survey of 300 pregnant women in Jordan. 33% had used herbal medicine.'], ['kids', 'Herbal medicine use in children: a survey of parents in Norway', 'Survey of parents. Use of herbal medicine was reported for 20% of children.'], ['far', 'Herbal extract for knee osteoarthritis: a trial', 'Adults with osteoarthritis. The extract lowered pain.']].map(([k, t, ab]) => ({ k, t, ab }));
+  const by = async (g) => Object.fromEntries((await G.gradeStudies(l.map((x) => ({ ...x })), about, async () => (g === null ? null : JSON.stringify({ g: l.map((_, i) => [i + 1, g]) })))).list.map((x) => [x.k, x.g]));
+  const a = await by(null), b = await by(0), c = await by(2);
+  const j = { keys: ['x y'], titles: ['Prevalence of Herbal Medicine Use among Pregnant Women in Hebron: A Cross-Sectional Study, 2026', 'Prevalence of Herbal Medicine Consumption among Pregnant Women in Hebron: A Cross-Sectional Survey 2026–2027', 'Knowledge of Midwives about Herb–Drug Interactions in Hebron Clinics (2026)', 'Reasons Pregnant Women Give for Choosing Herbs over Antiemetics in Hebron'].map((t) => ({ t, en: t })) };
+  const t = PR.titlesOf(j, { design: 'survey', topic: 'herbal medicine use in pregnancy' }).titles.map((x) => x.en), y = PR.titlesOf(j, { design: 'survey', topic: 'herbal use in 2026' }).titles.map((x) => x.en);
+  return all({ near: a.jo >= 1 && b.jo >= 1, kids: a.kids < 2 && c.kids < 2, far: b.far === 0, no: !/20\d\d/.test(t.join()), apart: t.length === 3, asked: /2026/.test(y.join()) }) || JSON.stringify([a, b, c, t]);
 });
 
 const bad = rows.filter((r) => !r[2]);

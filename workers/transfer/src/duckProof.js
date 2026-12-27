@@ -83,7 +83,7 @@ export function pointsOf(mode, j, topic = '') {
   });
   function grid(tb, head) {
     const hd = A(tb.head).map(S);
-    A(tb.rows).forEach((r) => A(r).forEach((c, i) => { if (i && S(c).length > 3) add({ head: [head, hd[i]].filter(Boolean).join(' › '), h: S(r[0]), t: c, set: (v) => { r[i] = v; }, del: () => { r[i] = '—'; }, end: () => { tb.rows = tb.rows.filter((x) => A(x).slice(1).some((y) => S(y) && S(y) !== '—')); } }); }));
+    A(tb.rows).forEach((r) => A(r).forEach((c, i) => { if (i && S(c).length > 3) add({ head: [head, hd[i]].filter(Boolean).join(' › '), h: S(r[0]), t: c, row: r, set: (v) => { r[i] = v; }, del: () => { r[i] = '—'; }, end: () => { tb.rows = tb.rows.filter((x) => A(x).slice(1).some((y) => S(y) && S(y) !== '—')); } }); }));
   }
   if (mode === 'table') { grid(j, S(j.title)); if (S(j.note)) add({ head: S(j.title), t: j.note, set: (v) => { j.note = v; }, del: () => { j.note = ''; } }); }
   const drop = (key, one) => A(j[key]).forEach((x, i) => { if (x) add({ ...one(x), del: () => { j[key][i] = null; }, end: () => { j[key] = j[key].filter((y) => y != null); } }); });
@@ -226,6 +226,7 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   pts.forEach((p, i) => {
     const x = st[i];
     if (x.l && (x.is === 'ok' || x.is === 'fix') && p.slide) { const u = used.get(p.slide) || new Set(); x.l.forEach((l) => { if (!l.own) u.add(l.k + 1); }); used.set(p.slide, u); }
+    if (x.l && (x.is === 'ok' || x.is === 'fix') && p.row) used.set(p.row, new Set([...(used.get(p.row) || []), ...x.l.filter((l) => !l.own).map((l) => l.k + 1)]));
     if (x.is === 'fix') { p.set(x.t); rev.fix++; return; }
     if (x.is === 'ok' || x.is === 'unseen') { if (x.is === 'unseen') rev.un = (rev.un || 0) + 1; return; }
     if (x.is === 'out' && (!has || p.soft)) { rev.out++; return; }
@@ -234,7 +235,8 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   ends.forEach((f) => f());
   // a slide's sources are the ones its points were proven from
   if (by && mode === 'deckfill') A(j.slides).forEach((s) => { if (s) s.src = []; });   // one with nothing proven names no source
-  used.forEach((u, s) => { if (u.size) s.src = Array.from(u).sort((a, b) => a - b); });
+  if (mode === 'table') j.rsrc = A(j.rows).map((r) => Array.from(used.get(r) || []).sort((a, b) => a - b).slice(0, 3));   // each row's own sources
+  else used.forEach((u, s) => { if (u.size && !Array.isArray(s)) s.src = Array.from(u).sort((a, b) => a - b); });
   // a slide on the classes or the examples that speaks of one drug alone («Furosemide… Lasix… tablets», 2026-12-25) is written again
   if (by) slides.forEach((x) => { const ds = subsOf(A(x.pts || x.points).map((y) => (y ? `${S(y.h)} ${S(y.t || y)}` : '')).join('\n')); if (/classif|\btypes\b|examples|generations|تصنيف|أنواع|انواع|أمثلة/i.test(S(x.t)) && ds.size === 1 && A(x.pts || x.points).length > 1) off.add(x); });
   if (mode === 'deckfill') { if (off.size) { rev.off = off.size; rev.cut += off.size; } j.slides = A(j.slides).filter((s) => s && !off.has(s) && A(s.pts || s.points).length); }

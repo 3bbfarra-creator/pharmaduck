@@ -3,7 +3,7 @@ import DuckKey from '@/components/DuckKey.jsx';
 import { countQ } from '@/lib/duckTools';
 import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
 import { askDuck } from '@/lib/duck';
-import { DESIGNS, MIN_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
+import { DESIGNS, MIN_STUDIES, LOW_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
   writeSetup, jobsOf, stagesOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, overClaims, coverOf, headsOf,
   rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, warnsOf, HOLD } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
@@ -374,7 +374,12 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
       </label>
       {n >= MIN_STUDIES
         ? <div className="pd-dkc-acts"><button type="button" className="go" onClick={toWrite} disabled={busy}><PenLine size={14} />{T('toWrite')}</button></div>
-        : <p className="pd-dk-dim">{T('need').replace('{n}', MIN_STUDIES - n)}</p>}
+        : n >= LOW_STUDIES
+          ? <>
+            <p className="pd-dkp-warn"><TriangleAlert size={15} aria-hidden="true" /><span>{T('lowSay').replace('{n}', n).replace('{m}', MIN_STUDIES)}</span></p>
+            <div className="pd-dkc-acts"><button type="button" onClick={toWrite} disabled={busy}><PenLine size={14} />{T('lowGo').replace('{n}', n)}</button></div>
+          </>
+          : <p className="pd-dk-dim">{T('need').replace('{n}', LOW_STUDIES - n)}</p>}
     </div>
   );
 }

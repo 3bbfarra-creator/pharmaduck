@@ -13,8 +13,8 @@ import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
-import { propAsk, newProp } from '@/lib/duckProp';
-import { toolAsk, isSum, briefAsk, hasText, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
+import { propAsk, newProp, assemble } from '@/lib/duckProp';
+import { toolAsk, isSum, briefAsk, hasText, TEXT, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -521,6 +521,14 @@ export default function DuckChatPage() {
     typing(t(`duck.do.${k}T`));
     if (box.current) box.current.focus();
   };
+  // the proposal or the research written in this chat: the committee asks about it, not about a chapter (owner, 2026-12-27)
+  const ownDoc = () => {
+    const x = msgs.findLast((y) => (y.prop && y.prop.st === 'done') || (y.a && y.mode === 'report'));
+    if (!x) return null;
+    const w = x.prop ? assemble(x.prop) : { title: (String(x.a).match(/^#+\s*(.+)$/m) || [])[1] || '', body: x.a };
+    return { k: 'doc', n: String(w.title || 'project').slice(0, 120), pages: [w.body] };
+  };
+  const ownWork = (tl) => { const w = tl.kind === 'viva' && tl.aud !== 'doc' && ownDoc(); if (w) Object.assign(tl, { own: 1, doc: w.n, topic: w.n, ch: null }); };
   // «اعرضه كجدول» under how two things differ: the table's card, set up with them
   const asTable = async (topic) => {
     const tl = await newTool('table', topic, from, '');
@@ -559,6 +567,7 @@ export default function DuckChatPage() {
     if (cv) { await startConv(cv.to, a); return; }
     // a text pasted with «لخصها»: summed up from itself (owner, 2026-12-24)
     if (!a && briefAsk(typed)) { await ask(text, msgs, { mode: 'brief' }); return; }
+    if (!a && pastAsk(typed)) { const x = pastTopic(typed); setMsgs((m) => [...m, { a: t('duck.trust.past'), by: 'duck', src: [], quick: [x ? t('duck.trust.pastGo').replace('{x}', x) : t('duck.trust.pastAny')] }]); return; }
     if (a && a.k === 'doc' && reviewAsk(typed)) { startReview(typed, a); return; }
     // a file with words: only «is it a conversion?» is asked, the rest of the file's requests stay with the keyword rules
     // a picture is read meanwhile, so this costs no time
@@ -630,6 +639,7 @@ export default function DuckChatPage() {
     if (kind && !TEXT.has(kind)) {
       const tl = await newTool(kind, typed, from, a && a.k === 'doc' ? a.n : '');
       if (a && a.k === 'doc') deckDocs.current[tl.id] = a;
+      else ownWork(tl);
       setMsgs((m) => [...m, { tool: tl }]);
       return;
     }
@@ -646,8 +656,8 @@ export default function DuckChatPage() {
     if (kind === 'calc') { ask(text, msgs, isSum(text) ? { mode: 'calcx' } : { ...w, hard: 1 }); return; }
     if (kind) {
       let more = '';
-      if (kind === 'hot') { setBusy(true); try { more = await hotExtra(text, from); } catch { /* none */ } }
-      ask(text + more, msgs, { mode: kind, find: toolTopic(text, kind) });
+      let ids; if (kind === 'hot') { setBusy(true); try { ({ ids, more } = await hotExtra(text, from)); } catch { /* none */ } }
+      ask(text + more, msgs, { mode: kind, find: toolTopic(text, kind), ids });
       return;
     }
     // «اشرحلي شابتر …»: the chapter's plan (or a choice) comes from the index, free and at once
@@ -709,6 +719,7 @@ export default function DuckChatPage() {
         const n = st.n || (one ? askedN(text) : 0);
         const tl = await newTool(k, topic && !(k === 'plan' && one) ? topic + (n ? ` ${n} ${k === 'cards' ? 'cards' : 'questions'}` : '') : text, from, file ? file.n : '');
         if (file) deckDocs.current[tl.id] = file;
+        else ownWork(tl);
         setMsgs((m) => [...m, { tool: tl }]);
       } else if (k === 'chapter') {
         let c = null;
@@ -722,8 +733,8 @@ export default function DuckChatPage() {
       else if (k === 'calc') await ask(one ? text : say, msgs, isSum(one ? text : say) ? { mode: 'calcx', mean: st.mean } : { ...wants(st, one ? text : say), hard: 1, study: 1 });
       else if (TEXT.has(k)) {
         let more = '';
-        if (k === 'hot') { try { more = await hotExtra(say, from); } catch { /* none */ } }
-        await ask(say + more, msgs, { mode: k, mean: st.mean, find: topic || toolTopic(say, k) });
+        let hot; if (k === 'hot') { try { ({ ids: hot, more } = await hotExtra(say, from)); } catch { /* none */ } }
+        await ask(say + more, msgs, { mode: k, ids: hot, mean: st.mean, find: topic || toolTopic(say, k) });
       } else await ask(one ? text : say, msgs, one ? wants(st, text) : { ...wants(st, say), check: 0 });
     }
   };
@@ -994,7 +1005,7 @@ export default function DuckChatPage() {
           }
           if (m.tool) {
             const id = m.tool.id;
-            const docFor = (qq) => { const f = deckDocs.current[id]; if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
+            const docFor = (qq) => { const f = deckDocs.current[id] || (m.tool.own ? ownDoc() : null); if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
               <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn} onWeb={goWeb}
                 onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
