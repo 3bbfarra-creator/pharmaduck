@@ -153,6 +153,9 @@ export const headed = (s, hits) => String(s).split('[...]').map((x, i) => {
   const k = x.trim().slice(0, 60), from = i && k.length > 40 ? hits.map((h) => String(h.s)).map((t) => { const at = t.indexOf(k); return at > 30 ? t.slice(Math.max(0, at - 160), at).split('[...]').pop().trim() : ''; }).find((h) => h.length > 20) : '';
   return from ? ` (${from}) ${x.trimStart()}` : x;
 }).join('[...]');
+// …and it was still told as gout's: a dose for a cancer patient is read only when the question speaks of one
+const CANCER = /cancer|tumou?r|leuk|lymphoma|malignan|chemo|سرطان|ورم|أورام|كيماوي/i;
+export const notCancer = (s, q) => { const l = String(s).split('[...]'), k = CANCER.test(q) ? l : l.filter((x) => !/associated with cancer|cancer (?:therapy|patients)|tumou?r lysis/i.test(x.slice(0, 260))); return k.length ? k.join('[...]') : s; };
 export const headless = (s) => String(s).split('[...]').filter((x, i) => !i || !/^\s*\|/.test(x) || /-{3}\s*\|/.test(x)).join('[...]');
 const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
@@ -1383,7 +1386,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 const AGE_ROW = 'جرعة طفل بجدول أعمار: عمره إذا كان بآخر سطر وبأول اللي بعده (2–4 و4–6، وعمره 4)، سطره هو التاني.';
-const BEST = /^\s*(?:(?:شو|ايش|أي|اي|what|which)\s+(?:هو\s+|is\s+(?:the\s+)?)?)?(?:the\s+)?(?:ال)?(?:[أا]نسب|[أا]فضل|best|suitable)/i;
+const BEST = /(?:[أا]نسب|[أا]فضل|\bbest|most suitable)\s+(?:الـ?\s*)?(?:مضاد|دوا|علاج|خيار|مسكن|antibiotic|drug|treatment|option|choice|painkiller)|^\s*(?:(?:شو|ايش|أي|اي|what|which)\s+(?:هو\s+|is\s+(?:the\s+)?)?)?(?:the\s+)?(?:ال)?(?:[أا]نسب|[أا]فضل|best|suitable)/i;
 const pickAsked = (x, special) => (special && WHICH_DRUG.test(x)) || BEST.test(x);
 const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|علاج|نعطي|antibiotic|drug|treat|give)/i;
 async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verify, dose = '', asked = q, how = '', page = null }) {
@@ -2037,7 +2040,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v55|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v56|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2210,7 +2213,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
-      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: asksDose ? headed(h.s, hits) : headless(h.s), url: h.url }))];
+      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: asksDose ? notCancer(headed(h.s, hits), `${q} ${mean}`) : headless(h.s), url: h.url }))];
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
@@ -2250,7 +2253,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     const canWeb = risky && !factOf(q) && !page.length && !mode && !hints && !file && !seen && !img && !pairs.length;
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
-    const lost = (a, g) => (asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) && !refused(q, a) ? 'thin' : asksBack(a) ? 'back' : '');
+    // «he takes none», with its source, is the whole answer to «what dose?»: metformin in CKD 4 went to the web and came back with a trial's dose
+    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !hasAmount(a) ? 'thin' : asksBack(a) ? 'back' : '');
     const seek = async (why, a) => {
       // no drug left: the notes' own row for this patient comes before the web (duckGroup.js fromNotes)
       if (why === 'drug') {
