@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / 'apps/web'
 OUT = WEB / 'public/daily'
 BATCHES = Path(__file__).parent / 'batches'
-START = date(2026, 12, 28)   # never changes: every day is counted from it (public/daily/index.json `start`)
+START = date(2026, 12, 27)   # never changes: every day is counted from it (public/daily/index.json `start`)
 PACK = 50
 AHEAD = 400                  # days checked against the game and the spacing rules
 
