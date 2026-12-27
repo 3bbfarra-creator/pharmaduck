@@ -6,6 +6,7 @@ import { aiSmall, jsonIn } from './duckRoute.js';
 import { fold, words } from './duckText.js';
 import { subsOf } from './duckNames.js';
 import { ar, NO_FUS } from './duckFamily.js';
+import { verdict } from './duckGroup.js';
 
 const ASK = /(?<![\p{L}\p{N}])(?:و|ف)?(?:شو|ا?[إا]?يش|كيف|ليش|لماذا|قد[يّ]*ش|كم|متى|[إا]يمت[ىا]|وين|مين|هل|ما\s+(?:هو|هي|هم)|بأ?ي|[أا]ي|اشرح\p{L}*|[إا]?ذكر\p{L}*|عدّ?د\p{L}*|احكيل\p{L}*|what|why|how|when|which|where|who|should|explain|list|describe)(?![\p{L}])/giu;
 const MCQ = /(?:^|\s)[a-dA-D][).]\s|\n\s*\d+\s*[).]/;
@@ -59,7 +60,7 @@ const setApart = (x, a) => {
 export const refused = (x, a) => /جرع|\bdos(?:e|es|age|ing)\b/i.test(x) && String(a).split('\n').some((l) => /\[\d+\]/.test(l) && BAN.test(ar(l)) && [...subsOf(x)].some((d) => subsOf(l).has(d)));
 export const covered = (x, a) => {
   if (setApart(x, a)) return true;
-  if (refused(x, a)) return true;
+  if (refused(x, a) || verdict(x, a)) return true;
   const w = words(x).filter((y) => !ASKING.has(y)).map(bare);
   return w.length > 1 && String(a).replace(/:\s*\n\s*[-•*]\s*/g, ': ').split(/(?<=[.؛;!])\s+|\n/).some((l) => { if (!/\[\d+\]/.test(l) || /مش موجود|ما لقيت|not in the/i.test(l)) return false; const h = new Set(words(l).map(bare)); return w.every((y) => h.has(y)) && h.size >= w.length + 4; });
 };

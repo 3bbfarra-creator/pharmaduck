@@ -489,9 +489,12 @@ export function applyVer(a, bad, srcText, own = '') {
     // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
-    if (asSaid(was, srcText)) return;
+    // the unit of the line's own numbers is no other dose («75–100» of ceftriaxone, whose table is in mg/kg, 2026-12-27)
+    const nums = (t) => digits(t).replace(/\[\d+\]/g, ' ').replace(/^\s*\d+\s*:/, ' ').match(/\d+(?:\.\d+)?/g) || [], own1 = new Set(nums(was));
+    const unit = b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was)) && own1.size > 0 && nums(b.fix).every((n) => own1.has(n));
+    if (!unit && asSaid(was, srcText)) return;
     // the line had no dose and the correction adds one: a boy of 6 was given the row of 8 to 17 years (2026-12-27)
-    if (b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was))) return;
+    if (b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was)) && !unit) return;
     // a drug the quoted words do not name («amoxicillin», for a boy allergic to penicillin) is the reviewer's own: the line stays when the sources
     // hold its drugs (2026-12-27)
     const had = subsOf(was), said = subsOf(b.quote), inSrc = subsOf(srcText);
