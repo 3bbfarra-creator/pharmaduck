@@ -139,6 +139,9 @@ export const cols = (t) => String(t || '').split('\n').flatMap((l) => {
   if (rows.length < 2 || hd.length < 3 || hd.slice(1).filter((c) => found(c).length).length < 2) return [l];
   return [l, ...hd.slice(1).flatMap((h, k) => rows.slice(1).filter((r) => found(h).length && r.length === hd.length && /\p{L}/u.test(r[k + 1])).flatMap((r) => r[k + 1].split('؛').map((c) => `${h} = ${groupsOf(r[0]).length ? r[0] + '، ' : ''}${c.trim()}`)))];
 }).join('\n');
+// «the EMA recommends avoiding ginger during pregnancy»: as much a no as «contraindicated»; not «avoid high doses», «unless needed» (2026-12-27)
+const AVOIDS = /(?:avoid\w*|not (?:be )?(?:recommended|used)|تجنب\S*|لا ينصح\S*|ما بينصح\S*)[^.؛;\n]{0,70}(?:pregnan|حامل|الحمل|حوامل)|(?:pregnan\w*|حامل|الحمل|حوامل)[^.؛;\n]{0,40}(?:avoid\w*|not (?:be )?(?:recommended|used)|تجنب\S*|لا ينصح|ما بينصح)/i;
+const PARTLY = /unless|high[- ]?dose|large|if possible|excessive|prolonged|long[- ]term|الا اذا|عاليه|كبيره|طويل|عند الامكان/i;
 function backer(res, secs, own, strict = []) {
   const has = (re, s) => re.test(ar(s));
   const rows = [];   // { g: which groups the row speaks of, s, ban }
@@ -169,7 +172,7 @@ function backer(res, secs, own, strict = []) {
   // strict: what forbids it there wins over a row that only lists it
   // and so does «ممنوع» for the whole of a pregnancy («Trimethoprim: ممنوع، خصوصاً أول 3 شهور»), not «avoid near term»: TMP-SMX came back
   // as an option with that very line under it (2026-12-24)
-  const whole = (r) => { const x = ar(strict.length ? r.s : r.on); return r.ban && /ممنوع|contraindicated/i.test(x) && (!/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x) || /خصوص|especially|particularly/i.test(x)); };
+  const whole = (r) => { const x = ar(strict.length ? r.s : r.on); return r.ban && (/ممنوع|contraindicated/i.test(x) || (AVOIDS.test(x) && !PARTLY.test(x))) && (!/شهور|شهر|الثلث|الولاده|trimester|\bterm\b|delivery|labou?r/i.test(x) || /خصوص|especially|particularly/i.test(x)); };
   const banned = (d) => (strict.length > 0 && rows.some((r) => r.ban && r.inRow && strict.some((re) => has(re, r.s)) && about(r, d)))
     || (res.length === 1 && res[0] === GROUPS.preg[0] && rows.some((r) => r.g[0] && whole(r) && (about(r, d) || partsOf(d).some((w) => r.ids.includes(idOf(w))))));
   const by = (d) => res.map((_, k) => rows.some((r) => r.g[k] && !r.ban && about(r, d)));
@@ -452,10 +455,12 @@ export const isOld = (q) => OLD.test(ar(q)) || OLD.test(q);
 export const yesOf = (q) => YESNO.test(ar(q)) && !WHICH1.test(ar(q)) && !/جرع|\bdos(?:e|es|age|ing)\b/iu.test(ar(q)) && found(q).some((d) => !d.cls);
 // the part written after the answer forbids the drug he asked about while the answer allows it («it can be used if…», then «not recommended»,
 // 2026-12-27): the ban is the answer, and what allowed the drug goes. → the text, or '' when the two agree
-const ALLOWS = /(?<!\p{L})(?:و?(?:ب?[يت]?مكن|ممكن|بينفع|بيقدر|بتقدر|مسموح|لا مانع|ما في مانع|بناء على ما سبق))(?!\p{L})|\b(?:can|may|could) (?:be|take|use)\b|\bis (?:safe|suitable|acceptable)\b/iu;
+const ALLOWS = /(?<!\p{L})(?:و?(?:ب?[يت]?مكن|ممكن|بينفع|بيقدر|بتقدر|مسموح|لا مانع|ما في مانع|بناء على ما سبق|(?:ليس|مش|غير) (?:محظور|ممنوع)\S*))(?!\p{L})|\b(?:can|may|could) (?:be|take|use)\b|\bis (?:safe|suitable|acceptable)\b/iu;
+const UNWISE = /(?:ليس من|غير|مش|لا ي|ما ب?ي) ?(?:ال)?(?:مستحسن|ستحسن|نصح|محبذ|فضل)|not (?:advis|recommend)|poor choice/iu;
+const NOT_BAN = /(?:ليس|مش|غير) (?:محظور|ممنوع)|not (?:strictly |absolutely )?(?:contraindicated|forbidden)/i;
 export function banWins(q, a, more) {
   if (!yesOf(q) || !more) return '';
-  const ids = new Set(found(q).filter((d) => !d.cls).map((d) => d.id)), bans = (l) => { const f = found(l), r = rolesOf(l, f); return f.some((d, i) => ids.has(d.id) && r[i] === 'ban'); };
+  const ids = new Set(found(q).filter((d) => !d.cls).map((d) => d.id)), bans = (l) => { const f = found(l), r = rolesOf(l, f); return !NOT_BAN.test(ar(l)) && f.some((d, i) => ids.has(d.id) && (r[i] === 'ban' || UNWISE.test(ar(l)))); };
   const ls = String(a).split('\n'), ok = (l) => ALLOWS.test(ar(l)) && !bans(l);
   if (!String(more).split('\n').some(bans) || ls.some(bans) || !ls.some(ok)) return '';
   const heads = ls.filter((l) => isHead(l)), rest = ls.filter((l) => !isHead(l) && !ok(l));

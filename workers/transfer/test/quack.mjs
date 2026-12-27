@@ -2925,7 +2925,16 @@ await item(217, 'a day’s dose split «every 8 to 12 hours» has a dose for eac
   const one = W2.byWeight('- 40 mg/kg/day in divided doses every 8 hours [1].', s, 'جرعة amoxicillin لطفل وزنه 12 كيلو؟');
   const a = 'من الإنترنت:\n- Pseudoephedrine دواء لتخفيف احتقان الأنف. [3]\n- بناءً على ما سبق، يمكن استعماله لتخفيف الرشح إذا ما في ضغط غير متحكم فيه. [1]', no = 'من الإنترنت: لا ينصح باستخدام pseudoephedrine في مريض كبير بالسن مع BPH، لأنه بيزيد خطر الاحتباس البولي [1].';
   const q = 'كبير بالسن وعنده تضخم بروستاتا ومعه رشح، بينفع pseudoephedrine؟', w = G2.banWins(q, a, no);
-  return all({ each: /100–225 mg every 8 hours, or 150–337\.5 mg every 12 hours/.test(en), one: /= 160 mg كل 8 ساعات/.test(one), ban: /^من الإنترنت:\nلا ينصح/.test(w) && !/يمكن/.test(w), en: /^Avoid/.test(G2.banWins('80-year-old man with BPH: is pseudoephedrine ok?', 'It can be used for a cold [1].', 'Avoid pseudoephedrine in BPH [2].')), agree: !G2.banWins(q, a, 'ممكن يسبب أرق [1].') && !G2.banWins(q, no, no) }) === true || JSON.stringify([en, one, w]);
+  return all({ each: /100–225 mg every 8 hours, or 150–337\.5 mg every 12 hours/.test(en), one: /= 160 mg كل 8 ساعات/.test(one), ban: /^من الإنترنت:\nلا ينصح/.test(w) && !/يمكن/.test(w), en: /^Avoid/.test(G2.banWins('80-year-old man with BPH: is pseudoephedrine ok?', 'It can be used for a cold [1].', 'Avoid pseudoephedrine in BPH [2].')), soft: /^من الإنترنت:\nليس من المستحسن/.test(G2.banWins(q, 'من الإنترنت:\n- بناءً على ما سبق، الـ pseudoephedrine مع BPH ليس محظوراً صراحةً، بس بده حذر [1].', 'ليس من المستحسن إعطاء pseudoephedrine لمريض مسن عنده تضخم بروستاتا [1].')), agree: !G2.banWins(q, a, 'ممكن يسبب أرق [1].') && !G2.banWins(q, no, no) }) === true || JSON.stringify([en, one, w]);
+});
+
+await item(218, 'a herb is a drug to every check: one its own source keeps from a pregnant woman is not offered to her (owner, 2026-12-27)', async () => {
+  const G2 = await import('../src/duckGroup.js'), N2 = await import('../src/duckNames.js');
+  const eu = { h: 'ص 145', t: 'Ginger is effective in nausea of pregnancy in some trials. Motion sickness: 750 mg 30 minutes before travel. The EMA recommends avoiding ginger during pregnancy as a precaution.' };
+  const g = (a, t, q = 'حامل وعندها غثيان وترجيع، شو نعطيها؟') => G2.groupGuard(a, ['preg'], [{ h: 'x', t }], '', q).a;
+  const said = 'الدواء المناسب هو **ginger** على شكل مسحوق جذور، 750 mg قبل 30 دقيقة من السفر [1].';
+  return all({ gone: !/ginger|750/.test(g(said, eu.t)), arabic: !/زنجبيل/.test(g('ممكن تاخد الزنجبيل [1].', 'الزنجبيل فعال ضد الغثيان، بس الوكالة الأوروبية بتوصي بتجنّبه خلال الحمل كإجراء احترازي.')), stays: /ginger/.test(g('ممكن تاخد ginger [1].', 'Ginger is safe and effective in nausea of pregnancy.')),
+    part: /metronidazole/.test(g('Metronidazole من الخيارات [1].'.toLowerCase(), 'Metronidazole is safe in pregnancy; avoid high-dose regimens during pregnancy.', 'حامل عندها trichomoniasis، شو نعطيها؟')), names: [...N2.subsOf('بالزنجبيل والثوم')].join() === 'ginger,garlic' && N2.herbOf("st john's wort") === 'hypericum' }) === true || JSON.stringify([g(said, eu.t), g('ممكن تاخد الزنجبيل [1].', 'الزنجبيل فعال ضد الغثيان، بس الوكالة الأوروبية بتوصي بتجنّبه خلال الحمل كإجراء احترازي.')]);
 });
 
 const bad = rows.filter((r) => !r[2]);
