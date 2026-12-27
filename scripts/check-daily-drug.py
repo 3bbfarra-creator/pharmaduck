@@ -104,7 +104,9 @@ for k in range(max(AHEAD, N)):
         if day(k + j)['cls'] == a['cls']:
             say(f'day {k}', f"{a['id']} and {day(k + j)['id']} are of one class, {j} days apart")
     if same(a['id']) in game_near(k):
-        say(f'day {k}', f"{a['id']} is the answer of «خمّن الدواء» within 2 days")
+        what = f"{a['id']} is the answer of «خمّن الدواء» within 2 days"
+        # a day of the second round moves as soon as drugs are added, and the order of the first round is fixed: told, not failed
+        say(f'day {k}', what) if k < N else print(f'note: day {k} (second round): {what}')
 gone = (date.today() - START).days
 for ref in ('origin/staging', 'origin/main'):
     p = published(ref)
