@@ -343,7 +343,8 @@ export function kidDose(a, secs, asked = '') {
     }).map((d) => { const f = d.freq[0]; return [Math.min(d.at, f && f.at < d.at ? f.at : d.at), Math.max(d.end, f && f.at >= d.end ? f.end : d.end)]; });
     if (!spans.length) return l;
     cut += spans.length;
-    return cutLine(l, spans);
+    const now = cutLine(l, spans);
+    return mine.length && !drugsOf(now).length ? '' : now;   // «for 5 to 7 days [2]», of no drug
   });
   return { a: out.filter((l, i) => l || !String(a).split('\n')[i]).join('\n'), cut };
 }
