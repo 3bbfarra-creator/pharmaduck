@@ -422,7 +422,7 @@ export const names = (a, asked) => offersAny(a, asked) || String(a).split('\n').
 /* The ban comes first (owner, 2026-12-27: amoxicillin for a severe penicillin allergy was forbidden in the middle of a dose calculation, and cephalexin
    stood as «the suggested treatment»). The drug he was prescribed or asks for, when he is allergic to it or it is of the family next to it in a
    severe allergy: the answer's own line that forbids it goes on top, else one written here, and no other line offers it */
-const WANTS = /(?<!\p{L})(?:و?(?:وصف|كتب|انكتب|انوصف|مكتوب|بد[وه]|بدها|جرع|نعطي|بنعطي|بينفع|بيقدر|بتقدر|ياخد|تاخد|ممكن|اعطي)\S*)|\b(?:dos(?:e|es|age|ing)|prescribed|give|given|take|can|may|is|safe|wants?|start\w*)\b/giu;
+const WANTS = /(?<!\p{L})(?:و?(?:وصف|كتب|انكتب|انوصف|مكتوب|بد[وه]|بدها|جرع|نعطي|بنعطي|بي?نفع|ب?تنفع|ينفع|ب?[يت]?قدر|ب?[ياتن]?اخد|ب?[يت]?صير|مسموح|امن|ممكن|اعطي)\S*)|\b(?:dos(?:e|es|age|ing)|prescribed|give|given|take|can|may|is|safe|wants?|start\w*)\b/giu;
 export const isBanLine = (l) => /^⛔ /.test(l);
 export function banFirst(q, a) {
   const s = ar(q), al = allergyOf(q), en = !/[\u0600-\u06FF]/.test(q);
@@ -433,7 +433,7 @@ export function banFirst(q, a) {
   // a reader's «beta-lactams» brings the families beside it in too: cephalexin is not «of the same family» as penicillin
   const same = al.ids.has(d.id) || (isAllergen(al, d) && (inFamily(al, d.w) === Array.from(al.fams)[0]));
   if (!same && !al.severe) return a;
-  const w = d.w[0].toUpperCase() + d.w.slice(1), roles = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((x, i) => [x.id === d.id, r[i], x.cls]); };
+  const w = d.w === 'trimoxazole' ? 'Co-trimoxazole' : d.w[0].toUpperCase() + d.w.slice(1), roles = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((x, i) => [x.id === d.id, r[i], x.cls]); };
   let ls = String(a).split('\n');
   const at = ls.findIndex((l) => l.trim() && !/^(?:من الإنترنت:|From the web:)/.test(l)), its = ls.findIndex((l) => isBanLine(l) || (roles(l).some(([me, r]) => me && r === 'ban') && (/\[\d/.test(l) || /^(?:انتبه|Note): /.test(l)) && l.length < 320));
   // a line that offers it, and nothing else, goes
