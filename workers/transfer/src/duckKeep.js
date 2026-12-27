@@ -26,6 +26,18 @@ export function keep(d) {
   return t === d.t ? d : { ...d, t };
 }
 
+/* «What dose of metformin in CKD stage 4?» (2026-12-27): the notes forbid it in severe renal impairment, and three answers of four still gave
+   the 500–1000 mg of one trial from the web. Said in code, from the section that says so; null when none here does */
+const SEVERE = /stage\s*(?:4|5|iv\b|v\b)|(?:مرحله|المرحله|ستيج)\s*(?:ال)?(?:4|5|رابعه|خامسه)|\besrd\b|dialysis|end.stage|غسيل/i;
+export function noMetformin(q, secs) {
+  const s = ar(q), gfr = s.match(/(?:e?gfr|crcl|clearance)\D{0,20}(\d+(?:\.\d+)?)(?!\s*(?:-|–|to|ل))/i);
+  if (!/metformin|glucophage|م[يى]تفورم[يى]ن|[جغ]لوكوفاج/i.test(s) || !(SEVERE.test(s) || (gfr && +gfr[1] < 30))) return null;
+  const n = secs.findIndex((d) => /metformin/i.test(d.t) && /severe renal impairment[^]{0,250}lactic acidosis/i.test(d.t) && /contraindicat/i.test(d.t));
+  if (n < 0) return null;
+  return /[\u0600-\u06FF]/.test(q) ? `الـ Metformin ممنوع لهالمريض، فما إله جرعة: ضعف الكلى الشديد (severe renal impairment) من موانعه، لأنه بيطلع من الجسم عن طريق الكلى، فبيتراكم وممكن يعمل lactic acidosis [${n + 1}].`
+    : `Metformin is contraindicated in this patient, so there is no dose to give: severe renal impairment is one of its contraindications, because the kidneys clear it, and it can accumulate and cause lactic acidosis [${n + 1}].`;
+}
+
 /* What the notes do not hold and the owner adopted after its sources were read (2026-12-26): a source of its own beside the notes, so every
    check of doses runs on it. The web gave 4 g, 3 g and 2 g for the same patient, by the page it happened to find */
 const ADOPTED = [{ when: (q) => /paracetamol|acetaminophen|tylenol|panadol|acamol|باراسيتامول|براسيتامول|بنادول|أكامول|اكامول|[أا]سيتامينوفين/i.test(q) && groupsOf(q).includes('liver'), secs: [

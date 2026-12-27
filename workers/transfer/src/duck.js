@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, noMetformin } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -1363,7 +1363,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const fact = factOf(asked), gs = fact ? [] : groupsOf(stemOf(about));
-  if (gs.includes('child') && !page) { const k = kidDose(g.a, secs); if (k.cut) { g.a = k.a; g.cut += k.cut; } }
+  if (gs.includes('child') && !page) { const k = kidDose(g.a, secs, asked); if (k.cut) { g.a = k.a; g.cut += k.cut; } }
   const r = groupGuard(g.a, gs, [...secs, ...(secs.proof || [])], own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
   const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
@@ -2040,7 +2040,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v57|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v58|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2211,6 +2211,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => `${what} maximum daily dose in ${groupEn(g)}`) : [];
       const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
+      // nothing came back at all, which is a busy search more often than an empty web: the question itself, once more
+      if (!fs.some((f) => f.hits.length)) fs[0] = await lap('web', cachedWeb(cache, `${q} treatment`, () => webFind(env, `${q} treatment`)).catch(() => ({ hits: [] })));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
       const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: asksDose ? notCancer(headed(h.s, hits), `${q} ${mean}`) : headless(h.s), url: h.url }))];
@@ -2278,7 +2280,9 @@ async function duckOf(path, body, env, now, ip, origin) {
     // is looked up with each of his diseases before it is judged to have no source (2026-12-25)
     const his = dose === 'site' ? groupsOf(`${q}\n${mean}`) : [];
     if (his.length > 1) secs.proof = (await Promise.all(offered(raw, q).slice(0, 4).flatMap((d) => his.map((k) => library(env, `${d.w} ${groupEn(k)}`, 2))))).flat();
-    if (canWeb) { const g0 = guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }), r = await seek(lost(raw, g0), g0.lc.a); if (r) return r; }
+    const noMet = canWeb && asksDose ? noMetformin(q, secs) : null;
+    if (noMet) { const lc = lineCheck(noMet, secs); tr = { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: [] } }; done = quoted = tried = true; }
+    if (canWeb && !done) { const g0 = guarded(tidyRefs(raw), { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }), r = await seek(lost(raw, g0), g0.lc.a); if (r) return r; }
     if (!done) tr = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(raw), secs, file, seen, hist, by: got.by, p: got.p, id: got.by, verify: risky || story || (thrift && !hints && ['', 'web'].includes(mode) ? 'maybe' : false), dose, asked: q, how: hway, page: page.length ? pg : null }));
     if (tr.unread) keep = false;   // a part from outside the notes, and nobody was free to read it
     if (tr.off) {
