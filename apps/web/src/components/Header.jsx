@@ -8,7 +8,7 @@ import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, B
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
-import { useInstall, promptInstall } from '@/lib/utils';
+import InstallButton from './InstallButton';
 import { usePush, usePushNews, pushAvailable, openPushPanel } from '@/lib/push';
 import PushPanel from './PushPanel';
 import PushPrompt from './PushPrompt';
@@ -18,6 +18,7 @@ import { isFresh } from '@/lib/fresh';
 import { useAccount, startAccountSync, accountsShown, useIsAdmin } from '@/lib/account';
 import MegaDuckGate, { megaDuckOpen } from './MegaDuckGate';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon } from '@/lib/tweaks';
+import { dailyOn } from '@/lib/dailyDrug';
 import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { isMenuGrp, placeOf } from '@/lib/builder/xpPlace';
 
@@ -35,7 +36,7 @@ function AccountChooser() {
 }
 
 /* Header (redesign 2026-11-18, approved prototype): a bar along the top with the logo, the main pages as pill
-   links (desktop), «ثبّت التطبيق» when the browser can install it, and the menu button. It hides while
+   links (desktop), the «ثبّت التطبيق» icon when the browser can install it, and the menu button. It hides while
    scrolling down and comes back when scrolling up. The slide-in menu keeps the greeting and دكتور/دكتورة. */
 
 const MenuIcon = () => (
@@ -121,7 +122,6 @@ const Header = ({ onHomeClick }) => {
   // Mega Duck hides the top bar; its hub has a button that opens the site menu through this event
   useEffect(() => { const o = () => setOpen(true); window.addEventListener('pd:menu', o); return () => window.removeEventListener('pd:menu', o); }, []);
 
-  const installMode = useInstall();
   // «🔔 فعّل الإشعارات» (2026-11-28): in the menu, hidden where the browser can't do push
   const pushState = usePush();
   const { unread: pushUnread } = usePushNews();
@@ -228,7 +228,7 @@ const Header = ({ onHomeClick }) => {
     ...(flagOn(tw, 'grad', true) ? [{ key: 'grad', icon: '🎓', Icon: GraduationCap, label: language === 'en' ? 'Graduation project' : 'مشروع التخرج', tip: language === 'en' ? 'Graduation project helper' : 'مساعد مشروع التخرج', sub: language === 'en' ? 'Your review, step by step' : 'مراجعتك خطوة بخطوة', to: '/grad-project', current: path === '/grad-project' }] : []),
     // «خلّي الـ PDF بيبحث» (owner, 2026-12-14: «هاي الاداة هتكون للكل»): a scanned PDF back with a hidden text layer
     { key: 'pdfsearch', icon: '🔎', Icon: FileSearch, label: language === 'en' ? 'Searchable PDF' : 'خلّي الـ PDF بيبحث', tip: language === 'en' ? 'Make a scanned PDF searchable' : 'خلّي الـ PDF الممسوح بيبحث', sub: language === 'en' ? 'Scanned file in, searchable file out' : 'ملف ممسوح بيرجعلك فيه بحث ونسخ', to: '/pdf-search', current: path === '/pdf-search', added: '2026-12-14' },
-    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
+    { key: 'games', icon: '🎮', Icon: Gamepad2, label: language === 'en' ? 'Games' : 'الألعاب', tip: language === 'en' ? 'Games' : 'الألعاب', sub: language === 'en' ? 'Daily drug puzzle and more' : dailyOn(tw) ? 'خمّن الدواء وألعاب صيدلة جديدة' : 'دواء اليوم وألعاب صيدلة جديدة', to: '/games', current: GAME_PATHS.includes(path) },
     { key: 'fun', icon: '💊', Icon: Pill, label: <EditableText contentKey="header_nav_fun" defaultText={t('common.fun') || 'Fun'} />, tip: t('common.fun'), sub: t('pd.menu.funSub'), to: '/fun', current: path === '/fun' },
     // 2026-11-26: Mega Duck (same conditions as the giant-duck button; the sheet explains them) and the leaderboard
     { key: 'mega', icon: '🦆', Icon: Bird, label: 'Mega Duck', tip: 'Mega Duck', sub: language === 'en' ? 'The big duck game' : 'لعبة البطة العملاقة', onClick: () => { setOpen(false); if (megaDuckOpen()) navigate('/mega-duck'); else setGateOpen(true); }, current: path.startsWith('/mega-duck') },
@@ -325,7 +325,7 @@ const Header = ({ onHomeClick }) => {
           {/* the 3D hatching chick, as in the owner's picture (2026-12-16); same image as the floating chick */}
           <img className="pd-top-chick-img" src="https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/1f423.webp" alt="" aria-hidden="true" width={28} height={28} draggable={false} />
         </button>
-        {installMode === 'prompt' && <button type="button" className="pd-top-cta" onClick={promptInstall}>{t('pd.installApp')}</button>}
+        <InstallButton />
         {!atHome && (
           <button type="button" className="pd-top-ic pd-top-back" onClick={goBack} aria-label={language === 'en' ? 'Back' : 'رجوع'}>
             <ArrowBack size={20} />

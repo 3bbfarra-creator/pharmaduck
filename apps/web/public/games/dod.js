@@ -1,4 +1,4 @@
-/* «دواء اليوم» — PharmaDuck daily drug-name puzzle (2026-11-19).
+/* «خمّن الدواء» (called «دواء اليوم» until 2026-12-27, and still where the section `daily` is off; the save keys and the address stay) — PharmaDuck daily drug-name puzzle (2026-11-19).
    Same drug for every student each day (day number since PD_DOD.start, local date). 6 tries.
    Green = right letter, right place · yellow = in the name, other place · grey = not in the name.
    After the 3rd wrong try the drug class shows, after the 5th its use. Data: /games/dod-data.js (window.PD_DOD).
@@ -7,6 +7,7 @@
   'use strict';
   var KEY = 'pd_dod', SKEY = 'pd_dod_stats', MAX = 6;
   var D = window.PD_DOD || { start: '2026-11-20', drugs: [] };
+  var name = function () { return window.pdDailyOn && window.pdDailyOn() ? 'خمّن الدواء' : 'دواء اليوم'; };
   var css = `
 .pdd{position:fixed;inset:0;z-index:120;overflow:auto;-webkit-overflow-scrolling:touch;font-family:'Readex Pro',system-ui,sans-serif;direction:rtl;color:#E8F5EE;
  background:radial-gradient(900px 500px at 90% -10%,rgba(52,211,153,.18),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(163,230,53,.12),transparent 60%),#07120D;
@@ -100,7 +101,7 @@ html.pd-light .pdd-k.no{background:#dfe7e3;color:#8aa196;box-shadow:none}`;
     if (!st || st.day !== dno) st = { day: dno, guesses: [], done: false, won: false };
     cur = '';
     if (root) root.remove();
-    root = el('div', 'pdd'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'دواء اليوم');
+    root = el('div', 'pdd'); root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', name());
     document.body.appendChild(root); document.body.style.overflow = 'hidden';
     root._close = function () { close(); if (opts.onClose) opts.onClose(); };
     onKey = function (e) {
@@ -133,13 +134,13 @@ html.pd-light .pdd-k.no{background:#dfe7e3;color:#8aa196;box-shadow:none}`;
   function shareText() {
     var map = { ok: '🟩', near: '🟨', no: '⬛' };
     var lines = st.guesses.map(function (g) { return score(g, word).map(function (x) { return map[x]; }).join(''); });
-    return 'دواء اليوم #' + (dno + 1) + ' · ' + (st.won ? st.guesses.length : 'X') + '/6\n' + lines.join('\n') + '\n' + location.origin + '/drug-of-the-day';
+    return name() + ' #' + (dno + 1) + ' · ' + (st.won ? st.guesses.length : 'X') + '/6\n' + lines.join('\n') + '\n' + location.origin + '/drug-of-the-day';
   }
   function render(flipRow, msg, shakeRow) {
     var n = word.length, W = Math.min(window.innerWidth, 520) - 32, gap = n > 9 ? 4 : 6;
     var cs = Math.max(22, Math.min(46, Math.floor((W - gap * (n - 1)) / n)));
     var h = '<div class="pdd-in"><div class="pdd-top"><button class="pdd-x" data-x aria-label="رجوع"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>'
-      + '<div class="pdd-t"><b>دواء اليوم</b><small>#' + (dno + 1) + ' · ' + n + ' حروف · نفس الدواء لكل الطلاب</small></div>'
+      + '<div class="pdd-t"><b>' + name() + '</b><small>#' + (dno + 1) + ' · ' + n + ' حروف · نفس الدواء لكل الطلاب</small></div>'
       + '<span class="pdd-pill">' + (st.done ? (st.won ? '✓ ' + st.guesses.length + '/6' : 'X/6') : (MAX - st.guesses.length) + ' محاولات') + '</span></div>';
     h += '<div class="pdd-grid" style="--cs:' + cs + 'px;--g:' + gap + 'px">';
     var keyState = {};

@@ -123,6 +123,14 @@ export async function applyProgress(incoming) {
     throw new Error('full');
   }
 }
+/* «دواء اليوم»: a code keeps the days answered on this device too, so moving between two devices never shortens the streak
+   (the same day on both: the code's answer) */
+export function keepMyDays(incoming) {
+  const k = 'pd_daily_drug', read = (v) => { try { return JSON.parse(v) || {}; } catch { return {}; } };
+  if (typeof incoming[k] !== 'string') return incoming;
+  const a = read(localStorage.getItem(k)), b = read(incoming[k]);
+  return { ...incoming, [k]: JSON.stringify({ d: { ...a.d, ...b.d }, p: { ...a.p, ...b.p } }) };
+}
 export async function undoProgress() {
   const old = await readBackup();
   if (!old) return false;

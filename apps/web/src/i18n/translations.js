@@ -248,6 +248,8 @@ export const translations = {
         allOf: 'كل فصول', endTitle: 'مبروك يا [دكتور|دكتورة]', endText: 'وصلت[|ي] آخر الطريق'
       },
       installApp: 'ثبّت التطبيق',
+      inst: { title: 'ليش تثبّت التطبيق؟', h0: 'بيشتغل بدون نت', d0: 'التحديات والألعاب بتضل معك', h1: 'إشعارات', d1: 'معلومات صيدلانية وأخبار الموقع',
+        h2: 'بكبسة وحدة', d2: 'البطة على شاشتك، وما بدها متجر' },
       // «أدوية آمنة للحامل» (2026-11-28, pages/PregnancySafePage.jsx; the drug notes in src/data/pregnancySafe.js are Arabic)
       preg: { title1: 'أدوية آمنة', title2: 'للحامل', guides: 'نوع الدليل', tabFull: 'الدليل الكامل', tabPreg: 'دليل الحامل', count: '{n} دواء', menu: 'أدوية آمنة للحامل', menuSub: 'بالاسم العلمي والتجاري',
         lead: 'الأدوية اللي مراجع النسائية والتوليد بتعتبرها آمنة عموماً بالحمل، مرتبة حسب الشكوى، مع شروط كل واحد.',
@@ -268,7 +270,7 @@ export const translations = {
         pNow: 'الآن', pGo: 'فعّل الإشعارات', pLater: 'لاحقاً', pIosHead: 'على الآيفون:', pIos1: 'اضغط زر المشاركة تحت بالمتصفح', pIos2: 'اختار «إضافة إلى الشاشة الرئيسية»', pIos3: 'افتح PharmaDuck من الشاشة الرئيسية وفعّل الإشعارات', pIosOk: 'تمام، فهمت',
         sampleT: '⚠️ تداخل خطير • \u2068Simvastatin + Clarithromycin\u2069', sampleB: 'بيثبط CYP3A4 فبيرتفع الستاتين بالدم، وخطر تكسّر العضلات (rhabdomyolysis). ممنوع' },
       r3: { tabsLabel: 'أقسام الصفحة الرئيسية', tab_years: 'تصفّح السنين', tab_drugs: 'دليل الأدوية', tab_dose: 'حساب الجرعات', free: 'ببلاش وبدون تسجيل', newSince: 'ملفات جديدة من آخر زيارة', files: 'ملف مرتبة حسب السنة والفصل', back: 'رجوع', years: 'تصفّح حسب السنة',
-        yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة', gamesSub: 'دواء اليوم · تداخل ولا آمن؟ · الصيدلية مزحومة', drugsTitle: 'دليل الأدوية', drugsSub: 'ابحث بالاسم التجاري أو العلمي، مرتّب حسب الصنف الدوائي', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
+        yearSub: 'اختار الفصل والمادة', sem: 'الفصل', anatSub: 'مراحل وزعماء ونجوم، مع شرح لكل شابتر', gamesTitle: 'ألعاب جديدة', gamesSub: 'خمّن الدواء · تداخل ولا آمن؟ · الصيدلية مزحومة', drugsTitle: 'دليل الأدوية', drugsSub: 'ابحث بالاسم التجاري أو العلمي، مرتّب حسب الصنف الدوائي', subjects: 'مواد', sections: 'أقسام', files2: 'ملف',
         filesN: 'ملفات', tapPreview: 'اضغط للمعاينة', download: 'تحميل', openNew: 'افتح بنافذة جديدة', close: 'إغلاق', preview: 'معاينة الملف',
         noPreview: 'ما في معاينة مباشرة لهذا الملف', noPreviewSub: 'نزّله وافتحه على جهازك، أو افتحه بنافذة جديدة.', hubSub: 'راجع واهزم الزعماء، والنجوم بتتجمع هون.',
         next: 'الجاي', start: 'ابدأ', share: 'شارك' },
@@ -557,6 +559,8 @@ export const translations = {
         allOf: 'All semesters of', endTitle: 'Congratulations, doctor', endText: "You've reached the end of the road"
       },
       installApp: 'Install the app',
+      inst: { title: 'Why install the app?', h0: 'Works offline', d0: 'Challenges and games stay with you', h1: 'Notifications', d1: 'Pharmacy facts and site news',
+        h2: 'One tap away', d2: 'The duck on your screen, no app store' },
       preg: { title1: 'Pregnancy-safe', title2: 'medicines', guides: 'Guide', tabFull: 'Full guide', tabPreg: 'Pregnancy guide', count: '{n} medicines', menu: 'Pregnancy-safe medicines', menuSub: 'Generic and trade names',
         lead: 'Medicines that obstetrics sources consider generally safe in pregnancy, by complaint, with each one\'s conditions. Notes are in Arabic.',
         warn: 'Generally safe is not safe for every pregnancy: always at the labelled dose, for the shortest time, after asking a doctor or pharmacist, especially in the first 3 months or with a chronic condition.',
@@ -575,7 +579,7 @@ export const translations = {
         pNow: 'now', pGo: 'Turn on notifications', pLater: 'Later', pIosHead: 'On iPhone:', pIos1: 'Tap the Share button at the bottom of the browser', pIos2: 'Choose «Add to Home Screen»', pIos3: 'Open PharmaDuck from the Home Screen and turn notifications on', pIosOk: 'Got it',
         sampleT: '⚠️ Serious interaction • Simvastatin + Clarithromycin', sampleB: 'بيثبط CYP3A4 فبيرتفع الستاتين بالدم، وخطر تكسّر العضلات (rhabdomyolysis). ممنوع' },
       r3: { tabsLabel: 'Home sections', tab_years: 'Browse years', tab_drugs: 'Drug guide', tab_dose: 'Dose calculator', free: 'Free, no sign-up', newSince: 'new files since your last visit', files: 'files sorted by year and semester', back: 'Back', years: 'Browse by year',
-        yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games', gamesSub: 'Drug of the day · Interaction or safe? · Busy pharmacy', drugsTitle: 'Drug guide', drugsSub: 'Search by brand or scientific name, sorted by drug class', subjects: 'subjects', sections: 'sections', files2: 'files',
+        yearSub: 'Pick the semester and the subject', sem: 'Semester', anatSub: 'Levels, bosses and stars, with notes for every chapter', gamesTitle: 'New games', gamesSub: 'Guess the drug · Interaction or safe? · Busy pharmacy', drugsTitle: 'Drug guide', drugsSub: 'Search by brand or scientific name, sorted by drug class', subjects: 'subjects', sections: 'sections', files2: 'files',
         filesN: 'files', tapPreview: 'tap to preview', download: 'Download', openNew: 'Open in a new tab', close: 'Close', preview: 'File preview',
         noPreview: 'No direct preview for this file', noPreviewSub: 'Download it and open it on your device, or open it in a new tab.', hubSub: 'Review, beat the bosses and collect your stars here.',
         next: 'Next', start: 'Start', share: 'Share' },

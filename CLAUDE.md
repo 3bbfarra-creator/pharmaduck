@@ -165,6 +165,15 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
 - Its card on /challenges (owner, 2026-12-27) sits beside «كمّل من وين وقفت» (`lab` in `ChallengesPage`), not in the year lists. The number of cases and the beat on it come from the lab's files at build time (`ecgCard()` in `vite.config.js`), so the page loads none of them; «خلصت X» = the case's step in «ابدأ هون», or answered right once.
 - Doors show only while the section is on (`window.pdEcgOn()`): a notes section with `ecg: { from, cases: [[id, name]] }` gets «شوف التخطيط» (`from` must be in `ECG_FROM`, App.jsx); drugs with the `qt` warning in the drug guide; and Duck Hospital tests, where `ecg: [id, { hr }]` beside the text draws the strip with the text folded under it. That strip must show what the case's text says, no more.
 
+## «دواء اليوم» (owner, 2026-12-27; `/daily-drug`, flag `daily`, `SHOW_DAILY_DRUG`)
+
+A card and one question a day; the old game keeps its address and saves and is now called «خمّن الدواء» (only while the flag is on). The home pill replaces the files counter.
+- Content is `scripts/daily-drug/batches/*.json`, never `public/daily` by hand: `build-daily-drug.py` writes the site's files and `check-daily-drug.py` the rules (days, option lengths, kinds). A drug's facts come only from a source that was opened, quoted word for word in `ev`; `check-daily-drug-links.py` finds each quote in the label again. Every batch gets an independent review before it is merged. Steps, progress and what needs the owner's decision: `docs/daily-drug-progress.md`.
+- A day's drug never changes: new drugs only go at the end of the list, `START` in `lib.py` stays, and an id is never renamed.
+- Saves: `pd_daily_drug` (`lib/dailyDrug.js`), one string a day so that two devices merge; a past day is practice and never touches the streak.
+- Published on pharmaduck.com 2026-12-27 with 300 drugs; more are added only when the owner asks.
+- The circles count the student's own days from 1, seven at a time (owner, 2026-12-27): a day he missed takes no number.
+
 ## PocketBase and persistence
 
 - Browser calls go through `apps/web/src/lib/pocketbaseClient.js` (base URL `/hcgi/platform`), which clears stale auth and refreshes valid auth.
