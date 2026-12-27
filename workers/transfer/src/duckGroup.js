@@ -30,8 +30,12 @@ const INFECTED = /التهاب\S* (?:ب?ال)?كلي\S*|kidney infections?/gi;  
 export function groupsOf(q) {
   // «مرضع وبدها مانع حمل»: she wants no pregnancy (2026-12-27: her answer was held to what suits a pregnant woman)
   const s = ar(q).replace(/(?:مانع|موانع|منع|يمنع|تمنع|لمنع)\s+(?:ال|لل)?حمل|contracepti\w*|birth control|(?:prevent|avoid)\w*\s+pregnancy/gi, ' ');
-  return Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(k === 'renal' ? s.replace(INFECTED, ' ') : s) && (!['renal', 'liver'].includes(k) || ILL.test(s)) && (k !== 'hf' || HAS.test(s)));
+  const l = Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(k === 'renal' ? s.replace(INFECTED, ' ') : s) && (!['renal', 'liver'].includes(k) || ILL.test(s)) && (k !== 'hf' || HAS.test(s)));
+  // «safe in breastfeeding, for the infant»: her own baby is no second patient (2026-12-27)
+  return l.includes('child') && (l.includes('lact') || l.includes('preg')) && !/(?<!\p{L})(?:طفله?|اطفال|\d+ (?:years?|سن\S+))(?!\p{L})|child(?!hood|birth|bearing)|p(?:a)?ediatric/iu.test(s) ? l.filter((k) => k !== 'child') : l;
 }
+// «not listed as a contraindication in the notes» settles nothing
+const UNSAID = /not (?:explicitly |specifically |directly |clearly )?(?:listed|mentioned|stated|addressed|covered|specified)|no (?:information|mention|data)|(?<!\p{L})(?:ما|لم|مش|غير) (?:ب?[يت]?ذكر\S*|انذكر\S*|مذكور\S*|موجود\S*|بيحكي)/iu;
 
 const BAN = new RegExp(`${/ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be |generally |usually |considered |regarded as |an? )*(?:recommended|safe|used|suitable|appropriate|advised)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/.source}|${NO_FUS}`, 'i');
 const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|(?<!\p{L})(?:ال)?مفضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
@@ -400,7 +404,7 @@ const YESNO = /(?<!\p{L})(?:ب?[يت]?نفع|ب[يت]?قدر|[يت]قدر|بصي
 export function verdict(q, a) {
   const s = ar(q), ids = new Set(found(q).filter((d) => !d.cls || /nsaid/i.test(d.w)).map((d) => d.id));
   if (!ids.size || !YESNO.test(s) || /جرع|\bdos(?:e|es|age|ing)\b/iu.test(s) || WHICH1.test(s)) return false;
-  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l) || !/\[\d/.test(l)) return false; if (/^[\s*✅❌]*(?:لأ|لا|اه|آه|نعم|no|yes)(?!\p{L})/iu.test(l)) return true; const f = found(l), r = rolesOf(l, f); return f.some((d, i) => ids.has(d.id) && r[i] === 'ban'); });
+  return String(a).split('\n').some((l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l) || !/\[\d/.test(l) || UNSAID.test(ar(l))) return false; if (/^[\s*✅❌]*(?:لأ|لا|اه|آه|نعم|no|yes)(?!\p{L})/iu.test(l)) return true; const f = found(l), r = rolesOf(l, f); return f.some((d, i) => ids.has(d.id) && r[i] === 'ban'); });
 }
 // the reviewer turned the answer round: a drug it forbade is no more forbidden, the drug it chose gave way to another, or the one asked about is
 // not in it any more («PTU» in the first trimester became methimazole, 2026-12-27)
