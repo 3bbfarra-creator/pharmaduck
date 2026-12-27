@@ -42,7 +42,7 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { noHeads, doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, isBanLine } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote } from './duckSoap.js';
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
@@ -2493,7 +2493,9 @@ async function duckOf(path, body, env, now, ip, origin) {
         // «which drug?» with one offered above has its answer: «no source for this part» under it would take it back
         // nor does it go under an answer that says the part itself, with its source: «yes, colchicine, at a lower dose» and then «no source» (owner, 2026-12-26)
         const open = left.filter((x) => !covered(x, b) && !(pickAsked(x, isSpecial(qx)) && offersAny(b, qx)));
-        b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;
+        const flip = more && banWins(q, b, more);
+        if (flip) b = flip;
+        else b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numsIn(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }

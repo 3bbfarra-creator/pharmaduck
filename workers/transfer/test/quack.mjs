@@ -2918,6 +2918,16 @@ await item(216, 'a full model whose turn comes after the time is up is not waite
   } finally { globalThis.fetch = g0; }
 });
 
+await item(217, 'a day’s dose split «every 8 to 12 hours» has a dose for each, and a second part that forbids the drug is the answer (owner, 2026-12-27)', async () => {
+  const W2 = await import('../src/duckWeight.js'), G2 = await import('../src/duckGroup.js');
+  const s = [{ h: 'amoxicillin', t: 'In Pediatric Patients over 3 Months of Age, 20 to 45 mg/kg/day in divided doses every 8 to 12 hours' }];
+  const en = W2.byWeight('- In Pediatric Patients over 3 Months of Age, 20 to 45 mg/kg/day in divided doses every 8 to 12 hours [1].', s, 'amoxicillin dose for a child weighing 15 kg');
+  const one = W2.byWeight('- 40 mg/kg/day in divided doses every 8 hours [1].', s, 'جرعة amoxicillin لطفل وزنه 12 كيلو؟');
+  const a = 'من الإنترنت:\n- Pseudoephedrine دواء لتخفيف احتقان الأنف. [3]\n- بناءً على ما سبق، يمكن استعماله لتخفيف الرشح إذا ما في ضغط غير متحكم فيه. [1]', no = 'من الإنترنت: لا ينصح باستخدام pseudoephedrine في مريض كبير بالسن مع BPH، لأنه بيزيد خطر الاحتباس البولي [1].';
+  const q = 'كبير بالسن وعنده تضخم بروستاتا ومعه رشح، بينفع pseudoephedrine؟', w = G2.banWins(q, a, no);
+  return all({ each: /100–225 mg every 8 hours, or 150–337\.5 mg every 12 hours/.test(en), one: /= 160 mg كل 8 ساعات/.test(one), ban: /^من الإنترنت:\nلا ينصح/.test(w) && !/يمكن/.test(w), en: /^Avoid/.test(G2.banWins('80-year-old man with BPH: is pseudoephedrine ok?', 'It can be used for a cold [1].', 'Avoid pseudoephedrine in BPH [2].')), agree: !G2.banWins(q, a, 'ممكن يسبب أرق [1].') && !G2.banWins(q, no, no) }) === true || JSON.stringify([en, one, w]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
