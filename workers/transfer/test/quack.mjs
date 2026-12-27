@@ -2952,6 +2952,13 @@ await item(220, '«it is preferable to avoid it during pregnancy» in a slide is
   return all({ slide: of(slide) === 'ginger', other: !of('Ginger is used. Alcohol should be avoided in pregnancy.'), named: !of('Ginger is used. Valerian and it: avoid valerian in pregnancy.'), run: !/iron/.test(c) }) === true || JSON.stringify([of(slide), c]);
 });
 
+await item(221, 'trusted sites had the dose and nobody was free to write it again: «busy», free, not «in no reliable source» (owner, 2026-12-27)', async () => {
+  const site = [{ url: 'https://bnfc.nice.org.uk/drug/paracetamol.html', title: 'Paracetamol BNFc', content: 'Paracetamol by mouth. Child 1-5 years: 15 mg/kg every 6 hours.' }];
+  const go = (second) => { let n = 0; return ask({ q: 'كم جرعة paracetamol لطفل عمره 3 سنين؟', mean: 'paracetamol dose for a 3-year-old child', ids: near(/furosemide/i).slice(0, 2), study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الجرعة 7 g باليوم [1].' : n++ ? second : 'الجرعة 90 mg/kg كل ساعتين [1].') }, TV); };
+  const out = await go(''), ok = await go('الـ Paracetamol: 15 mg/kg كل 6 ساعات [1].');
+  return all({ busy: out.status === 503 && out.error === 'busy', free: !out.used, ok: ok.status === 200 && /15 mg\/kg/.test(ok.a || '') }) === true || JSON.stringify([out.status, out.a, out.used, ok.status, ok.a]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -2311,6 +2311,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // (owner, 2026-12-22). Trusted sites are searched at once, and it is answered from them with their links
     // what came after the first answer, step by step with its time, for developers
     const lap = async (k, p) => { const at = Date.now(); try { return await p; } finally { steps.push(`${k} ${Date.now() - at}`); } };
+    let mute = false;   // the sources were there, the answer did not pass its checks and nobody was free to write it again
     const viaWeb = async () => {
       if (!(await cache.match(new Request('https://duck.cache/web4/' + (await sha((bareQ(mean) || q).toLowerCase())))))) {
         await ensure(env);
@@ -2348,10 +2349,11 @@ async function duckOf(path, body, env, now, ip, origin) {
       };
       let g = await lap('write', write()), t2 = await check1(g);
       // the sources are there and this writer did not use them: another one, once
-      if (g && !t2) { g = await lap('write', write(new Set([g.p]), 8000)); t2 = await check1(g); }
+      if (g && !t2) { g = await lap('write', write(new Set([g.p]), 8000)); if (!g) mute = true; t2 = await check1(g); }
       // …or it wrote a dose they do not say, which was cut: the prophylactic dose of enoxaparin went missing in silence (2026-12-27)
       else if (g && asksDose && t2.lost) { const g2 = await lap('write', write(new Set([g.p]), 8000)), t3 = await check1(g2); if (t3 && !t3.lost) { g = g2; t2 = t3; } }
       if (!t2) return null;
+      mute = false;
       // a patient he asked about and nothing here speaks of: said, not passed over
       let no = asksDose ? unsaid(t2.a, qx) : [];
       if (no.length) {
@@ -2389,6 +2391,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       const ofQ = subsOf(q), unknown = why === 'thin' && ofQ.size > 0 && !secs.some((d) => meet(subsOf(`${d.h} ${d.t}`), ofQ));
       if (why !== 'drug' && !unknown && (why !== 'dose' || DRUG_Q.test(q))) return null;
       if (why === 'drug') return noDrug();
+      // «not in a reliable source» would not be true: paracetamol for a child, with NICE's row in hand (2026-12-27)
+      if (mute) { await back(); return [503, { error: 'busy' }]; }
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
     // a patient with two diseases: what was found for the question speaks of one of them («furosemide» in his heart failure), so each drug
