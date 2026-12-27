@@ -10,7 +10,14 @@ const txt = (s) => bareText(String(s).replace(/<(?:sup|sub)[^>]*>[^<]*<\/(?:sup|
 // one line a row: «Title. Creatinine clearance (mL/min): 20–40, All indications: 2.25 every 6 hours»
 export function rowsOf(html, name = '') {
   const cap = txt((html.match(/<caption[^>]*>([\s\S]*?)<\/caption>/i) || [])[1] || '');
-  const rows = Array.from(html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)).map((r) => Array.from(r[1].matchAll(/<(t[hd])([^>]*)>([\s\S]*?)<\/\1>/gi)).flatMap((c) => Array(Math.min(8, +((c[2].match(/colspan="?(\d+)/i) || [])[1] || 1))).fill(txt(c[3])))).filter((r) => r.some(Boolean));
+  // a cell that spans rows is in each of them, or the ones after it move one title back (the adult's dose stood under «Severity»)
+  const over = [], span = (c, k) => +((c[2].match(new RegExp(`${k}span\\s*=\\s*"?(\\d+)`, 'i')) || [])[1] || 1);
+  const rows = Array.from(html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)).map((r) => {
+    const out = [], hold = () => { while (over[out.length] && over[out.length].n > 0) { const o = over[out.length]; o.n--; out.push(o.t); } };
+    Array.from(r[1].matchAll(/<(t[hd])([^>]*)>([\s\S]*?)<\/\1>/gi)).forEach((c) => { hold(); for (let k = 0; k < Math.min(8, span(c, 'col')); k++) { over[out.length] = { t: txt(c[3]), n: span(c, 'row') - 1 }; out.push(txt(c[3])); } });
+    hold();
+    return out;
+  }).filter((r) => r.some(Boolean));
   const title = rows.length && new Set(rows[0]).size === 1 ? rows.shift()[0] : '', head = rows.shift() || [];
   return rows.filter((r) => r.length > 1).map((r) => `${[name, cap, title].filter(Boolean).join('. ')}. ${r.map((c, i) => (c ? `${head[i] && head[i] !== c ? head[i] + ': ' : ''}${c}` : '')).filter(Boolean).join(', ')}`.replace(/;/g, ','));
 }

@@ -104,6 +104,8 @@ export function matchRow(a, secs, asked) {
     return ops.sort((p, q) => q[0] - p[0] || q[1] - p[1]).reduce((s, [i, j, w]) => s.slice(0, i) + w + s.slice(j), l0);
   }).filter((l) => !l.includes('\u0002')).join('\n');
 }
+// does an answer give a dose, or say what becomes of it? «CrCl 15 mL/min» is an amount and no dose
+export const givesDose = (a) => String(a).split('\n').some((l) => dosesOf(digits(l)).some((d) => isDose(d) && (['m', 'u'].includes(d.dim) || d.freq.length)) || (/\[\d/.test(l) && /\d\s*%|\bhalf\b|(?<!\p{L})نص(?:ف)?(?!\p{L})|no (?:dos\w+ |renal )*(?:adjust|chang|reduc)|(?:ما|بدون) \S*\s?(?:تعديل|تغيير)|\b(?:tablet|puff|drop)s?\b|بخ\S*|حب[ةه]/iu.test(l)));
 // after it: a dose of another infection is not the answer («amoxicillin 250 mg for pneumonia», for his otitis), and what still has no «how often» says so
 export function afterRow(a, asked, dose) {
   const mine = illsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
