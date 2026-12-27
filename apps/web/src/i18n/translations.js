@@ -211,7 +211,8 @@ export const translations = {
       },
       ecg: {
         title: 'مختبر تخطيط القلب', name: 'مختبر تخطيط القلب',
-        sub: 'افهم التخطيط، تصفّح 31 حالة، واقرأ الشريط بإيدك',
+        try: 'جرّب[|ي] المختبر', sub: 'اقرأ[|ي] الشريط بإيدك · {n} حالة',
+        enter: 'ادخل[|ي]', again: 'راجع[|ي]', some: 'خلصت[|ي] {n} من {all}', all: 'خلصت[|ي] كل الحالات',
         loading: 'جاري تجهيز شريط التخطيط…'
       },
       tox: {
@@ -521,7 +522,8 @@ export const translations = {
       },
       ecg: {
         title: 'ECG Lab', name: 'ECG Lab',
-        sub: 'Understand the ECG, browse 31 cases, and read the strip yourself',
+        try: 'Try the lab', sub: 'Read the strip yourself · {n} cases',
+        enter: 'Enter', again: 'Review', some: '{n} of {all} done', all: 'All cases done',
         loading: 'Getting the ECG strip ready…'
       },
       tox: {
