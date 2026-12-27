@@ -4,6 +4,7 @@ import { ownedPharmacistTexts } from '@/lib/megaTextUnlocks.js';
 import { inventoryService } from '@/services/inventoryService.js';
 import { DAILY_COINS } from './daily.js';
 import { twIsDev } from '@/lib/tweaks';
+import { megaPast } from '@/lib/leaderboard.js';
 
 // Map character id -> Fun-page achievement track type
 const CHAR_EQUIP_TRACK = {
@@ -82,6 +83,8 @@ function defaultSave() {
       itemsCollected: [],     // categories: 'boon' | 'capsule' | 'tube'
     },
     cheatCodesUsed: [],
+    lbStage: 0,            // the stage the leaderboard counts (2026-12-27)
+    codeStages: false,     // a code opened stages: from then on only the stage right after lbStage adds to it
     stats: { totalKills: 0, stagesCleared: 0 },
     monsterKills: {},
     mastery: 0, // persistent Mastery level — stacks across all stages, grants +0.4% damage per level
@@ -101,6 +104,7 @@ function loadSave() {
       codexUnlocked: { ...defaultSave().codexUnlocked, ...(parsed.codexUnlocked || {}) },
       mastery: Math.min(100, Math.max(0, parsed.mastery || 0)),
     };
+    if (parsed.lbStage == null) { const past = megaPast(merged); merged.lbStage = past.stage; merged.codeStages = past.code; }
     // Validate equipped character — default to Pharma Duck if missing/invalid/locked
     const char = CHARACTERS.find(c => c.id === merged.equippedCharacter);
     if (!char || char.locked || !merged.ownedCharacters.includes(merged.equippedCharacter)) {
@@ -490,6 +494,7 @@ export function useGameSave() {
       return {
         ...prev,
         unlockedStages,
+        lbStage: !prev.codeStages || stageId === prev.lbStage + 1 ? Math.max(prev.lbStage, stageId) : prev.lbStage,
         ownedCharacters: [...prev.ownedCharacters, ...newChars],
         ownedWeapons: [...prev.ownedWeapons, ...newWeapons],
         codexUnlocked: {
@@ -627,6 +632,7 @@ export function useGameSave() {
         return {
           ...prev,
           cheatCodesUsed: [...prev.cheatCodesUsed, 'GIVEMEALL7772'],
+          codeStages: true,
           ownedCharacters: [...new Set([...prev.ownedCharacters, ...allChars])],
           ownedWeapons: [...new Set([...prev.ownedWeapons, ...allWeapons])],
           unlockedStages: [...new Set([...prev.unlockedStages, ...STAGES.map(s => s.id)])],
@@ -658,8 +664,8 @@ export function useGameSave() {
           p.codexUnlocked.weapons = add(p.codexUnlocked.weapons, [a.id]);
         } else if (a.t === 'stage') {
           const id = Number(a.id);
-          if (STAGES.some(st => st.id === id)) p.unlockedStages = add(p.unlockedStages, [id]);
-        } else if (a.t === 'allstages') p.unlockedStages = add(p.unlockedStages, STAGES.map(st => st.id));
+          if (STAGES.some(st => st.id === id)) { p.unlockedStages = add(p.unlockedStages, [id]); p.codeStages = true; }
+        } else if (a.t === 'allstages') { p.unlockedStages = add(p.unlockedStages, STAGES.map(st => st.id)); p.codeStages = true; }
         else if (a.t === 'allchars') {
           const cs = CHARACTERS.filter(c => !c.locked).map(c => c.id), ws = WEAPONS.filter(w => !w.locked).map(w => w.id);
           p.ownedCharacters = add(p.ownedCharacters, cs); p.ownedWeapons = add(p.ownedWeapons, ws);
