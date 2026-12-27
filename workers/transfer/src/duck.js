@@ -48,7 +48,7 @@ import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote } from './duckSoap.js
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { noMark, noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
@@ -2104,7 +2104,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v69|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v70|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2484,7 +2484,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (jd !== tr.a && tr.chk) { const lc = lineCheck(jd, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, v: lc.v } }; }
     const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v !== 'none' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
-    if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noYes(onceSaid(notDirect(tr.a, src2 || secs))) };
+    if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noMark(q, noYes(onceSaid(notDirect(tr.a, src2 || secs)))) };
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
     if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };

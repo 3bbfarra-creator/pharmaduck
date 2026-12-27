@@ -2877,6 +2877,14 @@ await item(212, 'the well-known interactions are in the table, each with the pap
   return all({ four: four.length === 3 && /Omeprazole/.test(four.join()), brand: sev('Lasix مع digoxin') === 1, ar: sev('كولشيسين مع كلاريثرومايسين') === 2, acid: sev('meropenem for a patient on valproic acid') === 2, zero: sev('omeprazole مع aspirin') === 0, src: !g.length, names: d.p.every((x) => d.ar[x[0]] && d.ar[x[1]] && d.g[x[2]]) }) || JSON.stringify(four);
 });
 
+await item(213, 'four drugs: every pair is told, one «what to do», and no mark over an answer nobody asked to mark (owner, 2026-12-27)', async () => {
+  const { noTwice, noMark } = await import('../src/duckParts.js'), P2 = (a, b, sev) => ({ a, b, sev, why: `${a} بيرفع ${b}` });
+  const open = noTwice('- Aspirin + Amiodarone: ما لقينا إله معلومة عنا، وهاد مش معناه إنه آمن. اسأل الصيدلي.\n- Omeprazole + Amiodarone: ما لقينا إله معلومة عنا، وهاد مش معناه إنه آمن. اسأل الصيدلي.');
+  const a = I.ddiAnswer('تداخلات digoxin و furosemide و clarithromycin', [P2('Digoxin', 'Clarithromycin', 2), P2('Digoxin', 'Furosemide', 1)], 'الآلية: بيرتفع مستواه [1]\nشو نعمل: راقب المريض [1]\n\nالآلية: الـ Clarithromycin بيرفع الـ Digoxin [1]\nشو نعمل: انتبه [2]');
+  return all({ open: open.split('\n').length === 2, todo: (a.match(/شو نعمل/g) || []).length === 1, mech: (a.match(/الآلية/g) || []).length === 1, two: (a.match(/^- /gm) || []).length === 2,
+    mark: noMark('بدو جرعة cephalexin؟', '❌ غلط\n\nما بنعطي cephalexin [1].') === 'ما بنعطي cephalexin [1].', kept: /^❌/.test(noMark('Aspirin is a prodrug. صح ولا غلط؟', '❌ غلط\nهو active.')), only: noMark('x?', '✅ صح') === '✅ صح' }) || a;
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

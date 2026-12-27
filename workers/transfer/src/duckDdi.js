@@ -123,6 +123,9 @@ export function ddiAnswer(q, pairs, body) {
     return [...head, rest.trim()].filter(Boolean).join('\n');
   }
   const some = pairs.some((p) => p.sev);
+  // each pair has its reason in the list, so a line under it has to say which drug it is about
+  const has = (l) => new Set(pairs.flatMap((p) => [p.a, p.b]).filter((n) => l.toLowerCase().includes(n.toLowerCase()))).size;
+  rest = rest.split('\n').filter((l) => (MECH.test(l) ? has(l) > 1 : TODO.test(l) ? has(l) > 0 : true)).join('\n').replace(/\n{2,}/g, '\n').trim();
   const says = (p) => (p.lab && !p.sev ? (en ? 'the label names no important effect' : 'النشرة ما بتذكر تأثير مهم') : L[p.sev]);
   const list = pairs.map((p, k) => (en ? `- ${p.a} + ${p.b}: ${says(p)}${p.lab ? `. ${p.why}` : ''} [${k + 1}].` : `- ${p.a} + ${p.b}: ${says(p)}. ${p.why} [${k + 1}].`));
   return [en ? (some ? 'Yes, there are interactions:' : 'No important interaction:') : some ? 'نعم، في تداخل:' : 'لأ، ما في تداخل مهم:', ...list, rest, TODO.test(rest) ? '' : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[pairs[0].sev]}`].filter(Boolean).join('\n');
