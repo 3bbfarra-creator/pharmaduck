@@ -7,6 +7,7 @@
 import { digits, OUT_RE, MINE } from './duckTrust.js';
 import { drugsOf, near, one } from './duckNames.js';
 import { ar, NO_FUS } from './duckFamily.js';
+import { unitize } from './duckRow.js';
 
 export const DOSE_NOTE = 'في جرعة مش موجودة بشرح الموقع، فما كتبناها.';
 export const DOSE_NOTE_WEB = 'في جرعة مش موجودة بنتائج البحث، فما كتبناها.';
@@ -117,7 +118,7 @@ export const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim 
 function readSources(texts) {
   return texts.map((x) => {
     // a page's text comes in pieces: «200 mg to 700 [...] mg once daily»
-    const rows = String(x.t || '').replace(/(\d)\s*\[\.\.\.\]\s*(?=(?:mg|mcg|g)\b)/gi, '$1 ').split(/\n|؛|;/), title = drugsOf(String(x.h || '')).map((d) => d.w);
+    const rows = (x.own ? String(x.t || '') : unitize(x.t)).replace(/(\d)\s*\[\.\.\.\]\s*(?=(?:mg|mcg|g)\b)/gi, '$1 ').split(/\n|؛|;/), title = drugsOf(String(x.h || '')).map((d) => d.w);
     let last = [];
     return { own: !!x.own, mine: !!x.mine, title, all: digits(x.t), rows: rows.map((r) => {
       const dr = drugsOf(r).map((d) => d.w);
@@ -216,7 +217,7 @@ function cutLine(line, spans) {
   x = mend(x);
   if (!/[\p{L}]{2,}/u.test(x.replace(REF, '').replace(/^\s*(?:alternatively|also|additionally|كمان|كذلك|أيضاً|أو)(?![\p{L}])/iu, ''))) return '';
   // «For a patient with a CrCl of 25 mL/min [1].»: whom it is for, and no more
-  if (/^(?:for|in) (?:an? |the )?(?:\p{L}+ )?(?:patients?|adults?|child(?:ren)?|wom[ae]n|m[ae]n)\b[^،,:]*$/iu.test(x.replace(REF, '').trim())) return '';
+  if (/^(?:for|in)\s(?!.*\b(?:is|are|was|were|should|can|may|must|use|give|avoid|reduce|adjust|needs?|requires?)\b)[^،,:]*$/iu.test(x.slice(0).replace(REF, '').trim())) return '';
   // «الجواب: 40 mg»: what is left is only the label (a drug's name still says something)
   const label = line.slice(head.length).match(/^\**([^:：]{1,40}?)\**(?:[:：]|[،,](?=\s*\**\s*(?:ال)?(?:جرع|dose)))/i);
   if (label && /[\u0600-\u06FF]|answer|dose/i.test(label[1]) && !drugsOf(label[1]).length && x.replace(REF, '').split(MINE).join('').replace(/[\s*.]+$/, '').replace(/^\**/, '').trim() === label[1].trim()) return '';

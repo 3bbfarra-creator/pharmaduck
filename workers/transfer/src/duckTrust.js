@@ -158,8 +158,8 @@ function sameThing(l, ds) {
   if (latin(s) === latin(t)) return false;
   const nums = digits(s).match(/\d+(?:\.\d+)?/g) || [], have = new Set(digits(t).match(/\d+(?:\.\d+)?/g) || []);
   // no substance named in it («مريض الكبد: 3 g/day»): its numbers have to be there
-  const subs = subsOf(s);
-  return (subs.size ? meet(subs, subsOf(t)) : nums.length > 0) && nums.every((n) => have.has(n));
+  const subs = subsOf(s), ens = Array.from(new Set((s.match(/[A-Za-z]{5,}/g) || []).map((w) => w.toLowerCase())));
+  return (subs.size ? meet(subs, subsOf(t)) : nums.length > 0 || (ens.length > 0 && ens.every((w) => t.toLowerCase().includes(w)))) && nums.every((n) => have.has(n));
 }
 export function lineCheck(a0, secs, own = '', isNote = () => false) {
   let cut = 0;

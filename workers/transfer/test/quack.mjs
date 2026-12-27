@@ -2705,6 +2705,24 @@ await item(192, 'risky answers: a row that lost its head or is a pregnant woman\
     slide: !Gr.silent('Labetalol هو الخيار [1].', ['preg'], slide, q), gaba: /200 mg to 700 mg once daily/.test(g) && !/Alternatively/.test(g), lab: !/Prophylaxis/.test(lab) && /1 mg\/kg/.test(lab), best: /Methyldopa/.test(best.a) && (best.a.match(/الأنسب/g) || []).length === 1 }) === true || JSON.stringify([a, ban, g, lab, best.a]);
 });
 
+await item(193, 'a dose is of the patient\'s own kidney range, with its unit and how often from the source, or it says what is missing; «what do we give?» names a drug (owner, 2026-12-27)', async () => {
+  const R = await import('../src/duckRow.js'), L = await import('../src/duckLabel.js'), Gp = await import('../src/duckGroup.js');
+  const q = 'What is the dose of meropenem with CrCl 18 mL/min?', web = [{ h: 'nhs.uk', t: 'Meropenem | Renal Function | creatinine clearance ml/min | | >50 mL/min | 26-50 | 10-25 | <10 | [...] | 1g 8hrly | 1g 12hrly | 500mg 12hrly | 500mg 24hrly | [...]' }];
+  const fix = R.matchRow('For CrCl 18 mL/min the dose of meropenem is 500 mg every 24 hours [1].', web, q), other = R.matchRow('The dose of meropenem is 1 g every 8 hours [1].', web, q);
+  const list = 'CrCl >50: 1 g every 8 hours [1].', keep = R.matchRow(list, web, q) === list;
+  const lab = '<table><caption>Table 2 (As total grams)</caption><tr><th>Creatinine clearance (mL/min)</th><th>All Indications</th></tr><tr><td>20-40</td><td>2.25 every 6 hours</td></tr><tr><td>Less than 20</td><td>2.25 every 8 hours</td></tr></table>', rows = L.rowsOf(lab, 'cefoxitin').map(R.unitize);
+  const unit = Ds.doseGuard('The dose of cefoxitin is 2.25 g every 8 hours [1].', [{ h: 'cefoxitin', t: rows.join('\n') }, { t: 'dose of cefoxitin, CrCl 15?', own: 1 }]).cut === 0;
+  const none = R.unitize('Take 1 every 8 hours. Each vial has 1 g.').startsWith('Take 1 every') && R.unitize('2.5 every 8 hours. 2.5 mg and 2.5 g vials').startsWith('2.5 every');
+  const fill = R.matchRow('جرعة الـ cefuroxime هي 500 mg [1].', [{ h: 'cefuroxime', t: 'cefuroxime 500 mg every 12 hours' }], 'شو جرعة cefuroxime؟'), two = R.matchRow('جرعة الـ cefuroxime هي 500 mg [1].', [{ h: 'x', t: 'cefuroxime 500 mg every 12 hours\ncefuroxime 500 mg every 8 hours' }], 'شو جرعة cefuroxime؟');
+  const miss = R.afterRow(two, 'شو جرعة cefuroxime؟', true), once = R.afterRow('الـ ceftriaxone 250 mg جرعة وحدة [1].', 'شو جرعة ceftriaxone؟', true), load = R.afterRow('Loading dose of vancomycin: 1 g [1].', 'dose of vancomycin?', true);
+  const ill = R.afterRow('Cefixime 8 mg/kg daily for otitis media [1].\nCefixime 400 mg once daily for gonorrhea [1].', 'cefixime dose in otitis media?', true);
+  const bare = Ds.doseGuard('For uncomplicated infections in adults 700 mg every 5 hours [1].', [{ h: 'cefuroxime', t: 'cefuroxime 500 mg' }, { t: 'dose of cefuroxime?', own: 1 }]).a;
+  const wk = 'مريض بياخد apixaban وبدو مسكن، شو الأنسب؟', pick = Gp.asksPick(wk) && Gp.asksPick('What painkiller can a patient on apixaban take? Which analgesic?') && !Gp.asksPick('What is the dose of apixaban?') && !Gp.asksPick('Is apixaban safe?');
+  const say = Gp.names('الأنسب هو Paracetamol، لأنه ما بيزيد خطر النزيف [1].', wk) && !Gp.names('لازم تبعد عن الـ NSAIDs زي Ibuprofen لأنها بتزيد خطر النزيف [1].', wk) && Gp.names('أول خيار الـ Antacids [1].', 'حامل ومعها حموضة، شو أنسب دوا؟') && /لهالمريض/.test(Gp.noAlt(wk));
+  const weak = T.lineCheck('أول إشي بننصح فيه للحامل اللي بتعاني من الحموضة هو الـ Antacids، وهي تعتبر الخيار الأول [1].', [{ h: 'x', t: 'Antacids are the most appropriate medications to try as first line treatment.' }]).lines[0] === 'ok';
+  return all({ fix: /500 mg every 12 hours/.test(fix), other: /500\s?mg every 12 hours/.test(other), keep, unit, none, fill: /كل 12 ساعة/.test(fill), two: !/كل/.test(two), miss: miss.miss && /ناقص/.test(miss.a), once: !once.miss, load: !load.miss, ill: !/gonorrhea/.test(ill.a) && /otitis/.test(ill.a), bare: !/uncomplicated/.test(bare), pick, say, weak });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
