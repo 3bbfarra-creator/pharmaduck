@@ -37,6 +37,7 @@ const HOUR = '(?:h(?:ou)?rs?|hrs?|h|ساعات|ساعة|ساعه)';
 const DAYLY = '(?:\\s*(?:/|a|per|in|ب|في|كل)?\\s*(?:ال)?(?:day|daily|d|يوم(?:ياً|يًا|يا)?|نهار)(?![\\p{L}]))';
 const FREQ = new RegExp([
   `(?<ev>(?:كل|every|each|q)\\s*(?<h1>\\d{1,2})(?:\\s*(?:-|–|to|إلى|لـ?)\\s*(?<h2>\\d{1,2}))?\\s*(?<hu>${HOUR}|min(?:utes?)?|دقيقة|دقايق|دقائق)?(?![\\p{L}\\d]))`,
+  '(?<alt>every (?:other|second) day|(?:on )?alternate days|يوم بعد يوم|يوم (?:آه|اه|أه) ويوم لأ?|كل يومين)(?![\\p{L}])',
   `(?<n12>\\d{1,2})(?:\\s*(?:-|–|to)\\s*(?<n13>\\d{1,2}))?\\s*(?:مرات|مرة|times|x|×)${DAYLY}`,
   `(?<two>(?:مرتين|two|twice)\\s*(?:أو|او|or|to|إلى|لـ?|-|–)\\s*(?<w2>ثلاث|تلات|(?:أ|ا)ربع|three|four)\\s*(?:مرات|times))${DAYLY}?`,
   `(?<w>مرتين|تلات مرات|ثلاث مرات|(?:أ|ا)ربع مرات|خمس مرات|twice|thrice|(?:two|three|four|five|six) times)${DAYLY}?`,
@@ -53,6 +54,7 @@ function freqsOf(s) {
     const g = m.groups, at = m.index, end = at + m[0].length;
     let k = [];
     if (g.ev) { const u = /^(min|دق)/i.test(g.hu || '') ? 'm' : ''; if (!g.hu && !/^q/i.test(m[0])) continue; k = [g.h1, g.h2].filter(Boolean).map((x) => +x + u); }
+    else if (g.alt) k = [48];
     else if (g.n12) k = [g.n12, g.n13].filter(Boolean).map((x) => 24 / +x);
     else if (g.two) k = [12, 24 / WORDN[g.w2.toLowerCase()]];
     else if (g.w) k = [24 / (WORDN[g.w.split(' ')[0].toLowerCase()] || 2)];

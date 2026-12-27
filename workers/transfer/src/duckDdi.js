@@ -55,6 +55,16 @@ export function ddiPairs(names, d) {
   });
   return out.sort((x, y) => y.sev - x.sev);
 }
+// every pair of the drugs he named: what the table does not have was passed over in silence, and silence reads as «safe» (owner, 2026-12-27)
+export function ddiMissing(text, d) {
+  const l = known(text, d).slice(0, 6), out = [];
+  l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (one(a) !== one(b) && !ddiPairs([a, b], d).length) out.push({ a, b }); }));
+  return out;
+}
+const OPEN = ['ما لقينا إله معلومة عنا، وهاد مش معناه إنه آمن. اسأل الصيدلي', 'we have no information on it, which does not mean it is safe. Ask the pharmacist'];
+// a pair an answer in words already speaks of, with its source, is not «no information»
+export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l)), left = open.filter((p) => !ls.some((l) => l.toLowerCase().includes(p.a.toLowerCase()) && l.toLowerCase().includes(p.b.toLowerCase()))); return left.length ? `${a}\n${left.map((p) => `- ${p.a} + ${p.b}: ${OPEN[+en]}.`).join('\n')}` : a; };
+export const isOpenLine = (l) => OPEN.some((x) => String(l).includes(x));
 export const SEV = { ar: ['آمنين مع بعض', 'في تداخل، انتبه', 'تداخل خطير'], en: ['safe together', 'an interaction, be careful', 'a dangerous interaction'] };
 export const ddiSecs = (pairs) => pairs.map((p) => ({ i: `d:${p.a}+${p.b}`, k: 'ddi', s: 'تداخل ولا آمن؟', r: '/interaction-or-safe', c: '', h: `${p.a} + ${p.b}`, url: p.url,
   t: `${p.a} مع ${p.b} (${p.sev ? 'في تداخل' : 'ما في تداخل مهم'}). الشدة: ${SEV.ar[p.sev]} (${SEV.en[p.sev]}). السبب: ${p.why}.` }));
@@ -69,7 +79,7 @@ const DO = {
 };
 const TODO = /شو (?:ب)?نعمل|شو العمل|what to do/i;
 // what the table itself says to do («لازم مراقبة INR»), which has to be in the answer (owner, 2026-12-23)
-const ACT = /لازم|مراقب|راقب|متابع|تابع|تجنب|ممنوع|ما بيعتمد|بديل|فاصل|افصل|ساعات|خفف|قلل|وقف|عدل|monitor|avoid|separat|hours|alternative|reduce|adjust|\bstop|switch|follow/i;
+const ACT = /لازم|مراقب|راقب|متابع|تابع|تجنب|ممنوع|ما بيعتمد|بديل|فاصل|افصل|ساعات|(?<!\p{L})(?:خفف|قلل|وقف|عدل)|monitor|avoid|separat|hours|alternative|reduce|adjust|\bstop|switch|follow/iu;
 const plain = (s) => String(s).replace(/[\u064B-\u0652\u0640]/g, '');
 const adviceOf = (p) => plain(p.why).split(/[،.]\s*/).map((x) => x.trim().replace(/^(?:ف|و)(?=لازم|الافضل|الأفضل)/, '')).filter((x) => ACT.test(x) && !/^كلا|^الكلا/.test(x)).join('، ');
 // the answer does say it: something to do, and what to watch by its name (INR, البوتاسيوم, 4 ساعات)
@@ -106,16 +116,17 @@ export function ddiAnswer(q, pairs, body) {
       ? [p.sev ? `${no || 'Yes, '}${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
       : [p.sev ? `${no || 'نعم، '}في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
     // the table's reason is written in Arabic only, so an English answer says so
-    if (!MECH.test(rest)) rest = `${en ? 'Mechanism (the site\'s note, in Arabic)' : 'الآلية'}: ${p.why} [1].${rest ? '\n' + rest : ''}`;
+    if (!MECH.test(rest)) rest = `${p.lab ? (en ? 'What the label says' : 'النشرة') : en ? 'Mechanism (the site\'s note, in Arabic)' : 'الآلية'}: ${p.why} [1].${rest ? '\n' + rest : ''}`;
     if (!TODO.test(rest)) rest += `\n${p.sev ? doLine(p, 1, en) : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[0]}`}`;
     else if (p.sev && adviceOf(p) && !saysDo(rest, p)) rest += ` ${en ? '' : adviceOf(p)} [1]`.replace(/ +/g, ' ');
     return [...head, rest.trim()].filter(Boolean).join('\n');
   }
   const some = pairs.some((p) => p.sev);
-  const list = pairs.map((p, k) => (en ? `- ${p.a} + ${p.b}: ${L[p.sev]} [${k + 1}].` : `- ${p.a} + ${p.b}: ${L[p.sev]}. ${p.why} [${k + 1}].`));
+  const says = (p) => (p.lab && !p.sev ? (en ? 'the label names no important effect' : 'النشرة ما بتذكر تأثير مهم') : L[p.sev]);
+  const list = pairs.map((p, k) => (en ? `- ${p.a} + ${p.b}: ${says(p)}${p.lab ? `. ${p.why}` : ''} [${k + 1}].` : `- ${p.a} + ${p.b}: ${says(p)}. ${p.why} [${k + 1}].`));
   return [en ? (some ? 'Yes, there are interactions:' : 'No important interaction:') : some ? 'نعم، في تداخل:' : 'لأ، ما في تداخل مهم:', ...list, rest, TODO.test(rest) ? '' : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[pairs[0].sev]}`].filter(Boolean).join('\n');
 }
-export const ddiAsk = (q, pairs) => (isEn(q)
+export const ddiAsk = (q, all, pairs = all.filter((p, k) => p.sev || !k).slice(0, 5)) => (isEn(q)
   ? `The site itself writes whether they interact and how severe it is, from its own checked table (${pairs.map((p) => `${p.a} + ${p.b}: ${SEV.en[p.sev]}`).join('; ')}). Do not write those two lines and do not disagree with them. Write only, in English: a line starting with "Mechanism:" and a line starting with "What to do:", ${pairs.length > 1 ? 'for each pair, ' : ''}each ending with its source number.`
   : `هل في تداخل وشدته بيكتبهم الموقع نفسه من جدوله (${pairs.map((p) => `${p.a} + ${p.b}: ${SEV.ar[p.sev]}`).join('؛ ')})، فما تكتبهم وما تناقضهم. اكتب بس: سطر بيبدأ بـ «الآلية:» وسطر بيبدأ بـ «شو نعمل:»${pairs.length > 1 ? ' لكل زوج' : ''}، وبآخر كل واحد رقم مصدره.`);
 

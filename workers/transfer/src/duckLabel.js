@@ -1,25 +1,52 @@
 // The drug's official leaflet (openFDA: free, no key), before a web search for a dose or for «is it safe for her?» (owner, 2026-12-27). A search brings the
 // first page of a label, where the dose table is not; here the part asked about is taken whole, each row of a table with its own titles beside it.
 import { digits } from './duckTrust.js';
-import { crOf, bandsOf, unitize } from './duckRow.js';
+import { crOf, bandsOf, bandCell, unitize } from './duckRow.js';
 import { bareText } from './duckWeb.js';
-import { drugsOf } from './duckNames.js';
+import { subsOf, meet } from './duckNames.js';
 
 const MAX = 3200;
 const txt = (s) => bareText(String(s).replace(/<(?:sup|sub)[^>]*>[^<]*<\/(?:sup|sub)>/gi, '').replace(/<[^>]+>/g, ' ')).replace(/&#\d+;|&[a-z]+;/gi, ' ').replace(/\s+/g, ' ').trim();
-// one line a row: «Title. Creatinine clearance (mL/min): 20–40, All indications: 2.25 every 6 hours»
-export function rowsOf(html, name = '') {
+// the rows of a table, each cell under its own title: { name, cells: [[title, text]] }
+export function tableOf(html, name = '') {
   const cap = txt((html.match(/<caption[^>]*>([\s\S]*?)<\/caption>/i) || [])[1] || '');
   // a cell that spans rows is in each of them, or the ones after it move one title back (the adult's dose stood under «Severity»)
   const over = [], span = (c, k) => +((c[2].match(new RegExp(`${k}span\\s*=\\s*"?(\\d+)`, 'i')) || [])[1] || 1);
-  const rows = Array.from(html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)).map((r) => {
+  const rows = Array.from(html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)).flatMap((r) => {
     const out = [], hold = () => { while (over[out.length] && over[out.length].n > 0) { const o = over[out.length]; o.n--; out.push(o.t); } };
-    Array.from(r[1].matchAll(/<(t[hd])([^>]*)>([\s\S]*?)<\/\1>/gi)).forEach((c) => { hold(); for (let k = 0; k < Math.min(8, span(c, 'col')); k++) { over[out.length] = { t: txt(c[3]), n: span(c, 'row') - 1 }; out.push(txt(c[3])); } });
+    Array.from(r[1].matchAll(/<(t[hd])([^>]*)>([\s\S]*?)<\/\1>/gi)).forEach((c) => { hold(); for (let k = 0; k < Math.min(8, span(c, 'col')); k++) { over[out.length] = { t: c[3], n: span(c, 'row') - 1 }; out.push(c[3]); } });
     hold();
-    return out;
+    // a whole table in one row, its lines broken inside the cells («>50<br/>25–50», «8<br/>12»)
+    const parts = out.map((c) => c.split(/<br\s*\/?>|<\/(?:p|paragraph|div|li|content)>/i).map(txt).filter(Boolean)), n = parts.length > 1 ? parts[0].length : 1;
+    return n > 1 && parts.every((x) => x.length === n) ? parts[0].map((_, k) => parts.map((x) => x[k])) : [out.map(txt)];
   }).filter((r) => r.some(Boolean));
   const title = rows.length && new Set(rows[0]).size === 1 ? rows.shift()[0] : '', head = rows.shift() || [];
-  return rows.filter((r) => r.length > 1).map((r) => `${[name, cap, title].filter(Boolean).join('. ')}. ${r.map((c, i) => (c ? `${head[i] && head[i] !== c ? head[i] + ': ' : ''}${c}` : '')).filter(Boolean).join(', ')}`.replace(/;/g, ','));
+  return rows.filter((r) => r.length > 1).map((r) => ({ name: [name, cap, title].filter(Boolean).join('. '), cells: r.map((c, i) => [head[i] && head[i] !== c ? head[i] : '', c]).filter((c) => c[1]) }));
+}
+// one line a row: «Title. Creatinine clearance (mL/min): 20–40, All indications: 2.25 every 6 hours»
+export const rowsOf = (html, name) => tableOf(html, name).map((r) => `${r.name}. ${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + c).join(', ')}`.replace(/;/g, ','));
+/* The row of the patient's own kidney function, written by code (owner, 2026-12-27): with the right table before it, a model still gave «every 12 hours»
+   for a clearance of 20, whose row says 24, and one run in three took the row beside */
+const KIDNEY = /creatinine|cr\s?cl|clearance|e?gfr|renal|kidney/i;
+export function kidneyRows(x, cr, name = '') {
+  return [].concat(x.dosage_and_administration_table || []).flatMap((h) => tableOf(h, name)).flatMap((r) => {
+    const at = r.cells.findIndex(([h, c]) => bandCell(c) && (KIDNEY.test(h) || /ml\s*\/\s*min/i.test(h + c) || KIDNEY.test(r.name)));
+    if (at < 0) return [];
+    const [lo, hi] = bandCell(r.cells[at][1]), title = r.name.slice(name.length).replace(/^[.\s]+/, ''), total = /\(as total (?:grams?|g)\b/i.test(r.name);
+    if (cr < lo || cr > hi) return [];
+    const cells = r.cells.filter((_, k) => k !== at).map(([h, c]) => [h, unitize(`${r.name}. ${c}`).slice(r.name.length + 2)]);
+    return cells.length ? [{ title, band: r.cells[at][1], cells, total }] : [];
+  }).slice(0, 6);
+}
+// the usual dose in the leaflet's own words, for a table that gives only a share of it
+const usualOf = (x) => Array.from(new Set(txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=\.)\s+(?=\p{Lu})/u).filter((u) => /\d\s*(?:mg|g|mcg)(?:\s*\/\s*kg)?\b[^.]*\bevery\s+\d{1,2}\s*(?:h|hours?)\b/i.test(u) && !/creatinine|dialysis|pediatric|neonat|child|birth to|months? (?:of age|to)/i.test(u)).map((u) => (u.length > 200 ? '…' + u.slice(-200).replace(/^\S*\s/, '') : u)))).slice(0, 3);
+const isPct = (rows) => rows.some((r) => r.cells.some(([h, c]) => /percent|%/i.test(h + c)));
+// → { a, pct }: pct = a share of the usual dose, which has to be told too
+export function rowsSay(q, hit, n = 1) {
+  const cr = crOf(q), en = !/[\u0600-\u06FF]/.test(q), t = (s) => (en ? s : s.replace(/\bevery (\d{1,2})\s*(?:h|hours?)\b/gi, (_, k) => `كل ${k} ${+k > 10 ? 'ساعة' : 'ساعات'}`)).replace(/[*†‡]+\s*$/, '').trim();
+  const many = new Set(hit.rows.map((r) => r.title)).size > 1;
+  const ls = hit.rows.map((r) => (isPct([r]) || r.cells.some(([h]) => !h) || r.cells.some(([, c]) => !/\d/.test(c)) ? [`- ${many ? r.title + ' — ' : ''}${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + t(c)).join(en ? ', ' : '، ')} [${n}].`] : r.cells.map(([h, c]) => `- ${many ? r.title + ' — ' : ''}${h}: ${t(c)} [${n}].`)));
+  return { a: [en ? `From the official label, for a creatinine clearance of ${cr} mL/min (its row: ${hit.rows[0].band.replace(/[*†‡]/g, '').trim()}):` : `من النشرة الرسمية، لـ CrCl = ${cr} mL/min (سطر «${hit.rows[0].band.replace(/[*†‡]/g, '').trim()}» بالجدول):`, ...new Set(ls.flat()), ...((hit.usual || []).length ? [en ? 'The usual dose it is a share of, by infection, in the label\'s words:' : 'والجرعة العادية اللي بتنحسب منها، حسب الإصابة، بكلام النشرة:', ...hit.usual.map((u) => `- «${u}» [${n}].`)] : [])].join('\n'), pct: isPct(hit.rows) };
 }
 // the sentences that speak of what is asked, in their order, each with the one after it
 function part(t, re, max) {
@@ -47,19 +74,39 @@ export function labelText(x, { q, dose, groups = [], ill = null, name = '' }) {
   if (!dose) out.push(part(`${get('boxed_warning')} ${get('contraindications')}`, new RegExp([/contraindicat/.source, ...groups.map((g) => (FOR[g] || [, /$^/])[1].source)].join('|'), 'i'), 700));
   return out.filter(Boolean).join('\n').slice(0, MAX);
 }
+const get1 = async (names, more, limit) => {
+  const r = await fetch(`https://api.fda.gov/drug/label.json?search=${encodeURIComponent(`${names.map((n) => `openfda.substance_name:"${n}"`).join(' AND ')}${more}`).replace(/%20/g, '+')}&sort=effective_time:desc&limit=${limit}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(7000) });
+  return r.ok ? (await r.json()).results || [] : [];
+};
+const US = (n) => ({ paracetamol: 'acetaminophen', salbutamol: 'albuterol', rifampicin: 'rifampin', glibenclamide: 'glyburide', 'co-trimoxazole': 'trimethoprim' }[n.toLowerCase()] || n);
+const urlOf = (x) => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${x.set_id || x.id}`;
+const alone = (l, n) => l.filter((x) => new Set(((x.openfda || {}).substance_name || []).map((s) => s.split(' ')[0])).size === n);
+/* Two drugs the site's table does not have together: what the official leaflet of one says of the other, in its own words (owner, 2026-12-27).
+   ask(name) → its leaflet's part on interactions, { t, url } or null, kept by the caller */
+export const interOf = async (name) => { const l = alone(await get1([US(name)], ' AND _exists_:drug_interactions', 8), 1), x = l.sort((a, b) => String(b.drug_interactions).length - String(a.drug_interactions).length)[0]; return x ? { t: txt(`${[].concat(x.drug_interactions || []).join(' ')} ${[].concat(x.drug_interactions_table || []).join(' ')}`).slice(0, 14000), url: urlOf(x) } : null; };
+export function pairIn(p, la, lb) {
+  for (const [l, other] of [[la, p.b], [lb, p.a]]) {
+    if (!l) continue;
+    const o = subsOf(US(other)), us = l.t.split(/(?<=[.:])\s+(?=[\p{Lu}•(])/u).filter((u) => u.length > 25 && meet(subsOf(u), o) && /increas|decreas|reduc|elevat|enhanc|inhibit|avoid|monitor|bleed|risk|toxic|contraindicat|concentration|prolong|potentiat|interact|effect/i.test(u));
+    const u = us.sort((a, b) => (SEVERE.test(b) - SEVERE.test(a)) || a.length - b.length)[0];
+    if (!u) continue;
+    const no = /\b(?:no|not)\b[^.]{0,40}\b(?:significant|important|clinically|affect|alter|change)/i.test(u);
+    return { ...p, sev: no ? 0 : SEVERE.test(u) ? 2 : 1, why: `«${u.length > 260 ? u.slice(0, 257).replace(/\s\S*$/, '') + '…' : u}»`, url: l.url, lab: 1 };
+  }
+  return null;
+}
+const SEVERE = /contraindicat|\bavoid|do not (?:use|co|take|admin)|should not|life-threat|fatal|serious|severe|major|hemorrhag|torsade/i;
 // names: the substances asked about, in English. → [{ t, url, s, y }]
 export async function labelFind(names, o) {
-  const q = names.map((n) => (n === 'paracetamol' ? 'acetaminophen' : n === 'salbutamol' ? 'albuterol' : n)), route = /\bi\.?v\b|intraven|وريد/i.test(o.q) ? ' AND openfda.route:"INTRAVENOUS"' : '';
-  const ask = async (more) => {
-    const r = await fetch(`https://api.fda.gov/drug/label.json?search=${encodeURIComponent(`${q.map((n) => `openfda.substance_name:"${n}"`).join(' AND ')}${more}`).replace(/%20/g, '+')}&sort=effective_time:desc&limit=6`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(7000) });
-    return r.ok ? (await r.json()).results || [] : [];
-  };
+  const q = names.map(US), route = /\bi\.?v\b|intraven|وريد/i.test(o.q) ? ' AND openfda.route:"INTRAVENOUS"' : '';
+  const ask = (more) => get1(q, more, 6);
   let l = await ask(' AND openfda.product_type:"HUMAN PRESCRIPTION DRUG"' + route);
   if (!l.length) l = await ask('');
   // the drug itself, not one of its combinations; then the one whose leaflet has the most to read on this
-  const alone = l.filter((x) => new Set(((x.openfda || {}).substance_name || []).map((s) => s.split(' ')[0])).size === q.length);
-  const best = alone.map((x) => ({ x, s: labelText(x, { ...o, name: names.join(' ') }) })).filter((y) => y.s).sort((a, b) => b.s.length - a.s.length)[0];
+  let best = alone(l, q.length).map((x) => ({ x, s: labelText(x, { ...o, name: names.join(' ') }) })).filter((y) => y.s).sort((a, b) => b.s.length - a.s.length)[0];
+  const cr = o.dose ? crOf(o.q) : 0, kid = cr ? alone(l, q.length).map((x) => ({ x, rows: kidneyRows(x, cr, names.join(' ')) })).find((y) => y.rows.length) : null;
+  if (kid) best = { x: kid.x, s: labelText(kid.x, { ...o, name: names.join(' ') }), rows: kid.rows };
   if (!best) return [];
   const n = ((best.x.openfda || {}).generic_name || [names.join(' / ')])[0];
-  return [{ t: `FDA label: ${n.toLowerCase()}`, url: `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${best.x.set_id || best.x.id}`, s: best.s, y: +String(best.x.effective_time || '').slice(0, 4) || 0 }];
+  return [{ t: `FDA label: ${n.toLowerCase()}`, url: urlOf(best.x), s: best.s, ...(best.rows ? { rows: best.rows, usual: isPct(best.rows) ? usualOf(best.x) : [] } : {}), y: +String(best.x.effective_time || '').slice(0, 4) || 0 }];
 }

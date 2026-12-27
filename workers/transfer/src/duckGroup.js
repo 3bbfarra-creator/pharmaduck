@@ -419,6 +419,12 @@ export const asksPick = (q) => (PICK.test(ar(q)) || (asksDrug(q) && isSpecial(q)
 const PLAIN = /\bantacids?\b|\bORS\b|oral rehydration|\blaxatives?\b|desensiti[sz]ation|\bLMWH\b|\bIVIG\b|مضادات الحموضه|محلول (?:ال)?(?:جفاف|اماهه)/iu;
 export const names = (a, asked) => offersAny(a, asked) || String(a).split('\n').some((l) => { const x = ar(l); return /\[\d/.test(l) && PLAIN.test(x) && !bans(x); });
 // «is X safe for her?», with a drug and a patient: only a sourced yes or no answers it
+/* An old patient asked about by name: diphenhydramine at 80 was «a good choice» one time in three, from a page that says only that it makes one
+   sleep (owner, 2026-12-27). The answer stands when a source it cites speaks of older adults */
+const OLD = /كبار السن|كبير\S* (?:ب?ال)?سن|كبير\S* بالعمر|(?<!\p{L})(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?!\p{L})|(?<!\p{L})(?:ختيار|عجوز)\S*|elderly|geriatric|older (?:adult|patient|people|person)|(?<!\d)(?:6[5-9]|[789]\d)[- ]?(?:years?|yrs?|y\/?o|سن[ةه]|عام)/iu, OLD_SAYS = /elderly|geriatric|older|\bbeers\b|aged|\b65\b|كبار السن|كبير\S* (?:ب?ال)?سن|مسن/iu;
+export const isOld = (q) => OLD.test(ar(q)) || OLD.test(q);
+export const yesOf = (q) => YESNO.test(ar(q)) && !WHICH1.test(ar(q)) && !/جرع|\bdos(?:e|es|age|ing)\b/iu.test(ar(q)) && found(q).some((d) => !d.cls);
+export const oldSaid = (a, secs) => (String(a).match(/\[(\d{1,2})\]/g) || []).some((r) => { const d = secs[+r.slice(1, -1) - 1]; return d && OLD_SAYS.test(`${d.h} ${d.t}`); });
 export const asksSafe = (q) => isSpecial(q) && YESNO.test(ar(q)) && !WHICH1.test(ar(q)) && !/جرع|\bdos(?:e|es|age|ing)\b/iu.test(ar(q)) && found(q).some((d) => !d.cls);
 export const illRe = (q) => { const i = illsOf(q)[0]; return i === undefined ? null : ILLS[i]; };
 export const isSpecial = (asked) => groupsOf(asked).length > 0 || allergyOf(asked).any;
