@@ -26,7 +26,7 @@ const UNITS = { mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملج�
   g: ['m', 1000], gm: ['m', 1000], gram: ['m', 1000], grams: ['m', 1000], 'غرام': ['m', 1000], 'جرام': ['m', 1000], 'غرامات': ['m', 1000], 'جرامات': ['m', 1000], 'غم': ['m', 1000], 'جم': ['m', 1000], 'غ': ['m', 1000], units: ['u', 1], unit: ['u', 1], iu: ['u', 1], 'وحدة': ['u', 1], 'وحده': ['u', 1], 'وحدات': ['u', 1], meq: ['e', 1], mmol: ['o', 1], ml: ['v', 1], 'مل': ['v', 1] };
 const UNIT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
 // «250–500 mg», «800/160 mg», «15 mg/kg/day»; what follows a slash says whether it is a dose or a concentration
-const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min(?:ute)?|dose|كغ|كيلو|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
+const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min(?:ute)?|dose|كغم?|كجم|كيلو(?:غرام|جرام)?|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
 const plain = (x) => +String(x).replace(/,(?=\d{3}\b)/g, '');
 // an amount that is measured, not given
 const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم|weigh|protein|albumin|level|concentration|serum|plasma|creatinine|glucose|bilirubin|\bMIC\b|LD50|TD50|ED50)[^،,؛;.\n]{0,25}$/i;

@@ -42,7 +42,7 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid } from './duckGroup.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote } from './duckSoap.js';
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
@@ -149,7 +149,7 @@ const EN_LAST = 'The question is in English, so write the WHOLE answer in clear 
 const FUS_LAST = 'اكتب الجواب كله بعربية فصحى بسيطة وصحيحة، مش بالعامية، مهما قالت القواعد فوق عن اللهجة: جمل قصيرة وواضحة، والأدوية والمصطلحات العلمية بالإنجليزية كما هي. الكلمة التي لست متأكداً من ترجمتها اكتبها بالإنجليزية. الشيء contraindicated هو «ممنوع»، مثلاً: ممنوع أثناء الحمل. الشرح نفسه بالعربية حتى لو كانت المقاطع بالإنجليزية، ونص الخيار يبقى كما هو.';
 // an allergy question in dialect got a formal answer (owner, 2026-12-23): the rule of SYSTEM again, as the last word
 const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي. الشرح نفسه بالعربي حتى لو السؤال بالصورة أو المقاطع بالإنجليزي؛ بس نص الخيار بيضل زي ما هو.';
-const isDoseNote = (l) => isDose1(l) || isMissNote(l) || isWeightLine(l) || isSoapNote(l) || isOpenLine(l) || isGroupNote(l);
+const isDoseNote = (l) => isDose1(l) || isMissNote(l) || isWeightLine(l) || isSoapNote(l) || isOpenLine(l) || isBanLine(l) || isGroupNote(l);
 // a piece of a table with its head cut off: «[...] |Erythromycin …|8 to 17 years» was NICE's row for a pregnant girl, and it was given to a boy (2026-12-27)
 // for a dose the piece stays, with the head another result gives it: allopurinol's «eGFR Recommended Dosage» was the table «of hyperuricemia
 // associated with cancer therapy», and it was told as gout's (2026-12-27)
@@ -197,6 +197,9 @@ const RULES = [
   'إذا المقاطع ما بتحكي عن السؤال أبداً: ابدأ أول سطر بـ «مش موجود بشرح الموقع.» وبعدين جاوب باختصار تحت «من برّا شرح الموقع:»، أو احكي «مش متأكد» إذا مش متأكد.',
   'الأرقام والجرعات والوحدات والقيم: انسخها زي ما هي بالمقاطع بالضبط. رقم مش موجود بالمقاطع ما تكتبه إلا تحت «من برّا شرح الموقع:» وإنت متأكد منه.',
   // checked by code too: duckDose.js
+  // (owner, 2026-12-27) potassium was given «even when it is normal», and at 6.2 «مش لازم», which reads as «no need»
+  ['risk', 'توصية بتعتمد على تحليل أو قياس (أملاح، وظيفة كلى أو كبد، ضغط، نبض، سيولة…): اكتب معها شرطها، وإيمتى بتنمنع. وإذا السؤال أعطى الرقم، احكم عليه إنت. والمنع بكلمة واضحة: «ممنوع» أو «ما بنعطيه»، مش «مش لازم».'],
+  ['hist', 'إذا جوابك هلأ بيغيّر أو بيقيّد إشي حكيته قبل بالمحادثة: ابدأ بسطر «هاد بيعدّل الجواب اللي قبله:» واحكي شو تغيّر وليش.'],
   ['risk', 'جرعة دواء: اكتبها كاملة زي المقاطع (الكمية، كل قديش، والمدة إذا موجودة) وجنبها اسم الدواء ورقم مقطعها. إذا المقاطع بتفرّق بين immediate release و prolonged release (أو IR و ER/XL/SR)، لازم تكتب النوع جنب الجرعة. جرعة دواء مش بالمقاطع ولا بسؤال الطالب ولا بمرفقه: اذكر الدواء بدون جرعة.'],
   'ما تكتب أبداً «Not provided» جوّا الجواب، وما تناقض حالك.',
   // (owner, 2026-12-23: «مش مذكورة بالجدول» about a table that was not in front of it)
@@ -1401,6 +1404,8 @@ const pickAsked = (x, special) => (special && WHICH_DRUG.test(x)) || BEST.test(x
 const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|علاج|نعطي|antibiotic|drug|treat|give)/i;
 // the site's own sums are no numbers of a source
 const numsIn = (a, src) => numCheck(a.split('\n').map((l) => (isWeightLine(l) ? '' : l)).join('\n'), src);
+// «زي الـ tapentadol»: which drug is an example of what is what a writer gets wrong, with a number after it (owner, 2026-12-27)
+const FOR_EG = /(?<!\p{L})(?:زي|مثل|مثال\S*|متل|كمثال)(?!\p{L})|\b(?:e\.g\.?|such as|for example|like|examples?)/iu;
 async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verify, dose = '', asked = q, how = '', page = null }) {
   // the student's own picture or file is a source as the notes are
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
@@ -1408,7 +1413,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
   const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), file ? file.t : '', seen || '', ...hist.map((x) => x.q)].join('\n');
   let ver = null, cur = a, first;
   // 'maybe': an ordinary answer is read by a second model only when a part of it is not from the notes, or it holds an amount (owner, 2026-12-24)
-  if (verify === 'maybe') verify = lc.lines.some((x) => x === 'out') || hasAmount(a) ? (GEMMA_READS && !own ? 'light' : true) : false;
+  if (verify === 'maybe') verify = lc.odd > 0 || lc.lines.some((x) => x === 'out') || hasAmount(a) || a.split('\n').some((l) => FOR_EG.test(l) && subsOf(l).size) ? (GEMMA_READS && !own ? 'light' : true) : false;
   let unread = false, turn = false;
   if (verify) {
     const light = verify === 'light';
@@ -1515,7 +1520,7 @@ async function cachedWeb(cache, q, make) {
 const CLEAR = 'السؤال فوق كامل وواضح: جاوب عليه مباشرة، وما تحكي إنه ناقص ولا تطلب من الطالب يبعته. مصدر واحد ممكن يحكي عن كذا مرض: ما تقترح دواء إلا إذا المصدر كاتبه لنفس المرض اللي بالسؤال، ومش لأنه آمن للمريض بمرض تاني.';
 // «The student is asking for …» is not what to search for
 const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) : drugsOf(bareQ(mean))).filter((d) => subsOf(d.w).size).map((d) => d.w.toLowerCase())));
-const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label3:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
+const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label4:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
@@ -2001,7 +2006,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if ((mode === 'ddi' || asDdi) && !which) {
       const miss = ddiMissing(q, T), ds = Array.from(new Set(miss.flatMap((p) => [p.a, p.b])));
       const ls = Object.fromEntries(await Promise.all(ds.map(async (d) => [d, ((await cachedWeb(store, `inter1:${d.toLowerCase()}`, async () => { const x = await interOf(d); return { hits: x ? [x] : [] }; }).catch(() => null)) || { hits: [] }).hits[0]])));
-      miss.forEach((p) => { const x = pairIn(p, ls[p.a], ls[p.b]); if (x) pairs.push(x); else open.push(p); });
+      miss.forEach((p) => { const x = pairIn({ ...p, q }, ls[p.a], ls[p.b]); if (x) pairs.push(x); else open.push(p); });
       pairs.sort((x, y) => y.sev - x.sev);
     }
   }
@@ -2168,7 +2173,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     const arAsked = !en && ['', 'ddi'].includes(mode) && !isEn(q) && !/english|[إا]نجليزي|ترجم/i.test(`${q} ${hway}`), theirs = flat(`${q}\n${seen}`);
     const mostlyEn = (a) => { const t = a.split('\n').filter((l) => !theirs.includes(flat(l.replace(/^[^A-Za-z]*(?:[A-Ea-e][).:]\s*)?/, '')))).join('\n').replace(/\[[^\]]*\]/g, ''), n = tally(t, /[a-z]/gi); return n > 80 && n > 3 * tally(t, /[\u0600-\u06FF]/g); };
     const wrongLang = (a) => (en && !['report', 'patient'].includes(mode) && mostlyAr(a)) || (arAsked && mostlyEn(a));
-    if (((odd.length && !mode) || wrongLang(raw)) && !deck && !big) {
+    const glued = !mode && /[ء-ي]{4,}[a-z]{3,}/i.test(raw);   // «التابينتadol»
+    if (((odd.length && !mode) || glued || wrongLang(raw)) && !deck && !big) {
       const g2 = await ask({ check: false }, false, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
       const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)).split(PICKED).join('') : '';
       if (r2 && !strayWords(r2, given).length && !wrongLang(r2)) { got = g2; raw = r2; odd = []; }
@@ -2380,7 +2386,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mode === 'soap') {
       const n = (a) => { const m = soapMiss(q, a); return m.meds.length + m.vals.length + m.heads.length; }, was = tidyRefs(raw);
       let all = was;
-      if (n(tr.a)) {
+      if (n(tr.a) && Date.now() - now < 25000) {
         const m = soapMiss(q, tr.a), r = await again(`${soapAsk(q)}\nاللي نقص بالكتابة السابقة: ${[...m.meds, ...m.vals.map((v) => `${v.n} ${v.v}`), ...m.heads].join('، ')}. اكتب التحليل كامل من جديد. `);
         if (r) all += '\n' + r.g.a;
         if (r && n(r.t.a) < n(tr.a)) { got = r.g; tr = r.t; }
@@ -2430,6 +2436,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const mk = !mode && !hints && !page.length && tr.chk && tr.chk.v !== 'none' ? markedLine(q, tr.a, tr.chk.lines, pickOf(tr.a), en || isEn(q)) : null;
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noYes(onceSaid(notDirect(tr.a, src2 || secs))) };
+    if (!hints && !page.length && !isJson(mode)) { const b = banFirst(q, tr.a); if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }

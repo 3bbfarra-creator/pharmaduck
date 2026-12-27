@@ -39,13 +39,15 @@ export function kidneyRows(x, cr, name = '') {
   }).slice(0, 6);
 }
 // the usual dose in the leaflet's own words, for a table that gives only a share of it
-const usualOf = (x) => Array.from(new Set(txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=\.)\s+(?=\p{Lu})/u).filter((u) => /\d\s*(?:mg|g|mcg)(?:\s*\/\s*kg)?\b[^.]*\bevery\s+\d{1,2}\s*(?:h|hours?)\b/i.test(u) && !/creatinine|dialysis|pediatric|neonat|child|birth to|months? (?:of age|to)/i.test(u)).map((u) => (u.length > 200 ? '…' + u.slice(-200).replace(/^\S*\s/, '') : u)))).slice(0, 3);
+const usualOf = (x) => Array.from(new Set(txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=\.)\s+(?=\p{Lu})/u).filter((u) => /\d\s*(?:mg|g|mcg)(?:\s*\/\s*kg)?\b[^.]*\bevery\s+\d{1,2}\s*(?:h|hours?)\b/i.test(u) && !/maximum|exceed|creatinine|dialysis|pediatric|neonat|child|birth to|months? (?:of age|to)/i.test(u)).map((u) => (u.length > 200 ? '…' + u.slice(-200).replace(/^\S*\s/, '') : u)))).slice(0, 3);
 const isPct = (rows) => rows.some((r) => r.cells.some(([h, c]) => /percent|%/i.test(h + c)));
 // → { a, pct }: pct = a share of the usual dose, which has to be told too
 export function rowsSay(q, hit, n = 1) {
   const cr = crOf(q), en = !/[\u0600-\u06FF]/.test(q), t = (s) => (en ? s : s.replace(/\bevery (\d{1,2})\s*(?:h|hours?)\b/gi, (_, k) => `كل ${k} ${+k > 10 ? 'ساعة' : 'ساعات'}`)).replace(/[*†‡]+\s*$/, '').trim();
   const many = new Set(hit.rows.map((r) => r.title)).size > 1;
-  const ls = hit.rows.map((r) => (isPct([r]) || r.cells.some(([h]) => !h) || r.cells.some(([, c]) => !/\d/.test(c)) ? [`- ${many ? r.title + ' — ' : ''}${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + t(c)).join(en ? ', ' : '، ')} [${n}].`] : r.cells.map(([h, c]) => `- ${many ? r.title + ' — ' : ''}${h}: ${t(c)} [${n}].`)));
+  // «Percent of Recommended Dose: 100%, Dosing Interval (hours): 24» read as a person says it
+  const share = (r) => { const p = r.cells.find(([h, c]) => /percent|%/i.test(h + c) && /^\d{1,3}\s*%?$/.test(c.trim())), h = r.cells.find(([x, c]) => /interval|every/i.test(x) && /^\d{1,2}(?:\s*h\w*)?$/.test(c.trim())); return p && h && r.cells.length === 2 ? [`- ${en ? `${parseInt(p[1], 10)}% of the usual dose, every ${parseInt(h[1], 10)} hours` : `${parseInt(p[1], 10)}% من الجرعة العادية، ${t(`every ${parseInt(h[1], 10)} hours`)}`} [${n}].`] : null; };
+  const ls = hit.rows.map((r) => share(r) || (isPct([r]) || r.cells.some(([h]) => !h) || r.cells.some(([, c]) => !/\d/.test(c)) ? [`- ${many ? r.title + ' — ' : ''}${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + t(c)).join(en ? ', ' : '، ')} [${n}].`] : r.cells.map(([h, c]) => `- ${many ? r.title + ' — ' : ''}${h}: ${t(c)} [${n}].`)));
   return { a: [en ? `From the official label, for a creatinine clearance of ${cr} mL/min (its row: ${hit.rows[0].band.replace(/[*†‡]/g, '').trim()}):` : `من النشرة الرسمية، لـ CrCl = ${cr} mL/min (سطر «${hit.rows[0].band.replace(/[*†‡]/g, '').trim()}» بالجدول):`, ...new Set(ls.flat()), ...((hit.usual || []).length ? [en ? 'The usual dose it is a share of, by infection, in the label\'s words:' : 'والجرعة العادية اللي بتنحسب منها، حسب الإصابة، بكلام النشرة:', ...hit.usual.map((u) => `- «${u}» [${n}].`)] : [])].join('\n'), pct: isPct(hit.rows) };
 }
 // the sentences that speak of what is asked, in their order, each with the one after it
@@ -90,8 +92,8 @@ export function pairIn(p, la, lb) {
     const o = subsOf(US(other)), us = l.t.split(/(?<=[.:])\s+(?=[\p{Lu}•(])/u).filter((u) => u.length > 25 && meet(subsOf(u), o) && /increas|decreas|reduc|elevat|enhanc|inhibit|avoid|monitor|bleed|risk|toxic|contraindicat|concentration|prolong|potentiat|interact|effect/i.test(u));
     const u = us.sort((a, b) => (SEVERE.test(b) - SEVERE.test(a)) || a.length - b.length)[0];
     if (!u) continue;
-    const no = /\b(?:no|not)\b[^.]{0,40}\b(?:significant|important|clinically|affect|alter|change)/i.test(u);
-    return { ...p, sev: no ? 0 : SEVERE.test(u) ? 2 : 1, why: `«${u.length > 260 ? u.slice(0, 257).replace(/\s\S*$/, '') + '…' : u}»`, url: l.url, lab: 1 };
+    const sev = SEVERE.test(u), no = /\b(?:no|not)\b[^.]{0,40}\b(?:significant|important|clinically|affect|alter|change)/i.test(u);
+    return { ...p, sev: no ? 0 : sev ? 2 : 1, why: u.length > 260 || (u.match(/,/g) || []).length > 5 ? (/[\u0600-\u06FF]/.test(p.q || '') || !p.q ? `النشرة الرسمية بتذكر ${other} مع الأدوية اللي بتتداخل مع ${other === p.b ? p.a : p.b}` : `The official label lists ${other} among the drugs that interact with ${other === p.b ? p.a : p.b}`) : `«${u}»`, url: l.url, lab: 1 };
   }
   return null;
 }
@@ -100,7 +102,10 @@ const SEVERE = /contraindicat|\bavoid|do not (?:use|co|take|admin)|should not|li
 export async function labelFind(names, o) {
   const q = names.map(US), route = /\bi\.?v\b|intraven|وريد/i.test(o.q) ? ' AND openfda.route:"INTRAVENOUS"' : '';
   const ask = (more) => get1(q, more, 6);
-  let l = await ask(' AND openfda.product_type:"HUMAN PRESCRIPTION DRUG"' + route);
+  // a child's dose is in the leaflet that counts by the kilogram, not in the adult tablet's
+  const kilo = o.dose && (o.groups || []).includes('child');
+  let l = kilo ? await ask(` AND dosage_and_administration:"mg/kg"${route || ' AND openfda.route:"ORAL"'}`) : [];
+  if (!l.length) l = await ask(' AND openfda.product_type:"HUMAN PRESCRIPTION DRUG"' + route);
   if (!l.length) l = await ask('');
   // the drug itself, not one of its combinations; then the one whose leaflet has the most to read on this
   let best = alone(l, q.length).map((x) => ({ x, s: labelText(x, { ...o, name: names.join(' ') }) })).filter((y) => y.s).sort((a, b) => b.s.length - a.s.length)[0];
