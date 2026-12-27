@@ -23,7 +23,7 @@ startDevTexts();   // the developers' new texts of «أن تكون صيدليا�
 import { useLiveChallenges, linkOf } from './lib/devchal.js';
 import { accountsAvailable, gameNet } from '@/lib/account';   // «فريق التشخيص» in «مستشفى البطة» (already in the bundle through Header)
 import { PdAmbient, Words, DuckSteps, BookLogo, Fold } from './components/PdUi.jsx';
-import { play, POP } from '@/lib/anim';
+import { play, POP, whenSeen } from '@/lib/anim';
 import Footer from './components/Footer.jsx';
 import { FavoritesPanel, NewFilesPanel } from './components/FileCard.jsx';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage.jsx';
@@ -1324,6 +1324,24 @@ const GamesPage = () => {
 /* Challenges hub: the rail icon and the home banner lead here */
 /* progress on the hub (2026-11-17): the games write a summary (pdq_hub for anatomy, pdg_hub for pharma) with the
    stars per course and the next level to play; old pharma players without a summary still see their rank */
+/* بطاقة «جرّب المختبر» فوق بصفحة التحديات (2026-12-27). __ECG_CARD__ بينحسب وقت الـ build من ملفات المختبر نفسها (vite.config.js):
+   ids أرقام الحالات، beat نبضة طبيعية وحدة من ecg-core.js، w عرضها. فما بينزل ولا ملف من المختبر عشان البطاقة. */
+/* global __ECG_CARD__ */
+const EcgStrip = () => {
+  const ref = useRef(null);
+  useEffect(() => whenSeen(ref.current, () => play(ref.current.firstChild, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 2200, 0, 'linear')), []);
+  return (
+    <div className="pd-hub-ecg" ref={ref} aria-hidden="true">
+      <svg width="100%" height="56"><defs><pattern id="pdEcgBeat" width={__ECG_CARD__.w} height="56" patternUnits="userSpaceOnUse"><path d={__ECG_CARD__.beat} /></pattern></defs><rect width="100%" height="56" fill="url(#pdEcgBeat)" /></svg>
+    </div>
+  );
+};
+// التقدم من حفظ المختبر (pd_ecg بـ ecg.js): الحالة خلصت إذا خلصت خطوتها بـ«ابدأ هون» أو انجاوبت صح بالألعاب
+const ecgProgress = () => {
+  const s = readHub('pd_ecg') || {}, acc = s.acc || {}, steps = (s.start && s.start.done) || [], all = __ECG_CARD__.ids;
+  return { n: all.filter((id) => steps.includes('c:' + id) || (acc[id] && acc[id][0] > 0)).length, all: all.length,
+    started: !!(steps.length || (s.les || []).length || Object.keys(acc).length || Object.keys(s.best || {}).length) };
+};
 const readHub = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const ChallengesPage = () => {
   const { t, language } = useLanguage();
@@ -1460,7 +1478,8 @@ const ChallengesPage = () => {
     ...(SHOW_TOX ? [{ k: 'tox', icon: '💀', added: '2026-12-11', bg: 'linear-gradient(135deg,#3a1030,#1d0716)', title: t('pd.tox.name'), sub: t('pd.tox.sub'), go: () => navigate('/toxicology'), quiz: () => navigate('/toxicology?tab=past'), quizLabel: t('pd.tox.quiz'), p: toxicology, rank: toxRank }] : []),
     ...(SHOW_DD ? [{ k: 'dd', icon: '🎯', added: '2026-12-16', bg: 'linear-gradient(135deg,#1a2a4a,#0b1426)', title: t('pd.dd.name'), sub: t('pd.dd.sub'), go: () => navigate('/drug-design'), quiz: () => navigate('/drug-design?tab=past'), quizLabel: t('pd.dd.quiz'), p: drugDesign, rank: ddRank }] : []),
     ...(SHOW_RX ? [{ k: 'rx', icon: '💉', added: '2026-12-08', bg: 'linear-gradient(135deg,#0f3a3a,#071f1f)', title: t('pd.rx.name'), sub: t('pd.rx.sub'), go: () => navigate('/pharmacotherapy'), quiz: () => navigate('/pharmacotherapy?tab=past'), quizLabel: t('pd.rx.quiz'), p: pharmacotherapy, rank: rxRank }] : []),
-    ...(flagOn(tw, 'ecg', SHOW_ECG) ? [{ k: 'ecg', icon: '📈', added: '2026-12-24', noRing: true, bg: 'linear-gradient(135deg,#0d3328,#071c16)', title: t('pd.ecg.name'), sub: t('pd.ecg.sub'), go: () => navigate('/ecg') }] : []),
+    // المختبر إله بطاقته فوق جنب «كمّل من وين وقفت» (2026-12-27)، مش مع بطاقات السنين
+    ...(flagOn(tw, 'ecg', SHOW_ECG) ? [{ k: 'ecg', icon: '▶', title: t('pd.ecg.name'), sub: t('pd.ecg.sub').replace('{n}', __ECG_CARD__.ids.length) }] : []),
     ...(SHOW_BIO ? [{ k: 'bio', icon: '🧬', added: '2026-12-05', bg: 'linear-gradient(135deg,#1c2f3a,#0d1a20)', title: t('pd.bio.name'), sub: t('pd.bio.sub'), go: () => navigate('/biochem'), p: biochem, rank: bcRank }] : []),
   ];
   // «ابني تحدي»: their cards, in the year the developer chose
@@ -1478,7 +1497,7 @@ const ChallengesPage = () => {
     // owner's grouping (2026-12-03): years 1–2 first, then years 3–4; tiles follow the order of each list
     ['y12', t('pd.hub.gY12'), ['org', 'bio', 'mic', 'res', 'anat', 'bot']],
     ['y34', t('pd.hub.gY34'), ['pharma', 'ceu', 'med', 'pat', 'phys', 'gen']],
-    ['y5', t('pd.hub.gY5'), ['rx', 'tox', 'ecg', 'dd']],   // 2026-12-08 (owner): العلاجيات الدوائية in its own «السنة الخامسة» section; علم السموم معها 2026-12-11; تصميم الدواء 2026-12-16
+    ['y5', t('pd.hub.gY5'), ['rx', 'tox', 'dd']],   // 2026-12-08 (owner): العلاجيات الدوائية in its own «السنة الخامسة» section; علم السموم معها 2026-12-11; تصميم الدواء 2026-12-16
     ['more', t('pd.hub.gMore'), []]
   ];
   // a challenge missing from every list lands in «more» (the last group)
@@ -1487,7 +1506,7 @@ const ChallengesPage = () => {
   const orderCh = () => twEdit({ kind: 'order', target: 'ord:ch', label: 'التحديات', items: GROUPS.flatMap(([g]) => listOf(g)).map((it) => ({ key: it.k, title: it.title })),
     groups: { target: 'grp:ch', list: GROUPS.map(([id, label]) => ({ id, label })), of: Object.fromEntries(items.map((it) => [it.k, groupOf(it.k)])) } });
   function listOf(g, keys = GROUPS.find((x) => x[0] === g)[2]) {
-    return orderList(tw, 'ch', items.filter((it) => groupOf(it.k) === g).sort((a, b) => keys.indexOf(a.k) - keys.indexOf(b.k)));
+    return orderList(tw, 'ch', items.filter((it) => it.k !== 'ecg' && groupOf(it.k) === g).sort((a, b) => keys.indexOf(a.k) - keys.indexOf(b.k)));
   }
   const started = items.filter((it) => it.p && it.p.s);
   const pctOf = (it) => (it.p ? Math.round((it.p.s / Math.max(1, it.p.max)) * 100) : it.old ? it.old.pct || 0 : 0);
@@ -1554,6 +1573,42 @@ const ChallengesPage = () => {
       </button>
     );
   };
+  const cont = started.length > 0 && !editing && (
+    <section key="cont" className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>
+      <h2 className="pd-hub-h">{t('pd.hub.gCont')}</h2>
+      <div className="pd-hub-strip">
+        {started.map((it) => (
+          <div key={it.k} className="pd-hub-card pd-hub-cc" style={{ borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
+            <div className="pd-hub-cct">
+              {ring(pctOf(it), 46)}
+              <b>{it.title}</b>
+            </div>
+            <small>{it.p.cont ? it.p.next.label : t('pd.hub.done')}</small>
+            <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={it.p.cont || it.p.map}>▶ {it.p.cont ? t('pd.hub.cont') : it.p.mapLabel}</button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+  const labIt = items.find((it) => it.k === 'ecg'), eg = ecgProgress(), egAll = eg.n === eg.all;
+  const labBtn = t(egAll ? 'pd.ecg.again' : eg.started ? 'pd.hub.cont' : 'pd.ecg.enter');
+  const lab = labIt && (
+    <section key="ecg" className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>
+      <h2 className="pd-hub-h" {...editProps(editing, { kind: 'text', target: 'txt:pd.ecg.try', label: 'عنوان بطاقة المختبر', orig: { title: t('pd.ecg.try') } })}>{twText(tw, 'pd.ecg.try', t('pd.ecg.try'))}</h2>
+      <div className="pd-hub-strip">
+        <div className={`pd-hub-card pd-hub-cc pd-hub-lab${labIt.hidden ? ' pd-tw-off' : ''}`} style={{ borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
+          <EcgStrip />
+          <b>{labIt.title}</b>
+          <small>{egAll ? t('pd.ecg.all') : eg.started ? t('pd.ecg.some').replace('{n}', eg.n).replace('{all}', eg.all) : labIt.sub}</small>
+          {/* المختبر بيحفظ آخر تبويب بس، و /ecg لحاله بيفتح عليه */}
+          {editing
+            ? <button type="button" className="pd-hub-ghost" onClick={() => editCh('ecg')}>عدّل البطاقة</button>
+            : <button type="button" className="pd-hub-ghost" aria-label={`${labBtn}: ${labIt.title}`} onClick={() => navigate(egAll ? '/ecg?tab=cases' : eg.started ? '/ecg' : '/ecg?tab=learn')}>{labIt.icon} {labBtn}</button>}
+        </div>
+      </div>
+    </section>
+  );
+  const TOP = [{ k: 'cont', title: t('pd.hub.gCont'), el: cont }, { k: 'ecg', title: t('pd.ecg.name'), el: lab }];
   return (
     <>
       <Helmet><title>{t('pd.hub.title') + ' | ' + t('home.mainTitle')}</title></Helmet>
@@ -1561,23 +1616,8 @@ const ChallengesPage = () => {
         <h1 className="pd-h1 gold" {...editProps(editing, { kind: 'text', target: 'txt:pd.hub.title', label: 'عنوان التحديات', orig: { title: t('pd.hub.title') } })}><Words parts={[{ text: twText(tw, 'pd.hub.title', t('pd.hub.title')) }]} start={0.12} /></h1>
         <p className="pd-sub fd" style={{ animationDelay: '.35s' }} {...editProps(editing, { kind: 'text', target: 'txt:pd.r3.hubSub', label: 'السطر تحت عنوان التحديات', orig: { title: t('pd.r3.hubSub') } })}>{twText(tw, 'pd.r3.hubSub', t('pd.r3.hubSub'))}</p>
         {editing && <button type="button" className="pd-tw-order" onClick={orderCh}>رتّب التحديات وانقلها بين السنوات</button>}
-        {started.length > 0 && !editing && (
-          <section className="pd-hub-sec fd" style={{ animationDelay: '.4s' }}>
-            <h2 className="pd-hub-h">{t('pd.hub.gCont')}</h2>
-            <div className="pd-hub-strip">
-              {started.map((it) => (
-                <div key={it.k} className="pd-hub-card pd-hub-cc" style={{ borderColor: HUB_LOOK.bd, background: HUB_LOOK.bg }}>
-                  <div className="pd-hub-cct">
-                    {ring(pctOf(it), 46)}
-                    <b>{it.title}</b>
-                  </div>
-                  <small>{it.p.cont ? it.p.next.label : t('pd.hub.done')}</small>
-                  <button type="button" className="pd-hub-go" style={{ background: HUB_LOOK.btn }} onClick={it.p.cont || it.p.map}>▶ {it.p.cont ? t('pd.hub.cont') : it.p.mapLabel}</button>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        {editing && lab && <button type="button" className="pd-tw-order" onClick={() => twEdit({ kind: 'order', target: 'ord:hubtop', label: 'أول الصفحة', items: orderList(tw, 'hubtop', TOP).map((x) => ({ key: x.k, title: x.title })) })}>رتّب «كمّل» والمختبر</button>}
+        <div className={cont && lab && started.length === 1 ? 'pd-hub-two' : undefined}>{orderList(tw, 'hubtop', TOP).map((x) => x.el)}</div>
         {GROUPS.map(([g, label]) => {
           const keys = GROUPS.find((x) => x[0] === g)[2];
           const list = listOf(g, keys);

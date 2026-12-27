@@ -959,6 +959,21 @@ html.pd-lowpower .pd-fold, html.pd-lowpower .pd-fold > div { transition: none; }
 .pd-hub-cc small { font-size: 12px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pd .pd-hub-cc .pd-hub-go { flex: none; min-width: 0; height: 38px; font-size: 14px; }
 .pd-hub-cc .pd-ring b, .pd-hub-tile .pd-ring b { font-size: 11px; }
+/* بطاقة «مختبر تخطيط القلب» جنب «كمّل من وين وقفت» (2026-12-27). ورقة التخطيط 4px للمليمتر، زي مقياس النبضة */
+.pd-hub-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pd-hub-two .pd-hub-sec { display: flex; flex-direction: column; min-width: 0; }
+.pd-hub-two .pd-hub-strip { flex: 1; overflow: visible; }
+.pd-hub-two .pd-hub-card.pd-hub-cc, .pd-hub-card.pd-hub-lab { width: 100%; }
+.pd-hub-two .pd-hub-cc small, .pd-hub-lab small { white-space: normal; line-height: 1.5; }
+.pd-hub-two .pd-hub-cc > button, .pd-hub-lab > button { margin-top: auto; }
+.pd-hub-lab > b { font-size: 14px; line-height: 1.35; }
+.pd-hub-ecg { height: 56px; overflow: hidden; border-radius: 10px; background-color: color-mix(in srgb, var(--pd-accent) 12%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--pd-accent) 20%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--pd-accent) 20%, transparent) 1px, transparent 1px); background-size: 20px 20px; }
+.pd-hub-ecg svg { display: block; }
+.pd-hub-ecg path { fill: none; stroke: var(--pd-accent); stroke-width: 2; stroke-linejoin: round; }
+html .pd .pd-hub-lab .pd-hub-ghost { height: 38px; padding: 0 8px; border: 1.5px solid var(--pd-accent); border-radius: var(--pd-r-ctl); background: transparent; color: var(--pd-accent); font-size: 14px; font-weight: 700; }
+/* عرض الجهاز نفسه: على الجوال الصفحة بتنرسم أعرض من الشاشة (index.html) */
+@media (max-device-width: 339.98px), (max-width: 339.98px) { .pd-hub-two { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 .pd-hub-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 720px) { .pd-hub-tiles { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
 .pd-hub-card.pd-hub-tile { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; min-height: 64px; text-align: start; font: inherit; cursor: pointer; transition: transform .15s; }
