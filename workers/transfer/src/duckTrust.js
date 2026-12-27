@@ -502,7 +502,9 @@ export function applyVer(a, bad, srcText, own = '') {
     const q = flat(b.quote), arN = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
     // a whole English sentence in an Arabic answer is the source pasted in, not a correction: the wrong line goes (2026-12-25)
     if (arN(was) > 15 && !arN(b.fix) && b.fix.length > 40) b.fix = '';
-    if (b.fix && q.length >= 12 && src.includes(q)) {
+    // it only takes something out («and zolpidem may be used», for a cirrhotic patient): nothing new is said, so no quote is needed (2026-12-27)
+    const w0 = flat(noRefs(was)), less = b.fix && flat(b.fix).length < flat(was).length && b.fix.split(/(?<=[.؛;!])\s+/).map((x) => flat(noRefs(x.replace(/^\s*\d+\s*:\s*/, '')))).filter((x) => x.trim()).every((x) => w0.includes(x));
+    if (less || (b.fix && q.length >= 12 && src.includes(q))) {
       // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction
       if (!lineNo(b.k + 1).test(digits(was))) b.fix = dropNo(b.fix, b.k + 1);
       // the source is the same one: without its number «metformin is forbidden» had no source, and a dose was looked for (2026-12-27)

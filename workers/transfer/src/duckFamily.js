@@ -6,7 +6,7 @@ export const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').r
 
 // «not for him» in standard Arabic, after ar(): GPT-OSS writes it since 2026-12-26, and «Metformin لا يُفضَّل» was read as an offer. «يمنع» alone is
 // also how a drug works, so it needs the use after it
-export const NO_FUS = 'لا [يتن](?:فضل|نصح|وصي|جوز|ستخدم|ستعمل|عطي|نبغي|ناسب|صلح|مكن (?:استخدام|استعمال|اعطاء))|لا [يت]ع(?:تبر|د) (?:امن|مناسب|خيار)|(?<!لا )[يت]منع (?:تماما |منعا باتا )?(?:استخدام|استعمال|اعطاء|تناول|وصف)|[يت]منع (?:تماما|نهائيا|منعا باتا)|محظور|غير (?:مفضل|مناسب|موصي|مسموح|مذكور كخيار)|(?:ب|يجب |ال)?عدم (?:استخدام|استعمال|اعطاء|تناول)|ليست? (?:من )?(?:ال)?(?:مناسب|امن)|(?:بي|بت|ب|ي|ت)نمنع|ما بنفع';
+export const NO_FUS = 'لا [يتن](?:فضل|نصح|وصي|جوز|ستخدم|ستعمل|عطي|نبغي|ناسب|صلح|مكن (?:استخدام|استعمال|اعطاء))|لا [يت]ع(?:تبر|د) (?:امن|مناسب|خيار)|(?<!لا )[يت]منع (?:تماما |منعا باتا )?(?:استخدام|استعمال|اعطاء|تناول|وصف)|[يت]منع (?:تماما|نهائيا|منعا باتا)|محظور|غير (?:مفضل|مناسب|موصي|مسموح|مذكور كخيار)|(?:ب|يجب |ال)?عدم (?:استخدام|استعمال|اعطاء|تناول)|ليست? (?:من )?(?:ال)?(?:مناسب|امن)|(?:بي|بت|ب|ي|ت)نمنع|ما بنفع|(?<!\\p{L})(?:ما )?ب?[ين]?نفعش';
 
 // key: [how the family itself is written (after ar()), its members by name, what it is called]
 export const FAMS = {
@@ -157,7 +157,9 @@ export function tellAllergy(q, j, stem = q) {
   if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن)(?!\p{L})|\b(?:can|may|is|safe|should)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
   // «prescribed clarithromycin», «can he take cefazolin?»: the drug he is to take is not the one that harmed him (2026-12-27)
   const next = new Set(found(s).filter((d) => { const m = s.slice(Math.max(0, d.at - 45), d.at).match(/(?:\b(?:can|may|should|could|is|prescribed|started on)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بنعطي|انوصف\S*|انكتب\S*|وصفوله|كتبوله))((?:\s+\S+){0,3})\s*$/iu); return m && !STORY.test(m[1]) && !bad(m[1]); }).map((d) => d.id));
-  if (next.size && !/ممنوع|cannot|can't|not allowed/i.test(s)) { const l = found(to); if (l.length && l.every((d) => next.has(d.id))) return; to = l.filter((d) => next.has(d.id)).reduce((t, d) => t.replace(d.w, ' '), to); }
+  if (next.size && !/ممنوع|cannot|can't|not allowed/i.test(s)) { const l = found(to); const kin = new Set(found(s).filter((d) => next.has(d.id)).flatMap((d) => famsOf(d.w))), all = found(s).filter((d) => !next.has(d.id)).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w)));
+    const his = (d) => next.has(d.id) || (d.cls && kin.has(d.id.slice(6)) && !all.includes(d.id.slice(6)));
+    if (l.length && l.every(his)) return; to = l.filter(his).reduce((t, d) => t.replace(d.cls || d.w, ' '), to); }
   const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
   found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
   // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question

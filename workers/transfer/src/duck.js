@@ -1366,7 +1366,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   if (gs.includes('child') && !page) { const k = kidDose(g.a, secs, asked); if (k.cut) { g.a = k.a; g.cut += k.cut; } }
   const r = groupGuard(g.a, gs, [...secs, ...(secs.proof || [])], own, about);
   // a sentence broke: the answer is written again from the notes' own row for this patient, when they have one (owner, 2026-12-24)
-  const row = r.broken && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
+  const row = r.broken && !verdict(asked, r.a) && !web && !page && !doseAsked(asked) && asksDrug(asked) && !hasChoice(asked) ? fromNotes(about, secs) : '';
   if (row) a = first = row;
   const lc = lineCheck(row || r.a, secs, own, isDoseNote);
   let b = orphans(startsHere(page ? dropWeak(lc, secs) : recount(dropWeak(lc, secs), a)), first);
@@ -2042,7 +2042,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v60|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v61|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

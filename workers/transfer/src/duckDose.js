@@ -232,7 +232,10 @@ function cutLine(line, spans) {
 // «15 mg/kg × 20 kg = 300 mg»: a result worked out from numbers that are in the sources or the question
 function workedOut(line, have) {
   const s = digits(line), out = [];
+  // «90 mg/kg/day … for a child of 15 kg, 1350 mg»: his weight times what is given for each kilo
+  const kilo = (s.match(/(?<![\d.\/])\d+(?:\.\d+)?(?=\s*(?:kg|كغ|كيلو))/gi) || []).map(Number).filter((n) => have.has(n)), per = Array.from(s.matchAll(/(\d+(?:\.\d+)?)\s*(?:mg|ملغ\S*)\s*\/\s*(?:kg|كغ|كيلو)/gi)).map((x) => +x[1]).filter((n) => have.has(n));
   for (const m of s.matchAll(AMT)) {
+    if (/^mg$|^ملغ/i.test(m[3]) && !/kg|كغ|كيلو/i.test(m[4] || '') && kilo.some((w) => per.some((p) => Math.abs(w * p - +plain(m[1])) < 0.5))) { out.push('m' + Number((plain(m[1]) * (UNITS[m[3].toLowerCase()] || UNITS[m[3]])[1]).toPrecision(8))); have.add(plain(m[1])); }
     const eq = s.slice(0, m.index).match(/([^=\n]*)[=≈]\s*\**\s*$/);
     if (!eq) continue;
     const ns = (eq[1].match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || []).map(plain);
