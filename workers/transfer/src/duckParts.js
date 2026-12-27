@@ -55,10 +55,11 @@ const setApart = (x, a) => {
     return w.every((y) => at.includes(y)) && h.length >= w.length + 4 && (def ? IS.test(l.slice(0, 80)) : SIDE.test(l) || l.search(DIFFER) >= 0);
   });
 };
+// «what dose of metformin?», and the answer says with its source that he takes none (2026-12-27)
+export const refused = (x, a) => /جرع|\bdos(?:e|es|age|ing)\b/i.test(x) && String(a).split('\n').some((l) => /\[\d+\]/.test(l) && BAN.test(ar(l)) && [...subsOf(x)].some((d) => subsOf(l).has(d)));
 export const covered = (x, a) => {
   if (setApart(x, a)) return true;
-  // «what dose of metformin?», and the answer says with its source that he takes none (2026-12-27)
-  if (/جرع|\bdos(?:e|es|age|ing)\b/i.test(x) && String(a).split('\n').some((l) => /\[\d+\]/.test(l) && BAN.test(ar(l)) && [...subsOf(x)].some((d) => subsOf(l).has(d)))) return true;
+  if (refused(x, a)) return true;
   const w = words(x).filter((y) => !ASKING.has(y)).map(bare);
   return w.length > 1 && String(a).replace(/:\s*\n\s*[-•*]\s*/g, ': ').split(/(?<=[.؛;!])\s+|\n/).some((l) => { if (!/\[\d+\]/.test(l) || /مش موجود|ما لقيت|not in the/i.test(l)) return false; const h = new Set(words(l).map(bare)); return w.every((y) => h.has(y)) && h.size >= w.length + 4; });
 };

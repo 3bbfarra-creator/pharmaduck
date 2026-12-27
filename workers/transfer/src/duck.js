@@ -44,7 +44,7 @@ import { spell } from './duckSay.js';
 import { doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection } from './duckGroup.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { answered, blockOf, covered, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
+import { answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
 import { subsOf } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
@@ -147,6 +147,12 @@ const FUS_LAST = 'اكتب الجواب كله بعربية فصحى بسيطة 
 const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي. الشرح نفسه بالعربي حتى لو السؤال بالصورة أو المقاطع بالإنجليزي؛ بس نص الخيار بيضل زي ما هو.';
 const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
 // a piece of a table with its head cut off: «[...] |Erythromycin …|8 to 17 years» was NICE's row for a pregnant girl, and it was given to a boy (2026-12-27)
+// for a dose the piece stays, with the head another result gives it: allopurinol's «eGFR Recommended Dosage» was the table «of hyperuricemia
+// associated with cancer therapy», and it was told as gout's (2026-12-27)
+export const headed = (s, hits) => String(s).split('[...]').map((x, i) => {
+  const k = x.trim().slice(0, 60), from = i && k.length > 40 ? hits.map((h) => String(h.s)).map((t) => { const at = t.indexOf(k); return at > 30 ? t.slice(Math.max(0, at - 160), at).split('[...]').pop().trim() : ''; }).find((h) => h.length > 20) : '';
+  return from ? ` (${from}) ${x.trimStart()}` : x;
+}).join('[...]');
 export const headless = (s) => String(s).split('[...]').filter((x, i) => !i || !/^\s*\|/.test(x) || /-{3}\s*\|/.test(x)).join('[...]');
 const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
@@ -2200,7 +2206,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
-      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: asksDose ? h.s : headless(h.s), url: h.url }))];
+      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: asksDose ? headed(h.s, hits) : headless(h.s), url: h.url }))];
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
@@ -2209,6 +2215,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
+        r2 = r2.slice(Math.max(0, r2.lastIndexOf('من الإنترنت:'), r2.lastIndexOf('From the web:')));   // it stopped in the middle and began again, in one reply
         r2 = dropWords(r2, strayWords(r2, q + ws.map((d) => d.t).join(' ')));
         if (env.U && env.U.saw) env.U.saw.push({ by: g.by, raw: r2, secs: ws.map((d) => [d.url || d.h, d.t]) });
         const t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, id: g.by, verify: true, dose: 'web', asked: q, how: hway }));
@@ -2322,7 +2329,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const of = (x) => { const was = blockOf(page, b, x), now = blockOf(gone, t2, x); return !gone.includes(x) ? was : told(x, now) ? now : answered(x, was, isGroupNote, true) ? was : noItem(x, en || isEn(q)); };
         b = [...blocksOf(page, b).filter((y) => !y[0]).map((y) => y[1].trim()), ...page.map(of)].filter(Boolean).join('\n');
       }
-      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && (risky || !covered(x, b))
+      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && !refused(x, b) && (risky || !covered(x, b))
         // «which drug suits her?» has its answer when one is offered: asked again, it named another as «the most suitable» under the first (2026-12-27)
         && !(asksOf(q).length < 2 && isSpecial(qx) && WHICH_DRUG.test(x) && offersAny(b, qx))) : [];
       if (left.length) {
