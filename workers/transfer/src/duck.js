@@ -146,6 +146,8 @@ const FUS_LAST = 'اكتب الجواب كله بعربية فصحى بسيطة 
 // an allergy question in dialect got a formal answer (owner, 2026-12-23): the rule of SYSTEM again, as the last word
 const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي. الشرح نفسه بالعربي حتى لو السؤال بالصورة أو المقاطع بالإنجليزي؛ بس نص الخيار بيضل زي ما هو.';
 const isDoseNote = (l) => isDose1(l) || isGroupNote(l);
+// a piece of a table with its head cut off: «[...] |Erythromycin …|8 to 17 years» was NICE's row for a pregnant girl, and it was given to a boy (2026-12-27)
+export const headless = (s) => String(s).split('[...]').filter((x, i) => !i || !/^\s*\|/.test(x) || /-{3}\s*\|/.test(x)).join('[...]');
 const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
   ? (web ? 'I found no reliable source for this on the web (social media and AI-written pages are left out).' : 'I could not find a reliable answer to this question.')
@@ -2193,10 +2195,10 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => `${what} maximum daily dose in ${groupEn(g)}`) : [];
-      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
+      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       const hits = fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat().filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
-      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: h.s, url: h.url }))];
+      const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: asksDose ? h.s : headless(h.s), url: h.url }))];
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
