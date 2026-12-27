@@ -18,6 +18,10 @@
 - **Methimazole:** «الجراحة أو اليود مش مناسبين» قيد النشرة الأمريكية؛ ببلاد ثانية بيبلّشوا فيه أول.
 - **Lisinopril:** ربط Bradykinin بالكحة مش مكتوب بالنشرة، فطلع من السؤال.
 
+## روابط «خمّن الدواء» (96 دواء، 36 صفحة)
+
+انفحصت 2026-12-27 من فهرس NCBI، لأن صفحاتهم بتطلب reCAPTCHA من السكربت: كل الصفحات موجودة وعن الدواء أو عيلته. اللي رابطه أضعف: Cefazolin وCephalexin وCefadroxil على صفحة «Third-Generation Cephalosporins» وهم جيل أول، والباقي من الـ Quinolones على صفحة Ciprofloxacin. نص الصفحات نفسه ما انقرا.
+
 ## كيف بنضيف دفعة
 
 1. `python3 -I scripts/daily-drug/fetch.py names.txt` بينزّل النشرات لـ `.cache/daily-drug` (مش بـ git).
