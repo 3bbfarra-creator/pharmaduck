@@ -11,6 +11,7 @@
 import { counted } from './duckNeurons.js';
 import { subsOf, meet } from './duckNames.js';
 import { words } from './duckText.js';
+import { NO_FUS } from './duckFamily.js';
 
 export async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -50,6 +51,8 @@ export function tidyText(a) {
     // GPT-OSS's own hyphens: «non‑β‑lactam» was not seen as one word (2026-12-26)
     .replace(/[\u2010\u2011]/g, '-')
     .replace(/【(\d{1,2})[^】\n]*】/g, '[$1]')   // GPT-OSS's own marks
+    // «بالشهر التالت (third trimester)»: a trimester is three months (2026-12-27)
+    .replace(/شهر(?=\s+(?:ال)?\p{L}+\s*\((?:the )?(?:first|second|third) trimester)/giu, 'ثلث')
     // the model talking to itself: «Wait, let's check the exact options…»
     .replace(/(^|\n|[.!?:)]\s+)(?:wait|hold on|hmm+)\b[,.…][^\n]*/gi, '$1')
     .replace(/\$\$([^$]+)\$\$/g, (_, x) => untex(x)).replace(/\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (_, x, y) => untex(x || y))
@@ -461,6 +464,7 @@ export const flat = (s) => digits(s).toLowerCase().replace(/[\u064B-\u0652\u0640
 const lineNo = (n) => new RegExp(`^(\\s*(?:[-•*]\\s+)?\\**)(?:سطر\\s*|line\\s*)?${n}\\s*[:：]\\s*`, 'i');
 // only the line's own number, and only with «:» («2. …» and «2) …» are a list's)
 const dropNo = (fix, n) => { const m = digits(fix).match(lineNo(n)); return m ? m[1] + fix.slice(m[0].length) : fix; };
+const BANS = new RegExp(`(?<!مش )(?<!غير )ممنوع|(?<!not )contraindicated|must not|should not be (?:used|taken|given)|${NO_FUS}`, 'i');
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
@@ -472,16 +476,17 @@ export function applyVer(a, bad, srcText, own = '') {
     // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
-    const q = flat(b.quote), ar = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
+    const q = flat(b.quote), arN = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
     // a whole English sentence in an Arabic answer is the source pasted in, not a correction: the wrong line goes (2026-12-25)
-    if (ar(was) > 15 && !ar(b.fix) && b.fix.length > 40) b.fix = '';
+    if (arN(was) > 15 && !arN(b.fix) && b.fix.length > 40) b.fix = '';
     if (b.fix && q.length >= 12 && src.includes(q)) {
       // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction
       if (!lineNo(b.k + 1).test(digits(was))) b.fix = dropNo(b.fix, b.k + 1);
       const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
       lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
-    } else doubt.push({ k: b.k });
+    // a sourced «forbidden» is never lost on a doubt nobody proved: «not in the third trimester» of ibuprofen was (2026-12-27)
+    } else if (!(hasRefs(was) && BANS.test(ar(was)))) doubt.push({ k: b.k });
   });
   const drop = new Set(doubt.map((x) => x.k));
   return { a: lines.filter((_, k) => !drop.has(k)).join('\n'), fixed, doubt };

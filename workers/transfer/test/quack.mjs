@@ -1999,7 +1999,7 @@ await item(141, 'a reaction told in words no list has: a small model reads it, t
 });
 await item(142, 'a reaction told without the word «allergy» is reviewed, one question gets one answer, a reply out of tokens ends on a whole sentence (2026-12-24)', async () => {
   const q = 'Large hives and trouble breathing after penicillin and a trip to hospital. Which drug for his cellulitis?', Dr = await import(pathToFileURL(path.join(SRC, 'duckDraft.js')));
-  const r = await ask({ q, ids: [], study: 1, parts: ['penicillin reaction', 'cellulitis treatment'] }, { main: 'Answer: Clindamycin [1].', left: '{"left":["trip to hospital"]}', web0: 1 });
+  const r = await ask({ q, ids: near(/clindamycin/i).slice(0, 3), study: 1, parts: ['penicillin reaction', 'cellulitis treatment'] }, { main: 'Answer: Clindamycin [1].', left: '{"left":["trip to hospital"]}', web0: 1 });
   const cut = Dr.wholeOf('علاج ذات الرئة بيعتمد على نوعها وعلى شدة التحسس عند المريض. الـ Aztreonam خ');
   return all({ reviewed: seen.some((c) => /مراجع علمي/.test(c.sys)), once: (r.a.match(/Answer:/g) || []).length < 2, whole: /المريض\.$/.test(cut), json: Dr.wholeOf('{"a": "x. y') === '{"a": "x. y', dup: Gr.drugFirst('المريض عنده حساسية بنسلين.\nVancomycin من الخيارات لحساسية البنسلين [3].', 'عنده حساسية بنسلين، شو نعطيه لالتهاب الجلد؟').match(/Vancomycin/g).length === 1 }) === true || r.a;
 });
@@ -2295,9 +2295,9 @@ await item(159, 'llama down: every small job goes on with GLM, its thinking off,
   // the reading of an allergy, through a whole question: what GLM read decides whether a cephalosporin may be offered (owner, 2026-12-24)
   const told = async (how) => {
     let l = []; hop += 16 * 60000;
-    const AI = { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const sys = o.messages[0].content, al = /^You read a pharmacy question/.test(sys); if (al) l.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (!al) throw new Error('no'); return { choices: [{ message: { content: /glm/.test(model) && o.chat_template_kwargs?.enable_thinking === false ? JSON.stringify({ to: 'penicillin', quote: how === 'mild' ? 'طلعله حب خفيف' : 'دار فيه الدنيا ووقع', how }) : null } }] }; } };
+    const AI = { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const sys = o.messages[0].content, al = /^You read a pharmacy question/.test(sys); if (al) l.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (!al) return { choices: [{ message: { content: '{"use":[1]}' } }] }; return { choices: [{ message: { content: /glm/.test(model) && o.chat_template_kwargs?.enable_thinking === false ? JSON.stringify({ to: 'penicillin', quote: how === 'mild' ? 'طلعله حب خفيف' : 'دار فيه الدنيا ووقع', how }) : null } }] }; } };
     const q = how === 'mild' ? 'زلمة لما أخد بنسلين طلعله حب خفيف، هلأ معه cellulitis، أي مضاد بنعطيه؟' : 'زلمة لما ضربوه إبرة بنسلين دار فيه الدنيا ووقع، هلأ معه cellulitis، أي مضاد بنعطيه؟';
-    const r = await ask({ q, ids: near(/cellulitis/i).slice(0, 3) }, { main: 'بنعطيه cephalexin [1].' }, { AI });
+    const r = await ask({ q, ids: near(/cephalexin|cefalexin/i).slice(0, 3) }, { main: 'بنعطيه cephalexin [1].' }, { AI });
     return { l, a: r.a };
   };
   const sev = await told('severe'), mild = await told('mild');
@@ -2660,7 +2660,10 @@ await item(192, 'risky answers: a row that lost its head or is a pregnant woman\
   const g = Ds.doseGuard('- 200 mg to 700 mg once daily [1].\n- Alternatively, 5000 mg daily [1].', [...gaba, { t: 'gabapentin dose', own: 1 }], { web: true }).a;
   const lab = Ds.doseGuard('- للوقاية من التجلطات (Prophylaxis)، الجرعة بتصير 30 mg مرة يومياً [1].\n- للعلاج، الجرعة 1 mg/kg مرة يومياً [1].', [{ h: 'x', t: 'Enoxaparin 1 mg/kg once daily' }, { t: 'enoxaparin', own: 1 }], { web: true }).a;
   const q = 'حامل بالشهر الثالث وعندها ضغط، شو أنسب دوا؟', best = await ask({ q, ids: near(/methyldopa/i).slice(0, 3), study: 1, parts: ['hypertension pregnancy', 'antihypertensive drug pregnancy'] }, { main: (us) => (/جاوب عن هالجزء بس/.test(us) ? 'Labetalol هو الأنسب للحامل [1].' : 'Methyldopa هو الأنسب للحامل [1].'), left: '{"left":["شو أنسب دوا"]}' });
-  return all({ cutRow: !/Erythro/.test(cutRow) && /text of/.test(cutRow), keep: /Clarithro/.test(keep), hers: /Clarithro/.test(a) && !/Erythro/.test(a), gdm: Gr.drugFirst(gdm, 'حامل معها سكري حمل، شو أفضل علاج؟') === gdm, ban: !ban.length,
+  const v3 = T.applyVer('Ibuprofen ممنوع بالثلث الأخير [1].\nIbuprofen آمن دايماً [1].', [{ k: 0, why: 'x', fix: '', quote: '' }, { k: 1, why: 'x', fix: '', quote: '' }], 'source').a;
+  const plain = Gr.groupGuard('Answer: Amoxicillin suits him:\n- 1 to 4 years: 250 mg three times a day [1].\nAzithromycin is an alternative [1].', ['child'], web('Otitis media in children with penicillin allergy: azithromycin.'), '', kid).a;
+  const vg = Ds.doseGuard('- الجرعة 750 mg كل 24 ساعة [1].\n- الجرعة 1000 mg كل 24 ساعة مع الـ Antimicrobial Stewardship [2].', [{ h: 'Vancomycin', t: '| CrCL (mL/min) | Dose amount | Dosage interval | |---|---|---| | 20 - 29 | 500 mg over 1 h | 24 hours | | 30 - 39 | 750 mg over 1.5 h | 24 hours |' }, { h: 'Vancomycin', t: 'Greater than 30 to 40 mL/min 1000 mg q24h' }, { t: 'شو جرعة الـ vancomycin لمريض CrCl 30؟', own: 1 }], { web: true }).a;
+  return all({ ban3: /ممنوع/.test(v3) && !/آمن/.test(v3), tri: T.tidyText('ممنوع بالشهر التالت (third trimester)') === 'ممنوع بالثلث التالت (third trimester)', amox: !/250 mg/.test(plain) && /Azithro/.test(plain), vg: /750 mg/.test(vg), cutRow: !/Erythro/.test(cutRow) && /text of/.test(cutRow), keep: /Clarithro/.test(keep), hers: /Clarithro/.test(a) && !/Erythro/.test(a), gdm: Gr.drugFirst(gdm, 'حامل معها سكري حمل، شو أفضل علاج؟') === gdm, ban: !ban.length,
     slide: !Gr.silent('Labetalol هو الخيار [1].', ['preg'], slide, q), gaba: /200 mg to 700 mg once daily/.test(g) && !/Alternatively/.test(g), lab: !/Prophylaxis/.test(lab) && /1 mg\/kg/.test(lab), best: /Methyldopa/.test(best.a) && (best.a.match(/الأنسب/g) || []).length === 1 }) === true || JSON.stringify([a, ban, g, lab, best.a]);
 });
 

@@ -1363,13 +1363,14 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   // an infection or an allergy, and no choices in the question: a drug is what it asks for
   const wants = asksDrug(asked) && (illsOf(about).length > 0 || allergyOf(about).any) && isSpecial(about) && !hasChoice(asked);
   // a drug that only «outside the notes» names is no answer for such a patient: the notes' own row or a trusted site is (2026-12-24)
-  const some = offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
+  // …nor is one with no source at all, for an infection or an allergy (2026-12-27)
+  const some = (!wants || web || /\[\d/.test(b)) && offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
   if (some) b = noNotes(b);
   // …but not from a web page's prose, whose drugs are often of someone else
   if (some && !page && !web && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
   const warn = cautions(b, gs, secs, about, r.crossed);
   if (warn.length) b += '\n' + warn.join('\n');
-  const no = silent(b, gs, secs, about);
+  const no = row || (!web && !page && a === fromNotes(about, secs)) ? '' : silent(b, gs, secs, about);   // the notes' own row on her is what they say of it
   if (no) b += '\n' + no;
   return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, group: r.cut, noDrug: !fact && !some && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
@@ -2203,7 +2204,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
+      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
