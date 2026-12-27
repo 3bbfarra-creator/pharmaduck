@@ -42,14 +42,16 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
-import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe } from './duckGroup.js';
-import { matchRow, afterRow, isMissNote, unitize, crOf, givesDose } from './duckRow.js';
-import { labelFind } from './duckLabel.js';
+import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid } from './duckGroup.js';
+import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
+import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote } from './duckSoap.js';
+import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
+import { labelFind, rowsSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
-import { subsOf, drugsOf } from './duckNames.js';
-import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk } from './duckDdi.js';
+import { subsOf, drugsOf, meet } from './duckNames.js';
+import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
@@ -147,7 +149,7 @@ const EN_LAST = 'The question is in English, so write the WHOLE answer in clear 
 const FUS_LAST = 'اكتب الجواب كله بعربية فصحى بسيطة وصحيحة، مش بالعامية، مهما قالت القواعد فوق عن اللهجة: جمل قصيرة وواضحة، والأدوية والمصطلحات العلمية بالإنجليزية كما هي. الكلمة التي لست متأكداً من ترجمتها اكتبها بالإنجليزية. الشيء contraindicated هو «ممنوع»، مثلاً: ممنوع أثناء الحمل. الشرح نفسه بالعربية حتى لو كانت المقاطع بالإنجليزية، ونص الخيار يبقى كما هو.';
 // an allergy question in dialect got a formal answer (owner, 2026-12-23): the rule of SYSTEM again, as the last word
 const AR_LAST = 'اكتب الجواب كله بلهجة الطالب، فلسطيني بسيط زي حكي صيدلي مع زميله، مش بالفصحى: جمل قصيرة وواضحة، والأدوية والمصطلحات بالإنجليزي. الشرح نفسه بالعربي حتى لو السؤال بالصورة أو المقاطع بالإنجليزي؛ بس نص الخيار بيضل زي ما هو.';
-const isDoseNote = (l) => isDose1(l) || isMissNote(l) || isGroupNote(l);
+const isDoseNote = (l) => isDose1(l) || isMissNote(l) || isWeightLine(l) || isSoapNote(l) || isOpenLine(l) || isGroupNote(l);
 // a piece of a table with its head cut off: «[...] |Erythromycin …|8 to 17 years» was NICE's row for a pregnant girl, and it was given to a boy (2026-12-27)
 // for a dose the piece stays, with the head another result gives it: allopurinol's «eGFR Recommended Dosage» was the table «of hyperuricemia
 // associated with cancer therapy», and it was told as gout's (2026-12-27)
@@ -1362,6 +1364,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
     return { lc: lineCheck(l.map((x) => x.lc.a).join('\n'), secs, own, isDoseNote), dose: l.reduce((n, x) => n + +x.dose, 0), group: l.reduce((n, x) => n + +x.group, 0), noDrug: false };
   }
   const mcq = stemOf(asked) !== String(asked || '');   // a choice is not told again
+  a = String(a).split('\n').filter((l) => !isWeightLine(l)).join('\n');
   if (!mcq && !page) a = matchRow(a, secs, full);
   const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
@@ -1388,6 +1391,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   if (warn.length) b += '\n' + warn.join('\n');
   const no = row || (!web && !page && a === fromNotes(about, secs)) ? '' : silent(b, gs, secs, about);   // the notes' own row on her is what they say of it
   if (no) b += '\n' + no;
+  if (!mcq && !page && doseAsked(asked)) b = byWeight(b, secs, asked);
   return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, miss, group: r.cut, noDrug: !fact && !some && !verdict(asked, b) && !(doseAsked(asked) && !r.cut && subsOf(asked).size && /\[\d/.test(b) && givesDose(b)) && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
@@ -1395,6 +1399,8 @@ const AGE_ROW = 'جرعة طفل بجدول أعمار: عمره إذا كان �
 const BEST = /(?:[أا]نسب|[أا]فضل|\bbest|most suitable)\s+(?:الـ?\s*)?(?:مضاد|دوا|علاج|خيار|مسكن|antibiotic|drug|treatment|option|choice|painkiller)|^\s*(?:(?:شو|ايش|أي|اي|what|which)\s+(?:هو\s+|is\s+(?:the\s+)?)?)?(?:the\s+)?(?:ال)?(?:[أا]نسب|[أا]فضل|best|suitable)/i;
 const pickAsked = (x, special) => (special && WHICH_DRUG.test(x)) || BEST.test(x);
 const WHICH_DRUG = /(?:أي|اي|شو|which|what).{0,40}(?:مضاد|دوا|علاج|نعطي|antibiotic|drug|treat|give)/i;
+// the site's own sums are no numbers of a source
+const numsIn = (a, src) => numCheck(a.split('\n').map((l) => (isWeightLine(l) ? '' : l)).join('\n'), src);
 async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verify, dose = '', asked = q, how = '', page = null }) {
   // the student's own picture or file is a source as the notes are
   const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
@@ -1416,7 +1422,7 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
   }
   const g = dose ? guarded(cur, { secs, asked, full: q, hist, own, web: dose === 'web', first, page }) : null;
   if (g) lc = g.lc;
-  const chk = { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText) };
+  const chk = { lines: lc.lines, v: lc.v, nums: numsIn(lc.a, srcText) };
   if (lc.cut) chk.cut = lc.cut;
   if (ver) chk.ver = ver;
   if (g && (g.dose || g.group)) chk.dose = 1;   // the chat puts «دوّر عالإنترنت» right under it
@@ -1508,6 +1514,8 @@ async function cachedWeb(cache, q, make) {
 // the router found the question; some models still answered «شكلك نسيت تكتب السؤال»
 const CLEAR = 'السؤال فوق كامل وواضح: جاوب عليه مباشرة، وما تحكي إنه ناقص ولا تطلب من الطالب يبعته. مصدر واحد ممكن يحكي عن كذا مرض: ما تقترح دواء إلا إذا المصدر كاتبه لنفس المرض اللي بالسؤال، ومش لأنه آمن للمريض بمرض تاني.';
 // «The student is asking for …» is not what to search for
+const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) : drugsOf(bareQ(mean))).filter((d) => subsOf(d.w).size).map((d) => d.w.toLowerCase())));
+const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label3:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
@@ -1976,12 +1984,12 @@ async function duckOf(path, body, env, now, ip, origin) {
   // what a question of a case asks about is in the case: «is it still suitable?» finds nothing alone
   const pg = pageOf(body.q), withCase = (x) => (pg.head.length > 80 && !(subsOf(x).size && x.length > 60) ? `${x} ${pg.head.slice(0, 400)}` : x);
   const typed = mode || deck || hints || file ? [] : pg.items, page = typed.length || mode || deck || hints || file || seen.includes(PICKED) ? typed : pageOf(seen).items;
-  let pairs = [], which = null, asDdi = false;
+  let pairs = [], open = [], which = null, asDdi = false;
   if (!img && !body.pin && !page.length && (mode === 'ddi' || !mode)) {
     const T = await ddiTable(origin), mine = ddiNames(q, T);
     which = whichOne(q, hist, T);
     const names = which ? [...mine, ...ddiNames(hist[hist.length - 1].q, T)] : mine.length > 1 || !hist.length ? mine : [...mine, ...(mine.length || mode === 'ddi' ? ddiNames(hist[hist.length - 1].q, T) : [])];
-    pairs = ddiPairs(Array.from(new Set(names)), T).filter((x) => !mine.length || mine.includes(x.a) || mine.includes(x.b)).slice(0, 6);
+    pairs = ddiPairs(Array.from(new Set(names)), T).filter((x) => !mine.length || mine.includes(x.a) || mine.includes(x.b)).slice(0, 15);
     // «piperacillin/tazobactam» is one drug, and its dose was answered with «they do not interact» (2026-12-27)
     if (doseAsked(q)) { pairs = pairs.filter((x) => x.sev); if (!pairs.length && mode === 'ddi') mode = ''; }
     // a short question about giving them together is an interaction question, whatever the router called it
@@ -1989,6 +1997,13 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!mode && !(pairs.length && together && (mine.length > 1 || which))) pairs = mine.length > 1 ? pairs : [];
     else if (!mode) asDdi = true;
     if (which) mean = '';   // the router's reading picked one of them
+    // the pairs the table does not have: from the official leaflets, and what is not there either is said, never passed over (owner, 2026-12-27)
+    if ((mode === 'ddi' || asDdi) && !which) {
+      const miss = ddiMissing(q, T), ds = Array.from(new Set(miss.flatMap((p) => [p.a, p.b])));
+      const ls = Object.fromEntries(await Promise.all(ds.map(async (d) => [d, ((await cachedWeb(store, `inter1:${d.toLowerCase()}`, async () => { const x = await interOf(d); return { hits: x ? [x] : [] }; }).catch(() => null)) || { hits: [] }).hits[0]])));
+      miss.forEach((p) => { const x = pairIn(p, ls[p.a], ls[p.b]); if (x) pairs.push(x); else open.push(p); });
+      pairs.sort((x, y) => y.sev - x.sev);
+    }
   }
   const reading = !mode || mode === 'web' ? readAllergy(env, day, q).catch(() => {}) : null;
   const parts = mode || deck || body.pin ? [] : (Array.isArray(body.parts) ? body.parts : []).map((x) => norm(x).slice(0, 160)).filter((x) => x.length > 2).slice(0, 4);
@@ -2010,6 +2025,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     } catch (e) { ids = ids.slice(0, MAX_IDS); /* the word search alone */ }
   }
 
+  if (mode === 'soap' && !body.pin && !file) { try { found = await find(env, origin, { q, ids, parts: soapParts(q, groupsOf(q).map(groupEn).join(' ')) }); } catch { ids = ids.slice(0, MAX_IDS); } }
   const cache = store;
   // a deck searches the library by its topic (body.find), not by the long request
   const lq = deck ? (norm(body && body.find) || (isJson(body && body.mode) ? '' : q)).slice(0, 300) : '';
@@ -2048,7 +2064,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v64|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v65|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2077,6 +2093,17 @@ async function duckOf(path, body, env, now, ip, origin) {
   const story = !mode && caseOf(q), brief = thrift && sys === null && !risky && !story && !mode && !page.length && !file && !seen && !img ? rulesFor(q, { study, hist, many: parts.length > 1 || manyAsked(q, parts) }) : undefined;
   const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
+  // The row of his own kidney function, by code from the official label: a model read another row of the same table one time in three, and with
+  // every model busy the answer was a page on another drug (owner, 2026-12-27). The notes' own row for this drug comes first
+  if (!mode && risky && crOf(q) && doseAsked(q) && !page.length && !file && !seen && !img && !hints && !pairs.length) {
+    const ds = namesOf(q, mean), of = subsOf(ds.join(' ')), has = secs.some((d) => meet(subsOf(`${d.h} ${d.t}`), of) && String(d.t).split('\n').some((l) => (meet(subsOf(l), of) || meet(subsOf(d.h), of)) && bandsOf(l).some((b) => crOf(q) >= b.lo && crOf(q) <= b.hi)));
+    const k = ds.length && ds.length < 3 && !has ? (await labelOf(cache, ds, q, mean).catch(() => ({ hits: [] }))).hits[0] : null, say = k && k.rows ? rowsSay(q, k) : null;
+    if (say && (!say.pct || k.usual.length)) {
+      const ws = [{ i: 'w0', k: 'web', h: k.t, s: webSite(k), t: `${k.s}\n${say.a}`, url: k.url }], lc = lineCheck(say.a, ws, '', isDoseNote), out = { a: `${en ? 'From the web:' : 'من الإنترنت:'}\n${lc.a}`, by: 'label', src: srcOf(ws), chk: { lines: ['', ...lc.lines], v: 'web', nums: [] } };
+      if (!env.EXAM) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } }));
+      return [200, { ...out, cached: false, left, ms: { find: Date.now() - now } }];
+    }
+  }
   let pic = img;
   const qp = typed.length ? [pg.head, ...typed.map((x) => `${x.n}. ${x.t}`)].filter(Boolean).join('\n') : q;   // one question a line
   // a drawing (one with nothing read in it too): a student's first few of the day go to the strong models, so they last for more students
@@ -2086,7 +2113,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong);
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
+  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : '', mode === 'soap' ? soapAsk(q) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
   const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
   // calm: an ordinary question has one more model beside a silent one, a third only 9 s later (owner, 2026-12-26: 15 of 37 were asked for nothing)
   let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
@@ -2103,7 +2130,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   // no Gemini left today: the file's first part goes to any model rather than no answer
   if (!got && big) { got = await ask({ file: { ...file, t: partOf(file.t, `${q} ${mean}`, DOC_BIG), cut: true } }, false, max, { strong: risky, mine: true }); }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
-  const own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k).slice(0, 2) : [];
+  // a page that does not name the drug he asked about is no answer (the flu's drugs for a dose of acyclovir, 2026-12-27)
+  const ofQ = subsOf(`${q} ${mean}`), own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k && (!ofQ.size || meet(subsOf(`${d.h} ${d.t}`), ofQ))).slice(0, 2) : [];
   // …but a drug for a pregnant woman or one with an allergy is never a page to pick from: the row for her, by code, or «busy» (owner's
   // penicillin case came back with Amoxicillin first in the list, 2026-12-23)
   const special = own.length && isSpecial(`${q} ${mean}`) && asksDrug(`${q} ${mean}`);
@@ -2165,6 +2193,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         raw = JSON.stringify(j);
       } else if (mode0 === 'pwrite') { await back(); keep = false; }   // unreadable: the card asks again, free
     }
+    if (mode0 === 'calcx' && /"none"\s*:\s*true|"steps"\s*:\s*\[\s*\]/.test(raw)) await back();   // no sum in it: the written answer after it is the one question
     if (needsProof(mode0)) {
       // both tries of the review share this: with every reviewer busy it took 79 s to say «not reviewed» (2026-12-23)
       const opt = { mine: !!(file || seen) }, proofEnd = Date.now() + 45000;
@@ -2217,11 +2246,11 @@ async function duckOf(path, body, env, now, ip, origin) {
         if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
       }
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
-      const drugs = Array.from(new Set((drugsOf(q).length ? drugsOf(q) : drugsOf(bareQ(mean))).filter((d) => subsOf(d.w).size).map((d) => d.w.toLowerCase())));
+      const drugs = namesOf(q, mean);
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => (g === 'renal' && crOf(q) ? `${drugs.join(' ') || what} dosage in renal impairment creatinine clearance table prescribing information` : g === 'child' ? `${drugs.join(' ') || what} dose in children mg/kg every hours maximum daily dose` : `${what} maximum daily dose in ${groupEn(g)}`)) : [];
       // the drug's own leaflet is asked beside the search (duckLabel.js)
-      const lab = drugs.length && drugs.length < 3 && (asksDose || asksSafe(q)) ? cachedWeb(cache, `label2:${drugs.join('+')}:${q}`, async () => ({ hits: await labelFind(drugs, { q: `${q} ${mean}`, dose: asksDose, groups: groupsOf(qx), ill: illRe(qx) }) })).catch(() => ({ hits: [] })) : { hits: [] };
-      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
+      const lab = drugs.length && drugs.length < 3 && (asksDose || asksSafe(q)) ? labelOf(cache, drugs, q, mean).catch(() => ({ hits: [] })) : { hits: [] };
+      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       // nothing came back at all, which is a busy search more often than an empty web: the question itself, once more
       if (!fs.some((f) => f.hits.length)) fs[0] = await lap('web', cachedWeb(cache, `${q} treatment`, () => webFind(env, `${q} treatment`)).catch(() => ({ hits: [] })));
       const lh = (await lab).hits;
@@ -2232,7 +2261,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + (lh.length && asksDose ? '\nالمقطع اللي عنوانه «FDA label» هو النشرة الرسمية: خد الجرعة منه أول، من السطر اللي بيطابق فئة المريض ومرضه، مع كل كم ساعة. إذا الجرعة بتختلف حسب المرض والسؤال ما ذكر مرض، اكتب كل وحدة مع مرضها.' : '') + (pick ? '\nالسؤال شو بنعطي: سمّي الدوا المناسب من النتائج مع رقم مصدره بأول جملة، مش بس شو نتجنب.' : '') + (asksDose && groupsOf(qx).includes('child') ? '\n' + AGE_ROW : '') + (asksDose && isSpecial(qx) ? '\nإذا نتيجة رسمية بتقول إن الدوا ممنوع بحالته (مثلاً eGFR أقل من 30)، فهاد هو الجواب لحاله، وما تكتب معه جرعة من تجربة أو لدرجة تانية.' : '') + (allergyOf(qx).any && !asksDose ? '\nمعه حساسية من دوا: ولا دوا من نفس عيلته بينفع بديل (amoxicillin بنسلين)، حتى لو جدول مقصوص بالنتائج بيبيّن هيك. خد الدوا المكتوب لحالة الحساسية ولعمره.' : '') + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
+      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + (lh.length && asksDose ? '\nالمقطع اللي عنوانه «FDA label» هو النشرة الرسمية: خد الجرعة منه أول، من السطر اللي بيطابق فئة المريض ومرضه، مع كل كم ساعة. إذا الجرعة بتختلف حسب المرض والسؤال ما ذكر مرض، اكتب كل وحدة مع مرضها.' : '') + (asksDose && weightOf(q) ? '\nاكتب الجرعة لكل كيلو (mg/kg) زي ما هي بالمصدر، مع كل كم ساعة، وأقصى عدد مرات وأقصى كمية باليوم إذا المصدر ذكرهم. ما تحسب الناتج لوزن المريض: الموقع بيحسبه تحت جوابك.' : '') + (pick ? '\nالسؤال شو بنعطي: سمّي الدوا المناسب من النتائج مع رقم مصدره بأول جملة، مش بس شو نتجنب.' : '') + (asksDose && groupsOf(qx).includes('child') ? '\n' + AGE_ROW : '') + (asksDose && isSpecial(qx) ? '\nإذا نتيجة رسمية بتقول إن الدوا ممنوع بحالته (مثلاً eGFR أقل من 30)، فهاد هو الجواب لحاله، وما تكتب معه جرعة من تجربة أو لدرجة تانية.' : '') + (allergyOf(qx).any && !asksDose ? '\nمعه حساسية من دوا: ولا دوا من نفس عيلته بينفع بديل (amoxicillin بنسلين)، حتى لو جدول مقصوص بالنتائج بيبيّن هيك. خد الدوا المكتوب لحالة الحساسية ولعمره.' : '') + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
@@ -2244,7 +2273,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         if (env.U && env.U.saw) env.U.saw.push({ by: g.by, raw: r2, secs: ws.map((d) => [d.url || d.h, d.t]) });
         const t2 = await lap('check', trust(env, day, { q: mean ? `${q}\n(المقصود: ${mean})` : q, a: tidyRefs(r2), secs: ws, hist, p: g.p, id: g.by, verify: true, dose: 'web', asked: q, how: hway }));
         if (env.U && env.U.saw && env.U.saw.length) env.U.saw[env.U.saw.length - 1].out = { a: t2.a, off: t2.off, noDrug: t2.noDrug, lost: t2.lost, mean };
-        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !givesDose(t2.a) : !(verdict(q, t2.a) || (isSpecial(qx) && (asksDrug(q) || offersAny(r2, qx))) ? verdict(q, t2.a) || names(t2.a, qx) : subsOf(t2.a).size)) || (asksPick(q) && !asksDose && !names(t2.a, qx)) || (asksSafe(q) && !asksDose && !verdict(q, t2.a) && !names(t2.a, qx)) ? null : t2;
+        return t2.off || t2.noDrug || hollow(t2.a, r2, q, isDoseNote) || (asksDose ? !givesDose(t2.a) : !(verdict(q, t2.a) || (isSpecial(qx) && (asksDrug(q) || offersAny(r2, qx))) ? verdict(q, t2.a) || names(t2.a, qx) : subsOf(t2.a).size)) || (asksPick(q) && !asksDose && !names(t2.a, qx)) || (asksSafe(q) && !asksDose && !verdict(q, t2.a) && !names(t2.a, qx)) || (isOld(q) && yesOf(q) && !oldSaid(t2.a, ws)) ? null : t2;
       };
       let g = await lap('write', write()), t2 = await check1(g);
       // the sources are there and this writer did not use them: another one, once
@@ -2270,7 +2299,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
     // «he takes none», with its source, is the whole answer to «what dose?»: metformin in CKD 4 went to the web and came back with a trial's dose
-    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && !givesDose(a) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && !verdict(q, (g.lc || { a }).a) ? 'verdict' : '');
+    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && (!givesDose(a) || (weightOf(q) && !perKilo(a))) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && !verdict(q, (g.lc || { a }).a) ? 'verdict' : isOld(q) && !mode && yesOf(q) && !oldSaid((g.lc || { a }).a, secs) ? 'old' : '');
     const pick = !mode && risky && asksPick(q) && !factOf(q);
     const seek = async (why, a) => {
       // no drug left: the notes' own row for this patient comes before the web (duckGroup.js fromNotes)
@@ -2347,15 +2376,28 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     // what to keep away from, and nothing to give in the notes or on trusted sites: said
     if (pick && !done && !page.length && !tableSays && tr.a && !names(tr.a, qx) && !tr.a.includes(noAlt(qx))) { const lc = lineCheck(tr.a + '\n' + noAlt(qx), src2 || secs, '', isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; }
+    // a case: every drug he takes has its decision and a critical value its step, by another provider once, else said in code (duckSoap.js)
+    if (mode === 'soap') {
+      const n = (a) => { const m = soapMiss(q, a); return m.meds.length + m.vals.length + m.heads.length; }, was = tidyRefs(raw);
+      let all = was;
+      if (n(tr.a)) {
+        const m = soapMiss(q, tr.a), r = await again(`${soapAsk(q)}\nاللي نقص بالكتابة السابقة: ${[...m.meds, ...m.vals.map((v) => `${v.n} ${v.v}`), ...m.heads].join('، ')}. اكتب التحليل كامل من جديد. `);
+        if (r) all += '\n' + r.g.a;
+        if (r && n(r.t.a) < n(tr.a)) { got = r.g; tr = r.t; }
+      }
+      const b = soapEnd(q, tr.a, offered(all, q).map((d) => d.w)), lc = lineCheck(b, secs, '', isDoseNote);
+      tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, nums: numsIn(lc.a, [q, ...secs.map((d) => `${d.h} ${d.t}`)].join('\n')) } };
+    }
     if (tableSays) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n');
-      const lc = lineCheck(ddiAnswer(q, pairs, noStop(tr.a, secs)), secs, own, isDoseNote);
+      const lc = lineCheck(withOpen(q, open, ddiAnswer(q, pairs, noStop(tr.a, secs))), secs, own, isDoseNote);
       tr = { a: lc.a, chk: { ...tr.chk, v: lc.v, lines: lc.lines, nums: numCheck(lc.a, [q, ...secs.map((d) => `${d.h} ${d.t}`), own].join('\n')) } };
     }
     // every part of the question is answered, or said to have no source, before it goes (duckParts.js)
     if (!hints && ['', 'ddi', 'web'].includes(mode) && !hollow(tr.a, tr.a, q, isDoseNote)) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n'), at = src2 || secs;
       let b = pairs.length && !src2 && !tableSays ? withAdvice(q, pairs, noStop(tr.a, secs)) : tr.a;
+      if (open.length && !tableSays) b = withOpen(q, open, b);
       // a page's questions are counted in code: the review takes out a line it doubts, and the question went with it (owner, 2026-12-24)
       const told = (x, t) => answered(x, t, (l) => isGroupNote(l) && !asksDrug(x.t)), gone = page.filter((x) => !told(x, blockOf(page, b, x)));
       if (gone.length) {
@@ -2380,7 +2422,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const open = left.filter((x) => !covered(x, b) && !(pickAsked(x, isSpecial(qx)) && offersAny(b, qx)));
         b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;
       }
-      if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numCheck(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
+      if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numsIn(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
     // the review may have changed the choice, or taken the verdict out
     const jd = judged(tr.a);

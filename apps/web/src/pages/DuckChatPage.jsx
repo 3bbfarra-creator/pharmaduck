@@ -14,7 +14,7 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp } from '@/lib/duckProp';
-import { toolAsk, briefAsk, hasText, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
+import { toolAsk, isSum, briefAsk, hasText, TEXT, newTool, askedN, countQ, hotExtra, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -643,7 +643,7 @@ export default function DuckChatPage() {
     }
     // «CrCl 38، شو الجرعة» with a file is read off the file: only a sum in the question itself is worked out, and the writer sees to it
     if (a) { withAtt(text, msgs, a, kind === 'calc' ? undefined : kind || undefined); return; }
-    if (kind === 'calc') { ask(text, msgs, { mode: 'calcx' }); return; }
+    if (kind === 'calc') { ask(text, msgs, isSum(text) ? { mode: 'calcx' } : { ...w, hard: 1 }); return; }
     if (kind) {
       let more = '';
       if (kind === 'hot') { setBusy(true); try { more = await hotExtra(text, from); } catch { /* none */ } }
@@ -719,7 +719,7 @@ export default function DuckChatPage() {
         else await ask(say, msgs);
       } else if (k === 'talk') await ask(say, msgs, { mode: 'talk', mean: st.mean });
       else if (k === 'web') await ask(say, msgs, { mode: 'web', mean: st.mean });
-      else if (k === 'calc') await ask(one ? text : say, msgs, { mode: 'calcx', mean: st.mean });
+      else if (k === 'calc') await ask(one ? text : say, msgs, isSum(one ? text : say) ? { mode: 'calcx', mean: st.mean } : { ...wants(st, one ? text : say), hard: 1, study: 1 });
       else if (TEXT.has(k)) {
         let more = '';
         if (k === 'hot') { try { more = await hotExtra(say, from); } catch { /* none */ } }

@@ -40,7 +40,7 @@ const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'a
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
-  return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib)/.test(k)).length };
+  return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib|asking)/.test(k)).length };
 }
 const send = (b) => ask(b, S);
 const near = (re) => docs.filter((d) => re.test(`${d.h} ${d.en} ${d.t}`)).map((d) => d.i);
@@ -2727,6 +2727,40 @@ await item(193, 'a dose is of the patient\'s own kidney range, with its unit and
   const split = ['14 mg/kg/day divided into two doses', '14 mg/kg/day in divided doses every 12 hours', '14 mg/kg/day'].every((x) => Ds.doseGuard(`For otitis media, cefdinir ${x} [1].`, kids).cut === 0) && Ds.doseGuard('For otitis media, cefdinir 14 mg/kg/day divided into 4 doses [1].', kids).cut === 1;
   const latin = !/[\u0600-\u06FF]/.test(R.matchRow('The dose of cefuroxime is 500 mg [1].', [{ h: 'cefuroxime', t: 'cefuroxime 500 mg every 12 hours' }], 'dose of cefuroxime? (المقصود: cefuroxime)'));
   return all({ split, latin, span: /Ear, Severity: Severe, Adults: 875 mg every 12 hours, Children: 45/.test(span), mute, thin, fix: /500 mg every 12 hours/.test(fix), other: /500\s?mg every 12 hours/.test(other), keep, unit, none, fill: /كل 12 ساعة/.test(fill), two: !/كل/.test(two), miss: miss.miss && /ناقص/.test(miss.a), once: !once.miss, load: !load.miss, ill: !/gonorrhea/.test(ill.a) && /otitis/.test(ill.a), bare: !/uncomplicated/.test(bare), pick, say, weak });
+});
+
+await item(194, 'a child\'s dose by his weight is worked out by code, with how often and the most a day, or it says the limit is missing (owner, 2026-12-27)', async () => {
+  const W = await import('../src/duckWeight.js'), q = 'What is the ibuprofen dose for a child weighing 20 kg?', src = [{ h: 'ibuprofen', t: 'Ibuprofen, children 6 months and older: 10 mg/kg every 6 to 8 hours. Maximum daily dose 40 mg/kg.' }];
+  const en = W.byWeight('Ibuprofen 10 mg/kg every 6 to 8 hours [1].', src, q), bare = W.byWeight('الـ cefixime 8 mg/kg كل 24 ساعة [1].', [{ h: 'cefixime', t: 'cefixime 8 mg/kg every 24 hours in children' }], 'كم جرعة cefixime لولد وزنه 11 كيلو؟');
+  const broken = W.byWeight('جرعته 14 kg × = 210 mg [1].', src, 'كم جرعة ibuprofen لطفل وزنه 14 كيلو؟'), again = W.byWeight(en, src, q) === en;
+  return all({ en: /= 200 mg/.test(en) && /800 mg/.test(en), bare: /88 mg/.test(bare) && /أقصى/.test(bare), broken: !/× =/.test(broken), again, no: W.byWeight('Ibuprofen 10 mg/kg every 8 hours [1].', src, 'ibuprofen dose?') === 'Ibuprofen 10 mg/kg every 8 hours [1].' });
+});
+await item(195, 'a SOAP note has a decision for each drug he takes and for each critical lab, and no empty heading (owner, 2026-12-27)', async () => {
+  const P = await import('../src/duckSoap.js'), q = 'مريض 68 سنة، على Lisinopril و Naproxen و Digoxin، K 6.4، eGFR 22. اعملي SOAP', src = '**S – Subjective**\nتعب [1].\n**O – Objective**\nK 6.4، eGFR 22.\n**A – Assessment**\nفرط بوتاسيوم بسبب Lisinopril [1].\n**P – Plan**\nوقّف Lisinopril [1].';
+  const m = P.soapMiss(q, src), end = P.soapEnd(q, src, []), ok = P.medsOf(q).join();
+  const low = P.criticalOf('K 2.6 mEq/L')[0], fine = P.criticalOf('K 4.2, Na 139, eGFR 95').length === 0;
+  return all({ ok: ok === 'Lisinopril,Naproxen,Digoxin', miss: m.meds.join() === 'Naproxen,Digoxin', end: /Naproxen/.test(end) && /Digoxin/.test(end), low: low && low.en === 'hypokalemia', fine, high: P.criticalOf(q)[0].en === 'hyperkalemia' }) || `${ok} | ${JSON.stringify(m)} | ${end}`;
+});
+await item(196, 'the row of his kidney function is written by code; a dose with no amount or an allergy never opens the calculator (owner, 2026-12-27)', async () => {
+  const L = await import('../src/duckLabel.js'), D = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckTools.js'), 'utf8').replace(/^import [\s\S]*?;$/gm, '')));
+  const x = { openfda: { substance_name: ['CEFEPIME'] }, dosage_and_administration: ['Pneumonia: 2 g every 8 hours for 10 days.'], dosage_and_administration_table: ['<table><caption>Renal Impairment</caption><tr><th>Creatinine clearance (mL/min)</th><th>Dose</th></tr><tr><td><p>30 to 60</p><p>11 to 29</p><p>Less than 11</p></td><td><p>2 g every 12 hours</p><p>2 g every 24 hours</p><p>1 g every 24 hours</p></td></tr></table>'] };
+  const say = (cr) => { const r = L.kidneyRows(x, cr, 'cefepime'); return r.length ? L.rowsSay(`cefepime dose, CrCl ${cr}`, { rows: r }).a : ''; };
+  return all({ mid: /2 g every 24 hours/.test(say(20)) && !/every 12/.test(say(20)), low: /1 g every 24/.test(say(8)), gap: say(75) === '', all: !D.isSum('عنده حساسية بنسلين وبدو جرعة cefixime') && !D.isSum('كم جرعة ibuprofen للكبار؟') && D.isSum('احسبلي BMI لواحد وزنه 80 كيلو وطوله 175 سم') });
+});
+await item(197, 'every pair of the drugs he names is told: from the table, from a leaflet, or as not known, and not known is not safe (owner, 2026-12-27)', async () => {
+  const D = await import('../src/duckDdi.js'), L = await import('../src/duckLabel.js'), T = JSON.parse(fs.readFileSync(new URL('../../../apps/web/public/duck/ddi.json', import.meta.url), 'utf8'));
+  const q = 'interactions of warfarin, ibuprofen, phenytoin and omeprazole', have = D.ddiPairs(D.ddiNames(q, T), T).length, miss = D.ddiMissing(q, T);
+  const lab = L.pairIn({ a: 'Phenytoin', b: 'Omeprazole' }, { t: 'Drugs that may increase serum phenytoin concentrations include omeprazole. Avoid alcohol.', url: 'u' }, null), none = L.pairIn({ a: 'Phenytoin', b: 'Metformin' }, { t: 'Omeprazole increases phenytoin.', url: 'u' }, null);
+  const open = D.withOpen('تداخلات warfarin و metformin', [{ a: 'Warfarin', b: 'Metformin' }], 'x [1]');
+  return all({ six: have + miss.length === 6, lab: lab && lab.sev === 1, none: none === null, open: /مش معناه إنه آمن/.test(open), line: D.isOpenLine(open.split('\n')[1]) });
+});
+
+await item(198, '«every other day» is how often; an old patient needs a source on the old; «it lowers» is no advice (owner, 2026-12-27)', async () => {
+  const R = await import('../src/duckRow.js'), G = await import('../src/duckGroup.js'), D = await import('../src/duckDdi.js');
+  const alt = ['0.125 mg every other day [2].', 'الجرعة 0.125 mg يوم بعد يوم [2].'].every((x) => !R.afterRow(x, 'dose of digoxin?', true).miss) && R.afterRow('Give 0.125 mg [2].', 'dose of digoxin?', true).miss;
+  const q = 'Can a 78-year-old take amitriptyline for sleep?', ar1 = 'مسن وعنده أرق، بينفع amitriptyline؟', secs = [{ h: 'Tricyclics', t: 'Amitriptyline is sedative.' }, { h: 'Beers', t: 'Avoid amitriptyline in older adults.' }];
+  const p = [{ a: 'Lithium', b: 'Ketorolac', sev: 2, why: 'بيقلل طرح الليثيوم بالكلى', url: 'u' }], say = D.ddiAnswer('lithium مع ketorolac؟', p, 'الآلية: بيقلل طرح الليثيوم [1].');
+  return all({ alt, old: G.isOld(q) && G.isOld(ar1) && !G.isOld('Can a 34-year-old take amitriptyline?') && !G.isOld('شو جرعة دوا 70 mg؟'), yes: G.yesOf(q) && G.yesOf(ar1), said: !G.oldSaid('Yes, it is sedative [1].', secs) && G.oldSaid('No, avoid it [2].', secs), advice: !/شو نعمل: بيقلل/.test(say) && /شو نعمل/.test(say) }) || say;
 });
 
 const bad = rows.filter((r) => !r[2]);

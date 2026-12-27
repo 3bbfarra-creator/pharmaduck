@@ -33,16 +33,22 @@ export function crOf(q) {
 }
 const BAND = /(?:(>|≥|<|≤|greater than|more than|less than|below|above|under|over|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قل من)\s*(?:or equal to\s*)?(\d{1,3})(?![\d.,]*\d)|(?<![\d.,])(\d{1,3})\s*(?:-|–|—|to|إلى|الى|and|و|لـ?)\s*(?:<\s*)?(\d{1,3})(?![\d.,]*\d))\s*[*†]?\s*(m[lL]\s*\/\s*min(?:ute)?|مل\s*\/\s*(?:دقيقة|د))?/gi;
 const limits = (m) => (m[1] ? (/>|≥|greater|more|above|over|ك[تث]ر/i.test(m[1]) ? [+m[2], 999] : [0, +m[2] - (/≤/.test(m[1]) ? 0 : 0.5)]) : [+m[3], +m[4]]);
+// a table's cell that is a range and no more: «20 to 40 mL/min», «>10 to 25», «≥30 and <60»
+export const bandCell = (c0) => {
+  const c = digits(c0).replace(/\s*\/\s*1\.73\s*m\s*(?:2|²)/g, ''), l = Array.from(c.matchAll(BAND));
+  const two = c.match(/^\D*?(?:>|≥)\s*(\d{1,3})\s*(?:-|–|to|and|,)?\s*(<|≤|up to)?\s*(\d{1,3})(?!\d)/i);
+  if (two && +two[3] > +two[1] && c.length < 40) return [+two[1] + (/≥/.test(c) ? 0 : 0.5), +two[3] - (two[2] === '<' ? 0.5 : 0)];
+  return l.length === 1 && c.length < 40 && c.replace(l[0][0], '').replace(/[^\p{L}\d]/gu, '').length < 14 ? limits(l[0]) : null;
+};
 // → [{ lo, hi, t }]: each range of kidney function in a source with the doses it gives there
 export function bandsOf(text) {
   const out = [], t = unitize(digits(text)).replace(/\s*\/\s*1\.73\s*m(?:2|²)/g, '');
   // a table in a web page's text: a row of ranges, then a row of doses with as many cells
   const groups = []; let g = [];
   t.split('|').map((c) => c.trim()).forEach((c) => { if (!c || /^-+$/.test(c) || c.startsWith('[...]')) { if (g.length) groups.push(g); g = []; } else g.push(c); }); if (g.length) groups.push(g);
-  const cell = (c) => { const l = Array.from(c.matchAll(BAND)); return l.length === 1 && c.length < 40 && c.replace(l[0][0], '').replace(/[^\p{L}\d]/gu, '').length < 14 ? limits(l[0]) : null; };
   const skip = new Set();
   groups.forEach((h, i) => {
-    const b = h.map(cell);
+    const b = h.map(bandCell);
     if (b.filter(Boolean).length < 2 || !new RegExp(KID + '|ml\\s*/\\s*min', 'i').test(t)) return;
     skip.add(h.join('|'));
     const row = groups.slice(i + 1, i + 3).find((r) => r.length === h.length && r.filter((c) => dosesOf(c).some(isDose)).length > 1);

@@ -32,6 +32,9 @@ const T = [
 // how two things differ: only for the chat's fallback when the router fails, so the answer still offers «اعرضه كجدول»
 // what is compared, or ''
 export const cmpAsk = (q) => (/(شو|ما|ايش|إيش) (ال)?فرق|فرق بين|differences? between|\bvs\.?\b|\bversus\b/i.test(q) ? String(q).replace(/^.*?((ال)?فرق( بين)?|differences? between)\s+/i, '').replace(/[؟?.\s]+$/, '') : '');
+// a sum to work out, or a question that needs a source first: «كم جرعة … لطفل 14 كيلو؟» has no mg/kg to multiply, and one with an allergy is
+// about whether he takes it at all (owner, 2026-12-27). Those go the usual way, where the dose and the ban are looked up
+export const isSum = (q) => !/حساسي|تحسس|allerg/i.test(q) && !(/جرع|\bdos(?:e|es|age|ing)\b/i.test(q) && !/[0-9٠-٩]\s*(?:mg|mcg|µg|μg|g|ml|units?|iu|%|mmol|meq|l|ملغ\S*|ملجم|مجم|غرام|مل|وحدة)(?![\p{L}])/iu.test(q));
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 export function toolAsk(q) {
   for (const [k, re] of T) if (re.test(q)) return k;
