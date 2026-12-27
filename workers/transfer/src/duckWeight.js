@@ -40,8 +40,10 @@ export function byWeight(a, secs, q) {
       if (seen.has(id) || out.length > 3 || (!ks.length && !whole)) return;
       seen.add(id); refs.forEach((r) => used.add(r));
       const u = d.dim === 'u' ? 'units' : 'mg', r = (f) => d.vals.map((v) => n1(v * w * f)).join('–'), split = whole && ks.length && ks[0] < 24;
+      // «every 8 to 12 hours»: each has its own dose; one dose for both gave a third of the day twice a day (owner's list, 2026-12-27)
+      const each = (split ? Array.from(new Set([ks[0], ks[ks.length - 1]])) : []).map((k) => `${r(k / 24)} ${u} ${say([String(k)], en)}`).join(en ? ', or ' : '، أو ');
       if (whole) day = true; else { top = Math.max(top, d.vals[d.vals.length - 1]); most = Math.max(most, 24 / ks[0]); }
-      out.push(`- ${d.vals.map(n1).join('–')} ${u}/kg${whole ? '/day' : ''} × ${n1(w)} kg = ${r(1)} ${u}${whole ? (en ? '/day' : ' باليوم') : ''}${split ? ` = ${r(ks[0] / 24)} ${u}` : ''}${ks.length ? ' ' + say(ks.map(String), en) : ''} ${refs.join('')}`);
+      out.push(`- ${d.vals.map(n1).join('–')} ${u}/kg${whole ? '/day' : ''} × ${n1(w)} kg = ${r(1)} ${u}${whole ? (en ? '/day' : ' باليوم') : ''}${split ? ` = ${each}` : ks.length ? ' ' + say(ks.map(String), en) : ''} ${refs.join('')}`);
     });
   });
   if (!out.length) return ls.join('\n');

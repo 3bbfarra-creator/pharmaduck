@@ -450,6 +450,18 @@ const optionsLike = (q) => (String(q).match(/(?:^|\s)[a-eA-Eأ-ه][).]\s/g) || [
 const OLD = /كبار السن|كبير\S* (?:ب?ال)?سن|كبير\S* بالعمر|(?<!\p{L})(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?!\p{L})|(?<!\p{L})(?:ختيار|عجوز)\S*|elderly|geriatric|older (?:adult|patient|people|person)|(?<!\d)(?:6[5-9]|[789]\d)[- ]?(?:years?|yrs?|y\/?o|سن[ةه]|عام)/iu, OLD_SAYS = /elderly|geriatric|older|\bbeers\b|aged|\b65\b|كبار السن|كبير\S* (?:ب?ال)?سن|مسن/iu;
 export const isOld = (q) => OLD.test(ar(q)) || OLD.test(q);
 export const yesOf = (q) => YESNO.test(ar(q)) && !WHICH1.test(ar(q)) && !/جرع|\bdos(?:e|es|age|ing)\b/iu.test(ar(q)) && found(q).some((d) => !d.cls);
+// the part written after the answer forbids the drug he asked about while the answer allows it («it can be used if…», then «not recommended»,
+// 2026-12-27): the ban is the answer, and what allowed the drug goes. → the text, or '' when the two agree
+const ALLOWS = /(?<!\p{L})(?:و?(?:ب?[يت]?مكن|ممكن|بينفع|بيقدر|بتقدر|مسموح|لا مانع|ما في مانع|بناء على ما سبق))(?!\p{L})|\b(?:can|may|could) (?:be|take|use)\b|\bis (?:safe|suitable|acceptable)\b/iu;
+export function banWins(q, a, more) {
+  if (!yesOf(q) || !more) return '';
+  const ids = new Set(found(q).filter((d) => !d.cls).map((d) => d.id)), bans = (l) => { const f = found(l), r = rolesOf(l, f); return f.some((d, i) => ids.has(d.id) && r[i] === 'ban'); };
+  const ls = String(a).split('\n'), ok = (l) => ALLOWS.test(ar(l)) && !bans(l);
+  if (!String(more).split('\n').some(bans) || ls.some(bans) || !ls.some(ok)) return '';
+  const heads = ls.filter((l) => isHead(l)), rest = ls.filter((l) => !isHead(l) && !ok(l));
+  return [...heads, ...String(more).split('\n').map((l) => l.replace(HEAD_IN, '')).filter((l) => l.trim()), ...rest].join('\n');
+}
+const HEAD_IN = /^\s*(?:من الإنترنت|From the web)\s*:\s*/i, isHead = (l) => /^\s*(?:من الإنترنت|From the web)\s*:\s*$/i.test(l);
 export const oldSaid = (a, secs) => (String(a).match(/\[(\d{1,2})\]/g) || []).some((r) => { const d = secs[+r.slice(1, -1) - 1]; return d && OLD_SAYS.test(`${d.h} ${d.t}`); });
 export const asksSafe = (q) => isSpecial(q) && YESNO.test(ar(q)) && !WHICH1.test(ar(q)) && !/جرع|\bdos(?:e|es|age|ing)\b/iu.test(ar(q)) && found(q).some((d) => !d.cls);
 export const illRe = (q) => { const i = illsOf(q)[0]; return i === undefined ? null : ILLS[i]; };
