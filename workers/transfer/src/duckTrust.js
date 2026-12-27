@@ -477,6 +477,7 @@ const BANS = new RegExp(`(?<!مش )(?<!غير )ممنوع|(?<!not )contraindicat
 // its numbers in their order and close to each other
 const asSaid = (was, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; const d = n.length === 2 ? Array.from(subsOf(was))[0] : ''; if (n.length < 2 || (n.length === 2 && !d)) return false;   // two numbers («750 mg every 48 hours»): under the drug's own name
   return new RegExp(`${d ? d.replace(/[^\p{L}\d]/gu, '.') + '[^]{0,250}?' : ''}(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`, 'i').test(digits(src)); };
+const MG = /\d\s*(?:mg|mcg|ml|g|units?|ملغ\S*|مل)(?![\p{L}])/iu;
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
@@ -489,12 +490,16 @@ export function applyVer(a, bad, srcText, own = '') {
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
     if (asSaid(was, srcText)) return;
+    // the line had no dose and the correction adds one: a boy of 6 was given the row of 8 to 17 years (2026-12-27)
+    if (b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was))) return;
     const q = flat(b.quote), arN = (t) => (t.match(/[\u0600-\u06FF]/g) || []).length;
     // a whole English sentence in an Arabic answer is the source pasted in, not a correction: the wrong line goes (2026-12-25)
     if (arN(was) > 15 && !arN(b.fix) && b.fix.length > 40) b.fix = '';
     if (b.fix && q.length >= 12 && src.includes(q)) {
       // the reviewer reads the lines numbered («2: السبب…») and may hand the number back with its correction
       if (!lineNo(b.k + 1).test(digits(was))) b.fix = dropNo(b.fix, b.k + 1);
+      // the source is the same one: without its number «metformin is forbidden» had no source, and a dose was looked for (2026-12-27)
+      if (hasRefs(was) && !hasRefs(b.fix)) b.fix = b.fix.replace(/[\s.]*$/, ` ${Array.from(new Set(was.match(/\[\d{1,2}\]/g))).join('')}.`);
       const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
       lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
