@@ -2,7 +2,11 @@
 // (src/duckDose.js), the interaction table (src/duckDdi.js) and the check of every point of a card (src/duckProof.js), which must know
 // that «الزرنيخ» and «arsenic» are one substance and «cadmium» is another.
 import { PLAIN } from './duckWords.js';
-export const DRUG = /[A-Za-z]{3,}(?:in|ine|ol|ole|ide|ate|one|en|am|il|ir|mab|nib|ium|tan|ban|tran|al|xate|cline|zone|ime|em|phylline|prim|cid|aclor|dopa|iron|zinc)\b|\bAUGMENTIN\b/g;
+// The names no usual ending catches: febuxostat, clopidogrel, isoniazid, linezolid, tacrolimus… were no drugs to the code, so nothing checked what was said
+// of them (live, 2026-12-28). A new one is a word here
+const ODD = 'lesinurad pegloticase acarbose alteplase tenecteplase reteplase patiromer ezetimibe bisacodyl lactulose dextromethorphan fentanyl sufentanil alfentanil bupropion suvorexant lemborexant raloxifene isoniazid praziquantel artemether latanoprost bimatoprost travoprost ulipristal levonorgestrel desogestrel norgestrel clomiphene sevoflurane isoflurane desflurane dantrolene mirabegron vibegron filgrastim pegfilgrastim romiplostim eltrombopag tranexamic icatibant hydroxyurea glucagon roflumilast apremilast fosfomycin';
+const DRUG_END = '(?:in|ine|ol|ole|ide|ate|one|en|am|il|ir|mab|nib|ium|tan|ban|tran|al|xate|cline|zone|ime|em|phylline|prim|cid|aclor|dopa|iron|zinc|xostat|grel|grelor|setron|lukast|parinux|limus|elteon|zolid)';
+export const DRUG = new RegExp(`[A-Za-z]{3,}${DRUG_END}\\b|\\bAUGMENTIN\\b|\\b(?:${ODD.split(' ').map((w) => `[${w[0].toUpperCase()}${w[0]}]${w.slice(1)}`).join('|')})\\b`, 'g');
 const NOT_DRUG = new Set(('hydrochloride neonate neonates precipitate precipitates creatinine urine medicine routine baseline guideline examine determine combine decline define line online spine machine fine urgent protein albumin hemoglobin haemoglobin bilirubin skin margin begin origin certain main pain brain contain within again remain then when women children often taken given oxygen specimen antigen estrogen token between seven even '
   + 'control protocol alcohol cholesterol symbol side guide provide wide inside outside decide immediate moderate appropriate rate estimate alternate alternative indicate evaluate candidate state date tolerate late separate private adequate intermediate one done none bone alone hormone zone someone until team stream system problem item them program gram '
   + 'renal antimicrobial antibacterial antifungal antiviral neonatal maternal fetal total oral normal initial rectal vaginal clinical hospital additional several interval trial natural final general maximal minimal optimal special usual topical medical animal bacterial intestinal gastrointestinal abdominal parenteral enteral typical pharmaceutical neutral arterial cerebral journal animal actual equal regime time sometime lifetime daytime their second first ' + 'premedication infusion acid site cream duodenal periorbital').split(' ').concat(PLAIN));
@@ -45,7 +49,7 @@ const NOT_SUBJ = new Set(('abdominal abnormal adrenal albumin animal annual apic
   + 'examine baseline airline outline discipline vaccinate generate eliminate metabolite excrete degradation simple possible soluble insoluble variable stable unstable responsible reversible irreversible measurable control patrol organism mechanism millimole mole intravenous acute severe determine evaluate fatigue ingestion inhalation headline deadline guideline timeline define refine confine routine canine feline divine feminine masculine marine submarine gasoline pristine valine proline serine threonine asparagine phenylalanine').split(' '));
 // → the substances a text names, each under one name
 // an English word that no drug ends in: «neurodevelopmental», «gestational», «individual», «streptococcal» are not substances: of the drugs only the barbiturates and a few brands end in -al
-const NOT_WORD = /(?<!bit|pent|xit|oth|chlor|der|zor|den|citr|nis|meros|charco|lamict|desfer|pyridox|nembut|secon|amyt|goldense)als?$|(?:wide|ment|microbial|longside|uate|eveal)s?$/;
+const NOT_WORD = /(?<!prist|bit|pent|xit|oth|chlor|der|zor|den|citr|nis|meros|charco|lamict|desfer|pyridox|nembut|secon|amyt|goldense)als?$|(?:wide|ment|microbial|longside|uate|eveal)s?$/;
 export function subsOf(text) {
   const s = String(text || ''), out = new Set();
   POISON.forEach(([k, re]) => { if (re.test(s)) out.add(k); });
