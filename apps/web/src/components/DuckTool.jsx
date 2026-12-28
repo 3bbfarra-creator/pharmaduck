@@ -576,7 +576,7 @@ function Patient({ d, up, T, again, busy, work, call }) {
     up((x) => ({ log: [...(x.log || []), { me: 1, t: text }] }));
     work(async () => {
       const r = await call('patient', `الحالة (سرّية):\n${caseText(cs)}\n\nالمحادثة لهلأ:\nالمريض: ${cs.say}\n${talk}\n\nسؤال الصيدلي هلأ:\n${text}`, []);
-      up((x) => ({ log: [...(x.log || []), { t: r.a }] }));
+      up((x) => ({ log: [...(x.log || []), { t: r.a.replace(/\s*\[[^\]]{1,12}\]/g, '') }] }));   // a patient cites nothing
     });
   };
   const hand = () => {
