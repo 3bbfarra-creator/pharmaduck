@@ -12,7 +12,7 @@ registerHooks({ resolve: (s, c, next) => {
   const f = s.slice(6);
   if (/^duck(Tools|Deck|Prop|Hint|Understand)$/.test(f)) return { url: LIB + f + '.js', shortCircuit: true };
   // the rest of the browser's code is not needed for the keyword rules
-  return { url: 'data:text/javascript,' + encodeURIComponent('const f=()=>[];export { f as searchNotes, f as broad, f as findChapter, f as chapters, f as words, f as freshDes, f as lastInfo, f as coverLines, f as post, f as currentAccount }'), shortCircuit: true };
+  return { url: 'data:text/javascript,' + encodeURIComponent('const f=()=>[];export { f as searchNotes, f as broad, f as findChapter, f as chapters, f as words, f as ownWords, f as freshDes, f as lastInfo, f as coverLines, f as post, f as currentAccount }'), shortCircuit: true };
 } });
 const { EXAM, mark } = await import('@/lib/duckUnderstand'), { hintOf } = await import('@/lib/duckHint');
 const [old, step] = (process.argv[2] || '').split(',');
