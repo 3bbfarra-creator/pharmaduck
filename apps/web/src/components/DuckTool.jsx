@@ -75,7 +75,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   // one request; JSON tools read it with READ[mode] and are asked once more when it came in the wrong shape
   const call = async (mode, q, ids) => {
     const doc = docFor(d.topic) || {};
-    const r = await askDuck(q, route, [], { mode, lang: d.lang, job: mode === 'viva' ? d.aud : undefined, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
+    const r = await askDuck(q, route, [], { mode, lang: ['table', 'flow'].includes(d.kind) && /[\u0600-\u06FF]/.test(d.topic || '') ? undefined : d.lang, job: mode === 'viva' ? d.aud : undefined, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
     if (typeof r.left === 'number') up({ left: r.left });
     // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
     if (r.chk && r.chk.nums && r.chk.nums.length) up((x) => ({ nums: Array.from(new Set([...(x.nums || []), ...r.chk.nums.map((n) => n.n)])).slice(0, 20) }));

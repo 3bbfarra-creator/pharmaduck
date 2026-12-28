@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, babyFirst, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -39,7 +39,7 @@ import { aiSmall, jsonIn, route, think, thinkSmart, DOS } from './duckRoute.js';
 import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
-import { applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
+import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { noHeads, doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
@@ -390,7 +390,7 @@ const CALCX = [
   'infusion: dose [رقم, "mcg/kg/min" | "mg/kg/h" | "mg/h" | "mg/min" | "mcg/min" | "units/h"], weight (إذا الجرعة لكل kg), conc [كمية, وحدة, حجم, "mL"]',
   'rate: volume [رقم,"mL" | "L"], time [رقم,"h" | "min"]  (سرعة المحلول mL/h)',
   'drip: volume [رقم,"mL"], time [رقم,"h" | "min"], factor [رقم,"gtt/mL"]  (بس إذا السؤال ذكر drop factor أو بده نقط بالدقيقة)',
-  'dilute: c1, v1, c2, v2 (كل وحدة [رقم, وحدة]؛ المطلوب null)',
+  'dilute: c1, v1, c2, v2 (كل وحدة [رقم, وحدة]؛ المطلوب null). c1 المركّز وv1 حجمه، c2 المطلوب وv2 حجمه. مثال: {"c1":[95,"%"],"v1":null,"c2":[60,"%"],"v2":[500,"mL"]}',
   'pct: pct [رقم,"%"], volume [رقم,"mL"]',
   'loading: vd [رقم,"L" | "L/kg"], weight (إذا L/kg), cp [رقم,"mg/L" | "mcg/mL"], f [رقم] (اختياري), s [رقم] (اختياري)',
   'maint: cl [رقم,"L/h" | "mL/min"], css [رقم,"mg/L" | "mcg/mL"], tau [رقم,"h"], f, s (اختياري)',
@@ -404,6 +404,24 @@ const CALCX = [
   'q: النص زي ما هو مكتوب بالسؤال اللي أخدت منه كل قيمة. قيمة مش بالسؤال حط اسمها بـ miss وما تفترضها، ولا حتى 1. إذا السؤال طلب أكتر من إشي، اعمل خطوة لكل واحد.',
   'note: ملاحظة سريرية مهمة إذا في (مثلاً أقصى جرعة)، وإلا "". إذا ولا قانون بيناسب: {"steps":[],"none":true}',
 ].join('\n');
+// what the small slips of a calculation's plan leave empty is read from the question here (2026-12-28)
+export function fixCalc(j, q) {
+  const s = digits(String(q || '')), ls = Array.isArray(j.steps) ? j.steps : [];
+  ls.forEach((x) => {
+    const v = (x && x.v) || {}, said = ['c1', 'v1', 'c2', 'v2'].filter((k) => v[k] && (Array.isArray(v[k]) ? v[k][0] != null : true)), ps = Array.from(s.matchAll(/(\d+(?:\.\d+)?)\s*%/g)), vs = Array.from(s.matchAll(/(\d+(?:\.\d+)?)\s*(ml|l|مل|لتر)(?![a-z\p{L}])/giu));
+    // two strengths and one volume: the stronger is what he has. The volume is what he wants to make, unless it is written as «50 mL of 90%»
+    if (!x || x.f !== 'dilute' || said.length || ps.length !== 2 || vs.length !== 1 || ps[0][1] === ps[1][1]) return;
+    const [hi, lo] = [...ps].sort((a, b) => +b[1] - +a[1]), near = !/^\s*(?:of|من|من\s+ال\S*|بتركيز|تركيزه?)?\s*$/i.test(s.slice(vs[0].index + vs[0][0].length, Math.max(hi.index, vs[0].index)).replace(/[^\s\p{L}]/gu, ' ')) || hi.index < vs[0].index, vol = [+vs[0][1], /^(?:l|لتر)$/i.test(vs[0][2]) ? 'L' : 'mL'];
+    x.v = { c1: [+hi[1], '%'], c2: [+lo[1], '%'], v1: near ? null : vol, v2: near ? vol : null }; x.q = { c1: hi[0], c2: lo[0], [near ? 'v2' : 'v1']: vs[0][0] }; j.miss = [];
+  });
+  // «how many drops?» of a syrup is no drip: the volume is the answer, and a dropper's drop is not known
+  const last = ls[ls.length - 1];
+  if (ls.length > 1 && last && last.f === 'drip' && !(last.v || {}).time && !(last.v || {}).factor) {
+    ls.pop(); j.miss = (Array.isArray(j.miss) ? j.miss : []).filter((x) => !['factor', 'time'].includes(x));
+    j.note = [/[\u0600-\u06FF]/.test(q) ? 'عدد القطرات بيختلف من قطّارة للتانية، فقيس الحجم بالـ mL بسرنجة الدوا أو بالقطّارة المدرّجة اللي معه.' : 'The number of drops differs from one dropper to another: measure the volume in mL with the marked dropper or an oral syringe.', j.note].filter(Boolean).join(' ');
+  }
+  return j;
+}
 const MODES = {
   // the check question was answered wrong (owner, 2026-12-22): the same point, explained another way
   again: 'الطالب قرا شرحك وجاوب غلط على سؤال التأكد المكتوب تحت. اشرحله هالنقطة بس من جديد وبطريقة مختلفة عن الأولى: تشبيه من الحياة أو مثال مريض أو خطوات صغيرة، وابدأ من وين غالباً صار اللخبطة عنده بناءً على الخيار اللي اختاره. لحد 7 أسطر، بلطف وبدون لوم.',
@@ -1400,8 +1418,9 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   }
   const mcq = stemOf(asked) !== String(asked || '');   // a choice is not told again
   a = String(a).split('\n').filter((l) => !isWeightLine(l)).join('\n');
+  a = a.replace(/[ \t]*(?:كل|every)\s*0+\s*(?:ساع\S*|hours?|h)(?![\p{L}])/giu, '');   // a label's empty cell
   if (!mcq && !page) a = matchRow(a, secs, full);
-  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web });
+  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked) });
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const fact = factOf(asked), gs = fact ? [] : groupsOf(stemOf(about));
@@ -1458,7 +1477,10 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
     if (env.U && env.U.saw && env.U.saw.length) env.U.saw[env.U.saw.length - 1].bad = { by: got && got.by, bad, off: bad && bad.off };
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
-    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own); ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; turn = v.fixed.length > 0 && turned(asked, a, cur); lc = lineCheck(cur, secs, own); } if (v.doubt.length) first = tidyRefs(a); }
+    if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own), k0 = optionsOf(asked).length > 2 && !offOptions(asked, a) && offOptions(asked, v.a);
+      // «Answer: A) Fehling's reagent»: the correction is none of the options, so the writer's own line stays (2026-12-28)
+      if (k0) { const ls = v.a.split('\n'), i = ls.findIndex((l) => l.trim()), w = tidyRefs(a).split('\n').find((l) => l.trim()); ls[i] = w; v.a = ls.join('\n'); }
+       ver = { by: got.by, n: v.fixed.length + v.doubt.length }; if (ver.n) { cur = v.a; turn = v.fixed.length > 0 && turned(asked, a, cur); lc = lineCheck(cur, secs, own); } if (v.doubt.length) first = tidyRefs(a); }
   }
   const g = dose ? guarded(cur, { secs, asked, full: q, hist, own, web: dose === 'web', first, page }) : null;
   if (g) lc = g.lc;
@@ -2104,7 +2126,10 @@ async function duckOf(path, body, env, now, ip, origin) {
   await reading;
   const al = !mode || mode === 'web' ? allergyOf(`${q}\n${mean}`) : null, xs = al && !hints && al.any ? await crossSrc(env, origin, al, secs) : null;
   if (xs) secs = [...secs, xs];
-  const ad = !mode && !hints && !page.length ? adopted(`${q}\n${mean}`) : [];
+  // a deck, a summary, a table, a case… have the same sources beside them as a question does: KCl went into a deck on digoxin with no warning (2026-12-28)
+  const tooled = ['deckfill', 'deck', 'sum', 'cards', 'table', 'flow', 'poster', 'viva', 'exam', 'soap', 'hot', 'mnemo'].includes(body.mode);
+  const topic0 = tooled ? `${norm(body.find)}\n${body.mode === 'soap' ? q : q.slice(0, 200)}` : `${q}\n${mean}`;
+  const ad = (!mode || tooled) && !hints && !page.length ? adopted(topic0) : [];
   secs = [...secs, ...ad];
   const xt = al && !hints ? crossSays(al, secs) : null;
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
@@ -2115,7 +2140,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v79|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v80|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2263,7 +2288,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       } else if (mode0 === 'pwrite') { await back(); keep = false; }   // unreadable: the card asks again, free
     }
     if (mode0 === 'calcx' && /"none"\s*:\s*true|"steps"\s*:\s*\[\s*\]/.test(raw)) await back();   // no sum in it: the written answer after it is the one question
-    if (mode0 === 'calcx') { const j = readJson(raw); if (j) { ['ask', 'note'].forEach((k) => { if (typeof j[k] === 'string') j[k] = dropWords(j[k], strayWords(j[k], q)); }); raw = JSON.stringify(j); } }
+    if (mode0 === 'calcx') { const j = readJson(raw); if (j) { ['ask', 'note'].forEach((k) => { if (typeof j[k] === 'string') j[k] = dropWords(j[k], strayWords(j[k], q)); }); fixCalc(j, q); raw = JSON.stringify(j); } }
     if (needsProof(mode0) && !grad) {
       // both tries of the review share this: with every reviewer busy it took 79 s to say «not reviewed» (2026-12-23)
       // a general subject waits less for a busy reviewer; one on doses, allergy, pregnancy or a patient waits as before (owner, 2026-12-27)
@@ -2272,6 +2297,10 @@ async function duckOf(path, body, env, now, ip, origin) {
         ask: async (p) => { const ms = proofEnd - Date.now(); if (ms < 3000) return null; const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge, within: care ? ms : Math.min(ms, 16000) })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge, within: Math.max(1000, proofEnd - Date.now()) })); return g ? g.a : null; } });
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; } else keep = false;   // unreadable, so nobody read it over
     }
+    { const j = tooled || mode0 === 'calcx' ? readJson(raw) : null;
+      if (j && tooled) raw = JSON.stringify(kclCard(topic0, j));
+      const k = j && mode0 === 'calcx' ? babyFirst(q, '', []) : '';
+      if (k) raw = JSON.stringify({ ...j, note: [k, j.note].filter(Boolean).join(' ') }); }
     out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(textIn(readJson(raw)) || raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
     if (rev && rev.none) return [200, { src, ...out, cached: false, left: await back() }];
   } else if (mode === 'patient' || mode === 'quiz') {
@@ -2377,7 +2406,9 @@ async function duckOf(path, body, env, now, ip, origin) {
     const pick = !mode && risky && asksPick(q) && !factOf(q);
     const seek = async (why, a) => {
       // no drug left: the notes' own row for this patient comes before the web (duckGroup.js fromNotes)
-      if (why === 'drug' || (why === 'pick' && isSpecial(qx))) {
+      // «how much folic acid…, and with valproate?»: a dose, not «which drug suits her?», whose row is on another illness (2026-12-28)
+      const named = asksDose && subsOf(q).size > 0;
+      if ((why === 'drug' && !named) || (why === 'pick' && isSpecial(qx))) {
         const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
         if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; return null; }
       }
@@ -2514,7 +2545,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     if (!isJson(mode)) tr = { ...tr, a: metLow(tr.a) };
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
-    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
+    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !mode && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }
     // Gemma misreads a structure now and then (2026-12-23: two right matches called wrong), so its verdict on a drawing is not given as sure

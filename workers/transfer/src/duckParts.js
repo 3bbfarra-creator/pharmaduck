@@ -4,7 +4,7 @@
 // the student is told there is no source for it.
 import { aiSmall, jsonIn } from './duckRoute.js';
 import { fold, words } from './duckText.js';
-import { subsOf } from './duckNames.js';
+import { meet, subsOf } from './duckNames.js';
 import { ar, NO_FUS } from './duckFamily.js';
 import { verdict } from './duckGroup.js';
 
@@ -170,10 +170,13 @@ export function newIn(a, add, q = '', plain = false) {
   const drugs = subsOf(`${a} ${q}`);
   const latin = (t) => t.toLowerCase().match(/[a-z]{3,}/g) || [], refs = (t) => t.match(/\[\d+\]/g) || [], old = new Set([...latin(`${a} ${q}`), ...refs(a)]), has = new Set(words(a)), asked = new Set(words(q)), nums = new Set(`${a} ${q}`.match(/\d+(?:\.\d+)?/g)), HEAD = /^[\s*]*(?:answer|الجواب)[\s*]*[:：]/im, twice = HEAD.test(a);
   return String(add).split('\n').filter((l) => {
+    // «grapefruit with amlodipine?», and a line on simvastatin alone under its answer (2026-12-28)
+    if (subsOf(q).size && subsOf(l).size && !meet(subsOf(l), subsOf(q)) && !/بديل|بدال|alternative|instead|which|شو (?:ال)?(?:دوا|مناسب)|أنسب|انسب/i.test(q) && refs(l).every((x) => a.includes(x))) return false;
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
     const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
     if (q && words(t).length && ((BAN.test(ar(t)) && !BAN.test(ar(a))) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
     // for a dose or a patient too: the same drugs from the same source, and no new number or ban (2026-12-27)
+    if (plain && refs(l).length && refs(l).every((x) => a.includes(x)) && [...subsOf(t)].every((x) => drugs.has(x)) && !(BAN.test(ar(t)) && !BAN.test(ar(a))) && words(t).filter((x) => has.has(x)).length >= Math.max(4, words(t).length * 0.4)) return false;   // the whole answer came twice (2026-12-28)
     if (!plain && subsOf(t).size && refs(l).length && [...subsOf(t)].every((x) => drugs.has(x)) && refs(l).some((x) => a.includes(x)) && !BAN.test(ar(t)) && words(t).filter((x) => has.has(x) || asked.has(x)).length >= words(t).length * 0.4) return false;
     const all = Array.from(new Set(words(t))), w0 = all.filter((x) => !asked.has(x) || has.has(x)), w = w0.length ? w0 : all; const same = plain && refs(l).length && [...latin(t), ...refs(l)].every((x) => old.has(x)); return w.length && w.filter((x) => has.has(x)).length < w.length * (same ? 0.5 : 0.7); }).join('\n');
 }

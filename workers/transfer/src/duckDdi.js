@@ -64,7 +64,8 @@ export function ddiMissing(text, d) {
 }
 const OPEN = ['ما لقينا إله معلومة عنا، وهاد مش معناه إنه آمن. اسأل الصيدلي', 'we have no information on it, which does not mean it is safe. Ask the pharmacist'];
 // a pair an answer in words already speaks of, with its source, is not «no information»
-export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l)), left = open.filter((p) => !ls.some((l) => l.toLowerCase().includes(p.a.toLowerCase()) && l.toLowerCase().includes(p.b.toLowerCase()))); return left.length ? `${a}\n${left.map((p) => `- ${p.a} + ${p.b}: ${OPEN[+en]}.`).join('\n')}` : a; };
+export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l)), left = open.filter((p) => !ls.some((l) => l.toLowerCase().includes(p.a.toLowerCase()) && l.toLowerCase().includes(p.b.toLowerCase()))); // «Severity: none, can be taken together», with no source, and «we have no information» under it (2026-12-28)
+  const body = left.length === open.length && left.length && !ls.length ? '' : `${a}\n`; return left.length ? `${body}${left.map((p) => `- ${p.a} + ${p.b}: ${OPEN[+en]}.`).join('\n')}` : a; };
 export const isOpenLine = (l) => OPEN.some((x) => String(l).includes(x));
 export const SEV = { ar: ['آمنين مع بعض', 'في تداخل، انتبه', 'تداخل خطير'], en: ['safe together', 'an interaction, be careful', 'a dangerous interaction'] };
 export const ddiSecs = (pairs) => pairs.map((p) => ({ i: `d:${p.a}+${p.b}`, k: 'ddi', s: 'تداخل ولا آمن؟', r: '/interaction-or-safe', c: '', h: `${p.a} + ${p.b}`, url: p.url,

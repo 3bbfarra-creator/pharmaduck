@@ -206,13 +206,16 @@ export function mend(line, cut0 = true) {
 const HALF = /^(\s*(?:[-•*]\s+)?\**)(?:(?:أما|اما)\s+(?=بالنسبة)|(?:أما|اما|بينما|لكن|ولكن|بس|كمان|but|however,?|while|whereas|as for)\s+)/iu;
 export const hasAmount = (a) => new RegExp(AMT.source, 'iu').test(digits(a));
 
-function cutLine(line, spans) {
+function cutLine(line, spans, whole = false) {
   let s = line;
   spans.slice().sort((a, b) => b[0] - a[0]).forEach(([i, j]) => { s = s.slice(0, i).replace(LEAD, (m) => (/^[،,]/.test(m) && /(?:و|أو|او|or|and)\s*$/.test(m) ? '' : m.startsWith('،') || m.startsWith(',') ? m[0] + ' ' : ' ')) + GAP + s.slice(j); });
   const head = (s.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
   const refs = Array.from(new Set(line.match(/\[\d{1,2}\]/g) || [])), mine = line.includes(MINE);
   // a bracket that held the dose goes whole, unless it warns, or the sentence before it needs the number
   s = s.replace(/\s*\(([^()]{0,80})\)/g, (m, x, i) => (x.includes(GAP) && !DANGER.test(ar(x)) && !BOUND.test(s.slice(0, i)) ? '' : m));
+  // the dose was the question, and it went: its sentence says nothing without it («A woman should take a starting at least one month before…», 2026-12-28)
+  if (whole) s = head + s.slice(head.length).split(/(?<=[؛;]|(?<!\b[A-Z])\.)\s+/).filter((c) => !c.includes(GAP) || DANGER.test(ar(c)) || new RegExp(AMT.source, 'iu').test(digits(c))).join(' ');
+  if (!s.slice(head.length).trim()) return '';
   const kept = s.slice(head.length).split(CLAUSE).filter((c) => {
     if (!c.includes(GAP)) return true;
     const rest = c.split(GAP).join(' ').replace(REF, ' ').split(MINE).join(' ').replace(/\*\*/g, '');
@@ -256,7 +259,7 @@ function workedOut(line, have) {
   return out;
 }
 // texts: every source of the answer ({ h, t }), and the student's own words ({ t, own: 1 }) · en: an English answer
-export function doseGuard(a, texts, { web = false } = {}) {
+export function doseGuard(a, texts, { web = false, whole = false } = {}) {
   const lines0 = String(a).split('\n').filter((l) => !isDoseNote(l));
   const had = String(a).split('\n').find(isCutNote) || '';
   const src = readSources(texts), qDrugs = texts.filter((x) => x.own).flatMap((x) => drugsOf(String(x.t)).map((d) => d.w));
@@ -311,7 +314,7 @@ export function doseGuard(a, texts, { web = false } = {}) {
     const ops = [...spans.map((x) => ({ at: x[0], x })), ...adds.map((x) => ({ at: x[0], add: x[1] }))].sort((x, y) => y.at - x.at);
     let t = l; const shift = [];
     ops.forEach((o) => { if (o.add) { t = t.slice(0, o.at) + o.add + t.slice(o.at); shift.forEach((y) => { y[0] += o.add.length; y[1] += o.add.length; }); } else shift.push([...o.x]); });
-    const r = cutLine(t, shift);
+    const r = cutLine(t, shift, whole);
     if (!r) gone.add(i);
     return r;
   });

@@ -9,7 +9,7 @@
      viva (discussion questions), poster (→ PDF), plan (a study plan made here, without the AI, → calendar).
    Every request to the worker counts as one question of the day; each card says how many before it starts.
    Pictures and drawings are never made up: a diagram is drawn here from the AI's steps, as boxes and arrows. */
-import { searchNotes, broad, findChapter, chapters, words } from '@/lib/duck';
+import { searchNotes, broad, findChapter, chapters, ownWords, words } from '@/lib/duck';
 
 /* ---------- what a message asks for ---------- */
 const T = [
@@ -162,12 +162,16 @@ export async function siteQuestions(t, route, n) {
   try { const { questionsFor } = await import('@/lib/xpDoors'); all = await questionsFor(key); } catch { return []; }
   const want = new Set(words(look)), own = Array.from(new Set(words(t.topic || '')));
   if (!want.size) return [];
+  const mine = ch ? await ownWords(ch) : null;
   const scored = all.map((x) => {
     // on the topic by its question, its right answer or its explanation: a wrong option that names it is not enough (owner,
     // 2026-12-23: contrast nephropathy in an exam on beta blockers)
     const w = new Set(words(`${x.q} ${x.o[x.a]} ${x.e || ''}`));
     let s = 0; want.forEach((y) => { if (w.has(y)) s++; });
-    const on = !ch && own.length ? own.filter((y) => w.has(y)).length >= Math.ceil(own.length * 0.6) && (own.length > 2 || own.every((y) => w.has(y))) : s >= 2;
+    const on = !ch && own.length ? own.filter((y) => w.has(y)).length >= Math.ceil(own.length * 0.6) && (own.length > 2 || own.every((y) => w.has(y))) 
+      // a chapter's: it names something that chapter alone is about, in its question or its right answer (2026-12-28: 4 of 10 of an exam on anticoagulants
+      // were on other drugs, by words like «contraindicated»)
+      : s >= 2 && (!mine.size || words(`${x.q} ${x.o[x.a]}`).some((y) => mine.has(y)));
     return [on ? s + (x.kind === 'past' ? 0.5 : 0) : 0, x];
   }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
   // azithromycin is not offered for a pregnant woman's UTI (workers/transfer/src/duckKeep.js); the bank itself stays as it is
@@ -212,7 +216,7 @@ export const Q = {
   ].filter(Boolean).join('\n\n'),
   sum: (t, g) => [
     `لخّص ${nameOf(t)}${g.hs.length ? `، الأجزاء: ${g.hs.join('، ')}` : ''}، ${LANG[t.lang] || LANG.mix}.${doc(t)}`,
-    t.len === 's' ? 'ملخص قصير للمراجعة السريعة: 3–4 نقاط لكل قسم.' : 'ملخص كامل للدراسة: كل المعلومات المهمة والأرقام والأمثلة، 4–8 نقاط لكل قسم.',
+    t.len === 's' ? 'ملخص قصير للمراجعة السريعة: 3–4 نقاط لكل قسم.' : 'ملخص كامل للدراسة: كل المعلومات المهمة والأرقام والأمثلة، 4–8 نقاط لكل قسم. مرض أو تسمم: مراحله وأعراضه وعلاجه بأسماء الأدوية، من نفس الموضوع بس.',
     'لكل قسم: h عنوانه، en عنوانه بالإنجليزي، idea الفكرة بجملة، pts النقاط، وإذا فيه مقارنة حطها بـ table (head و rows)، و key جملة «انتبه» إذا فيه فخ امتحان. خلي table و key فاضيين إذا ما في.',
     'الصيغة بالضبط:\n{"secs":[{"h":"...","en":"...","idea":"...","pts":["..."],"table":{"head":[],"rows":[]},"key":""}]}',
   ].join('\n\n'),
@@ -225,13 +229,13 @@ export const Q = {
   ].filter(Boolean).join('\n\n'),
   table: (t) => [
     `اعمل جدول مقارنة: ${t.topic}.${doc(t)}`,
-    t.aspects ? `قارن من ناحية: ${t.aspects}.` : 'اختار أهم نواحي المقارنة للامتحان (الآلية، الاستخدام، الآثار الجانبية، الجرعة، الميزات… حسب الموضوع)، 5–9 صفوف.',
+    t.aspects ? `قارن من ناحية: ${t.aspects}.` : 'اختار أهم نواحي المقارنة للامتحان (الآلية، الاستخدام، الآثار الجانبية، الجرعة، الميزات… حسب الموضوع)، 5–9 صفوف. إذا بنقارن أدوية، أول الصفوف: مكان العمل والآلية.',
     'head: أول خانة «وجه المقارنة» وبعدها أسماء اللي بنقارنهم. rows: كل صف أول خانة اسم الناحية وبعدها قيمة لكل واحد، قصيرة، بدون إعادة اسم الناحية جوّاها. قيمة مش بالمقاطع اكتبها «—». note: أهم فرق بجملة.',
     'الصيغة بالضبط:\n{"title":"...","head":["","A","B"],"rows":[["...","...","..."]],"note":"..."}',
   ].join('\n\n'),
   flow: (t) => [
     `ارسم مخطط (خطوات أو آلية أو مسار) لـ: ${t.topic}.${doc(t)}`,
-    'nodes: 4–12 مربع، t كلام قصير (لحد 6 كلمات)، s سطر صغير تحته إذا بيلزم. edges: [من، لـ، كلمة على السهم أو ""]. الترتيب علمي صح، والتفرعات بس إذا حقيقية.',
+    'nodes: 4–12 مربع، t كلام قصير (لحد 6 كلمات)، s سطر صغير تحته إذا بيلزم. edges: [من، لـ، كلمة على السهم أو ""]. الترتيب علمي صح، والتفرعات بس إذا حقيقية. مخطط علاج: كل خطوط العلاج بترتيبها ووقتها إذا مذكور، وكل خط مع أسماء أدويته، وما تنط عن خط.',
     'الصيغة بالضبط:\n{"title":"...","nodes":[{"id":"a","t":"...","s":""}],"edges":[["a","b",""]]}',
   ].join('\n\n'),
   pcase: (t) => [
@@ -249,7 +253,7 @@ export const Q = {
   ].join('\n\n'),
   poster: (t) => [
     `اكتب محتوى بوستر علمي عن ${nameOf(t)}، ${t.lang === 'ar' ? 'بالعربي والمصطلحات بالإنجليزي' : 'بالإنجليزي'}.${doc(t)}`,
-    'الأقسام: Introduction، Objectives، ثم 2–4 أقسام المحتوى (Mechanism / Methods / Results / Management… حسب الموضوع)، Conclusion. كل قسم 3–5 نقاط قصيرة. key: 3 رسائل أساسية. refs: مراجع حقيقية بس (كتب معروفة أو سلايدات المادة).',
+    'الأقسام: Introduction، Objectives، ثم 2–4 أقسام المحتوى (Mechanism / Methods / Results / Management… حسب الموضوع)، Conclusion. كل قسم 3–5 نقاط قصيرة. إذا الموضوع علاج مرض، لازم قسم للأدوية بأسمائها ومتى بينستعمل كل واحد. key: 3 رسائل أساسية. refs: مراجع حقيقية بس (كتب معروفة أو سلايدات المادة).',
     'الصيغة بالضبط:\n{"title":"...","sub":"...","secs":[{"h":"...","pts":["..."]}],"key":["..."],"refs":["..."]}',
   ].join('\n\n'),
 };
