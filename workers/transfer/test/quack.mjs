@@ -3072,6 +3072,13 @@ await item(234, 'two drugs the question itself compares in a special patient: wh
     his: !G.ownPair('CKD patient takes lisinopril and amlodipine, what can he take for pain?', a), allergy: !G.ownPair('Compare amoxicillin and cephalexin for a patient with penicillin anaphylaxis', 'Amoxicillin [1].\nCephalexin [1].') });
 });
 
+await item(235, 'drugs with no usual ending are known by the checks, and ordinary words are not (live, 2026-12-28)', async () => {
+  const N = await import('../src/duckNames.js'), G = await import('../src/duckGroup.js');
+  const l = 'febuxostat clopidogrel ticagrelor isoniazid linezolid tacrolimus sirolimus montelukast ondansetron fentanyl bupropion dextromethorphan ezetimibe raloxifene tranexamic Isoniazid Clopidogrel'.split(' ');
+  return all({ all: l.every((w) => N.drugsOf(w).length === 1 && N.subsOf(w).size === 1), words: !N.drugsOf('The thermostat and the electron need a solid cast').length,
+    cmp: G.ownPair('Compare allopurinol and febuxostat in CKD stage 3', 'Allopurinol is the usual first choice [2].\nFebuxostat is an alternative in CKD [3].') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
