@@ -20,7 +20,7 @@ globalThis.fetch = async (u, o = {}) => {
 };
 const { aiSmall } = await import('../src/duckRoute.js');
 const { cf } = await import('../src/duckNeurons.js');
-const { vg } = await import('../src/duckVercel.js');
+const { vg, vercelOff } = await import('../src/duckVercel.js');
 
 let cfRuns = 0, cfSays = () => ({ response: '{"do":"quiz"}' });
 const envOf = () => ({ AI_GATEWAY_API_KEY: 'test-key', U: { kind: 'route' }, AI: { run: async () => { cfRuns++; const r = cfSays(); if (r instanceof Error) throw r; return r; } } });
@@ -96,4 +96,7 @@ vg.rest = {}; busy = ['voyage/rerank-3', 'voyage/rerank-2.5-lite', 'voyage/reran
 cfSays = () => ({ response: '{"do":"quiz"}' }); vg.rest = {};
 r = await aiSmall({ ...envOf(), AI_GATEWAY_API_KEY: '' }, 'sys', 'x', { job: 'route', read }); assert.notEqual(r.model, 'vercel');
 vg.spent = Date.now(); vg.look = Date.now(); r = await aiSmall(envOf(), 'sys', 'x', { job: 'route', read }); assert.notEqual(r.model, 'vercel'); vg.spent = 0;
-console.log('vercel: 17 checks passed');
+// the owner's stop: no request at all, with Cloudflare out too, and nothing changed without it
+models = []; r = await aiSmall({ ...vercelOff({ DUCK_VERCEL: 'off', AI_GATEWAY_API_KEY: 'k' }), AI: envOf().AI, U: { kind: 'route' }, CF_OFF: 1 }, 'sys', 'x', { job: 'route', read }).catch(() => ({})); assert.notEqual(r.model, 'vercel'); assert.equal(models.length, 0);
+assert.equal(vercelOff({ DUCK_VERCEL: 'off', AI_GATEWAY_API_KEY: 'k' }).AI_GATEWAY_API_KEY, ''); assert.equal(vercelOff({ AI_GATEWAY_API_KEY: 'k' }).AI_GATEWAY_API_KEY, 'k');
+console.log('vercel: 18 checks passed');
