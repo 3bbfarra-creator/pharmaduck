@@ -58,6 +58,8 @@ async function spentStill(env) {
 export const vgOut = () => vg.till > Date.now() || vg.spent > 0;
 export const vgSpent = () => vg.spent;
 // Vercel's turn: Cloudflare's day is over, or down to the last neurons, which are the search's (duckNeurons.js KEEP)
+// the owner's stop (2026-12-28): with DUCK_VERCEL `off` (staging.yml) the worker acts as if it had no key, so nothing of the $5 goes before Quack is published
+export const vercelOff = (env) => (env.DUCK_VERCEL === 'off' ? Object.assign(Object.create(env), { AI_GATEWAY_API_KEY: '' }) : env);
 export const vercelTurn = (env) => !!env.AI_GATEWAY_API_KEY && !(vg.till > Date.now()) && (cfOut() || !!env.CF_OFF || (cfLow() && !vg.spent));
 const said = (j) => (((j && j.choices) || [])[0] || {}).message?.content;
 

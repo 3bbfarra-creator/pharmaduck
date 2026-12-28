@@ -1757,7 +1757,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // Vercel AI Gateway, Cloudflare's stand-in (duckVercel.js): the same router message as if Cloudflare's day were over, and the $5
     const vc = async () => {
       const t0 = Date.now(), credits = await vercelCredits(env), base = { id: 'vercel', model: vgModel(env), credits };
-      if (!env.AI_GATEWAY_API_KEY) return { ...base, state: 'nokey' };
+      if (!env.AI_GATEWAY_API_KEY) return { ...base, state: env.DUCK_VERCEL === 'off' ? 'off' : 'nokey' };
       try {
         const r = await think(Object.assign(Object.create(env), { CF_OFF: 1 }), 'New message: اعملي كويز 10 اسئلة عن beta blockers');
         return { ...base, state: r.model === 'vercel' ? 'ok' : 'error', ms: Date.now() - t0, say: JSON.stringify(r.out).slice(0, 120) };

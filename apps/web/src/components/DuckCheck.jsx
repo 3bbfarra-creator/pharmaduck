@@ -11,6 +11,7 @@ const SVC = { reads: 'قراءات قاعدة البيانات اليوم', rout
 const STATE = {
   ok: ['شغّال', CircleCheck, 'ok'],
   nokey: ['ما في مفتاح', CircleMinus, 'off'],
+  off: ['موقوف لحد النشر', CircleMinus, 'off'],
   full: ['خلص يومه', CircleAlert, 'warn'],
   spent: ['خلص رصيد الشهر', CircleAlert, 'warn'],
   busy: ['مزحوم عندهم، بيجرّب غيره', CircleAlert, 'warn'],
@@ -118,7 +119,7 @@ export default function DuckCheck() {
                   <span className="pd-dkm-st"><b>{label}{r.ms ? ` · ${(r.ms / 1000).toFixed(1)} ث` : ''}</b>{r.n ? <small>{r.n} نتائج</small> : r.id === 'reads' ? <small dir="ltr">{r.say}</small> : null}</span>
                   {r.spent && <small className="pd-dv-dim">خلصت الـ5 دولار يوم {new Date(r.spent).toLocaleDateString('en-GB')}. كواك ما بيسأل Vercel لحد ما يرجع رصيد الشهر المجاني، وبيشتغل بالكلمات. ما في شراء رصيد ولا شحن تلقائي.</small>}
                   {r.credits && r.credits.balance != null && <small className="pd-dv-dim">رصيد Vercel: باقي ${num(r.credits.balance, 2)} · انصرف ${num(r.credits.used, 4)} من أول ما بلّش</small>}
-                  {r.credits && r.credits.error && r.state !== 'nokey' && <small className="pd-dv-dim">ما قدرت أقرأ رصيد Vercel ({r.credits.error})</small>}
+                  {r.credits && r.credits.error && r.state !== 'nokey' && r.state !== 'off' && <small className="pd-dv-dim">ما قدرت أقرأ رصيد Vercel ({r.credits.error})</small>}
                   {r.code && <code className="pd-dkm-err" dir="ltr">{r.code}</code>}
                 </div>
               );
