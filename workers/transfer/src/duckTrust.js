@@ -252,10 +252,13 @@ export const coreOf = (a, isNote = () => false) => String(a || '').split('\n').f
 export const blank = (a, isNote) => !coreOf(a, isNote);
 // does an answer still answer, after the review took lines out of it? (was: before it)
 const QTY_Q = /قديش|(?:^|\s)كم(?:\s|$)|جرع|القصوى|الحد الاعلى|تركيز|نص عمر|how (?:much|many|often|long)|dose|dosing|maximum|half[- ]?life/i;
+const HANGS = /^[\s\-•*\d.)]*(?:و?ب?(?:هذا|هاد|هيك|هالطريقة|ذلك)(?: (?:الإجراء|الاجراء|الإشي|الاشي|الشي))?(?=\s+(?:ي|ب|ت|ف))|لذلك|ولذلك|لهيك|بالإضافة (?:إلى|ل)\s*ذلك|كذلك|this (?:action|effect|way)\b|thereby|therefore|as a result|in addition\b|also,)/i;
 export function hollow(a, was, q, isNote) {
   const now = coreOf(a, isNote), old = coreOf(was, isNote);
   if (!now) return true;
   if (now.length >= old.length) return false;
+  // its first line went, and what is left hangs on it: «بهذا الإجراء يُخفض الضغط…» (2026-12-28)
+  if (HANGS.test(now) && !HANGS.test(old)) return true;
   if (words(now).length < 4 && words(old).length >= 8) return true;
   // asked how much, and every number it gave is gone
   return QTY_Q.test(ar(q)) && /\d/.test(digits(old)) && !/\d/.test(digits(now)) && !isNoteIn(a, isNote);

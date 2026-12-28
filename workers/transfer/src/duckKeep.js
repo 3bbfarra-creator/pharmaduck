@@ -96,7 +96,8 @@ const TELL = {
   'w-cough': [/dextromethorphan|codeine|over-the-counter|\botc\b|(?:عسل|honey)[^.]{0,60}(?:سنه?|year)/i, 'أدوية الكحة والرشح اللي بدون وصفة ما بتنعطى تحت السنتين (والنشرات بتقول ولا تحت 4 سنين)، والـ codeine ما بينعطى للكحة تحت 12 سنة، والعسل ممنوع تحت السنة', 'Over-the-counter cough and cold medicines are not given under 2 years (the labels say not under 4), codeine is not used for cough under 12 years, and honey is not given under 1 year'],
 };
 export function tellSafe(q, a, secs) {
-  const en = !/[\u0600-\u06FF]/.test(q);
+  // the answer's own language: «/حالة» before a case in English got an Arabic line on an English note
+  const en = !/[\u0600-\u06FF]/.test(q) || (String(a).match(/[\u0600-\u06FF]/g) || []).length < String(a).length * 0.05;
   return secs.map((d, n) => { const t = TELL[d.i]; return t && !t[0].test(ar(a)) && !t[0].test(a) ? `⚠️ ${t[en ? 2 : 1]} [${n + 1}].` : ''; }).filter(Boolean).join('\n');
 }
 /* An infant of 90 days or less with a fever (2026-12-28: «which paracetamol dose?» was answered, and nothing said to go to the hospital now) */
