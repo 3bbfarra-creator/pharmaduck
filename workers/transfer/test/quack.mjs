@@ -3050,6 +3050,14 @@ await item(231, 'calculations: an empty dilution is read from the question, a dr
     ddi: !/together/.test(I.withOpen('Zelvorane with apixaban?', [{ a: 'Zelvorane', b: 'Apixaban' }], 'Severity: none. They can be given together.')) }) === true || JSON.stringify([x, y, z, keep1, drop]);
 });
 
+await item(232, 'the warning of the safety source is said when the answer left it out, in the question\'s language, and never twice; one drug by two names is one option (live, 2026-12-28)', async () => {
+  const K = await import('../src/duckKeep.js'), G = await import('../src/duckGroup.js'), t = (q, a) => { const s = [{ i: 1, t: '' }, ...K.adopted(q)]; return K.tellSafe(q, a, s); };
+  const row = G.fromNotes('Which painkiller in renal failure?', [{ i: 1, h: 'Analgesics in renal failure', t: 'Acetaminophen (paracetamol) is safe in renal failure.' }]);
+  return all({ kidney: /avoid NSAIDs.*\[2\]\.$/.test(t('Headache in a dialysis patient, what can he take?', 'Acetaminophen [1].')), said: t('Headache in a dialysis patient, what can he take?', 'Acetaminophen [1]; avoid ibuprofen [2].') === '',
+    cough: /⚠️.*السنتين.*العسل.*\[2\]\.$/.test(t('بنتي عمرها سنة وعندها سعال، شو أعطيها؟', 'شراب زعتر [1].')), vpa: /neurologist/.test(t('She is pregnant and on valproate, does she continue?', 'Yes, she continues [1].')), none: t('شو آلية عمل ibuprofen؟', 'بيثبط COX [1].') === '',
+    once: (String(row).match(/is an option/g) || []).length <= 1 }) === true || JSON.stringify([row, t('بنتي عمرها سنة وعندها سعال، شو أعطيها؟', 'شراب زعتر [1].')]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -369,6 +369,8 @@ export function rowOf(d, gs) {
 }
 // an infection is asked about: albuterol, of the pregnant asthmatic's row, was told for her pneumonia (2026-12-27)
 const ANTI = /cillin|cef|ceph|m[iy]cin|floxacin|cyclin|penem|bactam|trimox|trimeth|sulfa|nitrofur|metronid|tinidazole|linezolid|tedizolid|aztreonam|[ck]onazole|vir$|colistin|nystatin|amphotericin|rifa/i;
+// «Acetaminophen» and «paracetamol» of one row are one drug (live, 2026-12-28)
+const once = (l, w) => l.filter((x, i) => !l.slice(0, i).some((y) => meet(subsOf(w(y)), subsOf(w(x)))));
 export function fromNotes(asked, secs) {
   const sick = illsOf(asked).length > 0, forIt = (x) => !sick || ANTI.test(x.w);
   const gs = groupsOf(asked), want = condsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
@@ -382,14 +384,14 @@ export function fromNotes(asked, secs) {
       if (!ok.length) continue;
       // the row as it stands, unless an allergy took a drug out of it
       if (!en && ok.length === r.ds.length) return `- ${r.row} [${n + 1}].`;
-      return ok.map((x) => (en ? `- ${x.s} is an option in ${g}${r.more.length ? ` (${r.more.join(', ')})` : ''} [${n + 1}].` : `- ${x.s} من الخيارات ${gs.map((k) => GROUPS[k][1]).join(' و')}${r.more.length ? ` (${r.more.join('، ')})` : ''} [${n + 1}].`)).join('\n');
+      return once(ok, (x) => x.s).map((x) => (en ? `- ${x.s} is an option in ${g}${r.more.length ? ` (${r.more.join(', ')})` : ''} [${n + 1}].` : `- ${x.s} من الخيارات ${gs.map((k) => GROUPS[k][1]).join(' و')}${r.more.length ? ` (${r.more.join('، ')})` : ''} [${n + 1}].`)).join('\n');
     }
     const u = String(d.t || '').split(/\n|(?<=[.؛;])\s+/).find((x) => SAFE.test(ar(x)) && !BAN.test(ar(x)) && found(x).some((y) => !y.cls));
     if (!u) continue;
     const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => forIt(x) && !x.cls && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());
     if (!ds.length) continue;
     const g = gs.map((k) => GROUPS[k][en ? 2 : 1]).join(en ? ' and ' : ' و');
-    return ds.map((w) => (en ? `- ${w} is an option in ${g} [${n + 1}].` : `- ${w} من أدوية الاختيار ${g} [${n + 1}].`)).join('\n');
+    return once(ds, (w) => w).map((w) => (en ? `- ${w} is an option in ${g} [${n + 1}].` : `- ${w} من أدوية الاختيار ${g} [${n + 1}].`)).join('\n');
   }
   return '';
 }
