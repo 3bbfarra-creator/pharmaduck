@@ -2991,6 +2991,16 @@ await item(225, 'the sum of a child\'s dose stays under the answer, «above 50 i
   return all({ sum: /10 mg\/kg × 20 kg = 200 mg every 6–8 hours/.test(b), over: !/50 mg\/kg\S* ×/.test(b), milder: /20 mg\/kg\/day × 20 kg = 400 mg\/day \[/.test(b), max: /Daily maximum:.*800 mg/.test(b), ar: /210 mg/.test(ar) && /840 mg/.test(ar), level: D.dosesOf('وزنه 72 kg، وبروتين البول 3 g').every((d) => d.measured) }) === true || JSON.stringify([b, ar]);
 });
 
+await item(226, 'KCl in digoxin toxicity comes with its warning first, and stopping metformin does not lower the sugar (owner, 2026-12-28)', async () => {
+  const K = await import('../src/duckKeep.js');
+  const q = 'شو علاج تسمم digoxin؟ وهل نعطي KCl؟', en = 'A patient has digitalis intoxication. What is the treatment?', ad = K.adopted(q), slide = { i: 'l:1', t: 'KCl is the drug of choice' };
+  const a = K.kclNote(q, 'نعم', [slide, ...ad]), e = K.kclNote(en, 'Give potassium chloride [1].', [slide, ...K.adopted(en)]);
+  return all({ one: ad.length === 1 && K.adopted(en).length === 1, ar: /^⚠️.*عالي ما بينعطى KCl.*6\.5.*\[2\]\.$/.test(a), en: /^⚠️ Check the potassium.*\[2\]\.$/.test(e),
+    none: !K.adopted('What is the mechanism of digoxin?').length && !K.adopted('علاج تسمم paracetamol').length && K.kclNote(en, 'Give digoxin immune Fab [1]; hypokalemia raises the risk.', [slide, ...ad]) === '',
+    met: K.metLow('- وإشارات نقص سكر الدم بعد إيقاف Metformin.') === '- وإشارات ارتفاع سكر الدم بعد إيقاف Metformin.' && K.metLow('Watch for hypoglycemia (sweating, tremor) after stopping metformin.') === 'Watch for hyperglycemia after stopping metformin.' && /^After discontinuation of metformin, monitor for hyperglycemia/.test(K.metLow('After discontinuation of metformin, monitor for hypoglycemia.')),
+    left: ['وقّف Metformin. راقب نقص السكر من glimepiride.', 'خطر هبوط السكر بيقل بعد إيقاف metformin.', 'Hypoglycemia may last after stopping metformin and insulin.', 'وقف Glibenclamide بسبب خطر هبوط السكر.'].every((x) => K.metLow(x) === x) }) === true || JSON.stringify([a, e, K.metLow('- وإشارات نقص سكر الدم بعد إيقاف Metformin.'), K.metLow('Watch for hypoglycemia (sweating, tremor) after stopping metformin.'), K.metLow('After discontinuation of metformin, monitor for hypoglycemia.')]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
