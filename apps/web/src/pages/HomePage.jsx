@@ -1295,7 +1295,7 @@ const HomePage = () => {
   };
 
   // «جديد»: files this device had not seen before (src/lib/newFiles.js); worked out before the map draws
-  const newCount = React.useMemo(() => (data.hierarchy.length ? updateNewFiles(data.hierarchy) : 0), [data.hierarchy]);
+  React.useMemo(() => (data.hierarchy.length ? updateNewFiles(data.hierarchy) : 0), [data.hierarchy]);
   useNewFiles();
 
   const countAll = (node) => (Array.isArray(node?.files) ? node.files.length
@@ -1425,12 +1425,8 @@ const HomePage = () => {
   const renderHome = () => (
     <section className="pd pd-home2">
       <div className="pd-wrap">
-        <div className={`pd-home-top${dailyOn(tw) && newCount > 0 ? ' two' : ''}`}>
-          {newCount > 0 ? (
-            <button type="button" className="pd-badge fd" style={{ animationDelay: '.1s' }} onClick={() => window.dispatchEvent(new Event('pd:newfiles'))}>
-              <i aria-hidden="true" />{newCount.toLocaleString('en')} {L('newSince')}
-            </button>
-          ) : totalFiles > 0 && !dailyOn(tw) && (
+        <div className="pd-home-top">
+          {totalFiles > 0 && !dailyOn(tw) && (
             <span className="pd-badge fd" style={{ animationDelay: '.1s' }}><i aria-hidden="true" />{totalFiles.toLocaleString('en')} {L('files')}</span>
           )}
           {dailyOn(tw) && <DailyPill />}
