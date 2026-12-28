@@ -155,6 +155,8 @@ export function tellAllergy(q, j, stem = q) {
   // «what is the dose of levofloxacin?», «can he take ibuprofen?»: the one drug it asks about, and nothing that happened (2026-12-27: read as
   // an allergy to it, and the right dose was taken out)
   if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن)(?!\p{L})|\b(?:can|may|is|safe|should)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
+  // «why does amoxicillin treat influenza?»: one drug, asked about as a subject, and nobody who took it (2026-12-28: «no alternative for the penicillin allergy»)
+  if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /^(?:طيب |و)?(?:ليش|ليه|لماذا|كيف|شو يعني|ما هو|ما هي|why|how|what is|what does|does)(?!\p{L})/iu.test(s) && !/اخد|اخذ|شرب|بلع|انعط|عطو|مريض|عمر|ممنوع|منع|\b(?:patient|took|taken|taking|given|gave|he|she|his|her|my|avoid|cannot|told)\b/i.test(s)) return;
   // «K 6.2 وبياخد lisinopril، شو نعمل؟»: a drug he is on, with nothing told of a reaction (2026-12-27: «no alternative for his ACE inhibitor allergy»)
   if (!STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /(?<!\p{L})(?:و?(?:بي|بت|ي|ت)اخد\S*|ماشي\S* علي?|علي)(?!\p{L})|\b(?:on|takes?|taking|receiv\w+|using)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
   // «prescribed clarithromycin», «can he take cefazolin?»: the drug he is to take is not the one that harmed him (2026-12-27)

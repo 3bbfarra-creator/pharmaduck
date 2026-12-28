@@ -3054,8 +3054,16 @@ await item(232, 'the warning of the safety source is said when the answer left i
   const K = await import('../src/duckKeep.js'), G = await import('../src/duckGroup.js'), t = (q, a) => { const s = [{ i: 1, t: '' }, ...K.adopted(q)]; return K.tellSafe(q, a, s); };
   const row = G.fromNotes('Which painkiller in renal failure?', [{ i: 1, h: 'Analgesics in renal failure', t: 'Acetaminophen (paracetamol) is safe in renal failure.' }]);
   return all({ kidney: /avoid NSAIDs.*\[2\]\.$/.test(t('Headache in a dialysis patient, what can he take?', 'Acetaminophen [1].')), said: t('Headache in a dialysis patient, what can he take?', 'Acetaminophen [1]; avoid ibuprofen [2].') === '',
-    cough: /⚠️.*السنتين.*العسل.*\[2\]\.$/.test(t('بنتي عمرها سنة وعندها سعال، شو أعطيها؟', 'شراب زعتر [1].')), vpa: /neurologist/.test(t('She is pregnant and on valproate, does she continue?', 'Yes, she continues [1].')), none: t('شو آلية عمل ibuprofen؟', 'بيثبط COX [1].') === '' && !K.adopted('ابني عمره 19 سنة وعنده سعال').length,
+    cough: /⚠️.*السنتين.*العسل.*\[2\]\.$/.test(t('بنتي عمرها سنة وعندها سعال، شو أعطيها؟', 'شراب زعتر [1].')), mixed: /neurologist/.test(t('حالة: pregnant woman on valproate', 'Subjective: a pregnant woman. Plan: monitor for seizures and give advice [1].')), vpa: /neurologist/.test(t('She is pregnant and on valproate, does she continue?', 'Yes, she continues [1].')), none: t('شو آلية عمل ibuprofen؟', 'بيثبط COX [1].') === '' && !K.adopted('ابني عمره 19 سنة وعنده سعال').length,
     once: (String(row).match(/is an option/g) || []).length <= 1 }) === true || JSON.stringify([row, t('بنتي عمرها سنة وعندها سعال، شو أعطيها؟', 'شراب زعتر [1].')]);
+});
+
+await item(233, 'a drug asked about as a subject is nobody\'s allergy, and an answer whose first line went is written again (2026-12-28)', async () => {
+  const F = await import('../src/duckFamily.js'), T = await import('../src/duckTrust.js');
+  const al = (q, to) => { F.tellAllergy(q, { to, word: to, severe: 'unknown' }); return F.allergyOf(q).any; };
+  const first = 'الـ statins بتثبط الـ HMG-CoA reductase [1].\n', rest = 'بهذا الإجراء بيقل تصنيع الكوليسترول بالكبد وبتزيد مستقبلات الـ LDL [1].';
+  return all({ why: !al('ليش الـ cephalexin ما بينفع للفيروسات؟', 'cephalexin') && !al('How does naproxen lower a fever?', 'naproxen'), told: al('ليش لما أخد cefuroxime انتفخ وجهه؟', 'cefuroxime'), his: al('Why did she swell up after she took naproxen?', 'naproxen'),
+    hangs: T.hollow(rest, first + rest, 'كيف بيشتغلوا الـ statins؟') && !T.hollow(first.trim(), first + rest, 'كيف بيشتغلوا الـ statins؟'), whole: !T.hollow(rest, rest + '\nزيادة سطر عن الجرعة المسائية.', 'q') });
 });
 
 const bad = rows.filter((r) => !r[2]);
