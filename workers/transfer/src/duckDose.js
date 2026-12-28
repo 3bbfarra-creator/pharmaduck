@@ -92,7 +92,9 @@ export function dosesOf(row) {
     const [, a, b, unit, per = '', conc] = x.m;
     const lo = Math.max(i ? amts[i - 1].end : 0, ...stops.filter((k) => k < x.at).map((k) => k + 1), 0);
     const hi = Math.min(i + 1 < amts.length ? amts[i + 1].at : s.length, ...stops.filter((k) => k >= x.end));
-    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = fr.filter((f) => f.at >= lo && f.end <= x.at);
+    // «5–10 mg/kg every 6–8 hours, to a max of 40 mg/kg/day»: how often is the dose's, not the day's limit's
+    const cap = /day|\bd\b|يوم|24/i.test(per) && /(?:\bmax\w*|up to|exceed\w*|above|over|more than|فوق|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قصى|القصوى|تجاوز\S*|تزيد)[^\d\n]{0,25}$/i.test(s.slice(Math.max(0, x.at - 40), x.at));
+    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at);
     // «50 mg qid، ونفحص الكلى مرتين باليوم»: the first one is the dose's own
     const own = after.length ? [after[0]] : before.slice(-1);
     const [dim, k] = UNITS[unit.toLowerCase()] || UNITS[unit];
@@ -136,6 +138,10 @@ function readSources(texts) {
       // …or in the head of its column: «Total Daily Dose Range (mg/day) … 200 to 700»
       const bare = dr.length && /\(mg(?:\/day)?\)/i.test(s) ? (s.match(/(?<![\d.,])\d+(?:\.\d+)?(?![\d.,]*\d)/g) || []).map(Number) : dr.length ? Array.from(s.matchAll(/(?<![\d.,])(\d+(?:\.\d+)?)(?![\d.,]*\d)(?=\s*(?:[-–/|]|in\b|single|b\.?i\.?d|t\.?i\.?d|q|$))/gi)).map((m) => +m[1]) : [];
       return { dr, ds, bare, head: /\(mg(?:\/day)?\)/i.test(s), fr: freqsOf(s).flatMap((f) => f.k), forms: formsOf(r) };
+    }).map((r, i, l) => {
+      // a slide's list: «• 5 to 10 mg/kg/dose orally», and on the next line «• every 6 to 8 hours»
+      const n = l[i + 1], d = r.ds[r.ds.length - 1];
+      return d && !d.keys.length && n && !n.ds.length && !n.dr.length && n.fr.length && /^[\s•\-*]*(?:every|q ?\d|once|twice|كل)/i.test(rows[i + 1]) ? { ...r, ds: [...r.ds.slice(0, -1), { ...d, keys: n.fr }] } : r;
     }) };
   });
 }

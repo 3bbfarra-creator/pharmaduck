@@ -15,7 +15,8 @@ export function weightOf(q) {
 const MAX = /max|exceed|(?:no|not) more than|up to|limit|(?:أ|ا)قصى|القصوى|(?:ت|ي|ن)تجاوز|(?:ت|ي|ن)زيد عن|(?:أ|ا)كتر من/i;
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, 'مرتين': 2, 'تلات': 3, 'ثلاث': 3, 'أربع': 4, 'اربع': 4, 'خمس': 5, 'ست': 6 };
 const W = '(\\d{1,2}|one|two|three|four|five|six|مرتين|تلات|ثلاث|(?:أ|ا)ربع|خمس|ست)';
-const DOSES = new RegExp(`${W}\\s*(?:\\([a-z\\d]+\\)\\s*)?(?:doses|times|مرات|جرعات)?\\s*(?:\\S+\\s+){0,2}?(?:in|per|within|a|/|خلال|كل|في|ب)\\s*(?:ال)?(?:any\\s*|a\\s*)?(?:24|day|يوم)`, 'i');
+// «maximum 3 g per day» is an amount, not 3 times (2026-12-28)
+const DOSES = new RegExp(`(?<![\\d.])${W}(?![\\d.])(?!\\s*(?:[–-]\\s*\\d+\\s*)?(?:m?c?g|µg|mL|kg|units?|hours?|hrs?|h|(?:ملغ|مغ|ملي|غم|غرام|جم|جرام|مل|كغ|كيلو|وحد|ساع)\\S*)(?![a-z]))\\s*(?:\\([a-z\\d]+\\)\\s*)?(?:doses|times|مرات|جرعات)?\\s*(?:\\S+\\s+){0,2}?(?:in|per|within|a|/|خلال|كل|في|ب)\\s*(?:ال)?(?:any\\s*|a\\s*)?(?:24|day|يوم)`, 'i');
 const KIDS = /child|infant|p(?:a)?ediatric|\bkg\b|\b(?:years?|months?)\b|طفل|اطفال|أطفال|سنين|سنوات/i;
 const SUM = /×|\bx\b\s*\d|=/;
 export const isWeightLine = (l) => /^(?:\*\*(?:لوزن|For) [\d.]+ kg:\*\*|(?:أقصى باليوم|Daily maximum)|المصدر ما ذكر أقصى كمية باليوم|The source gives no daily maximum|- [\d.–]+ (?:mg|units)\/kg(?:\/day)? × )/.test(String(l).trim());
@@ -63,6 +64,8 @@ export function byWeight(a, secs, q) {
     if (!cap) out.push(en ? 'The source gives no daily maximum in mg/kg: do not go over the number of doses above, and check with the pharmacist.' : 'المصدر ما ذكر أقصى كمية باليوم بالـ mg/kg: ما تزيد عن عدد المرات المكتوب، وتأكد من الصيدلي.');
     else if (top && top * Math.min(most, times ? times.n : 24) > cap.v + 0.01) out[out.length - 1] += en ? ` So the highest dose is given ${Math.floor(cap.v / top + 1e-9)} times a day at most.` : ` يعني أعلى جرعة ما بتنعطى أكثر من ${Math.floor(cap.v / top + 1e-9)} مرات باليوم.`;
   }
+  // a table of the first (loading) dose is not the usual one
+  ls = ls.map((l) => { const r = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])), first = (x) => /loading dose|تحميل/i.test(`${x.h || ''} ${String(x.t).slice(0, 160)}`); return r.length && !/loading|تحميل|(?:ال)?(?:أ|ا)ولى/i.test(l) && dosesOf(digits(l)).some((d) => d.kind !== 'k') && r.every((x) => secs[+x.slice(1, -1) - 1] && first(secs[+x.slice(1, -1) - 1])) ? `${l} ${en ? '(the first, loading dose only)' : '(هاي الجرعة الأولى بس، loading dose)'}` : l; });
   // the model's own sum gives way to this one
   ls = ls.filter((l) => !(SUM.test(l) && /kg|كيلو|كغ/i.test(l) && /=/.test(l)) && !isMissNote(l));
   return [...ls, `**${en ? 'For' : 'لوزن'} ${n1(w)} kg:**`, ...out].join('\n');
