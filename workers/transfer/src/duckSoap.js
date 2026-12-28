@@ -38,15 +38,25 @@ export const soapAsk = (q) => { const m = medsOf(q), v = criticalOf(q); return [
   v.length ? `قيمة ما بتستنى: ${v.map((x) => `${x.n} = ${x.v}`).join('، ')}. أول خطوة بالـ P بتكون عنها.` : '',
   'دوا جديد ما تقترحه إلا إذا المقاطع بتحكيه لمريض زي هاد.'].filter(Boolean).join('\n'); };
 
+// the note written twice in one reply (2026-12-28): a title that goes back in the order starts another copy; the fuller one is kept
+export function onceSoap(q, a) {
+  const sets = [[]]; let at = -1;
+  String(a).split('\n').forEach((l) => { const m = l.match(HEAD), k = m ? 'SOAP'.indexOf(m[1].toUpperCase()) : -1; if (k >= 0) { if (k < at) sets.push([]); at = k; } sets[sets.length - 1].push(l); });
+  const t = sets.map((x) => x.join('\n').trim()), heads = (x) => Object.values(blockAt(x)).filter((y) => y.length).length;
+  if (t.length < 2 || t.some((x) => heads(x) < 3)) return a;
+  const n = (x) => { const m = soapMiss(q, x); return m.meds.length + m.vals.length + m.heads.length; };
+  return t.reduce((x, y) => (n(y) < n(x) || (n(y) === n(x) && y.length > x.length) ? y : x));
+}
+
 const LABLINE = new RegExp(`(?:${LABS.map((x) => x[1].source).join('|')}|\\bB\\.?P\\b|\\bHR\\b|blood pressure|heart rate|creatinine|\\bscr\\b|hba1c|كرياتينين|ضغط(?:ه|ها)?|نبض|حرارة|تحاليل|temp)`, 'i');
 // lost: the drugs an earlier writing named and the checks took out
 export function soapEnd(q, a, lost = []) {
   const en = !/[\u0600-\u06FF]/.test(q);
-  let ls = String(a).split('\n');
+  let ls = onceSoap(q, a).split('\n');
   // «- K 5.8» under S goes to O
   const at = {}; ls.forEach((l, i) => { const m = l.match(HEAD); if (m && at[m[1].toUpperCase()] === undefined) at[m[1].toUpperCase()] = i; });
   if (at.S !== undefined && at.O > at.S) {
-    const move = ls.slice(at.S + 1, at.O).filter((l) => LABLINE.test(l) && /\d/.test(digits(l)) && !drugsOf(l).length);
+    const move = ls.slice(at.S + 1, at.O).filter((l) => LABLINE.test(l) && /\d/.test(digits(l)) && !drugsOf(l).length && !/عمر|سن[ةه]|year/i.test(l));
     if (move.length) { const s = ls.slice(at.S + 1, at.O).filter((l) => !move.includes(l)); ls = [...ls.slice(0, at.S + 1), ...s, ls[at.O], ...move, ...ls.slice(at.O + 1)]; }
   }
   const miss = soapMiss(q, ls.join('\n')), add = [];
