@@ -3066,6 +3066,12 @@ await item(233, 'a drug asked about as a subject is nobody\'s allergy, and an an
     hangs: T.hollow(rest, first + rest, 'كيف بيشتغلوا الـ statins؟') && !T.hollow(first.trim(), first + rest, 'كيف بيشتغلوا الـ statins؟'), whole: !T.hollow(rest, rest + '\nزيادة سطر عن الجرعة المسائية.', 'q') });
 });
 
+await item(234, 'two drugs the question itself compares in a special patient: what is left of both with a source is the answer; an allergy or one drug left is not (live, 2026-12-28)', async () => {
+  const G = await import('../src/duckGroup.js'), a = 'Lisinopril suits CKD [1].\nAmlodipine has no effect on the potassium [2].';
+  return all({ cmp: G.ownPair('Compare lisinopril and amlodipine in CKD stage 3', a), ar: G.ownPair('شو أفضل لمريض الكلى lisinopril ولا amlodipine؟', a), one: !G.ownPair('Compare lisinopril and amlodipine in CKD stage 3', 'Lisinopril suits CKD [1].'), bare: !G.ownPair('Compare lisinopril and amlodipine in CKD stage 3', a.replace(/ \[\d\]/g, '')),
+    his: !G.ownPair('CKD patient takes lisinopril and amlodipine, what can he take for pain?', a), allergy: !G.ownPair('Compare amoxicillin and cephalexin for a patient with penicillin anaphylaxis', 'Amoxicillin [1].\nCephalexin [1].') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
