@@ -29,7 +29,7 @@ const blockAt = (a) => { const o = { S: [], O: [], A: [], P: [] }; let k = ''; S
 // → what an answer still misses, in words for the next writer
 export function soapMiss(q, a) {
   const ls = String(a).split('\n'), b = blockAt(a), plan = b.P.join('\n');
-  const meds = medsOf(q).filter((w) => !ls.some((l, i) => meet(subsOf(l), subsOf(w)) && DECIDE.test(l + ' ' + (/[:：]\**\s*$/.test(l) ? ls[i + 1] || '' : '')))), vals = criticalOf(q).filter((v) => !v.re.test(plan.replace(HEAD, '')));
+  const meds = medsOf(q).filter((w) => !ls.some((l, i) => meet(subsOf(l), subsOf(w)) && DECIDE.test(l + ' ' + (/[:：]\**\s*$/.test(l) ? ls[i + 1] || '' : '')))), vals = criticalOf(q).filter((v) => !v.re.test(plan.replace(HEAD, '')) && !(v.n === 'glucose' && /سكر|glucagon|غلوكاجون|جلوكاجون|dextrose|دكستروز/i.test(plan)));
   return { meds, vals, heads: ['S', 'O', 'A', 'P'].filter((k) => b[k].length < 2 && !(b[k][0] || '').replace(HEAD, '').replace(/[^\p{L}]/gu, '').slice(24)) };
 }
 export const soapAsk = (q) => { const m = medsOf(q), v = criticalOf(q); return [
@@ -52,7 +52,8 @@ const LABLINE = new RegExp(`(?:${LABS.map((x) => x[1].source).join('|')}|\\bB\\.
 // lost: the drugs an earlier writing named and the checks took out
 export function soapEnd(q, a, lost = []) {
   const en = !/[\u0600-\u06FF]/.test(q);
-  let ls = onceSoap(q, a).split('\n');
+  // «Hydrochlorothiazide من الخيارات لمريض الكلى» under «stop it»: a line for «which drug?», no part of a note
+  let ls = onceSoap(q, a).split('\n').filter((l) => !/^[\s\-•*]*[^.:]{2,90}(?:من الخيارات|من أدوية الاختيار|(?:is an option|are options) in)[^.]*\.?\s*$/.test(l));
   // «- K 5.8» under S goes to O
   const at = {}; ls.forEach((l, i) => { const m = l.match(HEAD); if (m && at[m[1].toUpperCase()] === undefined) at[m[1].toUpperCase()] = i; });
   if (at.S !== undefined && at.O > at.S) {

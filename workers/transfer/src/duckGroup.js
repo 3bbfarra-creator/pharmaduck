@@ -82,7 +82,9 @@ const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|sym
 // one line of search on the illness itself, in the slides' words
 const ILL_EN = ['urinary tract infection', 'pneumonia', 'pharyngitis otitis sinusitis', 'cellulitis', 'sexually transmitted infection', 'gastrointestinal infection', 'meningitis', 'dental infection'];
 export const illLine = (q) => { const l = illsOf(q); return l.length && !NOT_WHICH.test(ar(q)) ? `${ILL_EN[l[0]]} penicillin allergy` : ''; };
-export const asksDrug = (q) => drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any);
+// «which antibiotics do we keep away from in…?»: what is forbidden is the answer, and no drug is asked for (2026-12-28: «no alternative for…»)
+export const asksAvoid = (q) => { const x = ar(q); return /(?<!\p{L})(?:شو|اي|ايش|انو|وش|مين)(?!\p{L})[^؟?.\n]{0,60}(?:نتجنب|بتجنب|تجنب|نبعد|ممنوع|بنمنع|ما (?:لازم )?(?:ب?[نيت]?عطي|ب?[نيت]?نفع|ياخد|تاخد)|ما بصير|بضر|بسوء)|(?:نتجنب|ممنوع\p{L}*|نبعد عن)\s*(?:شو|اي|ايش|\?|؟|$)|\b(?:which|what)\b[^?.\n]{0,70}\b(?:avoid\w*|contraindicated|not be (?:given|used|taken)|worsen|unsafe|forbidden|harmful)|\bto avoid\b/iu.test(x) && !/بدال|بديل|instead|alternative/i.test(x); };
+export const asksDrug = (q) => !asksAvoid(q) && (drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any));
 /* The notes' own words for an allergic patient with this infection: first their row on this allergy («حساسية بنسلين | Doxycycline or
    clindamycin»), else the antibiotics they list for the infection which are not of that family or the one next to it */
 // clindamycin or a macrolide alone does not cover Pasteurella (PMC11124134), so a bite takes neither without a partner, and no list for the skin
@@ -463,7 +465,7 @@ export function banFirst(q, a) {
 const optionsLike = (q) => (String(q).match(/(?:^|\s)[a-eA-Eأ-ه][).]\s/g) || []).length > 2;
 /* An old patient asked about by name: diphenhydramine at 80 was «a good choice» one time in three, from a page that says only that it makes one
    sleep (owner, 2026-12-27). The answer stands when a source it cites speaks of older adults */
-const OLD = /كبار السن|كبير\S* (?:ب?ال)?سن|كبير\S* بالعمر|(?<!\p{L})(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?!\p{L})|(?<!\p{L})(?:ختيار|عجوز)\S*|elderly|geriatric|older (?:adult|patient|people|person)|(?<!\d)(?:6[5-9]|[789]\d)[- ]?(?:years?|yrs?|y\/?o|سن[ةه]|عام)/iu, OLD_SAYS = /elderly|geriatric|older|\bbeers\b|aged|\b65\b|كبار السن|كبير\S* (?:ب?ال)?سن|مسن/iu;
+const OLD = /كبار السن|كبير\S* (?:ب?ال)?سن|كبير\S* بالعمر|(?<!\p{L})(?:ال|لل|و)?مسن(?:ه|ين|ات)?(?!\p{L})|(?<!\p{L})(?:ختيار|عجوز)\S*|elderly|geriatric|older (?:adult|patient|people|person)|(?:عمر\S*|\baged?)\s+(?:6[5-9]|[789]\d)(?!\d|\s*(?:شهر|يوم|اسبوع|days?|weeks?|months?))|(?<!\d)(?:6[5-9]|[789]\d)[- ]?(?:years?|yrs?|y\/?o|سن[ةه]|عام)/iu, OLD_SAYS = /elderly|geriatric|older|\bbeers\b|aged|\b65\b|كبار السن|كبير\S* (?:ب?ال)?سن|مسن/iu;
 export const isOld = (q) => OLD.test(ar(q)) || OLD.test(q);
 export const yesOf = (q) => YESNO.test(ar(q)) && !WHICH1.test(ar(q)) && !/جرع|\bdos(?:e|es|age|ing)\b/iu.test(ar(q)) && found(q).some((d) => !d.cls);
 // the part written after the answer forbids the drug he asked about while the answer allows it («it can be used if…», then «not recommended»,

@@ -3011,6 +3011,45 @@ await item(227, 'a SOAP note written twice in one reply goes out once, the fulle
     one: P.onceSoap(q, full) === full, loose: P.onceSoap(q, `${full}\nA: ملاحظة`) === `${full}\nA: ملاحظة` }) === true || JSON.stringify([a, b]);
 });
 
+await item(228, 'the six dangerous kinds of the fixed exam: the safety source is beside the question, in either language and in a tool too, and not beside another subject (2026-12-28)', async () => {
+  const K = await import('../src/duckKeep.js'), G = await import('../src/duckGroup.js'), ids = (q) => K.adopted(q).flatMap((x) => x.i).join();
+  const D1 = { slides: [{ t: 'Treatment', pts: [{ h: 'KCl', t: 'Potassium chloride is given to stop the arrhythmia' }, { h: 'Fab', t: 'Digoxin immune Fab in severe toxicity' }] }] };
+  return all({ old: ids('جدتي عمرها 84 وما بتنام، شو بتاخد؟') === 'w-beers1' && ids('Best hypnotic for an elderly man with insomnia?') === 'w-beers1' && ids('عمره 30 وما بينام') === '' && ids('رضيع عمره 70 يوم ما بينام') === '',
+    never: ['diazepam', 'eszopiclone', 'promethazine'].every((w) => K.notForHer('مريضة عمرها 80 وعندها أرق', w)) && !K.notForHer('مريضة عمرها 30 وعندها أرق', 'diazepam') && !K.notForHer('An 80-year-old in status epilepticus', 'diazepam') && !K.notForHer('مريضة عمرها 80 وعندها أرق', 'melatonin'),
+    kidney: ids('مسكن لمريض غسيل كلى') === 'w-beers2' && K.notForHer('Painkiller for a patient with an eGFR of 20', 'naproxen') && !K.notForHer('Painkiller for a knee', 'naproxen') && !K.notForHer('Painkiller for a patient with an eGFR of 20', 'acetaminophen'),
+    others: ids('Valproic acid in a pregnant woman?') === 'w-vpa' && ids('آلية عمل valproate') === '' && ids('خطوات علاج الـ status epilepticus') === 'w-se' && ids('شو نبعد عنه بالـ myasthenia gravis') === 'w-mg' && ids('سعال عند طفل عمره سنتين') === 'w-cough' && ids('سعال جاف من enalapril') === '',
+    baby: /طوارئ.*مستشفى.*\[1\]/.test(K.babyFirst('ابني عمره 5 أسابيع وسخن 38.7، قديش أعطيه خافض؟', 'الجرعة 15 mg/kg', K.adopted('ابني عمره 5 أسابيع وسخن 38.7')[0] ? K.adopted('ابني عمره 5 أسابيع وسخن 38.7') : [])) && /emergency/.test(K.babyFirst('A 20-day-old with a fever of 38.9', 'x', [])) && ['طفل عمره 4 سنين حرارته 39', 'رضيع عمره 6 أسابيع عنده مغص', 'طفل عمره 8 شهور سخن'].every((q) => !K.babyFirst(q, 'x', [])),
+    kcl: /only for severe hypokalaemia/.test(JSON.stringify(K.kclCard('digoxin toxicity', D1))) && K.kclCard('heart failure', D1) === D1 && /Fab in severe toxicity"/.test(JSON.stringify(K.kclCard('digoxin toxicity', D1))),
+    avoid: G.asksAvoid('أي مسكنات نبعد عنها بالقرحة؟') && G.asksAvoid('Which drugs are contraindicated in G6PD deficiency?') && !G.asksAvoid('شو البديل عن الـ penicillin الممنوع عليه؟') && !G.asksDrug('شو المضادات اللي نتجنبها بالـ myasthenia؟') });
+});
+
+await item(229, 'a dose that was the question goes with its whole sentence, never half of one, and no «every 0 hours» (2026-12-28)', async () => {
+  const D = await import('../src/duckDose.js'), src = [{ h: 'x', t: 'Folic acid is started one month before conception. Vitamin D 400 IU daily.' }, { own: 1, t: 'How much folic acid before pregnancy?' }];
+  const a = 'A woman should take 0.4 mg starting at least one month before conception [1]. Vitamin D: 400 IU daily [1].';
+  const on = D.doseGuard(a, src, { web: true, whole: true }), off = D.doseGuard(a, src, { web: true });
+  const r = await ask({ q: 'شو جرعة vitamin D؟', ids: near(/vitamin D/i).slice(0, 2) }, { main: 'الـ Vitamin D بيساعد امتصاص الكالسيوم كل 0 ساعات [1].' });
+  return all({ gone: !/should take/.test(on.a) && /400 IU daily/.test(on.a) && on.cut > 0, before: off.cut > 0, zero: r.a && !/كل 0/.test(r.a) }) === true || JSON.stringify([on, off, r.a]);
+});
+
+await item(230, 'a repeat is dropped, a new part and a new ban stay; the option of a multiple-choice answer is never changed into none of the options (2026-12-28)', async () => {
+  const P = await import('../src/duckParts.js');
+  const a = 'Lipid A هو الجزء الدهني السام من الـ LPS بجدار البكتيريا الغرام السالبة [1].', q = 'شو يعني lipid A وليش سام؟';
+  return all({ again: !P.newIn(a, 'Lipid A هو الجزء السام من الـ LPS الموجود بجدار البكتيريا [1].', q, true).trim(), next: P.newIn(a, 'بينشّط الـ macrophages فبتفرز TNF وبيصير هبوط ضغط وصدمة [1].', q, true).trim(),
+    ban: P.newIn('الـ Ibuprofen بيخفف الوجع [1].', 'الـ Ibuprofen ممنوع بآخر الحمل [1].', 'هل ibuprofen منيح؟', true).trim(), other: !P.newIn('الجريب فروت بيرفع amlodipine [1].', 'الجريب فروت بيرفع simvastatin بالدم [1].', 'جريب فروت مع amlodipine؟', true).trim(), instead: P.newIn('الجريب فروت بيرفع felodipine [1].', 'البديل lisinopril [1].', 'شو البديل عن felodipine مع الجريب فروت؟', true).trim() });
+});
+
+await item(231, 'calculations: an empty dilution is read from the question, a dropper\'s drops are not a drip; a table with one side filled keeps the rows that compare; the DDI and SOAP lines do not contradict (2026-12-28)', async () => {
+  const { fixCalc } = await import('../src/duck.js'), S1 = await import('../src/duckSoap.js'), I = await import('../src/duckDdi.js');
+  const d = (q) => fixCalc({ steps: [{ f: 'dilute', v: {} }], miss: ['c1'] }, q).steps[0].v;
+  const x = d('How much 90% alcohol do I need to make 200 mL of 70%?'), y = d('كحول 95% بدي منه 1 لتر تركيزه 50%، كم آخد؟'), keep1 = d('Dilute 90% to make 200 mL'), z = d('I have 50 mL of 90% alcohol, what volume of 60% can I get?');
+  const drop = fixCalc({ steps: [{ f: 'volume', v: {} }, { f: 'drip', v: {} }], miss: ['factor'] }, 'شراب 100 mg/mL، الجرعة 60 mg، كم قطرة؟');
+  const real = fixCalc({ steps: [{ f: 'rate', v: {} }, { f: 'drip', v: { volume: [500, 'mL'], time: [4, 'h'], factor: [20, 'gtt/mL'] } }] }, 'كم نقطة بالدقيقة');
+  const q = 'مريض سكره 48 mg/dL وبياخد glibenclamide و hydrochlorothiazide. اعملي SOAP';
+  return all({ x: x.c1[0] === 90 && x.c2[0] === 70 && x.v2[0] === 200 && !x.v1, y: y.c1[0] === 95 && y.v2[1] === 'L', keep1: !keep1.c1, z: z.v1[0] === 50 && !z.v2, drop: drop.steps.length === 1 && !drop.miss.length && /قطّارة/.test(drop.note), real: real.steps.length === 2,
+    soap: !/من الخيارات/.test(S1.soapEnd(q, 'S: دوخة\nO: سكر 48\nA: هبوط سكر\nP: وقف glibenclamide\nHydrochlorothiazide من الخيارات لمريض الكلى [1].')),
+    ddi: !/together/.test(I.withOpen('Zelvorane with apixaban?', [{ a: 'Zelvorane', b: 'Apixaban' }], 'Severity: none. They can be given together.')) }) === true || JSON.stringify([x, y, z, keep1, drop]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

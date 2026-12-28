@@ -335,6 +335,14 @@ export async function chapters() {
   return out;
 }
 
+// the words of a chapter that few others have («warfarin», «protamine»), not «contraindicated» and «adverse», which half of them do
+export async function ownWords(ch) {
+  const { docs } = await load(), by = new Map(), df = new Map();
+  docs.forEach((d) => { if (!d.c) return; const k = d.r + '|' + d.c; if (!by.has(k)) by.set(k, new Set()); words(`${d.h} ${d.en || ''} ${d.t}`).forEach((w) => by.get(k).add(w)); });
+  by.forEach((s) => s.forEach((w) => df.set(w, (df.get(w) || 0) + 1)));
+  return new Set([...(by.get(ch.r + '|' + ch.c) || [])].filter((w) => /^[a-z]{4}/.test(w) && df.get(w) <= 6));
+}
+
 export async function chapterAsk(q, route = '') {
   if (!CHAP_RE.test(q)) return null;
   return findChapter(q, route);

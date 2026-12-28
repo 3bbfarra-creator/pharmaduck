@@ -83,7 +83,7 @@ export function pointsOf(mode, j, topic = '') {
   });
   function grid(tb, head) {
     const hd = A(tb.head).map(S);
-    A(tb.rows).forEach((r) => A(r).forEach((c, i) => { if (i && S(c).length > 3) add({ head: [head, hd[i]].filter(Boolean).join(' › '), h: S(r[0]), t: c, row: r, set: (v) => { r[i] = v; }, del: () => { r[i] = '—'; }, end: () => { tb.rows = tb.rows.filter((x) => A(x).slice(1).some((y) => S(y) && S(y) !== '—')); } }); }));
+    A(tb.rows).forEach((r) => A(r).forEach((c, i) => { if (i && S(c).length > 3) add({ head: [head, hd[i]].filter(Boolean).join(' › '), h: S(r[0]), t: c, row: r, set: (v) => { r[i] = v; }, del: () => { r[i] = '—'; }, end: () => { const full = (x) => A(x).slice(1).filter((y) => S(y) && S(y) !== '—').length, two = tb.rows.filter((x) => full(x) > 1); tb.rows = two.length > 2 ? two : tb.rows.filter((x) => full(x));   /* a row with one side filled compares nothing */ } }); }));
   }
   if (mode === 'table') { grid(j, S(j.title)); if (S(j.note)) add({ head: S(j.title), t: j.note, set: (v) => { j.note = v; }, del: () => { j.note = ''; } }); }
   const drop = (key, one) => A(j[key]).forEach((x, i) => { if (x) add({ ...one(x), del: () => { j[key][i] = null; }, end: () => { j[key] = j[key].filter((y) => y != null); } }); });
@@ -200,11 +200,13 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   const raw1 = new Set(toEn);   // a correction that is the source's line pasted in: asked for again, then left out
   const alien = new Set(), slides = mode === 'deckfill' ? A(j.slides).filter(Boolean) : [], off = new Set();
   const offQ = slides.length ? `\n\n${OFF_SYS}${topic ? `\nوكمان "alien":[أرقام النقاط من القائمة اللي فوق اللي بتحكي عن دوا تاني ما إله علاقة بموضوع العرض («${topic}»)، حتى لو صحيحة]، أو []. الدوا البديل أو المتداخل أو اللي بيتقارن معه إله علاقة.` : ''}\nالسلايدات:\n${slides.map((s, i) => `${i + 1}. ${S(s.t)}: ${A(s.pts || s.points).map((x) => S(x && (x.h || x.t || x))).join('، ').slice(0, 300)}`).join('\n')}` : '';
+  // a summary, cards, a poster, a table: a point on another drug than the subject's (ciprofloxacin with theophylline, in one on paracetamol poisoning; 2026-12-28)
+  const alienQ = !slides.length && topic && mode !== 'pcase' && mode !== 'exam' ? `\n\nوزيد لنفس الـ JSON "alien":[أرقام النقاط اللي بتحكي عن دوا أو مادة ما إلها علاقة بموضوع الطلب («${topic}»)، حتى لو صحيحة]، أو []. علاج الموضوع، والـ antidote، والدوا المتداخل معه أو اللي بيتقارن معه إلهم علاقة.` : '';
   if (lines.length) for (let k = 0; k < 2; k++) {
     const left = pts.map((_, i) => i).filter((i) => !v.has(i));
     // the second time only when the reviewer left a good part out (a reply cut short)
     if (!left.length || (k && left.length < pts.length * 0.15 && !raw1.size)) break;
-    const got = readJson(await ask(proofPrompt(pts, lines, left) + (k ? '' : offQ) + (left.some((i) => toEn.has(i)) ? `\n\nالعرض بالإنجليزي وهاي النقاط مكتوبة عربي: ${left.filter((i) => toEn.has(i)).map((i) => i + 1).join('، ')}. حتى لو مثبتة، رجّع كل وحدة منها بـ fix مع سطورها، وt بالإنجليزي.` : '')));
+    const got = readJson(await ask(proofPrompt(pts, lines, left) + (k ? '' : offQ + alienQ) + (left.some((i) => toEn.has(i)) ? `\n\nالعرض بالإنجليزي وهاي النقاط مكتوبة عربي: ${left.filter((i) => toEn.has(i)).map((i) => i + 1).join('، ')}. حتى لو مثبتة، رجّع كل وحدة منها بـ fix مع سطورها، وt بالإنجليزي.` : '')));
     // «Metformin is contraindicated below eGFR 30» in a deck on β-blockers (2026-12-25); the code sees that its drugs are not the topic's
     if (got && !k) A(got.alien).forEach((x) => { const i = Math.floor(+x) - 1, p = pts[i], ds = p && subsOf(p.t); if (p && ds.size && !meet(ds, subsOf(topic))) alien.add(i); });
     if (got && !k) A(got.off).forEach((x) => { const y = slides[Math.floor(+x) - 1]; if (y) off.add(y); });
