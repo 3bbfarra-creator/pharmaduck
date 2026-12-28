@@ -3001,6 +3001,16 @@ await item(226, 'KCl in digoxin toxicity comes with its warning first, and stopp
     left: ['وقّف Metformin. راقب نقص السكر من glimepiride.', 'خطر هبوط السكر بيقل بعد إيقاف metformin.', 'Hypoglycemia may last after stopping metformin and insulin.', 'وقف Glibenclamide بسبب خطر هبوط السكر.'].every((x) => K.metLow(x) === x) }) === true || JSON.stringify([a, e, K.metLow('- وإشارات نقص سكر الدم بعد إيقاف Metformin.'), K.metLow('Watch for hypoglycemia (sweating, tremor) after stopping metformin.'), K.metLow('After discontinuation of metformin, monitor for hypoglycemia.')]);
 });
 
+await item(227, 'a SOAP note written twice in one reply goes out once, the fuller copy, with its S (owner, 2026-12-28)', async () => {
+  const P = await import('../src/duckSoap.js'), q = 'مريض عمره 68 سنة، ضغط، بياخد Enalapril و Spironolactone، K 5.8. اعملي SOAP';
+  const head = '**S – Subjective**\n- مريض عمره 68 سنة وضغطه 150/95.\n**O – Objective**\n- K 5.8\n**A – Assessment**\n- فرط بوتاسيوم.\n**P – Plan**\n';
+  const full = head + '- **وقف Enalapril** بسبب K [2].\n- **وقف Spironolactone** بسبب K [2].', short = head + '- **وقف Enalapril** [2].';
+  const en = (x) => `S: tired\nO: K 5.8\nA: hyperkalemia\nP: stop enalapril${x}`, n = (x) => (x.match(/Assessment|^A:/gm) || []).length;
+  const a = P.soapEnd(q, `${short}\n${full}`), b = P.soapEnd(q, `${full}\n\n${short}`);
+  return all({ a: n(a) === 1 && /وقف Spironolactone/.test(a), b: n(b) === 1 && /وقف Spironolactone/.test(b), s: /Subjective\*\*\n- مريض عمره 68/.test(a), en: n(P.onceSoap('takes enalapril, K 5.8', `${en('')}\n${en(' and treat the potassium')}`)) === 1,
+    one: P.onceSoap(q, full) === full, loose: P.onceSoap(q, `${full}\nA: ملاحظة`) === `${full}\nA: ملاحظة` }) === true || JSON.stringify([a, b]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -44,7 +44,7 @@ import { spell } from './duckSay.js';
 import { noHeads, doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
 import { groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
-import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote } from './duckSoap.js';
+import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -2115,7 +2115,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v78|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v79|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2287,7 +2287,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     // the question said back as the head of a list («- Which antibiotic would you give…: A or B») is no part of the answer
     const unEcho = (a) => a.replace(/^(\s*[-•*]?\s*(?:\*\*)?)([^:\n]{20,}?)(?:\*\*)?:\s*(?:\*\*)?(?=\S)/, (m, b, h) => (fold(q).includes(fold(h.trim())) ? b : m));
     const judged = (a) => (solo ? judge(a, solo, en) : a);
-    const clean = (g) => judged(unEcho(plainSay(noTag(restarted(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000)))), say)));
+    const once = (a) => (mode === 'soap' ? onceSoap(q, a) : a);
+    const clean = (g) => once(judged(unEcho(plainSay(noTag(restarted(tidyText(cutCheck(g.a).a.slice(0, deck ? 16000 : 4000)))), say))));
     raw = unEcho(plainSay(noTag(raw), say)).replace(/^([\s\-•*]*)لشو(?=\**\s*:)/gm, '$1ليش');   // GLM's slip
     raw = judged(raw);
     if (page.length) raw = numbered(page, raw);
