@@ -2969,7 +2969,7 @@ await item(223, 'a child\'s dose: «maximum 3 g per day» is no «3 times a day�
   const go = (t, x = a, h2) => byWeight(x, [{ h: 'Paracetamol', t }, { h: 'x', t: h2 || '' }], q);
   const base = 'Child (body-weight 10–50 kg): paracetamol 15 mg/kg every 4–6 hours; maximum 60 mg/kg per day.\n';
   const g = go(base + 'Child 51 kg and above: paracetamol 1 g; maximum 3 g per day.'), ar = go(base + 'طفل فوق 51 كيلو: paracetamol الحد الأقصى 3 غرام باليوم.'), four = go(base + 'Child: paracetamol maximum 4 doses in 24 hours.'), load = go(base, `${a}\nلوزنه 250 mg [2].`, '# Paediatric paracetamol loading dose calculator | 14 kg | 250 mg |');
-  return all({ g: !/3 مرات/.test(g) && /840 mg/.test(g), ar: !/3 مرات/.test(ar), four: /أقصى باليوم: 4 مرات/.test(four), load: /250 mg \[2\]\. \(هاي الجرعة الأولى/.test(load), plain: !/الأولى/.test(g) }) === true || JSON.stringify([g, ar, four, load]);
+  return all({ g: !/3 مرات/.test(g) && /840 mg/.test(g), ar: !/3 مرات/.test(ar), four: /أقصى باليوم: 4 مرات/.test(four), load: /250 mg \[2\] \(هاي الجرعة الأولى/.test(load), same: /\[2\] \(هاي الجرعة الأولى[^)]*\)\. وحسب الوزن 15 mg\/kg/.test(go(base, 'لوزنه 250 mg [2]. وحسب الوزن 15 mg/kg كل 4–6 ساعات [1].', '# Paediatric paracetamol loading dose calculator | 14 kg | 250 mg |')), plain: !/الأولى/.test(g) }) === true || JSON.stringify([g, ar, four, load]);
 });
 
 await item(224, 'a dose the source has is not cut: «abnormal liver tests» is no drug, the day\'s limit has no «every 6 hours», a slide writes how often on the next line (live, 2026-12-28)', async () => {
@@ -2981,6 +2981,14 @@ await item(224, 'a dose the source has is not cut: «abnormal liver tests» is n
     slide: !cut('Ibuprofen: 5–10 mg/kg/dose every 6–8 hours, to a max of 40 mg/kg/day [1].', slide), ar: !cut('الـ Ibuprofen: 5–10 mg/kg كل 6–8 ساعات، والحد الأقصى 40 mg/kg باليوم [1].', slide),
     wrong: cut('Ibuprofen: 5–10 mg/kg/dose every 4 hours [1].', slide) > 0, amount: cut('Ibuprofen: 20 mg/kg every 6–8 hours [1].', slide) > 0, other: cut('Ibuprofen: 15 mg/kg/dose every 6 hours [1].', slide) > 0,
     names: !N.drugsOf('abnormal gestational myocardial duodenal withdrawal').length && N.drugsOf('phenobarbital thiopental charcoal diflunisal Inderal').length === 5 });
+});
+
+await item(225, 'the sum of a child\'s dose stays under the answer, «above 50 is not recommended» is no dose, and «وزن 10–50 كغ: 15 mg/kg» is one (live, 2026-12-28)', async () => {
+  const { byWeight } = await import('../src/duckWeight.js'), P = await import('../src/duckParts.js'), D = await import('../src/duckDose.js');
+  const src = [{ h: 'Ibuprofen', t: 'Ibuprofen: 10 mg/kg every 6 to 8 hours, maximum 40 mg/kg per day in children.' }];
+  const a = 'Pain: The recommended dosage for the child is 10 mg/kg, every 6 to 8 hours, with a maximum daily dose of 40 mg/kg, and the correct dose for a 20 kg child is 200 mg [1].\nArthritis: 30 to 40 mg/kg/day divided into three to four doses, milder disease 20 mg/kg/day, and doses above 50 mg/kg/day are not recommended [1].';
+  const b = P.noTwice(byWeight(a, src, 'What is the ibuprofen dose for a child weighing 20 kg?')), ar = byWeight('الجرعة للطفل بوزن 10-50 كغ: 15 mg/kg كل 4-6 ساعات، بحد أقصى 60 mg/kg في اليوم [1].', [{ h: 'x', t: 'x' }], 'كم جرعة paracetamol لطفل وزنه 14 كيلو؟');
+  return all({ sum: /10 mg\/kg × 20 kg = 200 mg every 6–8 hours/.test(b), over: !/50 mg\/kg\S* ×/.test(b), milder: /20 mg\/kg\/day × 20 kg = 400 mg\/day \[/.test(b), max: /Daily maximum:.*800 mg/.test(b), ar: /210 mg/.test(ar) && /840 mg/.test(ar), level: D.dosesOf('وزنه 72 kg، وبروتين البول 3 g').every((d) => d.measured) }) === true || JSON.stringify([b, ar]);
 });
 
 const bad = rows.filter((r) => !r[2]);

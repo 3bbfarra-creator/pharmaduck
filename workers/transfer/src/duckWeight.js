@@ -12,6 +12,7 @@ export function weightOf(q) {
   const w = m ? +m[1] * (/lb|pound|باوند/i.test(m[2] || '') ? 0.4536 : 1) : 0;
   return w > 0.4 && w < 200 ? w : 0;
 }
+const OVER = /(?:above|over|more than|greater than|فوق|(?:أ|ا)ك[تث]ر من)\s*\**$/i;   // «doses above 50 mg/kg/day are not recommended» is no dose
 const MAX = /max|exceed|(?:no|not) more than|up to|limit|(?:أ|ا)قصى|القصوى|(?:ت|ي|ن)تجاوز|(?:ت|ي|ن)زيد عن|(?:أ|ا)كتر من/i;
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, 'مرتين': 2, 'تلات': 3, 'ثلاث': 3, 'أربع': 4, 'اربع': 4, 'خمس': 5, 'ست': 6 };
 const W = '(\\d{1,2}|one|two|three|four|five|six|مرتين|تلات|ثلاث|(?:أ|ا)ربع|خمس|ست)';
@@ -36,7 +37,7 @@ export function byWeight(a, secs, q) {
     if (!refs.length) return;
     const s = digits(l);
     dosesOf(s).forEach((d) => {
-      if (d.kind !== 'k' || !['m', 'u'].includes(d.dim) || d.measured || MAX.test(s.slice(Math.max(0, d.at - 30), d.at))) return;
+      if (d.kind !== 'k' || !['m', 'u'].includes(d.dim) || d.measured || MAX.test(s.slice(Math.max(0, d.at - 30), d.at)) || OVER.test(s.slice(0, d.at).trimEnd())) return;
       const ks = d.freq.length ? d.keys.filter((k) => /^\d+$/.test(k)).map(Number).sort((x, y) => x - y) : [], whole = d.day || (d.freq[0] && d.freq[0].k.includes('D')), id = d.vals.join('-') + whole + ks.join('-');
       if (seen.has(id) || out.length > 3 || (!ks.length && !whole)) return;
       seen.add(id); refs.forEach((r) => used.add(r));
@@ -58,14 +59,16 @@ export function byWeight(a, secs, q) {
     const m = !times && s.match(DOSES), n = m ? +m[1] || NUM[m[1].toLowerCase()] || NUM[m[1].replace('أ', 'ا')] : 0;
     if (n > 1 && n < 13) times = { r, n };
   });
-  if (!day) {
+  if (!day || top) {   // a whole-day dose for another illness does not hide the limit of the usual one
     const bits = [times ? (en ? `${times.n} doses ${times.r}` : `${times.n} مرات ${times.r}`) : '', cap ? `${n1(cap.v)} mg/kg × ${n1(w)} kg = ${n1(cap.v * w)} mg ${cap.r}` : ''].filter(Boolean);
     if (bits.length) out.push(`${en ? 'Daily maximum' : 'أقصى باليوم'}: ${bits.join(en ? ', and ' : '، و')}.`);
     if (!cap) out.push(en ? 'The source gives no daily maximum in mg/kg: do not go over the number of doses above, and check with the pharmacist.' : 'المصدر ما ذكر أقصى كمية باليوم بالـ mg/kg: ما تزيد عن عدد المرات المكتوب، وتأكد من الصيدلي.');
     else if (top && top * Math.min(most, times ? times.n : 24) > cap.v + 0.01) out[out.length - 1] += en ? ` So the highest dose is given ${Math.floor(cap.v / top + 1e-9)} times a day at most.` : ` يعني أعلى جرعة ما بتنعطى أكثر من ${Math.floor(cap.v / top + 1e-9)} مرات باليوم.`;
   }
   // a table of the first (loading) dose is not the usual one
-  ls = ls.map((l) => { const r = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || [])), first = (x) => /loading dose|تحميل/i.test(`${x.h || ''} ${String(x.t).slice(0, 160)}`); return r.length && !/loading|تحميل|(?:ال)?(?:أ|ا)ولى/i.test(l) && dosesOf(digits(l)).some((d) => d.kind !== 'k') && r.every((x) => secs[+x.slice(1, -1) - 1] && first(secs[+x.slice(1, -1) - 1])) ? `${l} ${en ? '(the first, loading dose only)' : '(هاي الجرعة الأولى بس، loading dose)'}` : l; });
+const first = (x) => /loading dose|تحميل/i.test(`${x.h || ''} ${String(x.t).slice(0, 160)}`);
+  // each piece of a line by the source written after it
+  ls = ls.map((l) => (l.match(/[^\]]*\](?:\s*\[\d{1,2}\])*|[^\]]+$/g) || [l]).map((x) => { const r = x.match(/\[\d{1,2}\]/g) || []; return r.length && !/loading|تحميل|(?:ال)?(?:أ|ا)ولى/i.test(x) && dosesOf(digits(x)).some((d) => d.kind !== 'k' && !d.conc) && r.every((y) => secs[+y.slice(1, -1) - 1] && first(secs[+y.slice(1, -1) - 1])) ? `${x} ${en ? '(the first, loading dose only)' : '(هاي الجرعة الأولى بس، loading dose)'}` : x; }).join(''));
   // the model's own sum gives way to this one
   ls = ls.filter((l) => !(SUM.test(l) && /kg|كيلو|كغ/i.test(l) && /=/.test(l)) && !isMissNote(l));
   return [...ls, `**${en ? 'For' : 'لوزن'} ${n1(w)} kg:**`, ...out].join('\n');

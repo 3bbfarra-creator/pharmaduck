@@ -72,7 +72,7 @@ export function noTwice(a) {
   return ls.filter((l) => {
     if (acts && NOACT.test(l)) return false;
     const t = l.replace(/\[\d+\]/g, ''), w = Array.from(new Set(words(t).map(bare))), nums = t.match(/\d+(?:\.\d+)?/g) || [], ban = BAN.test(ar(t)), label = (t.match(/^[\s\-•*]*([^:\n]{3,30}?)\**\s*:/) || [])[1] || '';
-    if (w.length < 4 || /\|/.test(l) || /:\s*\**\s*$/.test(t)) return true;
+    if (w.length < 4 || /\||×.*=/.test(l) || /:\s*\**\s*$/.test(t)) return true;
     const lat = t.toLowerCase().match(/[a-z]{4,}/g) || [];   // the same sentence about another drug is another thing
     const again = seen.some((x) => lat.every((n) => x.lat.has(n)) && nums.every((n) => x.nums.includes(n)) && (!ban || x.ban) && w.filter((y) => x.w.has(y)).length >= w.length * (label && label === x.label ? 0.55 : 0.8));
     if (!again) seen.push({ w: new Set(w), lat: new Set(lat), nums, ban, label });
