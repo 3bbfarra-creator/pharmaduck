@@ -93,8 +93,8 @@ export function dosesOf(row) {
     const lo = Math.max(i ? amts[i - 1].end : 0, ...stops.filter((k) => k < x.at).map((k) => k + 1), 0);
     const hi = Math.min(i + 1 < amts.length ? amts[i + 1].at : s.length, ...stops.filter((k) => k >= x.end));
     // «5–10 mg/kg every 6–8 hours, to a max of 40 mg/kg/day»: how often is the dose's, not the day's limit's
-    const cap = /day|\bd\b|يوم|24/i.test(per) && /(?:\bmax\w*|up to|exceed\w*|above|over|more than|فوق|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قصى|القصوى|تجاوز\S*|تزيد)[^\d\n]{0,25}$/i.test(s.slice(Math.max(0, x.at - 40), x.at));
-    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at);
+    const day0 = /day|\bd\b|يوم|24/i.test(per), cap = day0 && /(?:\bmax\w*|up to|exceed\w*|above|over|more than|فوق|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قصى|القصوى|تجاوز\S*|تزيد)[^\d\n]{0,25}$/i.test(s.slice(Math.max(0, x.at - 40), x.at));
+    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at && !(day0 && i && f.k.includes('D')));   // «30–40 mg/kg/day in 3 doses, milder 20 mg/kg/day»
     // «50 mg qid، ونفحص الكلى مرتين باليوم»: the first one is the dose's own
     const own = after.length ? [after[0]] : before.slice(-1);
     const [dim, k] = UNITS[unit.toLowerCase()] || UNITS[unit];
@@ -110,7 +110,7 @@ export function dosesOf(row) {
     const form = inC.length ? inC : both(fo.filter((f) => f.at < x.at).slice(-2)) ? [] : bef.slice(-1);   // both forms in the head of a table: which one is not known
     return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, conc: !!conc,
       bound: !!of || prev.length > 0, from: of || !prev.length ? x.at : prev[prev.length - 1].end, freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
-      measured: (dim === 'v' && KIDNEY.test(s.slice(Math.max(0, x.at - 40), x.at))) || (MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length), raw: s.slice(x.at, x.end) };
+      measured: (dim === 'v' && KIDNEY.test(s.slice(Math.max(0, x.at - 40), x.at))) || (!kg && MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length), raw: s.slice(x.at, x.end) };
   });
 }
 // «eGFR ≥45 ml/min» is how the kidneys work, not a dose
