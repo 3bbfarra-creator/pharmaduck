@@ -810,7 +810,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-9, -4).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-9, -4).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-10, -5).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-10, -5).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-10, -5).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -986,6 +986,21 @@ await item(181, 'Requesty is asked for its free model only, near the end, and a 
   try {
     const b = await D.evalOne(env({ REQUESTY_API_KEY: 'r' }), new Date().toISOString().slice(0, 10), 'requesty', 'q');
     return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => m === 'google/gemma-4-31b-it'), last: D.orderOf().map((m) => m.id).slice(-4)[0] === 'requesty' });
+  } finally { globalThis.fetch = g0; }
+});
+
+// Kado (owner, 2026-12-29): offers pay for it, so never a reply without the schema that keeps them out
+await item(261, 'Kado is asked in the strict schema only, for one person, never at night, and no file goes to it', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?261'), sent = [], day = new Date().toISOString().slice(0, 10);
+  let say = [200, '{"choices":[{"message":{"content":"{\\"answer\\":\\"تمام\\"}"}}]}'];
+  globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return g0(u, o); sent.push(JSON.parse(o.body)); return new Response(say[1], { status: say[0] }); };
+  try {
+    const e = env({ KADO_API_KEY: 'k', WHO: 'u1' }), a = await D.evalOne(e, day, 'kado', 'q'), night = await D.evalOne(env({ KADO_API_KEY: 'k' }), day, 'kado', 'q');
+    say = [200, '{"choices":[{"message":{"content":"plain words, 10% off"}}]}']; const loose = await D.evalOne(e, day, 'kado', 'q');
+    say = [400, '{}']; await D.evalOne(e, day, 'kado', 'q');
+    say = [429, '{"error":{"code":"daily_users"}}']; const full = await D.evalOne(e, day, 'kado', 'q');
+    return all({ a: a.a === 'تمام', night: night.err === 'nokey', loose: !loose.a, busy: full.err === 'busy' || full.err, n: sent.length, schema: sent.every((b) => b.response_format.json_schema.strict === true && b.safety_identifier === 'u1'),
+      last: D.orderOf().map((m) => m.id).indexOf('kado') > D.orderOf().map((m) => m.id).indexOf('helium'), open: /kado: \{[^}]*open: true/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')) });
   } finally { globalThis.fetch = g0; }
 });
 

@@ -588,7 +588,7 @@ async function jsonOf(r, who) {
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
   }
 }
-const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$)/;
+const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$|4-hydrogen)/;
 const wholeText = (j, textOf) => (ranOut(j) ? wholeOf(textOf(j)) : textOf(j));
 async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800, live = null) {
   const gen = { temperature: 0.2, maxOutputTokens: max };
@@ -615,6 +615,19 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
   if (r.status === 503 && again) { await new Promise((ok) => setTimeout(ok, 2000)); return askGemini(env, model, prompt, think, img, sys, false, max, live); }
   const textOf = (j) => ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('');
   return (live && r.ok && isStream(r) ? await readStream(r.body, textOf, live) : wholeText(await jsonOf(r, 'gemini'), textOf)).trim();
+}
+// Kado is paid for by offers written into some replies: a reply held to a strict JSON schema never carries one (its docs, «Structured output»), so there is
+// no way here to ask it without the schema. `who`: the person, hashed, since its limits are for each one; its own web search is off, the notes are the source
+async function askKado(P, key, who, prompt, sys, max, wait) {
+  const r = await fetch(P.chat, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, 'x-kado-web-search': 'off' },
+    body: JSON.stringify({ model: 'kado', safety_identifier: who, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }], temperature: 0.2, max_tokens: max + 200,
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: { type: 'object', properties: { answer: { type: 'string', description: 'the whole reply, as the rules ask for it' } }, required: ['answer'], additionalProperties: false } } } }),
+    signal: AbortSignal.timeout(wait),
+  });
+  const t = String((((((await jsonOf(r, P.name)).choices || [])[0] || {}).message || {}).content || ''));
+  try { return String(JSON.parse(t).answer || '').trim(); } catch (e) { return ''; }   // cut short, or not in the schema: no answer
 }
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
 async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT, live = null) {
@@ -659,6 +672,9 @@ const PROV = {
   // moment (modelErr). It sells paid models on the same key, so by name only (`unlisted`). Its list says it keeps what it is sent for
   // 30 days and trains on none of it: `open` for the keeping. Its free NVIDIA models train on what they get
   requesty: { name: 'requesty', key: 'REQUESTY_API_KEY', open: true, chat: 'https://router.requesty.ai/v1/chat/completions' },
+  // Kado (owner, 2026-12-29): DeepSeek V4.1 Flash, free and paid for by offers (askKado keeps them out). 1000 requests a day for each person, and so many
+  // people a day: 5 until it approves the app, then 100. It may keep what it is sent for quality checks, trains on none of it: `open`
+  kado: { name: 'kado', key: 'KADO_API_KEY', open: true, chat: 'https://api.kado.so/v1/chat/completions' },
   // Vercel AI Gateway (duckVercel.js): its free $5 a month, never bought credit. By name only: it sells paid models on the same key
   vercel: { name: 'vercel', key: 'AI_GATEWAY_API_KEY' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
@@ -693,7 +709,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && (e.quota.per === 'min' || e.quota.roll)) || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && (e.quota.per === 'min' || e.quota.roll)) || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel|kado) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -703,7 +719,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.roll ? Math.max(20, e.quota.wait) * 1000 : e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel) /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.roll ? Math.max(20, e.quota.wait) * 1000 : e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel|kado) /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -792,16 +808,19 @@ const CHAIN = [
   { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
   // it always thinks (no setting turns it off), so some 16 s an answer; in LAST for the same reason (2026-12-26)
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
+  // in LAST until it is measured
+  { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 2000 },
 ];
 const keyOf = (m) => PROV[m.p].key;
 const kinOf = (m) => m.kin || m.p, TWIN = { groq2: 'vgoss', vgoss: 'groq2', gemma: 'vggem', vggem: 'gemma' };
 const CHECK_N = 4;   // models in one /duck/check call
-const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
+const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]) && (m.p !== 'kado' || !!env.WHO);   // Kado is for a person's own request, never the night's work
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
   if (/gpt-oss/.test(model)) prompt = prompt.replaceAll(AR_LAST, FUS_LAST);
   if (m.p === 'vercel') return String((await vercelWrite(env, model, sys || SYSTEM, prompt, max, env.WAIT || TIMEOUT)) || '').trim();   // whole, not streamed: it takes some 2 s
+  if (m.p === 'kado') return askKado(PROV.kado, env.KADO_API_KEY, env.WHO, prompt, sys, max, env.WAIT || TIMEOUT);
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT, live);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
@@ -959,7 +978,7 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
-const LAST = ['requesty', 'clod', 'beam', 'glmv'];
+const LAST = ['kado', 'requesty', 'clod', 'beam', 'glmv'];
 const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
@@ -1679,6 +1698,7 @@ export const idleOf = (l = []) => { let end = 0, n = 0; for (const [a, b] of l.s
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
+  if (!inner && env.KADO_API_KEY && devId(body)) env.WHO = 'u' + (await sha('kado:' + devId(body))).slice(0, 32);
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
   try {
