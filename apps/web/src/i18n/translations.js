@@ -309,7 +309,7 @@ export const translations = {
       note: 'للدراسة بس، وممكن يغلط. الرسائل اللي ما بيفهمها ممكن يراجعها فريق الموقع بدون اسمك.',
       err: {
         limit: 'خلصت أسئلة اليوم، ارجع بكرة.',
-        guest: 'خلصت أسئلتك الـ 25 لليوم. سجّل دخول بـ«حسابي» وبيصير إلك 60 سؤال باليوم.',
+        guest: 'سوي حساب لتكمل مع Quack، أو ادخل بحسابك.',
         net: 'ما قدرنا نوصل للبطة، تأكد من الإنترنت.',
         short: 'اكتب سؤالك أوضح شوي.',
         long: 'الرسالة طويلة كتير. قسّمها على رسالتين، أو ابعتها ملف.',
@@ -327,9 +327,11 @@ export const translations = {
         keyOut: 'حصة مفتاحك من Google خلصت لليوم.', keyFull: 'خلصت أسئلة مفتاحك لليوم', fromSite: 'بتكمّل من احتياط الموقع.',
         free: 'بدون حد', freeSub: 'حسابك ما إله حد يومي', none: 'ما وصل الرقم لسا', noneSub: 'إذا طوّل، تأكد من الإنترنت.',
         k_ask: 'أسئلة وشرح', k_prop: 'بروبوزال', k_deck: 'برزنتيشن', k_exam: 'امتحانات',
-        in: 'سجّل دخول بحسابك', inSub: 'بيصير إلك {a} سؤال بدل {b}', more: 'زيد أسئلتك: اربط مفتاحك', moreSub: 'مجاني من Google، وبدقيقتين',
+        in: 'سجّل دخول بحسابك', inSub: 'بيصير إلك {a} سؤال بدل {b}', noAcct: 'سوي حساب لتكمل', inNew: 'بيصير إلك {a} سؤال باليوم', more: 'زيد أسئلتك: اربط مفتاحك', moreSub: 'مجاني من Google، وبدقيقتين',
         linked: 'مفتاحك مربوط', linkedSub: 'بتسأل من حصتك إنت',
       },
+      acct: { title: 'سوي حساب لتكمل مع Quack', sub: 'مجاني وبدقيقة، والإيميل اختياري. بيصير إلك {n} سؤال باليوم.', free: 'مجاني وبدقيقة، والإيميل اختياري.', make: 'سوي حساب', have: 'عندي حساب' },
+      link: { title: 'اربط مفتاحك وزيد أسئلتك', left: 'باقيلك {q}، اربط مفتاحك', close: 'سكّر التذكير لليوم' },
       key: {
         title: 'كمّل اليوم: اربط مفتاحك المجاني',
         why: 'بتعمل مفتاح Gemini من Google بدقيقتين، وبتصير تسأل من حصتك إنت.',
@@ -863,7 +865,7 @@ export const translations = {
       note: 'For studying only, and it can be wrong. Messages it does not understand may be reviewed by the site team, without your name.',
       err: {
         limit: "You've used today's questions. Come back tomorrow.",
-        guest: "You've used your 25 questions for today. Sign in to get 60 a day.",
+        guest: "Make an account to carry on with Quack, or sign in.",
         net: "Couldn't reach the duck. Check your connection.",
         short: 'Write your question a bit more clearly.',
         long: 'This message is too long. Split it in two, or send it as a file.',
@@ -881,9 +883,11 @@ export const translations = {
         keyOut: "Your key's Google allowance is used up for today.", keyFull: "Your key's questions are used up for today", fromSite: "You carry on from the site's reserve.",
         free: 'No limit', freeSub: 'Your account has no daily limit', none: 'No number yet', noneSub: 'If it takes long, check your connection.',
         k_ask: 'Questions and explanations', k_prop: 'Proposal', k_deck: 'Presentation', k_exam: 'Exams',
-        in: 'Sign in to your account', inSub: 'You get {a} questions instead of {b}', more: 'Get more: link your key', moreSub: 'Free from Google, in two minutes',
+        in: 'Sign in to your account', inSub: 'You get {a} questions instead of {b}', noAcct: 'Make an account to carry on', inNew: 'You get {a} questions a day', more: 'Get more: link your key', moreSub: 'Free from Google, in two minutes',
         linked: 'Your key is linked', linkedSub: 'You ask from your own allowance',
       },
+      acct: { title: 'Make an account to carry on with Quack', sub: 'Free, takes a minute, and the email is optional. You get {n} questions a day.', free: 'Free, takes a minute, and the email is optional.', make: 'Make an account', have: 'I have an account' },
+      link: { title: 'Link your key for more questions', left: '{q} left, link your key', close: 'Close this reminder for today' },
       key: {
         title: 'Keep going today: link your free key',
         why: 'Make a Gemini key at Google in two minutes and ask from your own allowance.',

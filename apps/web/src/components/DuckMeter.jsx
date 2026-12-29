@@ -39,6 +39,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('main');   // 'main' | 'key' | 'bad': the key's form, saying the old one stopped working
   const [tick, setTick] = useState(null);     // { id, n }: «+7»
+  const opener = useRef(null);                // the button outside that opened the panel (pd:duck-key)
   const btn = useRef(null), panel = useRef(null), big = useRef(null), shut = useRef(null), base = useRef(null), move = useRef(null);
   const T = (k, o = {}) => Object.entries(o).reduce((s, [a, b]) => s.replace(`{${a}}`, b), t('duck.meter.' + k));
 
@@ -83,9 +84,10 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
       const d = e.detail || {};
       if (d.bad) api.current.show('bad'); else if (d.full) api.current.show();
     };
+    const link = (e) => { opener.current = e.detail; api.current.show('key'); };   // «اربط مفتاحك» on the first screen and over the box
     const again = () => { if (document.visibilityState === 'visible') loadUse(); };
     const gone = () => loadUse();   // it fails, and the ring empties
-    const evs = [[window, 'pd:duck-use', on], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again], [window, 'focus', again], [window, 'pageshow', again]];
+    const evs = [[window, 'pd:duck-use', on], [window, 'pd:duck-key', link], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again], [window, 'focus', again], [window, 'pageshow', again]];
     evs.forEach(([x, k, f]) => x.addEventListener(k, f));
     const off = whenLanded(loadUse);
     return () => { off(); evs.forEach(([x, k, f]) => x.removeEventListener(k, f)); };
@@ -100,7 +102,8 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
 
   const own = use && use.own, spent = own && (own.out || own.used >= own.max), key = own && !spent;
   const s = !use || use.free ? null : key ? own : use, left = s ? s.max - s.used : 0;
-  const pct = s ? (s.max ? (s.used ? Math.max(2, Math.round((s.used / s.max) * 100)) : 0) : 100) : 0;
+  const guest = !!s && !s.max && !!use.up;   // no share without an account
+  const pct = s && !guest ? (s.max ? (s.used ? Math.max(2, Math.round((s.used / s.max) * 100)) : 0) : 100) : 0;
   const lv = !s || key || pct < 70 ? '' : pct < 90 ? ' warn' : ' out';
   const say = s ? s.used : use && use.free ? '∞' : '';
 
@@ -113,7 +116,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     if (n !== null && b && b.src === src && n > b.n && !use.still && !api.current.open) setTick({ id: Date.now(), n: n - b.n });
   }, [use, busy]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  // open: the page behind is out of reach, Escape closes, and the focus comes back to the ring
+  // open: the page behind is out of reach, Escape closes, and the focus comes back to the button that opened it, else the ring
   useEffect(() => {
     if (!open) return undefined;
     const root = document.getElementById('root'), b = btn.current;
@@ -124,13 +127,13 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     const re = () => api.current.hide();   // the screen turned: its places are no longer true
     const w = window.innerWidth, size = () => { if (window.innerWidth !== w) re(); };
     window.addEventListener('resize', size);
-    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('resize', size); if (root) root.inert = false; if (b) b.focus({ preventScroll: true }); };
+    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('resize', size); if (root) root.inert = false; const o = opener.current; opener.current = null; const f = o && o.isConnected ? o : b; if (f) f.focus({ preventScroll: true }); };
   }, [open]);
 
   const of = (x) => T('used', { n: x.used, m: x.max }), back = at ? T('back', { h: hourOf(at, en) }) : '';
-  const head = !use ? T('none') : use.free ? T('free') : key ? T('keyOn') : own && own.out && left ? T('keyOut') : own && left ? T('keyFull') : left ? T('left', { q: countQ(left, en) }) : T('over');
+  const head = !use ? T('none') : guest ? T('noAcct') : use.free ? T('free') : key ? T('keyOn') : own && own.out && left ? T('keyOut') : own && left ? T('keyFull') : left ? T('left', { q: countQ(left, en) }) : T('over');
   const spare = use && !use.free ? use.max - use.used : 0;
-  const sub = !use ? [T('noneSub')] : use.free ? [T('freeSub')]
+  const sub = !use ? [T('noneSub')] : guest ? [] : use.free ? [T('freeSub')]
     : key ? [T('usedKey', { n: own.used, m: own.max }), spare ? T('spare', { q: countQ(spare, en) }) : T('siteBack', { h: hourOf(at, en) })]
       : own && left ? [T('fromSite'), of(use) + ' · ' + back] : [of(use), back];
   const by = s ? s.by : {}, rest = s ? Math.max(0, s.used - by.prop - by.deck - by.exam) : 0;
@@ -166,7 +169,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
               </div>
             ) : (
               <div className="pd-mt-view" key="main">
-                {s && (
+                {s && !guest && (
                   <>
                     <div className="pd-mt-bar up" style={{ '--i': 1 }} aria-hidden="true">{kinds.map(([k, x], i) => <i key={k} className={k} style={{ '--i': i, width: `${s.max ? (x / s.max) * 100 : 0}%` }} />)}</div>
                     <ul>{kinds.map(([k, x], i) => <li key={k} className="up" style={{ '--i': i + 2 }}><i className={k} aria-hidden="true" /><span>{T('k_' + k)}</span><b>{x}</b></li>)}</ul>
@@ -175,7 +178,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
                 {!(use && use.free) && (
                   <>
                     <hr className="up" style={{ '--i': 6 }} />
-                    {!currentAccount() && use && use.up && !key && row('in', UserRound, T('in'), T('inSub', { a: use.up, b: use.max }), onSignIn)}
+                    {!currentAccount() && use && use.up && !key && row('in', UserRound, T('in'), guest ? T('inNew', { a: use.up }) : T('inSub', { a: use.up, b: use.max }), onSignIn)}
                     {myKey() ? (
                       <div className="pd-mt-row up" style={{ '--i': 7 }}><Check size={22} aria-hidden="true" /><span><b>{T('linked')}</b><small>{T(spent ? 'fromSite' : 'linkedSub')}</small></span>
                         <button type="button" onClick={() => setKey('')}>{t('duck.key.off')}</button></div>

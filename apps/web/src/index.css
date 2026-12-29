@@ -3142,6 +3142,23 @@ body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
 .pd-dkc-list{flex:1;display:flex;flex-direction:column;gap:16px;padding:10px 0 14px}
 .pd-dkc-hi{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;padding:20px 4px}
 .pd-dkc-hi h1{margin:0;font-size:27px;font-weight:700;line-height:1.35}
+/* «اربط مفتاحك» on the first screen, and over the box when few questions are left */
+.pd-dkc-key{display:flex;align-items:center;gap:12px;width:100%;max-width:440px;padding:12px 14px;border-radius:18px;border:1px solid var(--dkc-ac);background:var(--dkc-soft);color:var(--pd-text);font:inherit;text-align:start;cursor:pointer;transition:transform .15s;animation:pdDkcUp .3s ease-out}
+.pd-dkc-key span{flex:1;min-width:0;display:flex;flex-direction:column}
+.pd-dkc-key b{font-size:15.5px;font-weight:700}
+.pd-dkc-key small{font-size:13px;color:var(--pd-muted)}
+.pd-dkc-key svg,.pd-dkc-nudge .go svg{flex:none;color:var(--dkc-ac)}
+.pd-dkc-key:active{transform:scale(.98)}
+.pd-dkc-acct{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:440px}
+.pd-dkc-acct p{margin:0;font-size:15.5px;line-height:1.7;color:var(--pd-muted)}
+.pd-dkc-acct .pd-dkc-acts button{padding:0 18px;border-radius:14px;font-size:15px}
+.pd-dkc-bad .pd-dkc-acct{align-items:flex-start}
+.pd-dkc-nudge{box-sizing:border-box;display:flex;width:100%;max-width:880px;height:calc(var(--dkc-tap) + 2px);margin-bottom:8px;border:1px solid var(--pd-line-2);border-radius:18px;background:var(--dkc-soft);animation:pdDkcUp .3s ease-out}
+.pd-dkc-nudge.off{visibility:hidden;animation:none}
+.pd-dkc-nudge button{display:flex;align-items:center;border:0;border-radius:18px;background:none;color:var(--pd-text);font:inherit;cursor:pointer}
+.pd-dkc-nudge .go{flex:1;min-width:0;gap:10px;padding:0 14px;font-size:14.5px;font-weight:600;text-align:start}
+.pd-dkc-nudge .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-dkc-nudge .x{flex:none;width:var(--dkc-tap);justify-content:center;color:var(--pd-muted)}
 .pd-dkc-do{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:440px}
 .pd-dkc-do button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:92px;padding:14px;border-radius:18px;border:1px solid var(--pd-line-2);background:var(--pd-bg-2);color:var(--pd-text);font:inherit;font-size:15px;font-weight:600;text-align:start;cursor:pointer;transition:border-color .15s,transform .15s}
 .pd-dkc-do button:hover{border-color:var(--pd-accent,#34d399)}
@@ -3684,6 +3701,7 @@ body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
 
 .pd-dkc-hint{position:absolute;inset:0;padding:0 10px;color:var(--pd-muted);font-size:15.5px;line-height:var(--dkc-tap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:pdDkcUp .35s ease-out}
 .pd-dkc-peek{position:absolute;bottom:100%;right:24px;width:60px;height:34px;direction:ltr;overflow:hidden;pointer-events:none}
+.pd-dkc-nudge+.pd-dkc-box .pd-dkc-peek{bottom:calc(100% + var(--dkc-tap) + 11px)}   /* on the strip's edge, not over it */
 .pd-dkc-peek .pd-qd{transform:translateY(46px);transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
 .pd-dkc-box.focus:not(.busy) .pd-dkc-peek .pd-qd{transform:none}
 /* folded: the same row, narrower (width and not max-width: from 880px, half the motion passed unseen on a phone), its «+» gone; a tap on it is still a tap on the text field, so the keyboard opens */
@@ -3701,7 +3719,7 @@ body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
   .pd-dkc-bar.mini .pd-dkc-box{width:220px;min-height:58px}
 }
 @media (prefers-reduced-motion:reduce){
-  .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc-pop,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
+  .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-key,.pd-dkc-nudge,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc-pop,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
 }
 
 /* «اربط مفتاحك» (components/DuckKey.jsx, 2026-12-22): the box it sits in is an invitation, not an error, so it is not red */

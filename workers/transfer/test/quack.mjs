@@ -36,7 +36,7 @@ globalThis.fetch = async (u, o = {}) => {
 const { duck, doseAsked } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
-const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
+const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DUCK_DEVICE_DAY: '25', DUCK_DEVICE_MAX: '85', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
@@ -3293,6 +3293,27 @@ await item(252, 'a question on a dosage form shows the form\'s picture and 3D mo
     ar: f('ورجيني صورة اللصقة') === 'transdermal_patch' && f('شو الفرق بين المعلق والمستحلب؟') === 'suspension_bottle,emulsion_bottle', en: f('what does a lozenge look like?') === 'lozenge' && f('Explain chewable tablets') === 'chewable_tablet', answer: f('الأشكال الصيدلانية للـ naproxen', 'Tablets, suppositories and gel [1]') === 'tablet,suppository,gel',
     follow: f('ورجيني شكله', '', { before: 'المرهم أساسه دهني' }) === 'ointment' && f('ورجيني شكله', '', { before: 'amoxicillin capsule', mol: true }) === '', none: ['كم مل شراب لطفل؟', 'dose of amoxicillin suspension', 'مريض بياخد حبوب ضغط', 'شو هو حجم الحبيبات؟', 'شو هو الـ digoxin؟'].every((q) => !f(q, 'tablet')),
     server: !('structures' in M.withMols({ a: 'x', chk: { v: 'site' }, structures: ['gelatin'] }, { q: 'ورجيني شكل الكبسولة' })) && M.isForm('شكل التحميلة') && !M.isChem('شكل التحميلة') && !M.isForm('شكل الـ naproxen') && M.noCant('طوربيد مدبب. ما بقدر أعرض صورة.', 'شكل التحميلة') === 'طوربيد مدبب.' });
+});
+
+await item(262, 'a guest has no questions and nothing is spent on him, his own key still opens it; one account a device, two new ones a day from one network, and a phone\'s accounts share 60 (owner, 2026-12-29)', async () => {
+  const M = await from(path.join(SRC, 'duck.js')), A = await from(path.join(SRC, 'account.js')), schema = fs.readFileSync(path.join(SRC, '../schema.sql'), 'utf8'), now = Date.now();
+  const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'); L.exec(schema);
+  const st = (sql, a) => ({ bind: (...x) => st(sql, x), run: async () => L.prepare(sql).run(...a), all: async () => ({ results: L.prepare(sql).all(...a) }), first: async () => L.prepare(sql).get(...a) || null });
+  const D = { prepare: (sql) => st(sql, []), batch: async () => [] }, e = env({ DB: D, DUCK_DEVICE_DAY: '0', DUCK_DEVICE_MAX: '60' });
+  const go = async (p, b = {}, env1 = e) => { const n = seen.length, r = await M.duck('/duck/' + p, { id: 'dev262', q: 'شو آلية الـ furosemide؟', ids: near(/furosemide/i).slice(0, 2), ...b }, env1, now, '9.9.9.9', 'https://x'); return { s: r[0], ...r[1], asked: seen.length - n }; };
+  const no = (r) => r.s === 429 && r.error === 'guest' && r.asked === 0;
+  const up = async (name, id, ip = '5.5.5.5', at = now) => { const r = await A.account('/acct/signup', { name, password: 'secret12', id }, e, at, ip); return r[1].error || r[1]; };
+  const dev = (x) => x.padEnd(20, '0');
+  S = { main: 'الـ furosemide بيثبط Na-K-2Cl [1].' }; cache.clear();
+  const guest = [await go('ask'), await go('route'), await go('verify'), await go('ask', { token: 'not-a-real-token-123456' }), await go('ask', { tk: 1 }, { ...e, DUCK_TOOLS: 'admin' })], meter = await go('use');
+  const one = await up('first', dev('a')), same = await up('second', dev('a')), taken = await up('first', dev('b')), two = await up('third', dev('b')), net = await up('fourth', dev('c')), else1 = await up('fifth', dev('c'), '6.6.6.6'), later = await up('sixth', dev('d'), '5.5.5.5', now + 864e5 + 1);
+  L.prepare("INSERT INTO lb_names (id, account, name) VALUES (?, 'x', 'x')").run(dev('e')); const plays = await up('seventh', dev('e'), '7.7.7.7');
+  const v6 = [await up('v6a', dev('f'), '2a01:4f8:1:2:3:4:5:6'), await up('v6b', dev('g'), '2a01:4f8:1:2::9'), await up('v6c', dev('h'), '2a01:4f8:1:2:9::1')];
+  cache.clear(); const inn = await go('ask', { token: one.token }), mine = await go('use', { token: one.token });
+  L.prepare("UPDATE duck_use SET n = 60 WHERE who = 'dt:dev262'").run(); const other = await go('ask', { token: two.token, q: 'ليش furosemide بيعمل hypokalemia؟' });
+  await A.account('/acct/delete', { token: one.token, password: 'secret12' }, e, now, '5.5.5.5'); const again = await up('first again', dev('a'), '8.8.8.8');
+  return all({ guest: guest.every(no), meter: meter.use.max === 0 && meter.use.up === 60, one: !!one.token, same: same === 'device', taken: taken === 'taken', two: !!two.token, net: net === 'netDay', else1: !!else1.token, later: !!later.token, plays: plays === 'device',
+    v6: !!v6[0].token && !!v6[1].token && v6[2] === 'netDay', inn: inn.s === 200, mine: mine.use.used === 1 && mine.use.max === 60, other: other.error === 'limit', again: !!again.token });
 });
 
 const bad = rows.filter((r) => !r[2]);
