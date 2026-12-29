@@ -39,6 +39,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('main');   // 'main' | 'key' | 'bad': the key's form, saying the old one stopped working
   const [tick, setTick] = useState(null);     // { id, n }: «+7»
+  const opener = useRef(null);                // the button outside that opened the panel (pd:duck-key)
   const btn = useRef(null), panel = useRef(null), big = useRef(null), shut = useRef(null), base = useRef(null), move = useRef(null);
   const T = (k, o = {}) => Object.entries(o).reduce((s, [a, b]) => s.replace(`{${a}}`, b), t('duck.meter.' + k));
 
@@ -83,9 +84,10 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
       const d = e.detail || {};
       if (d.bad) api.current.show('bad'); else if (d.full) api.current.show();
     };
+    const link = (e) => { opener.current = e.detail; api.current.show('key'); };   // «اربط مفتاحك» on the first screen and over the box
     const again = () => { if (document.visibilityState === 'visible') loadUse(); };
     const gone = () => loadUse();   // it fails, and the ring empties
-    const evs = [[window, 'pd:duck-use', on], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again], [window, 'focus', again], [window, 'pageshow', again]];
+    const evs = [[window, 'pd:duck-use', on], [window, 'pd:duck-key', link], [window, 'online', again], [window, 'offline', gone], [document, 'visibilitychange', again], [window, 'focus', again], [window, 'pageshow', again]];
     evs.forEach(([x, k, f]) => x.addEventListener(k, f));
     const off = whenLanded(loadUse);
     return () => { off(); evs.forEach(([x, k, f]) => x.removeEventListener(k, f)); };
@@ -113,7 +115,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     if (n !== null && b && b.src === src && n > b.n && !use.still && !api.current.open) setTick({ id: Date.now(), n: n - b.n });
   }, [use, busy]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  // open: the page behind is out of reach, Escape closes, and the focus comes back to the ring
+  // open: the page behind is out of reach, Escape closes, and the focus comes back to the button that opened it, else the ring
   useEffect(() => {
     if (!open) return undefined;
     const root = document.getElementById('root'), b = btn.current;
@@ -124,7 +126,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
     const re = () => api.current.hide();   // the screen turned: its places are no longer true
     const w = window.innerWidth, size = () => { if (window.innerWidth !== w) re(); };
     window.addEventListener('resize', size);
-    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('resize', size); if (root) root.inert = false; if (b) b.focus({ preventScroll: true }); };
+    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('resize', size); if (root) root.inert = false; const o = opener.current; opener.current = null; const f = o && o.isConnected ? o : b; if (f) f.focus({ preventScroll: true }); };
   }, [open]);
 
   const of = (x) => T('used', { n: x.used, m: x.max }), back = at ? T('back', { h: hourOf(at, en) }) : '';

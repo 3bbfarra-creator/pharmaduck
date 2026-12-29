@@ -330,6 +330,7 @@ export const translations = {
         in: 'سجّل دخول بحسابك', inSub: 'بيصير إلك {a} سؤال بدل {b}', more: 'زيد أسئلتك: اربط مفتاحك', moreSub: 'مجاني من Google، وبدقيقتين',
         linked: 'مفتاحك مربوط', linkedSub: 'بتسأل من حصتك إنت',
       },
+      link: { title: 'اربط مفتاحك وزيد أسئلتك', left: 'باقيلك {q}، اربط مفتاحك', close: 'سكّر التذكير لليوم' },
       key: {
         title: 'كمّل اليوم: اربط مفتاحك المجاني',
         why: 'بتعمل مفتاح Gemini من Google بدقيقتين، وبتصير تسأل من حصتك إنت.',
@@ -884,6 +885,7 @@ export const translations = {
         in: 'Sign in to your account', inSub: 'You get {a} questions instead of {b}', more: 'Get more: link your key', moreSub: 'Free from Google, in two minutes',
         linked: 'Your key is linked', linkedSub: 'You ask from your own allowance',
       },
+      link: { title: 'Link your key for more questions', left: '{q} left, link your key', close: 'Close this reminder for today' },
       key: {
         title: 'Keep going today: link your free key',
         why: 'Make a Gemini key at Google in two minutes and ask from your own allowance.',

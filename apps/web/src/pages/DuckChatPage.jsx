@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download } from 'lucide-react';
+import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download, KeyRound, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import StructureCards from '@/components/StructureCard.jsx';
 import FormCards from '@/components/FormCards.jsx';
@@ -11,7 +11,7 @@ import DuckWait from '@/components/DuckWait.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
 import { currentAccount } from '@/lib/account';
-import { askDuck, stopAsk, myKey, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
+import { askDuck, stopAsk, myKey, dayUse, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -116,9 +116,26 @@ function HomeDuck({ box }) {
   }, [box]);
   return <QuackDuck mood={on ? 'listen' : 'idle'} size={168} />;
 }
+/* «اربط مفتاحك» outside the meter (owner, 2026-12-29): a card on the first screen and a strip over the box when 1 to 10 questions are left.
+   null: a key is linked, the account has no limit, or the number is not here yet. Else { left, at }, the server's */
+const NUDGE = 'pd_duck_nudge';   // the day (use.at) whose strip he closed
+const NUDGE_AT = 10;
+const needKey = () => { const u = dayUse(); return !u || u.free || myKey() ? null : { left: u.max - u.used, at: u.at }; };
+function useNeedKey() {
+  const [need, setNeed] = useState(needKey);
+  useEffect(() => {
+    const on = () => setNeed(needKey());
+    on();
+    window.addEventListener('pd:duck-use', on);
+    return () => window.removeEventListener('pd:duck-use', on);
+  }, []);
+  return need;
+}
+// the meter opens its panel on the key's form, and gives the focus back to this button
+const linkKey = (e) => window.dispatchEvent(new CustomEvent('pd:duck-key', { detail: e.currentTarget }));
 /* The form at the bottom, which folds while the student reads further up. Folding and focus live here and not in the page:
    drawing the whole chat again for them held the motion back on a phone. */
-function Bar({ n, busy, draft, live, idle, box, bar, onSubmit, children }) {
+function Bar({ n, busy, draft, live, idle, strip, box, bar, onSubmit, children }) {
   const [focus, setFocus] = useState(false);
   const [far, setFar] = useState(false);
   const going = useRef(false);                    // the page is on its way to the end by itself
@@ -154,6 +171,8 @@ function Bar({ n, busy, draft, live, idle, box, bar, onSubmit, children }) {
   useLayoutEffect(() => { wasMini.current = mini; }, [mini]);
   // the form's height before the box folds: it is kept, so nothing in the chat moves
   const full = useRef(0);
+  const had = useRef(strip);   // the strip over the box came or went: the height kept from before is not the form's any more
+  if (!mini && had.current !== strip) { had.current = strip; full.current = 0; }
   if (bar.current && mini && !wasMini.current) full.current = bar.current.offsetHeight;
   return (
     <form ref={bar} className={'pd-dkc-bar' + (mini ? ' mini' : '')} style={full.current ? { minHeight: full.current } : undefined} onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
@@ -267,10 +286,10 @@ export default function DuckChatPage() {
   useEffect(() => {
     const el = card.current;
     if (!el) return undefined;
-    const put = () => { const d = document.querySelector('.pd-dock'); if (d) d.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - el.getBoundingClientRect().top) + 'px'); };
+    const put = () => { const d = document.querySelector('.pd-dock'); if (d) d.style.setProperty('--pd-dkc-top', Math.max(0, window.innerHeight - (el.parentNode.querySelector('.pd-dkc-nudge:not(.off)') || el).getBoundingClientRect().top) + 'px'); };
     put();
     const ro = new ResizeObserver(put);
-    ro.observe(el);
+    ro.observe(el); ro.observe(bar.current);
     window.addEventListener('resize', put);
     window.addEventListener('scroll', put, { passive: true });
     return () => { ro.disconnect(); window.removeEventListener('resize', put); window.removeEventListener('scroll', put); };
@@ -502,6 +521,10 @@ export default function DuckChatPage() {
   const [ready, setReady] = useState([]);
   const [first, setFirst] = useState([]);   // three of them for an empty chat
   useEffect(() => { let on = true; const off = whenLanded(() => readyQs().then((l) => { if (!on) return; setReady(l); readyStart(l, from).then((x) => { if (on) setFirst(x); }); })); return () => { on = false; off(); }; }, []);  // eslint-disable-line react-hooks/exhaustive-deps
+  const need = useNeedKey(), hasCard = !!need;
+  const [closed, setClosed] = useState(() => { try { return +localStorage.getItem(NUDGE) || 0; } catch { return 0; } });
+  const strip = !!need && msgs.length > 0 && !busy && need.left > 0 && need.left <= NUDGE_AT && closed !== need.at;
+  const closeStrip = (e) => { setClosed(need.at); try { localStorage.setItem(NUDGE, need.at); } catch { /* storage blocked: until the page is opened again */ } if (!e.detail && box.current) box.current.focus({ preventScroll: true }); };   // closed by the keyboard: a tap would open the phone's
   // they come after he has landed and move him up: he slides there instead of jumping
   const hiTop = useRef(0);
   useLayoutEffect(() => {
@@ -509,8 +532,8 @@ export default function DuckChatPage() {
     if (!el) return;
     const d = hiTop.current - el.offsetTop;
     hiTop.current = el.offsetTop;
-    if (first.length && d && !calm()) el.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
-  }, [first.length]);
+    if (d && d !== -el.offsetTop && !calm()) el.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }, [first.length, hasCard]);
   const offers = busy || shut || att || q.startsWith('/') ? [] : matchReady(ready, q);
   // it stands alone, so the conversation does not go with it
   const askReady = (x) => { setMsgs((m) => [...m, { me: 1, t: x }]); sendFx(); typing(''); ask(x, [], { tap: 1 }); };
@@ -933,6 +956,11 @@ export default function DuckChatPage() {
           <div className="pd-dkc-hi">
             <HomeDuck box={box} />
             <h1>{t('duck.hello')}</h1>
+            {need && (
+              <button type="button" className="pd-dkc-key" onClick={linkKey}>
+                <KeyRound size={24} aria-hidden="true" /><span><b>{t('duck.link.title')}</b><small>{t('duck.meter.moreSub')}</small></span>{en ? <ChevronRight size={20} aria-hidden="true" /> : <ChevronLeft size={20} aria-hidden="true" />}
+              </button>
+            )}
             <div className="pd-dkc-do">
               {DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k)).map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={24} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
             </div>
@@ -1072,7 +1100,7 @@ export default function DuckChatPage() {
             return (
               <div key={i} className="pd-dkc-duck">
                 <CalcCard c={m.calc} q={m.q} t={t} en={en} />
-                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
+                {i === msgs.length - 1 && !strip && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
               </div>
             );
           }
@@ -1094,7 +1122,7 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-duck pd-dkc-rq">
                 <p><FileText size={16} aria-hidden="true" /> <b>{t('duck.rq.ready')}</b></p>
                 <DuckPaper m={m} t={t} onChange={(o) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, ...o } : x)))} />
-                {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
+                {i === msgs.length - 1 && !strip && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
               </div>
             );
           }
@@ -1150,7 +1178,7 @@ export default function DuckChatPage() {
                 </div>
               )}
               {m.step && !m.step.quiz && m.step.k + 1 >= m.step.steps.length && i === msgs.length - 1 && <p className="pd-dk-dim">{t('duck.done')}</p>}
-              {i === msgs.length - 1 && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
+              {i === msgs.length - 1 && !strip && typeof m.left === 'number' && m.left <= 10 && <p className="pd-dk-dim">{t('duck.left').replace('{q}', countQ(m.left, en))}</p>}
               {m.ms && twIsDev() && <p className="pd-dk-dim" dir="ltr">{Object.entries(m.ms).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(' · ')} · {m.by}{m.via ? ` · passages: ${{ vercel: 'Vercel', gemma: 'Gemma', cf: 'Cloudflare' }[m.via] || m.via}` : ''}</p>}
               {usedSrc(m).length > 0 && (
                 <div className="pd-dk-src">
@@ -1192,7 +1220,14 @@ export default function DuckChatPage() {
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top and one row under it: «+» to attach, the text, send (the owner's drawing, 2026-12-22) */}
       {/* folded far from the chat's end: the form keeps its full height, also while the box opens again, so nothing in the chat moves */}
-      <Bar n={msgs.length} busy={busy} draft={draft} live={!!(msgs.length && msgs[msgs.length - 1].lv)} idle={!q && !att} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
+      <Bar n={msgs.length} busy={busy} draft={draft} live={!!(msgs.length && msgs[msgs.length - 1].lv)} idle={!q && !att} strip={strip} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
+        {/* under an open list or the folded box it keeps its place unseen, so nothing in the chat moves */}
+        {strip && (
+          <div className={'pd-dkc-nudge' + (mini || menu.length || offers.length || (cmdNow && !cmdNow.rest) ? ' off' : '')}>
+            <button type="button" className="go" onClick={linkKey}><KeyRound size={20} aria-hidden="true" /><span>{t('duck.link.left').replace('{q}', countQ(need.left, en))}</span></button>
+            <button type="button" className="x" onClick={closeStrip} aria-label={t('duck.link.close')}><X size={18} aria-hidden="true" /></button>
+          </div>
+        )}
         <div ref={card} className={'pd-dkc-box' + (busy ? ' busy' : '') + (focus ? ' focus' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
           {msgs.length > 0 && !menu.length && !offers.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood="still" size={60} /></span>}
           {menu.length > 0 && (

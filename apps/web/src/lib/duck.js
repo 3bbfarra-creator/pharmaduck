@@ -129,7 +129,7 @@ export const myKey = () => { try { return localStorage.getItem(GKEY) || ''; } ca
 export const setKey = (k) => {
   try { if (k) localStorage.setItem(GKEY, k); else localStorage.removeItem(GKEY); } catch { /* storage blocked */ }
   // the meter: a new key's own count is asked for; without one it is the site's again, at once
-  if (k) loadUse(); else if (use) put({ ...use, own: undefined, still: 1 });
+  if (k) { if (use) put({ ...use, still: 1 }); loadUse(); } else if (use) put({ ...use, own: undefined, still: 1 });
 };
 /* Where the student's day stands, for the meter (components/DuckMeter.jsx): the worker's useOf(), which comes with every answer; null = not
    known, so no number is shown. still: it was only read again, nothing was asked just now. */
