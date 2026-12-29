@@ -491,6 +491,8 @@ const BANS = new RegExp(`(?<!مش )(?<!غير )ممنوع|(?<!not )contraindicat
 // its numbers in their order and close to each other
 const asSaid = (was, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; const d = n.length === 2 ? Array.from(subsOf(was))[0] : ''; if (n.length < 2 || (n.length === 2 && !d)) return false;   // two numbers («750 mg every 48 hours»): under the drug's own name
   return new RegExp(`${d ? d.replace(/[^\p{L}\d]/gu, '.') + '[^]{0,250}?' : ''}(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`, 'i').test(digits(src)); };
+const stepSaid = (was, a, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; return n.length === 2 && MG.test(digits(was)) && (a.match(/[A-Za-z][A-Za-z-]{4,}/g) || []).filter((w) => subsOf(w).size).some((w) => new RegExp(`${w}[^]{0,600}?(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`, 'i').test(digits(src))); };
+const STEPS = /(?:\d|ثلاث|تلات|جرعتين|two|three|four)\S*\s*(?:دفعات|جرعات|دوزات|[أا]كياس|مراحل|doses|bags|infusions|steps|stages)/i;
 const MG = /\d\s*(?:mg|mcg|ml|g|units?|ملغ\S*|مل)(?![\p{L}])/iu;
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
@@ -507,6 +509,9 @@ export function applyVer(a, bad, srcText, own = '') {
     const nums = (t) => digits(t).replace(/\[\d+\]/g, ' ').replace(/^\s*\d+\s*:/, ' ').match(/\d+(?:\.\d+)?/g) || [], own1 = new Set(nums(was));
     const unit = b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was)) && own1.size > 0 && nums(b.fix).every((n) => own1.has(n));
     if (!unit && asSaid(was, srcText)) return;
+    // one step of a schedule told in steps («100 mg/kg over 16 hours», the last of three) has no drug's name of its own: without it the patient gets
+    // two bags of three (exam, 2026-12-29)
+    if (!unit && STEPS.test(a) && !subsOf(was).size && stepSaid(was, a, srcText)) return;
     // the line had no dose and the correction adds one: a boy of 6 was given the row of 8 to 17 years (2026-12-27)
     if (b.fix && MG.test(digits(b.fix)) && !MG.test(digits(was)) && !unit) return;
     // a drug the quoted words do not name («amoxicillin», for a boy allergic to penicillin) is the reviewer's own: the line stays when the sources
@@ -524,6 +529,9 @@ export function applyVer(a, bad, srcText, own = '') {
       // the source is the same one: without its number «metformin is forbidden» had no source, and a dose was looked for (2026-12-27)
       if (hasRefs(was) && !hasRefs(b.fix)) b.fix = b.fix.replace(/[\s.]*$/, ` ${Array.from(new Set(was.match(/\[\d{1,2}\]/g))).join('')}.`);
       const lead = (was.match(/^\s*[-•*]\s+/) || [''])[0];
+      // «Amlodipine: …» corrected into a sentence that no longer says which drug (exam, 2026-12-29)
+      const lab = (was.match(/^\s*(?:[-•*]\s+)?\**([^:：\n*]{3,60})\**\s*[:：]/) || [])[1];
+      if (lab && subsOf(lab).size && !meet(subsOf(b.fix), subsOf(lab))) b.fix = `${lab.trim()}: ${b.fix.trim()}`;
       lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
     // a sourced «forbidden» is never lost on a doubt nobody proved: «not in the third trimester» of ibuprofen was (2026-12-27)

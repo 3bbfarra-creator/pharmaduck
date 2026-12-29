@@ -38,7 +38,8 @@ export function byWeight(a, secs, q) {
     const s = digits(l);
     dosesOf(s).forEach((d) => {
       if (d.kind !== 'k' || !['m', 'u'].includes(d.dim) || d.measured || MAX.test(s.slice(Math.max(0, d.at - 30), d.at)) || OVER.test(s.slice(0, d.at).trimEnd())) return;
-      const ks = d.freq.length ? d.keys.filter((k) => /^\d+$/.test(k)).map(Number).sort((x, y) => x - y) : [], whole = d.day || (d.freq[0] && d.freq[0].k.includes('D')), id = d.vals.join('-') + whole + ks.join('-');
+      const ks = d.freq.length ? d.keys.filter((k) => /^\d+$/.test(k)).map(Number).sort((x, y) => x - y) : [], whole = d.day || (d.freq[0] && d.freq[0].k.includes('D')) || (!/per dose|\/\s*dose|لكل جرعة/i.test(s.slice(d.at, d.end + 40)) && (/(?:total daily|daily dose|الجرعة اليومية|المجموع اليومي)[^.]{0,60}$/i.test(s.slice(0, d.at)) || /^[^.]{0,30}(?:divided|مقس[ّ]?م)/i.test(s.slice(d.end)))),   // «total daily dose … 50 to 75 mg/kg, divided every 12 hours»: twice the dose came out (2026-12-29)
+        id = d.vals.join('-') + whole + ks.join('-');
       if (seen.has(id) || out.length > 3 || (!ks.length && !whole)) return;
       seen.add(id); refs.forEach((r) => used.add(r));
       const u = d.dim === 'u' ? 'units' : 'mg', r = (f) => d.vals.map((v) => n1(v * w * f)).join('–'), split = whole && ks.length && ks[0] < 24;
