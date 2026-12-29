@@ -3136,6 +3136,17 @@ await item(241, 'nothing is left over under a whole answer: no «no source» for
     often: !/Missing/.test(R.afterRow('The initial doses are:\n- Lorazepam: 4 mg IV [1].', 'dose of lorazepam?', true)) });
 });
 
+await item(242, 'the verdict that forbids a drug stays when its source forbids it, a dangerous pair asked «ينفع؟» starts with no, and a case keeps its S, its two decisions and no cut line (live, 2026-12-29)', async () => {
+  const T = await import('../src/duckTrust.js'), D = await import('../src/duckDdi.js'), O = await import('../src/duckSoap.js'), K = await import('../src/duckKeep.js');
+  const src = [{ h: 'NSAIDs', t: 'Naproxen should not be used after 20 weeks of gestation: fetal kidney impairment.' }, { h: 'x', t: 'Naproxen relieves pain and fever.' }], w = (l) => T.dropWeak({ a: l, lines: ['weak'] }, src);
+  const p = [{ a: 'Methotrexate', b: 'Trimethoprim', sev: 2, why: 'x' }], q = 'She takes Warfarin and Fluconazole, INR 8', a = '**S**\n- no bleeding\n**P – Plan**\n- Warfarin: hold it [1].\n- Fluconazole increases the effect of warfarin [1].';
+  return all({ stays: /ممنوع/.test(w('لأ، ممنوع تاخدي naproxen بالأسبوع 34 [1].')), other: !/ممنوع/.test(w('لأ، ممنوع تاخدي naproxen بالأسبوع 34 [2].')) && !/ممنوع/.test(w('ممنوع أكتر من naproxen 500 mg باليوم عند الكل [1].')),
+    no: /^لأ، مش آمن/.test(D.ddiAnswer('ينفع ياخدهم مع بعض؟', p, '')) && /^لأ، مش آمن/.test(D.ddiAnswer('بتنفع حبة trimethoprim مع methotrexate؟', p, '')) && /^نعم، في/.test(D.ddiAnswer('شو التداخل بين methotrexate و trimethoprim؟', p, '')),
+    two: O.soapMiss(q, a).meds.join() === 'Fluconazole', s: /^\*\*S – Subjective\*\*\n- رجل بياخد Glyburide/.test(O.soapEnd('حالة SOAP: رجل بياخد Glyburide وسكره 50', '**P – Plan**\n- Glyburide: وقّفه [1].')), none: !/None/.test(O.soapEnd(q, a + '\n- Continue: None specified [1].')),
+    cut: K.wholeEnd('ممنوع لأنه بيأذي الجنين وبيقلل السائل حوله بالثلث الأخير، وبال') === 'ممنوع لأنه بيأذي الجنين وبيقلل السائل حوله بالثلث الأخير.' && K.wholeEnd('Stop it now and see the doctor today [2].') === 'Stop it now and see the doctor today [2].' && K.wholeEnd('كلمة قصيرة') === 'كلمة قصيرة',
+    vpa: /neurologist/.test(K.tellSafe('Pregnant and takes valproate', 'It causes malformations [1].', K.adopted('Pregnant and takes valproate'))) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

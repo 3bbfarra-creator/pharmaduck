@@ -228,7 +228,7 @@ const spots = (u, w) => {
 const unitsOf = (t) => String(t || '').split(/\n|\s*\[\.\.\.\]\s*|\s#{1,4}\s|(?<=[.؛;])\s+/);
 const limited = (u, x) => LIMIT.test(ar(u.slice(x.at, x.to))) || BEFORE.test(ar(u.slice(0, x.at)));
 const quote = (u, x) => {
-  let s = u.replace(/\[\d+\]/g, '').trim();
+  let s = u.replace(/\[\d+\]|#+\s/g, '').trim();
   if (u.length >= 260) { const from = Math.max(0, BEFORE.test(ar(u.slice(0, x.at))) ? x.at - 60 : x.at); s = u.slice(from, Math.min(x.to, x.at + 200)).replace(from ? /^\S*\s/ : /^/, (m) => (from === x.at ? m : '')).replace(/\s+\S*$/, '') + '…'; }
   return s.replace(/^[\s•*-]+/, '').trim();
 };

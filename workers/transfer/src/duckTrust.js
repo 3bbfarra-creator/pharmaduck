@@ -234,11 +234,15 @@ export function recount(a, before = a) {
 }
 // …but the verdict on an option («الخيار c صح: …») speaks the question's words, not the source's: with no drug and no number in it, it stays (2026-12-24)
 const OF_OPTION = /^[\s\-*•✅❌]*(?:(?:(?:ال)?(?:خيار|جواب)|option|answer)[\s:*]*\(?[a-e](?![\p{L}\p{N}])|\(?[a-e][).:])/iu;
+// «no, diclofenac is forbidden for you at week 32 [1]»: short, in Arabic over an English source, it shares too few words with it and was cut, and the answer had
+// no verdict left (live, 2026-12-29). It stays when the source it cites forbids the same drug, and it holds no amount
+const FORBIDS = new RegExp(`${/ممنوع|تجنب|ما بي?نفع|مضاد استطباب|\bavoid|contraindicat|should not|must not|not (?:be )?(?:recommended|used|given)|do not/.source}|${NO_FUS}`, 'i'), AMOUNT = /\d\s*(?:mg|mcg|g\b|ml|ملغ|مجم|غرام|units?)/i;
+const sameBan = (l, secs) => { const d = subsOf(noRefs(l)); return d.size > 0 && FORBIDS.test(ar(l)) && !AMOUNT.test(l) && Array.from(l.matchAll(/\[(\d{1,2})\]/g)).some((m) => { const s = secs[+m[1] - 1]; return s && String(s.t).split(/(?<=[.؛;!?])\s+|\n/).some((x) => FORBIDS.test(ar(x)) && meet(subsOf(x), d)); }); };
 export function dropWeak(lc, secs) {
   if (!lc.lines.includes('weak')) return lc.a;
   const bag = secs.map((d) => new Set(words(`${d.h} ${d.en || ''} ${d.t}`)));
   return lc.a.split('\n').map((l, i) => {
-    if (lc.lines[i] !== 'weak' || (OF_OPTION.test(l) && !/\d/.test(noRefs(l)) && !subsOf(l).size)) return l;
+    if (lc.lines[i] !== 'weak' || sameBan(l, secs) || (OF_OPTION.test(l) && !/\d/.test(noRefs(l)) && !subsOf(l).size)) return l;
     const ws = Array.from(new Set(words(l.replace(/\[\d{1,2}\]/g, ''))));
     const best = bag.map((b, k) => [ws.filter((w) => b.has(w)).length / ws.length, k]).sort((x, y) => y[0] - x[0])[0];
     return best && best[0] >= 0.4 ? `${l.replace(/[ \t]*\[\d{1,2}\]/g, '').trimEnd()} [${best[1] + 1}]` : null;

@@ -7,7 +7,7 @@ const HAVE_AL = /(?:حساسي\S*|تحسس\S*|allerg\w*)[^،,.\n]{0,40}$/i;
 const title = (w) => (/^[a-z]/.test(w) ? w[0].toUpperCase() + w.slice(1) : w);
 // the drugs of the question, but for the ones he is allergic to
 export const medsOf = (q) => { const seen = new Set(); return drugsOf(q).filter((d) => { const k = Array.from(subsOf(d.w))[0]; if (!k || seen.has(k) || HAVE_AL.test(String(q).slice(0, d.at))) return false; seen.add(k); return true; }).map((d) => title(d.w)); };
-const DECIDE = /كم[ّ]?ل|[ينب]ست?مر|استمر|وق[ّ]?ف|[إاأ]يقاف|نوقف|عد[ّ]?ل|تعديل|قل[ّ]?ل|تقليل|راقب|مراقبة|بد[ّ]?ل|استبد|تبديل|ممنوع|نتجنب|تجنب|ما (?:بينفع|بنعطي)|continu|stop|hold|withh|discontinu|reduc|adjust|monitor|switch|avoid|contraindicat|replac|increas/i;
+const DECIDE = /كم[ّ]?ل|[ينب]ست?مر|استمر|وق[ّ]?ف|[إاأ]يقاف|نوقف|عد[ّ]?ل|تعديل|قل[ّ]?ل|تقليل|راقب|مراقبة|بد[ّ]?ل|استبد|تبديل|ممنوع|نتجنب|تجنب|ما (?:بينفع|بنعطي)|continu|stop|hold|withh|discontinu|reduc|adjust|monitor|switch|avoid|contraindicat|replac|increase (?:the )?(?:dose|monitor)/i;
 const LABS = [
   ['K', /\bK\+?(?![a-z])|potassium|بوتاسيوم|hyperkal|hypokal/i, (x) => x >= 5.5 || x < 3, 'potassium'],
   ['Na', /\bNa\+?(?![a-z])|sodium level|صوديوم|hyponat|hypernat/i, (x) => x < 125 || x > 155, 'sodium'],
@@ -71,6 +71,9 @@ export function soapEnd(q, a, lost = []) {
   miss.meds.forEach((w) => add.push(en ? `- ${w}: no sourced decision found for this patient. Review it with the doctor before the next dose.` : `- ${w}: ما لقينا قرار مؤكد إله بمصدر لهالمريض، فراجعه مع الطبيب قبل الجرعة الجاية.`));
   const mine = subsOf(q), gone = lost.filter((w) => !meet(subsOf(w), mine) && !meet(subsOf(w), subsOf(ls.join('\n'))));
   if (gone.length) add.push(en ? `- Not confirmed by a source for this patient, so not suggested: ${gone.join(', ')}.` : `- ما قدرنا نأكده بمصدر لهالمريض، فما اقترحناه: ${gone.join('، ')}.`);
+  ls = ls.filter((l) => !/^[\s\-•*]*(?:stop|continue|adjust|monitor|وق[ّ]?ف|كم[ّ]?ل|عد[ّ]?ل|راقب)[^:：]{0,20}[:：]\**\s*(?:none|nothing|لا (?:يوجد|شي)|ما في)\b/i.test(l));
+  // no S at all: what the student told is the S
+  if (miss.heads.includes('S') && !ls.some((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'S')) ls = ['**S – Subjective**', `- ${String(q).replace(/^[^:：\n]{0,30}\bsoap\b[^:：\n]{0,12}[:：]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 300)}`, ...ls];
   if (add.length) { const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'); ls = p < 0 ? [...ls, '**P – Plan**', ...add] : [...ls.slice(0, p + 1), ...add, ...ls.slice(p + 1)]; }
   // a title with nothing under it
   const isH = (l) => /[:：]\**\s*$|^\s*#+\s|^\s*\*\*[^*]+\*\*\s*$/.test(l) || (HEAD.test(l) && l.replace(HEAD, '').length < 30);
