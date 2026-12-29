@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -2147,7 +2147,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v89|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v90|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2428,7 +2428,8 @@ async function duckOf(path, body, env, now, ip, origin) {
         const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
         if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; return null; }
       }
-      const noDrug = async () => [200, { ...none(q), a: banFirst(q, noAlt(qx)), left: await back() }];
+      const mine = () => { const t = asksDose ? ownRow(q, secs) : ''; if (!t) return false; const lc = lineCheck(t, secs); tr = { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: [] } }; src2 = null; return (done = quoted = true); };
+      const noDrug = async () => (mine() ? null : [200, { ...none(q), a: banFirst(q, noAlt(qx)), left: await back() }]);
       // near the birth, with nothing for her in the notes: said, and to the doctor, not to a site (owner, 2026-12-24)
       if (!why || tried || (why === 'drug' && nearTerm(qx) && illsOf(qx).includes(0))) return why === 'drug' ? noDrug() : null;
       tried = true;
@@ -2440,6 +2441,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (why !== 'drug' && !unknown && (why !== 'dose' || DRUG_Q.test(q))) return null;
       if (why === 'drug') return noDrug();
       // «not in a reliable source» would not be true: paracetamol for a child, with NICE's row in hand (2026-12-27)
+      if (mine()) return null;
       if (mute) { await back(); return [503, { error: 'busy' }]; }
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
