@@ -16,7 +16,7 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp, assemble } from '@/lib/duckProp';
-import { toolAsk, isSum, briefAsk, hasText, TEXT, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
+import { toolAsk, isSum, briefAsk, hasText, TEXT, OFF, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc } from '@/lib/duckCalc';
@@ -34,7 +34,7 @@ import DuckMeter from '@/components/DuckMeter.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
 import DuckReview from '@/components/DuckReview.jsx';
 import { newReview, reviewAsk, reviewText } from '@/lib/duckReview';
-import { matchCommands, readCommand } from '@/lib/duckCommands';
+import { COMMANDS, matchCommands, readCommand } from '@/lib/duckCommands';
 import { convAsk, kindOf, targetsOf, cardText } from '@/lib/duckConvert';
 
 /* «اسأل البطة» as a chat (owner, 2026-12-20: «يفتح صفحة جديدة بالموقع زي الشات… الرسالة بتنبعت وما بتنعدل وخانة الكتابة بتفضى
@@ -625,6 +625,7 @@ export default function DuckChatPage() {
     }
     await legacy(typed, text, a);
   };
+  const toolOff = (k) => setMsgs((m) => [...m, { a: t('duck.toolOff').replace('{n}', COMMANDS.find((x) => x.do === k).name[en ? 'en' : 'ar']), by: 'duck', src: [] }]);
   // the keyword rules (before the router, and still its fallback)
   const legacy = async (typed, text, a, w = wants({}, text)) => {
     // «بروبوزال»: its own card (lib/duckProp.js), before the presentation and the report tools
@@ -640,6 +641,7 @@ export default function DuckChatPage() {
     if (!a && typed.length >= 2 && webAsk(typed)) { ask(text, msgs, { mode: 'web' }); return; }
     // Quack's tools (lib/duckTools.js): a card for the ones that make something, a shaped answer for the rest
     const kind = typed.length >= 2 ? toolAsk(typed) : null;
+    if (OFF.has(kind)) { toolOff(kind); return; }
     if (kind && !TEXT.has(kind)) {
       const tl = await newTool(kind, typed, from, a && a.k === 'doc' ? a.n : '');
       if (a && a.k === 'doc') deckDocs.current[tl.id] = a;
@@ -711,6 +713,7 @@ export default function DuckChatPage() {
       if (k === 'convert') await startConv(st.to);
       else if (k === 'review') startReview(text, hasText(text) ? { n: '', pages: [text] } : att0 && att0.k === 'doc' ? att0 : null);
       else if (own) await ask(text, msgs, { mode: 'brief', ...(own === text ? {} : { doc: own }) });
+      else if (OFF.has(k)) toolOff(k);
       else if (st.att && att0 && ['answer', 'talk', 'calc', 'ddi'].includes(k)) await withAtt(say, msgs, att0, k === 'ddi' ? 'ddi' : undefined, { ...wants(st, say), check: 0, more: 1 });
       else if (k === 'edit') editCard(ids[st.card], st);
       else if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }
@@ -929,7 +932,7 @@ export default function DuckChatPage() {
             <HomeDuck box={box} />
             <h1>{t('duck.hello')}</h1>
             <div className="pd-dkc-do">
-              {DO.map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={24} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
+              {DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k)).map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={24} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
             </div>
             {first.length > 0 && (
               <div className="pd-dk-more"><span className="pd-dk-dim">{t('duck.first')}</span>
@@ -1101,7 +1104,7 @@ export default function DuckChatPage() {
               <TrustKey chk={m.chk} t={t} />
               {/* a dose no source has was left out (the worker's duckDose.js): the way to look for it, right under that line */}
               {webDose(m, i) && <div className="pd-dkc-acts">{webBtn(i, 'go')}</div>}
-              {m.cmp && <div className="pd-dkc-acts"><button type="button" onClick={() => asTable(m.cmp)} disabled={busy}><Table2 size={14} />{t('duck.asTable')}</button></div>}
+              {m.cmp && !OFF.has('table') && <div className="pd-dkc-acts"><button type="button" onClick={() => asTable(m.cmp)} disabled={busy}><Table2 size={14} />{t('duck.asTable')}</button></div>}
               {m.same && i === msgs.length - 1 && (
                 <div className="pd-dkc-acts"><p className="pd-dk-dim" dir="auto">{t('duck.same').replace('{q}', m.same)}</p><button type="button" onClick={() => notThis(i)} disabled={busy}>{t('duck.notThis')}</button></div>
               )}

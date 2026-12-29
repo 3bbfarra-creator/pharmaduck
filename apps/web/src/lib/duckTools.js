@@ -36,6 +36,8 @@ export const cmpAsk = (q) => (/(شو|ما|ايش|إيش) (ال)?فرق|فرق ب
 // about whether he takes it at all (owner, 2026-12-27). Those go the usual way, where the dose and the ban are looked up
 export const isSum = (q) => !/حساسي|تحسس|allerg/i.test(q) && !(/جرع|\bdos(?:e|es|age|ing)\b/i.test(q) && !/[0-9٠-٩]\s*(?:mg|mcg|µg|μg|g|ml|units?|iu|%|mmol|meq|l|ملغ\S*|ملجم|مجم|غرام|مل|وحدة)(?![\p{L}])/iu.test(q));
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
+// stopped for now (owner, 2026-12-29): the tools with a medium mistake in that day's exam. Cards already made keep working; empty it to bring them back
+export const OFF = new Set(['exam', 'sum', 'table', 'soap']);
 export function toolAsk(q) {
   for (const [k, re] of T) if (re.test(q)) return k;
   return null;
