@@ -678,6 +678,9 @@ const PROV = {
   // Kado (owner, 2026-12-29): DeepSeek V4.1 Flash, free and paid for by offers (askKado keeps them out). 1000 requests a day for each person, and so many
   // people a day: 5 until it approves the app, then 100. It may keep what it is sent for quality checks, trains on none of it: `open`
   kado: { name: 'kado', key: 'KADO_API_KEY', open: true, chat: 'https://api.kado.so/v1/chat/completions' },
+  // Upstage (owner, 2026-12-29): the $10 its university account was given, once; no card on it, ever: with one, what passes the credit is charged.
+  // Calls to the ordinary models are not kept or trained on; never the `-contributor` names, which are
+  upstage: { name: 'upstage', key: 'UPSTAGE_API_KEY', chat: 'https://api.upstage.ai/v1/chat/completions' },
   // Vercel AI Gateway (duckVercel.js): its free $5 a month, never bought credit. By name only: it sells paid models on the same key
   vercel: { name: 'vercel', key: 'AI_GATEWAY_API_KEY' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
@@ -813,6 +816,8 @@ const CHAIN = [
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
   // first for an ordinary question's answer (orderOf('kado')), last everywhere else until it is measured there
   { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 2000 },
+  // Solar Pro 4, not measured yet; `day` spreads the $10 (some 10,000 answers) over months
+  { id: 'solar', p: 'upstage', v: 'UPSTAGE_MODEL', want: 'solar-pro4', unlisted: true, day: 100 },
 ];
 const keyOf = (m) => PROV[m.p].key;
 const kinOf = (m) => m.kin || m.p, TWIN = { groq2: 'vgoss', vgoss: 'groq2', gemma: 'vggem', vggem: 'gemma' };
@@ -981,7 +986,7 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
-const LAST = ['kado', 'requesty', 'clod', 'beam', 'glmv'];
+const LAST = ['solar', 'kado', 'requesty', 'clod', 'beam', 'glmv'];
 const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
