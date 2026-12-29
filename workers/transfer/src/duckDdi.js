@@ -17,15 +17,17 @@ export async function ddiTable(origin) {
 // other ways the table's names are written
 const ALSO = {
   'Co-trimoxazole': ['co trimoxazole', 'cotrimoxazole', 'tmp smx', 'bactrim', 'septrin'], 'Oral contraceptive': ['oral contraceptives', 'birth control', 'contraceptive pill', 'contraceptive pills', 'coc', 'ocp', 'منع الحمل'],
-  'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'ferrous', 'حبوب الحديد'],
+  'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'iron', 'ferrous', 'حديد', 'حبوب الحديد'],
   Valproate: ['valproic acid', 'sodium valproate', 'depakine', 'divalproex', 'فالبرويك'], Furosemide: ['lasix', 'frusemide'], Pseudoephedrine: ['pseudoephedrin'],
-  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'],
+  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'], 'Calcium carbonate': ['calcium', 'كالسيوم'],
 };
+// «iron» and «calcium» alone are the tablets, but not in these
+const ILL = /(?:نقص|عوز|فقر|مخزون|مستوى|ارتفاع|هبوط|قنوات)\s+(?:ال)?(?:حديد|كالسيوم)|(?:iron|calcium)[ -](?:deficien\w*|overload|poison\w*|toxic\w*|store\w*|level\w*|channel\w*|gluconate|chloride)|(?:low|high|serum) (?:iron|calcium)/giu;
 const flat = (s) => ` ${bare(String(s)).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
 // → the table's drugs a text names, in the order it names them
 export function ddiNames(text, d) {
   if (!d) return [];
-  const T = flat(text), found = new Map(), put = (k, i) => { if (i >= 0 && (!found.has(k) || found.get(k) > i)) found.set(k, i); };
+  const T = flat(String(text).replace(ILL, ' ')), found = new Map(), put = (k, i) => { if (i >= 0 && (!found.has(k) || found.get(k) > i)) found.set(k, i); };
   const ws = Array.from(T.matchAll(/\S+/g)).map((m) => ({ w: m[0], at: m.index, en: one(m[0]), ar: /[\u0600-\u06FF]/.test(m[0]) ? forms(m[0]) : null }));
   // a word is read whole first, and only then without its prefixes («كلاريثروميسين» without «كلا» is erythromycin)
   const hits = new Map(ws.map((x) => [x, []]));

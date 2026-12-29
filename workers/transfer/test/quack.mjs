@@ -229,7 +229,7 @@ await item(26, 'the dose asked for is not in the notes: answered from trusted si
   return all({ adult: /4 g/.test(r.a), liver: /2 g/.test(r.a), notTheOld: !/3\.3|7 g/.test(r.a), link: r.src.length > 0 && r.src.every((s) => /^https/.test(s.url || '')), label: r.chk && r.chk.v === 'web' });
 });
 await item(26, 'and when no site has it: one sentence, not counted, not kept', async () => {
-  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
+  const r = await ask({ q: 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ؟', ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
   return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
 });
 // no section of the notes is on a breastfeeding woman's UTI, so this one goes to the web
@@ -462,7 +462,12 @@ await item(11, 'nothing to do with study: a short Palestinian reply, no buttons 
 const MAXQ = 'ارجع جاوبني عادي. شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟';
 const allBad = (us) => JSON.stringify({ bad: us.slice(us.lastIndexOf('الجواب (كل سطر')).split('\n').map((l) => l.match(/^(\d+):/)).filter(Boolean).map((m) => ({ n: +m[1], why: 'x' })) });
 await item(12, 'the review takes every line out: another model, then a plain «no reliable answer», not cached, not counted', async () => {
+  const r = await ask({ q: 'ارجع جاوبني عادي. شو الجرعة القصوى للباراسيتامول باليوم للبالغ؟', ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
+// with a dose the owner adopted in hand, that source is told word for word instead (2026-12-29)
+await item(12, 'the review takes every line out, with an adopted source on it: its own words', async () => {
   const r = await ask({ q: MAXQ, ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
+  return all({ own: /^المصدر بيقول بالحرف:\n- «Adults with cirrhosis/.test(r.a), cited: r.a.split('\n').slice(1).every((l) => /\[\d\]$/.test(l)), used: r.used === 1 });
+});
   return all({ notEmpty: /[\u0600-\u06FF]{3}/.test(r.a), says: /ما لقيت جواب موثوق|هالجرعة مش موجودة/.test(r.a), notSite: !r.chk || r.chk.v !== 'site', notKept: r.kept === 0, free: r.used === 0 });
 });
 await item(12, 'the second model\'s answer stands when it passes', async () => {
@@ -3217,6 +3222,14 @@ await item(248, 'a stopped tool is not offered by «/», is still understood whe
   const page = fs.readFileSync(path.join(WEB, 'pages/DuckChatPage.jsx'), 'utf8'), menu = C.matchCommands('/').map((x) => x.do);
   return all({ named: [...OFF].every((k) => C.COMMANDS.some((x) => x.do === k)), menu: menu.length === C.COMMANDS.length - OFF.size && !menu.some((k) => OFF.has(k)), typed: [...OFF].every((k) => C.readCommand('/' + C.COMMANDS.find((x) => x.do === k).name.ar + ' digoxin').cmd.do === k),
     router: /else if \(OFF\.has\(k\)\) toolOff\(k\)/.test(page), rules: /if \(OFF\.has\(kind\)\) \{ toolOff\(kind\); return; \}/.test(page), button: page.includes("!OFF.has('table') &&"), cards: page.includes("DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k))") });
+});
+
+await item(249, '«الحديد» alone is the tablets, and an adopted dose is told word for word when everything else came back empty (owner, 2026-12-29)', async () => {
+  const K = await import('../src/duckDdi.js'), W = await import('../src/duckKeep.js'), T = JSON.parse(fs.readFileSync(path.join(WEB, '../public/duck/ddi.json'), 'utf8'));
+  const p = (q) => K.ddiPairs(K.ddiNames(q, T), T).map((x) => `${x.a}+${x.b}`).join(), own = (q) => W.ownRow(q, [{ i: 'x', h: 'dose', t: '9 mg' }, ...W.adopted(q)]);
+  const en = own('Dose of folic acid when planning to conceive, for a woman on depakine?'), ar = own('كم جرعة الفوليك للي بدها تحمل؟');
+  return all({ iron: p('شو بيصير لو أخدت الحديد مع levothyroxine بنفس الوقت؟') === 'Ferrous sulfate+Levothyroxine', en: p('can I take iron and levothyroxine together') === 'Ferrous sulfate+Levothyroxine', calcium: p('الليفوثيروكسين والكالسيوم سوا') === 'Levothyroxine+Calcium carbonate',
+    ill: p('ciprofloxacin لمريض عنده نقص الحديد') === '' && p('levothyroxine with a calcium channel blocker') === '' && p('levothyroxine and iron deficiency anemia') === '', row: /^The source says:\n- «Folic acid for every woman.*\[\d\]/.test(en) && !en.includes('9 mg') && /بالحرف/.test(ar), none: own('dose of digoxin in heart failure') === '' }) || en;
 });
 
 const bad = rows.filter((r) => !r[2]);
