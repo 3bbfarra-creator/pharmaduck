@@ -12,6 +12,7 @@ import { counted } from './duckNeurons.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
 import { words } from './duckText.js';
 import { NO_FUS } from './duckFamily.js';
+import { noMol } from './duckMol.js';
 
 export async function sha(s) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
@@ -47,7 +48,7 @@ function untex(x) {
     .replace(/\\([A-Za-z]+)/g, (m, w) => (w in TEX ? TEX[w] : w)).replace(/\\[,;:! ]/g, ' ').replace(/\\([%$&#_{}])/g, '$1').replace(/[{}]/g, '').replace(/ {2,}/g, ' ').trim();
 }
 export function tidyText(a) {
-  return String(a)
+  return noMol(a)
     // GPT-OSS's own hyphens: «non‑β‑lactam» was not seen as one word (2026-12-26)
     .replace(/[\u2010\u2011]/g, '-')
     .replace(/【(\d{1,2})[^】\n]*】/g, '[$1]')   // GPT-OSS's own marks

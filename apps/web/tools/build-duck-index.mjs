@@ -137,6 +137,23 @@ for (const [file, [, route, subject]] of Object.entries(MOLS)) {
     }
   }
 }
+// the structure cards (owner, 2026-12-29; src/lib/moleculeIndex.js): every packed molecule's names and facts, without its atoms. A brand is one of the
+// drug guide's, of that substance alone
+const mols = [];
+{
+  // «Point» is a brand of naproxen: a brand that the notes use as a plain word is left out
+  const brands = {}, said = new Set(docs.map((x) => x.t).join(' ').match(/\b[a-z]{3,}\b/g));
+  JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/drugs.json'), 'utf8')).drugs.forEach((d) => { (brands[d.g.toLowerCase()] = brands[d.g.toLowerCase()] || []).push(...d.b.map((x) => x.n)); });
+  for (const [sid, file] of [['med', 'medchem'], ['med2', 'medchem2'], ['med3', 'medchem3'], ['org', 'organic'], ['org2', 'organic2'], ['org3', 'organic3']]) {
+    const { win, ctx } = sandbox();
+    vm.runInNewContext(fs.readFileSync(path.join(SRC, file + '-data.js'), 'utf8'), ctx, { timeout: 5000, filename: file });
+    Object.keys(win).filter((k) => /_MOLS$/.test(k)).flatMap((k) => win[k]).filter((m) => m.g).forEach((m) => {
+      const b = brands[m.en.toLowerCase().replace(/\s*\(.*/, '')];
+      mols.push({ sid, id: m.id, ...(m.cid ? { cid: m.cid } : {}), en: m.en, ...(m.ar ? { ar: m.ar } : {}), f: m.f, mw: m.mw, cls: clean(m.cls || ''), ...(b ? { b: [...new Set(b)].filter((x) => !said.has(x.toLowerCase())) } : {}) });
+    });
+  }
+  if (mols.length < 600) throw new Error('duck index: the molecules could not be read');
+}
 // «تداخل ولا آمن؟» (owner, 2026-12-22): one section per reason, after the challenges so their ids stay. No chapter (c is ''), so
 // «اشرحلي شابتر …» does not list them
 let ddi = null;
@@ -169,6 +186,7 @@ fs.writeFileSync(path.join(OUT, 'search.json'), JSON.stringify(docs.map(({ i, s,
 for (let n = 0; n * SHARD < docs.length; n++) {
   fs.writeFileSync(path.join(OUT, 's', `${n}.json`), JSON.stringify(docs.slice(n * SHARD, (n + 1) * SHARD)));
 }
+fs.writeFileSync(path.join(OUT, 'mols.json'), JSON.stringify(mols));
 fs.writeFileSync(path.join(OUT, 'ddi.json'), JSON.stringify({ ar: ddi.ar, p: ddi.p, g: ddi.g }));
 fs.writeFileSync(path.join(OUT, 'vh.json'), JSON.stringify(docs.map((d) => crypto.createHash('sha256').update(`${d.s}|${d.c}|${d.h}|${d.en}|${d.t}`).digest('hex').slice(0, 16))));
 // two words are each other's translation when they keep coming together in the titles and the terms blocks (Dice), and a drug's name

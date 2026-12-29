@@ -56,6 +56,7 @@ import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
+import { withMols, molsOf, noMol, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -239,6 +240,7 @@ const RULES = [
   ['risk', 'إذا السؤال عن مريض: كل إشي مكتوب بقصته إله سبب. قبل ما تختار، قارن كل خيار بأمراضه وباللي صار معه قبل: دوا من أعراضه الجانبية أو موانعه نفس هالمشكلة مش هو الجواب حتى لو بينفع لمرضه، واحكي هالسبب.'],
   ['opts', 'إذا أصح خيار فيه كلمة أو جزء مش دقيق: ما تتركه لخيار أبعد منه. اختاره، واكتب بسطر «بالخيار جزء مش دقيق:» وشو الصح حسب المقاطع. وما تكتب الجزء الغلط كمعلومة بأي مكان تاني بالجواب.'],
   ['pick', 'بسؤال صح وغلط أو اختيار من متعدد: إذا المقاطع ما بتحسم الجواب، احسمه من المعلومات الثابتة واحكي إنه «من برّا شرح الموقع»؛ وإذا حتى هيك مش متأكد، احكي «مش متأكد» وما تخمّن.'],
+  ['chem', MOL_RULE],
   ['calc', 'إذا السؤال بدو حساب فعلي، اكتب القانون والخطوات، ونبّه الطالب يتأكد من الأرقام (الموقع عنده حاسبة بتحسب بالكود: «احسبلي …»).'],
   ['risk', 'إذا السؤال عن علاج مريض حقيقي أو عن حالة الطالب الصحية، ذكّر إنك للدراسة بس وانصحه يسأل صيدلي أو دكتور.'],
   // open to every university subject (owner, 2026-12-21: «اعمل 1 و 2 و 3»), still a study assistant
@@ -248,9 +250,9 @@ const RULES = [
 ];
 const SYSTEM = RULES.map((x) => (typeof x === 'string' ? x : x[1])).join('\n');
 // the rules an ordinary question needs (owner, 2026-12-24: «التعليمات اللي بتخص نوع السؤال»). A dose, a patient, an attachment, a page or a tool gets them all
-const rulesFor = (q, { study, hist, many }) => {
+const rulesFor = (q, { study, hist, many, chem }) => {
   const opts = /(?:^|\s)\(?[bBب]\s*[).\-:]\s*\S/.test(q), tf = /true|false|صح|غلط|خط[أا]/i.test(q);
-  const on = { loose: !study, many, hist: hist.length > 0, tf, opts, pick: opts || tf, marked: /answer|جواب|\bans\b|key/i.test(q), calc: /\d/.test(q) };
+  const on = { loose: !study, many, hist: hist.length > 0, tf, opts, pick: opts || tf, marked: /answer|جواب|\bans\b|key/i.test(q), calc: /\d/.test(q), chem };
   return RULES.filter((x) => typeof x === 'string' || on[x[0]]).map((x) => (typeof x === 'string' ? x : x[1])).join('\n');
 };
 
@@ -1695,6 +1697,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
+    if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
@@ -2144,7 +2147,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v88|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v89|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2170,7 +2173,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (risky && env.U.kind === 'ask') env.U.risk = true;   // the models' last quarter is for these (duckUse.js)
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
-  const story = !mode && caseOf(q), brief = thrift && sys === null && !risky && !story && !mode && !page.length && !file && !seen && !img ? rulesFor(q, { study, hist, many: parts.length > 1 || manyAsked(q, parts) }) : undefined;
+  const story = !mode && caseOf(q), brief = thrift && sys === null && !risky && !story && !mode && !page.length && !file && !seen && !img ? rulesFor(q, { study, hist, many: parts.length > 1 || manyAsked(q, parts), chem: isChem(`${q} ${mean}`) || /^\/(?:medchem|organic)/.test((secs[0] || {}).r || '') }) : undefined;
   const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
   // The row of his own kidney function, by code from the official label: a model read another row of the same table one time in three, and with
@@ -2246,7 +2249,7 @@ async function duckOf(path, body, env, now, ip, origin) {
 
   let out, keep = true, web2 = false;
   const steps = [];
-  const cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(got.a);
+  const structures = isJson(mode0) ? [] : molsOf(got.a), cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(noMol(got.a));
   let raw = cut.a.slice(0, deck ? 16000 : 4000);
   if (body.tk) { env.U.raw = raw; env.U.saw = [{ secs: secs.map((d) => [d.h, d.t]) }]; }   // what was written before the checks, and from what: for the tests
   // a card nobody can read: another provider writes it once more, and it is never kept (2026-12-25: a plan with a stray word in its JSON was,
@@ -2303,7 +2306,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; } else keep = false;   // unreadable, so nobody read it over
       // a table's empty cells, a poster on a treatment with no drug: looked for by their own names and written once more, free
       const j1 = r && !rev.none ? readJson(raw) : null, gap = j1 && !file && !seen ? gapsOf(mode0, j1, norm(body.find)) : null;
-      if (gap && Date.now() - now < 45000) {
+      if (gap && Date.now() - now < 70000) {   // with the quick models used up the first writing alone took 45 s, and the table went out with its holes (2026-12-29)
         const more = (await find(env, origin, { q: gap.find[0], parts: gap.find.slice(1), few: true }).catch(() => [])).filter((d) => !secs.some((x) => x.i === d.i)), ws = [...secs, ...more];
         const g2 = await answer(env, day, promptOf(gap.ask, ws, [], mode, { en: body.lang === 'en' }), null, TOOL_SYS, false, 1500, { hedge: 4000, within: 14000, skip: new Set([got.p]) }), j2 = g2 ? readJson(g2.a) : null;
         const p2 = j2 ? await prove(mode0, JSON.stringify(j2), { secs: ws, topic: norm(body.find).slice(0, 200), lang: body.lang === 'en' ? 'en' : '', ask: async (p) => { const g = await answer(env, day, p, null, PROOF_SYS, false, 1500, { skip: new Set([g2.p]), hedge: 4000, within: 12000 }); return g ? g.a : null; } }) : null;
@@ -2578,6 +2581,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (ask1) out.ask = ask1;
   }
   out.ck = ck;
+  if (structures.length) out.structures = structures;
   // the web changes: its answers are kept a day, not a week
   // only what someone else could ask: not a conversation's answer, nor one about a student's own file or picture
   if (env.EXAM) keep = false;

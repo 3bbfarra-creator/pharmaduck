@@ -3427,6 +3427,19 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-dkc-pics button{display:flex;flex-direction:column;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;cursor:zoom-in;text-align:start}
 .pd-dkc-pics img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;background:#0a1912}
 .pd-dkc-pics small{font-size:11px;line-height:1.4;color:var(--pd-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pd-mol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin-top:10px}
+.pd-mol article{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:420px;padding:8px;border-radius:14px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text)}
+.pd-mol .pic{display:flex;align-items:center;justify-content:center;width:100%;height:170px;padding:8px;border:0;border-radius:10px;background:#fff;cursor:zoom-in}
+.pd-mol .pic img{max-width:100%;max-height:100%;object-fit:contain}
+.pd-mol .pic.wait{cursor:default;background:var(--pd-line);animation:pd-mol-wait 1.2s ease-in-out infinite alternate}
+@keyframes pd-mol-wait{to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.pd-mol .pic.wait{animation:none}}
+.pd-mol h4{display:flex;flex-wrap:wrap;gap:0 8px;margin:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.pd-mol h4 span{font-weight:500;color:var(--pd-muted)}
+.pd-mol p{margin:0;font-size:12px;line-height:1.6;color:var(--pd-muted);overflow-wrap:anywhere}
+.pd-mol .go3,.pd-mol .re{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--dkc-tap,44px);margin-top:auto;padding:0 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pd-mol .re{justify-self:start;font-weight:500;color:var(--pd-muted)}
+.pd-mol a{color:inherit;text-decoration:underline}
 .pd-dkc-scene>button{width:100%;display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px dashed var(--pd-line-2);background:linear-gradient(135deg,#0d2b33,#3a1630);color:#fff;font:inherit;text-align:start;cursor:pointer}
 .pd-dkc-scene>button>svg{flex:none;width:34px;height:34px;padding:8px;border-radius:50%;background:rgba(255,255,255,.92);color:#0b2a24}
 .pd-dkc-scene>button span{display:flex;flex-direction:column;min-width:0}

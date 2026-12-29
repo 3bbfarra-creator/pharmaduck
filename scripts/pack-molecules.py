@@ -893,7 +893,7 @@ def main():
             continue
         for a in atoms:
             if a[3] not in MASS:
-                sys.exit(f'unknown element {a[3]} in {path}: add it to MASS and to EL in medchem.js')
+                sys.exit(f'unknown element {a[3]} in {path}: add it to MASS and to EL in mol2d.js')
         if info.get('d2'):   # a 2D drawing: PubChem draws bonds ~1 unit long, so scale to ~1.45 Å to match the 3D molecules
             hb = [(atoms[x], atoms[y]) for x, y, _ in bonds if atoms[x][3] != 'H' and atoms[y][3] != 'H']
             k = 1.45 / (sum(math.dist(p[:3], q[:3]) for p, q in hb) / len(hb))
