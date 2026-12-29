@@ -56,7 +56,7 @@ import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
-import { withMols, molsOf, noMol, noCant, isChem, MOL_RULE } from './duckMol.js';
+import { withMols, molsOf, noMol, noCant, drawsOne, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -1785,9 +1785,11 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (path === '/duck/route') {
     await ensure(env);
     const near = await asked(env, origin, body);
-    if (near.r) return [200, { same: near.r }];
+    if (near.r) return [200, { same: withMols(near.r, body, wantsHints(String(body.how || ''))) }];
     const r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
     const pg = body.file ? [] : pageOf(body.q).items, st = r[1].steps && r[1].steps[0];
+    // «ارسملي propranolol»: its structure, not a flowchart
+    if (st && st.do === 'flow' && !body.file && drawsOne(body.q, st.topic)) Object.assign(st, { do: 'answer', find: [st.topic] });
     if (pg.length && st && st.do === 'answer') Object.assign(st, { find: pg.map((x) => x.t.slice(0, 300)), page: 1 });   // the browser searches the notes for each question too
     return near.l.length ? [r[0], { ...r[1], near: near.l, sim: near.s }] : r;
   }
@@ -2147,7 +2149,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v93|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v94|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

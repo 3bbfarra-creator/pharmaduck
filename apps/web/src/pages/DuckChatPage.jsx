@@ -598,7 +598,7 @@ export default function DuckChatPage() {
       readRef.current = { [r && r.own ? 'route(key)' : !r ? 'route(كلمات)' : by ? `route(${by})` : 'route']: Date.now() - t0 };
       setTimeout(() => { readRef.current = null; }, 1000);   // a tool or a tap later on is not this message
       // asked before, in these words or others: its answer, with no model
-      if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { a: s.a, by: s.by, src: s.src || [], ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
+      if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { a: s.a, by: s.by, src: s.src || [], ...(s.structures ? { structures: s.structures, ...(s.chem ? { chem: 1 } : {}) } : {}), ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
       if (r && r.how) {
         howRef.current = r.how === 'normal' ? '' : r.how;
         const h = howRef.current;

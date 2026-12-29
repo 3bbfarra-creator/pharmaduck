@@ -23,6 +23,8 @@ const FORMS = /[أا]?شك[ا]?ل\S* (?:ال)?(?:صيدلان|جرع|دوائي)
 const isShape = (q) => LOOKS.test(q) && !FORMS.test(q);
 const FAMS = new RegExp(FAMILY.source.slice(1, -1).replace(/^/, '\\b') + '\\b|ستاتين|بنسلين|سيفالوسبورين|بنزوديازيبين|باربيتيوريت|كينولون|ماكروليد', 'i');
 export const isChem = (q) => CHEM.test(q) || isShape(q);
+// a drug to draw, and nothing that tells of a scheme or a mechanism
+export const drawsOne = (q, topic) => /رسم|\bdraw\b/i.test(q) && !/مخطط|تشارت|chart|diagram|map|خريط|[آأا]لي[ةه]|مسار|خطو|مراحل|دور[ةه]|عمل|علاج|pathway|steps?|mechanism|cycle/i.test(q) && drugsOf(String(topic || '')).length === 1 && /^\S+(?: \S+)?$/.test(String(topic).trim());
 // «ما بقدر أرسم تركيبات»: the page draws it right under that line
 const CANT = /(?:ما|مش|لا|لن)\s+(?:\S+\s+)?(?:ب?[أا]?قدر|قادر|[أا]ستطيع|بمقدوري)[^.\n]{0,40}(?:رسم|عرض|ورجي|صور)|ما في\S*\s+(?:\S+\s+)?(?:رسم|صور|شكل)|\b(?:can(?:no|['’])t|unable to|not able to)\b[^.\n]{0,30}\b(?:draw|display|show|image|picture)/iu;
 export const noCant = (t, q) => (isChem(q) && CANT.test(t) ? String(t).split('\n').map((l) => (CANT.test(l) ? l.split(/(?<=[.!؟?])\s+/).filter((x) => !CANT.test(x)).join(' ') : l)).join('\n').replace(/\n{3,}/g, '\n\n').trim() : t);
