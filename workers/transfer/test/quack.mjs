@@ -3224,12 +3224,14 @@ await item(248, 'a stopped tool is not offered by «/», is still understood whe
     router: /else if \(OFF\.has\(k\)\) toolOff\(k\)/.test(page), rules: /if \(OFF\.has\(kind\)\) \{ toolOff\(kind\); return; \}/.test(page), button: page.includes("!OFF.has('table') &&"), cards: page.includes("DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k))") });
 });
 
-await item(249, '«الحديد» alone is the tablets, and an adopted dose is told word for word when everything else came back empty (owner, 2026-12-29)', async () => {
+await item(249, '«الحديد» alone is the tablets, a vitamin\'s dose is its own, and an adopted dose is told word for word when everything else came back empty (owner, 2026-12-29)', async () => {
   const K = await import('../src/duckDdi.js'), W = await import('../src/duckKeep.js'), T = JSON.parse(fs.readFileSync(path.join(WEB, '../public/duck/ddi.json'), 'utf8'));
-  const p = (q) => K.ddiPairs(K.ddiNames(q, T), T).map((x) => `${x.a}+${x.b}`).join(), own = (q) => W.ownRow(q, [{ i: 'x', h: 'dose', t: '9 mg' }, ...W.adopted(q)]);
+  const p = (q) => K.ddiPairs(K.ddiNames(q, T), T).map((x) => `${x.a}+${x.b}`).join(), cut = (a, q, t) => Ds.doseGuard(a, [{ h: 'x', t }, { t: q, own: 1 }]).cut, own = (q) => W.ownRow(q, [{ i: 'x', h: 'dose', t: '9 mg' }, ...W.adopted(q)]);
   const en = own('Dose of folic acid when planning to conceive, for a woman on depakine?'), ar = own('كم جرعة الفوليك للي بدها تحمل؟');
   return all({ iron: p('شو بيصير لو أخدت الحديد مع levothyroxine بنفس الوقت؟') === 'Ferrous sulfate+Levothyroxine', en: p('can I take iron and levothyroxine together') === 'Ferrous sulfate+Levothyroxine', calcium: p('الليفوثيروكسين والكالسيوم سوا') === 'Levothyroxine+Calcium carbonate',
-    ill: p('ciprofloxacin لمريض عنده نقص الحديد') === '' && p('levothyroxine with a calcium channel blocker') === '' && p('levothyroxine and iron deficiency anemia') === '', row: /^The source says:\n- «Folic acid for every woman.*\[\d\]/.test(en) && !en.includes('9 mg') && /بالحرف/.test(ar), none: own('dose of digoxin in heart failure') === '' }) || en;
+    ill: p('ciprofloxacin لمريض عنده نقص الحديد') === '' && p('levothyroxine with a calcium channel blocker') === '' && p('levothyroxine and iron deficiency anemia') === '', row: /^The source says:\n- «Folic acid for every woman.*\[\d\]/.test(en) && !en.includes('9 mg') && /بالحرف/.test(ar), none: own('dose of digoxin in heart failure') === '',
+    apart: ['iron with levothyroxine?', 'حديد مع levothyroxine؟'].every((q) => { const l = K.ddiAnswer(q, K.ddiPairs(K.ddiNames(q, T), T), ''); return /4 hours between|4 ساعات/.test(l) && !/given together|ينعطوا سوا/.test(l); }),
+    named: cut('High risk of neural tube defects: 4–5 mg daily [1].', 'How much folic acid, and on valproate?', 'Folic acid at high risk: 4 to 5 mg daily.') === 0 && cut('Give oral vitamin K 2 mg [1].', 'INR 7 on warfarin, vitamin K dose?', 'Vitamin K orally 2 mg.') === 0 && cut('Give warfarin 2 mg daily [1].', 'warfarin dose?', 'Vitamin K orally 2 mg daily.') === 1 }) || en;
 });
 
 const bad = rows.filter((r) => !r[2]);
