@@ -71,7 +71,8 @@ export function soapEnd(q, a, lost = []) {
   const miss = soapMiss(q, ls.join('\n')), add = [];
   miss.vals.forEach((v) => add.push(en ? `- ${v.n} ${v.v}: a critical value. The sources found give no step for it, so it goes to the doctor at once.` : `- ${v.n} ${v.v}: قيمة حرجة، وما لقينا خطوة إلها بمصادرنا، فلازم توصل للطبيب فوراً.`));
   miss.meds.forEach((w) => add.push(en ? `- ${w}: no sourced decision found for this patient. Review it with the doctor before the next dose.` : `- ${w}: ما لقينا قرار مؤكد إله بمصدر لهالمريض، فراجعه مع الطبيب قبل الجرعة الجاية.`));
-  const mine = subsOf(q), gone = lost.filter((w) => !meet(subsOf(w), mine) && !meet(subsOf(w), subsOf(ls.join('\n'))));
+  // «glucagon not confirmed» stood under the warning that gives it for a low sugar (exam, 2026-12-29)
+  const low = criticalOf(q).some((v) => v.n === 'glucose' && +v.v < 70), mine = subsOf(q), gone = lost.filter((w) => !(low && /glucagon|glucose|dextrose/i.test(w)) && !meet(subsOf(w), mine) && !meet(subsOf(w), subsOf(ls.join('\n'))));
   if (gone.length) add.push(en ? `- Not confirmed by a source for this patient, so not suggested: ${gone.join(', ')}.` : `- ما قدرنا نأكده بمصدر لهالمريض، فما اقترحناه: ${gone.join('، ')}.`);
   ls = ls.filter((l) => !/^[\s\-•*]*(?:stop|continue|adjust|monitor|وق[ّ]?ف|كم[ّ]?ل|عد[ّ]?ل|راقب)[^:：]{0,20}[:：]\**\s*(?:none|nothing|لا (?:يوجد|شي)|ما في)\b/i.test(l));
   // no S at all: what the student told is the S
