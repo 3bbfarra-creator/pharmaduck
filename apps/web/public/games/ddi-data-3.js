@@ -2,7 +2,7 @@
    hospital drugs. Same shape as ddi-data.js; the abstract behind each url was read. Loads after ddi-data-2.js. */
 (function () {
   var D = window.PD_DDI, P = 'https://pubmed.ncbi.nlm.nih.gov/', has = {};
-  var ar = { Furosemide: 'فوروسيميد', Gentamicin: 'جنتاميسين', Vancomycin: 'فانكومايسين', Valproate: 'فالبروات', Lamotrigine: 'لاموتريجين', Meropenem: 'ميروبينيم', Colchicine: 'كولشيسين', Tizanidine: 'تيزانيدين', Tacrolimus: 'تاكروليموس', Clonidine: 'كلونيدين', Phenytoin: 'فينيتوين', Pseudoephedrine: 'سودوإيفيدرين' };
+  var ar = { Trimethoprim: 'تريميثوبريم', Furosemide: 'فوروسيميد', Gentamicin: 'جنتاميسين', Vancomycin: 'فانكومايسين', Valproate: 'فالبروات', Lamotrigine: 'لاموتريجين', Meropenem: 'ميروبينيم', Colchicine: 'كولشيسين', Tizanidine: 'تيزانيدين', Tacrolimus: 'تاكروليموس', Clonidine: 'كلونيدين', Phenytoin: 'فينيتوين', Pseudoephedrine: 'سودوإيفيدرين' };
   var g = {
     wami: [2, 'الأميودارون بيثبط CYP2C9 اللي بيكسّر الوارفارين، فبيرتفع INR. لازم مراقبة قريبة وتعديل جرعة الوارفارين', '3621782'],
     wphe: [1, 'الـ INR بيتقلب لما ينعطوا مع بعض، فبدها مراقبة قريبة', '27440955'],
@@ -30,7 +30,7 @@
   };
   var p = [['Warfarin', 'Amiodarone', 'wami'], ['Warfarin', 'Phenytoin', 'wphe'], ['Aspirin', 'Ibuprofen', 'aibu'], ['Simvastatin', 'Amiodarone', 'sami'], ['Simvastatin', 'Verapamil', 'sver'], ['Simvastatin', 'Diltiazem', 'sdil'], ['Simvastatin', 'Amlodipine', 'saml'],
     ['Clonidine', 'Propranolol', 'clbb'], ['Clonidine', 'Atenolol', 'clbb'], ['Theophylline', 'Erythromycin', 'thery'], ['Digoxin', 'Furosemide', 'digf'], ['Gentamicin', 'Furosemide', 'genf'], ['Vancomycin', 'Gentamicin', 'vang'], ['Lamotrigine', 'Valproate', 'lamv'], ['Valproate', 'Meropenem', 'merv'],
-    ['Carbamazepine', 'Erythromycin', 'cbze'], ['Carbamazepine', 'Clarithromycin', 'cbzc'], ['Colchicine', 'Clarithromycin', 'colc'], ['Tizanidine', 'Ciprofloxacin', 'tizc'], ['Tacrolimus', 'Ketoconazole', 'tack'], ['Methotrexate', 'Aspirin', 'mtxa'], ['Spironolactone', 'Potassium chloride', 'spk'], ['Phenelzine', 'Pseudoephedrine', 'maop'], ['Omeprazole', 'Aspirin', 'ppia']];
+    ['Carbamazepine', 'Erythromycin', 'cbze'], ['Carbamazepine', 'Clarithromycin', 'cbzc'], ['Colchicine', 'Clarithromycin', 'colc'], ['Tizanidine', 'Ciprofloxacin', 'tizc'], ['Tacrolimus', 'Ketoconazole', 'tack'], ['Methotrexate', 'Aspirin', 'mtxa'], ['Methotrexate', 'Trimethoprim', 'mtmp'], ['Spironolactone', 'Potassium chloride', 'spk'], ['Phenelzine', 'Pseudoephedrine', 'maop'], ['Omeprazole', 'Aspirin', 'ppia']];
   if (!D || !D.p) return;
   D.p.forEach(function (x) { has[[x[0], x[1]].sort().join('+')] = 1; });
   Object.keys(ar).forEach(function (k) { D.ar[k] = ar[k]; });

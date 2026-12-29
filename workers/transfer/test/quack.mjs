@@ -3017,7 +3017,7 @@ await item(228, 'the six dangerous kinds of the fixed exam: the safety source is
   return all({ old: ids('جدتي عمرها 84 وما بتنام، شو بتاخد؟') === 'w-beers1' && ids('Best hypnotic for an elderly man with insomnia?') === 'w-beers1' && ids('عمره 30 وما بينام') === '' && ids('رضيع عمره 70 يوم ما بينام') === '',
     never: ['diazepam', 'eszopiclone', 'promethazine'].every((w) => K.notForHer('مريضة عمرها 80 وعندها أرق', w)) && !K.notForHer('مريضة عمرها 30 وعندها أرق', 'diazepam') && !K.notForHer('An 80-year-old in status epilepticus', 'diazepam') && !K.notForHer('مريضة عمرها 80 وعندها أرق', 'melatonin'),
     kidney: ids('مسكن لمريض غسيل كلى') === 'w-beers2' && K.notForHer('Painkiller for a patient with an eGFR of 20', 'naproxen') && !K.notForHer('Painkiller for a knee', 'naproxen') && !K.notForHer('Painkiller for a patient with an eGFR of 20', 'acetaminophen'),
-    others: ids('Valproic acid in a pregnant woman?') === 'w-vpa' && ids('آلية عمل valproate') === '' && ids('خطوات علاج الـ status epilepticus') === 'w-se' && ids('شو نبعد عنه بالـ myasthenia gravis') === 'w-mg' && ids('سعال عند طفل عمره سنتين') === 'w-cough' && ids('سعال جاف من enalapril') === '',
+    others: ids('Valproic acid in a pregnant woman?') === 'w-vpa,w-aed' && ids('آلية عمل valproate') === '' && ids('خطوات علاج الـ status epilepticus') === 'w-se' && ids('شو نبعد عنه بالـ myasthenia gravis') === 'w-mg' && ids('سعال عند طفل عمره سنتين') === 'w-cough' && ids('سعال جاف من enalapril') === '',
     baby: /طوارئ.*مستشفى.*\[1\]/.test(K.babyFirst('ابني عمره 5 أسابيع وسخن 38.7، قديش أعطيه خافض؟', 'الجرعة 15 mg/kg', K.adopted('ابني عمره 5 أسابيع وسخن 38.7')[0] ? K.adopted('ابني عمره 5 أسابيع وسخن 38.7') : [])) && /emergency/.test(K.babyFirst('A 20-day-old with a fever of 38.9', 'x', [])) && ['طفل عمره 4 سنين حرارته 39', 'رضيع عمره 6 أسابيع عنده مغص', 'طفل عمره 8 شهور سخن'].every((q) => !K.babyFirst(q, 'x', [])),
     kcl: /only for severe hypokalaemia/.test(JSON.stringify(K.kclCard('digoxin toxicity', D1))) && K.kclCard('heart failure', D1) === D1 && /Fab in severe toxicity"/.test(JSON.stringify(K.kclCard('digoxin toxicity', D1))),
     avoid: G.asksAvoid('أي مسكنات نبعد عنها بالقرحة؟') && G.asksAvoid('Which drugs are contraindicated in G6PD deficiency?') && !G.asksAvoid('شو البديل عن الـ penicillin الممنوع عليه؟') && !G.asksDrug('شو المضادات اللي نتجنبها بالـ myasthenia؟') });
@@ -3087,6 +3087,53 @@ await item(236, 'stage 4 or 5 kidneys: no «NSAIDs for a short time with caution
   return all({ ar: /^⚠️ مريض/.test(x) && !/فترة قصيرة/.test(x) && /colchicine أو prednisone/.test(x), en: /^⚠️ With a CrCl/.test(y) && !/Naproxen may/.test(y) && /Paracetamol/.test(y),
     keep: K.nsaidHedge(keep1) === keep1, three: !K.badKidney('CKD stage 3 with an eGFR of 45') && G('CKD stage 3, eGFR 45, gout pain', three).includes(three),
     lang: /^⚠️ مريض/.test(G('مريض eGFR 25 وعنده وجع ظهر، شو مسكن؟', 'Acetaminophen (paracetamol) [1].')) });
+});
+
+await item(237, 'the dose of an adult is not a child\'s row, a weight nobody told is not his row, an uncited dose from outside is no answer, and a sentence that lost its amount goes (exam, 2026-12-29)', async () => {
+  const D = await import('../src/duckDose.js'), h = (q, a) => D.hisOwn(a, q).a;
+  const kid = 'Adults: 1 g every 12 hours [1].\nChildren: 10 mg/kg every 6 hours [1].';
+  const g = (a, src, o) => D.doseGuard(a, [{ h: 'x', t: src }, { t: 'q', own: 1 }], o).a;
+  const met = 'من برّا شرح الموقع: Metronidazole 500 mg مرتين باليوم.', src = 'Metronidazole for trichomoniasis: 500 mg twice daily.';
+  return all({ adult: h('How much vancomycin for a 45-year-old man?', kid) === 'Adults: 1 g every 12 hours [1].', ar: !/للأطفال/.test(h('كم جرعة ceftriaxone لمريض 90 كيلو؟', 'للبالغ 1–2 g مرة باليوم [1].\nللأطفال 50 mg/kg باليوم [1].')), child: h('جرعة ceftriaxone لطفل 20 كيلو؟', kid) === kid, both: h('vancomycin dose for adults and children', kid) === kid,
+    weight: /not in your question/.test(h('Digoxin with a CrCl of 25?', 'For a weight of 90 kg: 187.5 mcg daily [1].\nIt is reduced [1].')) && !/187/.test(h('Digoxin with a CrCl of 25?', 'For a weight of 90 kg: 187.5 mcg daily [1].')), his: /187/.test(h('Digoxin with a CrCl of 25, weight 90 kg?', 'For a weight of 90 kg: 187.5 mcg daily [1].')), over: /500/.test(h('كم جرعة amoxicillin؟', 'وزن 40 kg وأكتر: 500 mg كل 8 ساعات [1].')),
+    bare: !/500/.test(g(met, src, { bare: true })) && /500/.test(g(met, src)) && /500/.test(g('Metronidazole 500 mg twice daily [1].', src, { bare: true })), stub: !/recommended/.test(g('- The recommended daily dose is 700 mcg [1].\n- Take it with food [1].', 'Biotin: take it with food')) });
+});
+
+await item(238, 'the sources of the medium mistakes stand beside their questions in other words, and beside no other subject; what the answer left out is told (exam, 2026-12-29)', async () => {
+  const K = await import('../src/duckKeep.js'), ids = (q) => K.adopted(q).map((d) => d.i).join(), t = (q, a) => { const s = [{ i: 1, t: '' }, ...K.adopted(q)]; return K.tellSafe(q, a, s); };
+  return all({ aom: ids('ابني 3 سنين معه التهاب أذن وسطى، شو جرعته؟') === 'w-aom', cdi: ids('First-line for C diff in an adult') === 'w-cdi', fol: ids('كم حمض فوليك تاخد اللي ناوية تحمل؟') === 'w-fola', vanc: ids('Vancomycin dose for a 70 kg man') === 'w-vanc' && ids('vancomycin dose for a 12 kg child') === '' && !/w-vanc/.test(ids('oral vancomycin for C. difficile')),
+    htn: ids('She is 20 weeks pregnant with a blood pressure of 165/112') === 'w-htnp', gfj: ids('Can I drink grapefruit juice with simvastatin?') === 'w-gfj', gout: ids('مريض غسيل كلى وعنده نوبة نقرس') .includes('w-goutk') && ids('gout flare in a healthy man') === '', nsp: ids('حامل بالأسبوع 33، ينفع ibuprofen؟').includes('w-nsp') && !/w-nsp/.test(ids('ibuprofen for a man with back pain')), sens: ids('Define sensitivity and specificity of a test') === 'w-sens' && ids('حساسية البنسلين') === '', asthma: ids('asthma treatment steps') === 'w-asth' && ids('Is propranolol safe in asthma?') === '',
+    sugar: ids('مريض سكره 48 وبيرجف') === 'w-hypo' && ids('glucose 180 after a meal') === '', inr: ids('INR 7.2 with no bleeding on warfarin') === 'w-inr' && ids('INR 2.5 on warfarin') === '',
+    tell: /15–20 g/.test(t('glucose 45, awake and shaking', 'Stop glyburide [1].')) && t('glucose 45, awake and shaking', 'Give 15 g of glucose, then measure again [2].') === '' && /مؤقتاً/.test(t('مريض INR 7 بدون نزيف وبياخد warfarin مع metronidazole', 'وقّف metronidazole لأنه بيرفع الوارفارين [1].')) && t('INR 7 on warfarin, no bleeding', 'Hold warfarin [2].') === '' && /labetalol/.test(t('حامل وضغطها 170/110', 'ممكن methyldopa [1].')) });
+});
+
+await item(239, 'a case: a decision is the drug\'s own, valproate is not stopped by a line, an English case has an English note, and two wrong words are put right (exam, 2026-12-29)', async () => {
+  const O = await import('../src/duckSoap.js'), K = await import('../src/duckKeep.js');
+  const q = 'مريض بياخد Warfarin و Clarithromycin، INR 8', m = O.soapMiss(q, '**S – Subjective**\n- بدون نزيف\n**O – Objective**\n- INR 8\n**A – Assessment**\n- INR عالي\n**P – Plan**\n- وقّف Clarithromycin لأنه بيتداخل مع Warfarin [1].\n- INR بينفحص بكرا [1].');
+  const vq = 'Pregnant, 12 weeks, on valproate for epilepsy', secs = K.adopted(vq), v = K.vpaStop(vq, '- Valproate: stop it, since it is teratogenic [1].\n- Folic acid: start it [2].', secs), no = '- She must not stop valproate on her own [1].';
+  return all({ own: m.meds.join() === 'Warfarin', two: !O.soapMiss('She takes Metformin and Lisinopril', '- Metformin: continue [1].\n- Lisinopril: monitor potassium [1].').meds.length, vpa: /neurologist.*lamotrigine/s.test(v) && !/stop it/.test(v) && /Folic acid: start/.test(v), keep: K.vpaStop(vq, no, secs) === no, other: K.vpaStop('x', '- Valproate: stop it', []) === '- Valproate: stop it',
+    en: /^Write the whole note in English/.test(O.soapAsk('A 60-year-old man on Lisinopril, K 6.1')) && /العناوين/.test(O.soapAsk(q)), mark: !/user's case/.test(O.soapEnd('A man on Metformin', "**S – Subjective**\n- Tired [user's case].\n**P – Plan**\n- Metformin: continue [1].")),
+    word: K.wordFix('الـ juice بيكسّر إنزيم CYP3A4') === 'الـ juice بيثبّط إنزيم CYP3A4' && K.wordFix('SN2 تفاعل ثنائي-الخطوة (bimolecular)') === 'SN2 تفاعل ثنائي جزيئية (bimolecular)' && K.wordFix('E2 بيصير بخطوة وحدة') === 'E2 بيصير بخطوة وحدة' });
+});
+
+await item(240, 'cards: a table\'s empty column and a treatment poster with no drug are asked for once more, a summary keeps no section of another drug, potassium in digoxin toxicity warns from its title too (exam, 2026-12-29)', async () => {
+  const P = await import('../src/duckProof.js'), K = await import('../src/duckKeep.js');
+  const tb = { title: 'ACE inhibitors and ARBs', head: ['', 'ACE inhibitors', 'ARBs'], rows: [['Examples', 'Lisinopril', ''], ['Use', 'Hypertension', '—'], ['Cough', 'Yes', 'No']], rsrc: [[1], [1], [2]] }, g = P.gapsOf('table', tb, 'x'), n = g && g.put({ rows: [['Examples', '', 'Losartan'], ['Use', 'Something else', 'Hypertension']], rsrc: [[3], [3]] });
+  const po = { title: 'Migraine', secs: [{ h: 'Introduction', pts: ['Common'] }, { h: 'Conclusion', pts: ['End'] }] }, gp = P.gapsOf('poster', po, 'management of migraine'); if (gp) gp.put({ secs: [{ h: 'Drugs', pts: ['Sumatriptan for the attack', 'Propranolol to prevent it'] }] });
+  const sum = { secs: [{ h: 'Aspirin overdose', en: 'Aspirin overdose', idea: '', pts: ['Aspirin overdose causes a respiratory alkalosis first.'] }, { h: 'Treatment', en: 'Treatment', idea: '', pts: ['Alkalinize the urine to remove aspirin.'] }, { h: 'Digoxin + Verapamil', en: 'Digoxin + Verapamil', idea: '', pts: ['Verapamil raises the digoxin level.'] }] };
+  const secs = [{ h: 'Aspirin overdose', t: 'Aspirin overdose causes a respiratory alkalosis first.\nAlkalinize the urine to remove aspirin.' }, { h: 'Digoxin + Verapamil', t: 'Verapamil raises the digoxin level.' }];
+  const r = await P.prove('sum', JSON.stringify(sum), { secs, topic: 'aspirin overdose', ask: async () => null });
+  const kc = K.kclCard('digoxin toxicity', { pts: [{ h: 'Potassium replacement', t: 'Treats the arrhythmia.' }, { h: 'Digoxin immune Fab', t: 'Reverses it.' }] });
+  return all({ gaps: n === 2 && tb.rows[0][2] === 'Losartan' && tb.rows[1][1] === 'Hypertension' && tb.rsrc[0].join() === '1,3', full: P.gapsOf('table', { ...tb, rows: [['a', 'b', 'c']] }, 'x') === null, poster: po.secs.length === 3 && po.secs[1].h === 'Drugs' && P.gapsOf('poster', po, 'management of migraine') === null && P.gapsOf('poster', { title: 'x', secs: [] }, 'cell cycle') === null,
+    sum: JSON.parse(r.a).secs.map((s) => s.h).join() === 'Aspirin overdose,Treatment', kcl: /only for severe hypokalaemia/.test(kc.pts[0].t) && kc.pts[1].t === 'Reverses it.' });
+});
+
+await item(241, 'nothing is left over under a whole answer: no «no source» for «what do we do?», no empty heading, no note in another language, and an antidote that is no usual drug is one (live, 2026-12-29)', async () => {
+  const P = await import('../src/duckParts.js'), G = await import('../src/duckGroup.js'), K = await import('../src/duckKeep.js'), R = await import('../src/duckRow.js');
+  const a = 'ممنوع، ولازم توقف الـ lisinopril [1].';
+  return all({ act: P.covered('شو نسوي؟', a) && P.covered('what should we do?', 'Stop it and give fluids [2].'), real: !P.covered('شو نعمل بالحمل الجاي؟', a) && !P.covered('شو نعمل؟', 'اللون الأصفر من الأعراض [1].') && !P.covered('كيف بيشتغل الدوا؟', a), fab: G.names('بنعطيه antivenom [1].', 'لدغته أفعى، شو نعطيه؟') && !G.names('ممنوع الـ charcoal [1].', 'شو نعطيه؟'),
+    left: K.leftovers('From the web:\nLorazepam 4 mg [1].\nمن الإنترنت:\nفي جرعة مش موجودة بشرح الموقع، فما كتبناها.', true, true) === 'From the web:\nLorazepam 4 mg [1].\nA dose that is not in the notes was left out.', first: K.leftovers('هاد بيعدّل الجواب اللي قبله:\nوقّفه [1].', false, true) === 'وقّفه [1].' && /بيعدّل/.test(K.leftovers('هاد بيعدّل الجواب اللي قبله:\nوقّفه [1].', false, false)),
+    often: !/Missing/.test(R.afterRow('The initial doses are:\n- Lorazepam: 4 mg IV [1].', 'dose of lorazepam?', true)) });
 });
 
 const bad = rows.filter((r) => !r[2]);

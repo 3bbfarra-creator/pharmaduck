@@ -58,7 +58,11 @@ const setApart = (x, a) => {
 };
 // «what dose of metformin?», and the answer says with its source that he takes none (2026-12-27)
 export const refused = (x, a) => /جرع|\bdos(?:e|es|age|ing)\b/i.test(x) && String(a).split('\n').some((l) => /\[\d+\]/.test(l) && BAN.test(ar(l)) && [...subsOf(x)].some((d) => subsOf(l).has(d)));
+// «what do we do?», «what do we give him?» with nothing else in it: a sourced line that acts is its answer (exam, 2026-12-29)
+const BARE_ACT = /^[^\p{L}]*(?:(?:طيب|و?شو|ايش|كيف|لازم|الحل|هلا|هلأ|ب?[نتي]?(?:عمل|سو[يى]|عط[يى]\S*|اخد|تصرف)\S*|له|اله|لها|الها|هو|what|how|should|do|does|i|we|you|to|he|she|him|her|give|is|the|plan|next|now)[^\p{L}]*)+$/iu;
+const DOES = /وق[ّ]?ف|[اأإ]يقاف|بنعط|نعط|ينعط|بياخد|ت[اأ]خد|بد[ّ]?ل|حو[ّ]?ل|ابدا|راقب|دواء مناسب|(?:is|are) (?:given|used|treated)|\b(?:give|stop|hold|start|switch|replace)/i;
 export const covered = (x, a) => {
+  if (BARE_ACT.test(ar(x)) && String(a).split('\n').some((l) => /\[\d+\]/.test(l) && DOES.test(ar(l)))) return true;
   if (setApart(x, a)) return true;
   if (refused(x, a) || verdict(x, a)) return true;
   const w = words(x).filter((y) => !ASKING.has(y)).map(bare);

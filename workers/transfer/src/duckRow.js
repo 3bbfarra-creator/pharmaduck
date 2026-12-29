@@ -75,7 +75,7 @@ const say = (k, en) => (k === '24' ? (en ? 'once daily' : 'مرة باليوم')
 const keysOf = (l) => { const s = new Set(l.map((d) => d.keys.filter((k) => /^\d+$/.test(k)).join('-'))); return s.size === 1 && Array.from(s)[0] ? Array.from(s)[0] : ''; };
 const sayAll = (k, en) => { const l = k.split('-'); return l.length > 1 ? (en ? `every ${l.join('–')} hours` : `كل ${l.join('–')} ساعات`) : say(l[0], en); };
 // given once, or a limit, or the whole day's
-const ONCE = /loading|\bstat\b|single|one[- ]time|\bonce\b|bolus|initial(?:ly)?|max|up to|exceed|per day|\/\s*day|total|daily|a day|infusion|puff|\bprn\b|as needed|dialysis|times? (?:a|per|daily)|divided|تحميل|تتجاوز|يتجاوز|جرعة (?:وحدة|واحدة|مفردة|أولى)|[أا]قصى|القصوى|باليوم|يومي|بخ|غسيل|عند اللزوم|(?:مرات|مرتين|مرة)|كل \d/i;
+const ONCE = /loading|\bstat\b|single|one[- ]time|\bonce\b|bolus|initial(?:ly)?|max|up to|exceed|per day|\/\s*day|total|daily|a day|infusion|puff|\bprn\b|as needed|dialysis|times? (?:a|per|daily)|divided|تحميل|تسريب|تنقيط|على مدى|خلال \d|over \d|تتجاوز|يتجاوز|جرعة (?:وحدة|واحدة|مفردة|أولى)|[أا]قصى|القصوى|باليوم|يومي|بخ|غسيل|عند اللزوم|(?:مرات|مرتين|مرة)|كل \d/i;
 const MISS = ['ناقص بالمصدر: كل كم ساعة بتنعطى هالجرعة.', 'Missing in the source: how often this dose is given.'];
 export const isMissNote = (l) => MISS.includes(String(l).trim());
 const same = (x, d) => x.dim === d.dim && x.kind === d.kind && d.vals.every((v) => x.vals.includes(v));
@@ -123,7 +123,7 @@ export function afterRow(a, asked, dose) {
     if (dose && mine.length && of.length && !of.some((k) => mine.includes(k))) { cut++; return false; }
     return true;
   });
-  ls.forEach((l, i) => { const s = digits(l), ds = dosesOf(s).filter((d) => isDose(d) && ['m', 'u'].includes(d.dim) && !d.kind.includes('r')); if (ds.length && ds.every((d) => !d.freq.length && !d.day) && !ONCE.test(ar(s)) && !ONCE.test(s) && !(ls[i + 1] && dosesOf(digits(ls[i + 1])).length === 0 && ONCE.test(ls[i + 1]))) miss = true; });
+  ls.forEach((l, i) => { const s = digits(l), ds = dosesOf(s).filter((d) => isDose(d) && ['m', 'u'].includes(d.dim) && !d.kind.includes('r')); if (ds.length && ds.every((d) => !d.freq.length && !d.day) && !ONCE.test(ar(s)) && !ONCE.test(s) && !ONCE.test(ls.slice(0, i).reverse().find((x) => /[:：]\**\s*$/.test(x)) || '') && !(ls[i + 1] && dosesOf(digits(ls[i + 1])).length === 0 && ONCE.test(ls[i + 1]))) miss = true; });
   if (dose && miss) ls.push(MISS[en ? 1 : 0]);
   return { a: ls.join('\n'), cut, miss: dose && miss };
 }
