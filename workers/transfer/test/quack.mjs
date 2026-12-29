@@ -3242,6 +3242,15 @@ await item(250, 'an adopted dose passes the allergy check too: no amoxicillin fo
   return all({ asked: is.every((q) => D(q)) && !not.some((q) => D(q)), allergy: !/\d ?(?:mg|ملغ)/.test(al.a), folic: /0\.4 to 0\.8 mg/.test(fo.a) && /4 to 5 mg/.test(fo.a) }) || `${al.a}\n--\n${fo.a}`;
 });
 
+await item(251, '«شكل» is a structure, with the drug from what the router understood, and no «I cannot draw» stands over the drawing (owner, 2026-12-29)', async () => {
+  const M = await import('../src/duckMol.js'), w = (q, b = {}, r = {}) => M.withMols({ a: 'x', chk: { v: 'site' }, ...r }, { q, ...b });
+  const is = (r, x) => (r.structures || []).join() === x;
+  return all({ follow: is(w('طيب كيف شكله؟', { parts: ['propranolol'] }), 'propranolol'), mean: is(w('ارسمه', { mean: 'The chemical structure of propranolol' }), 'propranolol'), ar: is(w('شكل الديجوكسين', { parts: ['digoxin'] }), 'digoxin'), risky: is(w('ورجيني شكل الـ lithium carbonate', { parts: [] }, { structures: ['lithium carbonate'] }), 'lithium carbonate'),
+    family: w('اعطيني أشكال الـ barbiturates').chem === 1 && !w('شكل الـ endospore').chem, forms: !('structures' in w('شو الأشكال الصيدلانية للـ naproxen؟')) && !('structures' in w('dosage forms of naproxen')) && !('structures' in w('تأثير الـ clozapine على صورة الدم وأعراضه')), adverb: !(w('كيف بيشتغل بشكل عام؟', { parts: ['naproxen'] }).structures || []).length,
+    empty: /تركيبه/.test(w('شكل الـ naproxen', {}, { chk: { v: 'none' } }).a) && !('structures' in w('ليش الـ naproxen؟', {}, { chk: { v: 'none' } })),
+    cant: M.noCant('بقدر أشرحلك، بس ما بقدر أرسم تركيبات كيميائية. فيه حلقة naphthalene.', 'ارسم naproxen') === 'فيه حلقة naphthalene.' && M.noCant("I can't draw images. It has a naphthalene ring.", 'draw naproxen') === 'It has a naphthalene ring.' && M.noCant('ما بقدر أرسم.', 'شو جرعة naproxen؟') === 'ما بقدر أرسم.' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
