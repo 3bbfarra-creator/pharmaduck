@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, babyFirst, tellSafe, nsaidHedge, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -41,7 +41,7 @@ import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
-import { noHeads, doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount } from './duckDose.js';
+import { noHeads, doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
 import { ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
@@ -49,7 +49,7 @@ import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { noMark, noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
-import { prove, needsProof, PROOF_SYS, readJson } from './duckProof.js';
+import { prove, needsProof, PROOF_SYS, readJson, gapsOf } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
 import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
@@ -1420,7 +1420,8 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   a = String(a).split('\n').filter((l) => !isWeightLine(l)).join('\n');
   a = a.replace(/[ \t]*(?:كل|every)\s*0+\s*(?:ساع\S*|hours?|h)(?![\p{L}])/giu, '');   // a label's empty cell
   if (!mcq && !page) a = matchRow(a, secs, full);
-  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked) });
+  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked), bare: !mcq && !page && !web && doseAsked(asked) });
+  if (!mcq && !page && !own) { const h = hisOwn(g.a, full); if (h.cut) g.a = h.a; }
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
   const fact = factOf(asked), gs = fact ? [] : groupsOf(stemOf(about));
@@ -1448,6 +1449,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   if (!mcq && !page && doseAsked(asked)) b = byWeight(b, secs, asked);
   return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, miss, group: r.cut, noDrug: !fact && !some && !ownPair(asked, b) && !verdict(asked, b) && !(doseAsked(asked) && !r.cut && subsOf(asked).size && /\[\d/.test(b) && givesDose(b)) && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
+const EXPLAIN = /^\s*(?:[اأ]?شرح|فه?ّ?مني|وضّ?ح|explain|describe)/i;
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results
 const AGE_ROW = 'جرعة طفل بجدول أعمار: عمره إذا كان بآخر سطر وبأول اللي بعده (2–4 و4–6، وعمره 4)، سطره هو التاني.';
 const BEST = /(?:[أا]نسب|[أا]فضل|\bbest|most suitable)\s+(?:الـ?\s*)?(?:مضاد|دوا|علاج|خيار|مسكن|antibiotic|drug|treatment|option|choice|painkiller)|^\s*(?:(?:شو|ايش|أي|اي|what|which)\s+(?:هو\s+|is\s+(?:the\s+)?)?)?(?:the\s+)?(?:ال)?(?:[أا]نسب|[أا]فضل|best|suitable)/i;
@@ -2129,7 +2131,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // a deck, a summary, a table, a case… have the same sources beside them as a question does: KCl went into a deck on digoxin with no warning (2026-12-28)
   const tooled = ['deckfill', 'deck', 'sum', 'cards', 'table', 'flow', 'poster', 'viva', 'exam', 'soap', 'hot', 'mnemo'].includes(body.mode);
   const topic0 = tooled ? `${norm(body.find)}\n${body.mode === 'soap' ? q : q.slice(0, 200)}` : `${q}\n${mean}`;
-  const ad = (!mode || tooled) && !hints && !page.length ? adopted(topic0) : [];
+  const ad = (!mode || tooled || mode === 'ddi') && !hints && !page.length ? adopted(topic0) : [];
   secs = [...secs, ...ad];
   const xt = al && !hints ? crossSays(al, secs) : null;
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
@@ -2140,7 +2142,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v84|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v85|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2273,7 +2275,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // a tool's JSON: the numbers (step 2; the card shows them)
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.t}`), file ? file.t : '', seen].join('\n');
     // …and every point against its source: the same substance and the same claim, or it is written again or left out (duckProof.js)
-    let rev = null, warn = null;
+    let rev = null, warn = null, srcMore = null;
     if (prose) {
       const j = readJson(raw);
       if (j) {
@@ -2296,12 +2298,20 @@ async function duckOf(path, body, env, now, ip, origin) {
       const r = await prove(mode0, raw, { secs, extra: [file ? { h: `ملف الطالب «${file.n}»`, t: file.t } : null, seen ? { h: 'صورة الطالب', t: seen } : null].filter(Boolean), topic: norm(body && body.find).slice(0, 200), lang: body && body.lang === 'en' ? 'en' : '',
         ask: async (p) => { const ms = proofEnd - Date.now(); if (ms < 3000) return null; const g = (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, skip: new Set([got.p]), hedge, within: care ? ms : Math.min(ms, 16000) })) || (await answer(env, day, p, null, PROOF_SYS, false, 3000, { ...opt, hedge, within: Math.max(1000, proofEnd - Date.now()) })); return g ? g.a : null; } });
       if (r) { raw = r.a; rev = r.rev; if ((rev.n && !rev.by) || rev.none) keep = false; } else keep = false;   // unreadable, so nobody read it over
+      // a table's empty cells, a poster on a treatment with no drug: looked for by their own names and written once more, free
+      const j1 = r && !rev.none ? readJson(raw) : null, gap = j1 && !file && !seen ? gapsOf(mode0, j1, norm(body.find)) : null;
+      if (gap && Date.now() - now < 45000) {
+        const more = (await find(env, origin, { q: gap.find[0], parts: gap.find.slice(1), few: true }).catch(() => [])).filter((d) => !secs.some((x) => x.i === d.i)), ws = [...secs, ...more];
+        const g2 = await answer(env, day, promptOf(gap.ask, ws, [], mode, { en: body.lang === 'en' }), null, TOOL_SYS, false, 1500, { hedge: 4000, within: 14000, skip: new Set([got.p]) }), j2 = g2 ? readJson(g2.a) : null;
+        const p2 = j2 ? await prove(mode0, JSON.stringify(j2), { secs: ws, topic: norm(body.find).slice(0, 200), lang: body.lang === 'en' ? 'en' : '', ask: async (p) => { const g = await answer(env, day, p, null, PROOF_SYS, false, 1500, { skip: new Set([g2.p]), hedge: 4000, within: 12000 }); return g ? g.a : null; } }) : null;
+        if (p2 && p2.rev.by && !p2.rev.none && gap.put(readJson(p2.a))) { raw = JSON.stringify(j1); if (more.length) srcMore = srcOf(ws); }
+      }
     }
     { const j = tooled || mode0 === 'calcx' ? readJson(raw) : null;
       if (j && tooled) raw = JSON.stringify(kclCard(topic0, j));
       const k = j && mode0 === 'calcx' ? babyFirst(q, '', []) : '';
       if (k) raw = JSON.stringify({ ...j, note: [k, j.note].filter(Boolean).join(' ') }); }
-    out = { a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(textIn(readJson(raw)) || raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
+    out = { ...(srcMore ? { src: srcMore } : {}), a: raw, by: got.by, chk: { nums: mode0 === 'calcx' ? [] : numCheck(textIn(readJson(raw)) || raw.replace(/[{}[\]"]|,(?!\d{3})/g, ' '), srcText).map((x) => ({ n: x.n })), ...(rev ? { rev } : {}), ...(warn ? { warn } : {}) } };
     if (rev && rev.none) return [200, { src, ...out, cached: false, left: await back() }];
   } else if (mode === 'patient' || mode === 'quiz') {
     raw = noTag(raw);
@@ -2535,6 +2545,11 @@ async function duckOf(path, body, env, now, ip, origin) {
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numsIn(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
     }
+    // «explain X with an example»: the example alone was left, and what X is was not said (exam, 2026-12-29)
+    if (!mode && !done && !hints && !page.length && !risky && !file && !seen && EXPLAIN.test(q) && tr.a.replace(/\[\d+\]/g, '').trim().length < 260 && raw.length > tr.a.length * 1.3) {
+      const r = await again('ابدأ بتعريف المطلوب وكيف بيصير، بعدين المثال. ');
+      if (r && r.t.a.length > tr.a.length) { got = r.g; tr = r.t; src2 = null; }
+    }
     // the review may have changed the choice, or taken the verdict out
     const jd = judged(tr.a);
     if (jd !== tr.a && tr.chk) { const lc = lineCheck(jd, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, v: lc.v } }; }
@@ -2543,10 +2558,10 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noMark(q, noYes(onceSaid(notDirect(tr.a, src2 || secs)))) };
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
     if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
-    if (!isJson(mode)) tr = { ...tr, a: metLow(tr.a) };
+    if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(tr.a)), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(q, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(q) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
-    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && !mode && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
+    out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && (!mode || (mode === 'ddi' && !pairs.length)) && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }
     // Gemma misreads a structure now and then (2026-12-23: two right matches called wrong), so its verdict on a drawing is not given as sure

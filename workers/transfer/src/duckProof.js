@@ -252,9 +252,35 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   // a slide on the classes or the examples that speaks of one drug alone («Furosemide… Lasix… tablets», 2026-12-25) is written again
   if (by) slides.forEach((x) => { const ds = subsOf(A(x.pts || x.points).map((y) => (y ? `${S(y.h)} ${S(y.t || y)}` : '')).join('\n')); if (/classif|\btypes\b|examples|generations|تصنيف|أنواع|انواع|أمثلة/i.test(S(x.t)) && ds.size === 1 && A(x.pts || x.points).length > 1) off.add(x); });
   if (mode === 'deckfill') { if (off.size) { rev.off = off.size; rev.cut += off.size; } j.slides = A(j.slides).filter((s) => s && !off.has(s) && A(s.pts || s.points).length); }
+  /* a section of another drug, or all of it from passages that never name the subject: «Ciprofloxacin + Theophylline» and «taking samples» in a summary on
+     paracetamol poisoning (exam, 2026-12-29) */
+  if (mode === 'sum' && top.size && !extra.length) {
+    const names = (s) => subsOf(`${S(s.h)} ${S(s.en)}`), headOf = (s) => S(s.h) + (S(s.en) ? ` (${S(s.en)})` : ''), from = new Map();
+    pts.forEach((p, i) => { const x = st[i]; if (x.l && (x.is === 'ok' || x.is === 'fix')) from.set(p.head, [...(from.get(p.head) || []), ...x.l.map((l) => l.k)]); });
+    const named = (k) => secs[k] && meet(subsOf(`${secs[k].h || ''} ${secs[k].en || ''} ${secs[k].t}`), top), left = A(j.secs).filter((s) => { if (!s) return false; const n = names(s), ks = from.get(headOf(s)) || []; return !(n.size && !meet(n, top)) && !(ks.length && !ks.some(named)); });
+    if (left.length > 1) j.secs = left;
+  }
   if (mode === 'sum') j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));
   if (mode === 'poster') j.secs = A(j.secs).filter((s) => s && A(s.pts).length);
   // nothing proven is left of it
   if (rev.cut && !pointsOf(mode, j, topic).length) rev.none = 1;
   return { a: JSON.stringify(j), rev };
+}
+
+/* What a table or a poster came back without (exam, 2026-12-29): the thiazides' column with no example and no use, a poster on the management of asthma
+   with no drug in it. → { find: what to look for, ask, put(j2) } or null; asked for once more, and proven like the rest */
+const empty = (c) => !S(c) || /^[—–-]+$/.test(S(c));
+export function gapsOf(mode, j, topic) {
+  if (mode === 'table') {
+    const hd = A(j.head).map(S), rows = A(j.rows).filter((r) => A(r).slice(1).some((c) => !empty(c))), at = rows.flatMap((r) => hd.map((h, c) => ({ r, c })).filter((x) => x.c && empty(r[x.c])));
+    if (hd.length < 3 || !hd.some((_, c) => at.filter((x) => x.c === c).length > 1)) return null;
+    const cols = [...new Set(at.map((x) => x.c))];
+    return { find: cols.map((c) => `${hd[c]} ${at.filter((x) => x.c === c).map((x) => S(x.r[0])).join(' ')}`),
+      ask: `جدول المقارنة «${S(j.title)}» فيه خانات فاضية. عبّي الفاضي بس، من المقاطع، بنفس لغة الجدول وبقصر باقي الخانات. اللي مش بالمقاطع اكتبه «—».\n${cols.map((c) => `- «${hd[c]}»: ${at.filter((x) => x.c === c).map((x) => `«${S(x.r[0])}»`).join('، ')}`).join('\n')}\nالصيغة: {"title":"...","head":${JSON.stringify(hd)},"rows":[["اسم الناحية زي ما هو","...", "..."]]}، والخانات اللي مش مطلوبة اتركها "".`,
+      put: (k) => { let n = 0; A(k && k.rows).forEach((r) => { const to = rows.find((x) => S(x[0]) === S(A(r)[0])); if (!to) return; const was = n; hd.forEach((_, c) => { if (c && empty(to[c]) && !empty(r[c])) { to[c] = S(r[c]); n++; } }); const i = A(j.rows).indexOf(to), src = A(A(k.rsrc)[A(k.rows).indexOf(r)]); if (n > was && src.length && Array.isArray(j.rsrc)) j.rsrc[i] = Array.from(new Set([...A(j.rsrc[i]), ...src])).slice(0, 4); }); return n; } };
+  }
+  if (mode === 'poster' && /manag|treat|therap|علاج|تدبير/i.test(topic) && subsOf(A(j.secs).map((s) => A(s && s.pts).join(' ')).join(' ')).size < 2) return { find: [`${topic} drugs first line stepwise`],
+    ask: `بوستر «${S(j.title)}» عن علاج، وما فيه ولا دوا. اكتب قسم واحد زيادة عن الأدوية: أسماؤها ومتى بينستعمل كل واحد، 3–5 نقاط قصيرة من المقاطع، بنفس لغة البوستر.\nالصيغة: {"title":"...","secs":[{"h":"...","pts":["..."]}],"key":[],"refs":[]}`,
+    put: (k) => { const s = A(k && k.secs).find((x) => x && subsOf(A(x.pts).join(' ')).size); if (!s) return 0; const at = j.secs.findIndex((x) => /conclu|خلاص|خاتم/i.test(S(x && x.h))); j.secs.splice(at < 0 ? j.secs.length : at, 0, s); return 1; } };
+  return null;
 }

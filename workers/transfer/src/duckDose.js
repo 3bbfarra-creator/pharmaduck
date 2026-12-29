@@ -227,6 +227,8 @@ function cutLine(line, spans, whole = false) {
   let x = kept.replace(/\*\*\s*\*\*/g, '').replace(/\(\s*[،,]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/\(\s+/g, '(').replace(/([،,:])\s*(?=[.؛;،,])/g, '').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
   x = mend(x);
   if (!/[\p{L}]{2,}/u.test(x.replace(REF, '').replace(/^\s*(?:alternatively|also|additionally|كمان|كذلك|أيضاً|أو)(?![\p{L}])/iu, ''))) return '';
+  // «The recommended [2].»: the amount was the sentence (exam, 2026-12-29)
+  if (/^(?:the|a|an|its|her|his)?\s*(?:usual|recommended|typical|standard|maximum|daily|adult|starting|initial|total|dose|dosage|الموصى به|المعتاد|المنصوح)(?:\s+(?:adult|daily|oral|starting|dose|dosage|amount|intake|is))*[\s.*]*$/iu.test(x.replace(REF, '').trim())) return '';
   // «For a patient with a CrCl of 25 mL/min [1].»: whom it is for, and no more
   if (/^(?:for|in)\s(?!.*\b(?:is|are|was|were|should|can|may|must|use|give|avoid|reduce|adjust|needs?|requires?)\b)[^،,:]*$/iu.test(x.slice(0).replace(REF, '').trim())) return '';
   // «الجواب: 40 mg»: what is left is only the label (a drug's name still says something)
@@ -259,7 +261,7 @@ function workedOut(line, have) {
   return out;
 }
 // texts: every source of the answer ({ h, t }), and the student's own words ({ t, own: 1 }) · en: an English answer
-export function doseGuard(a, texts, { web = false, whole = false } = {}) {
+export function doseGuard(a, texts, { web = false, whole = false, bare = false } = {}) {
   const lines0 = String(a).split('\n').filter((l) => !isDoseNote(l));
   const had = String(a).split('\n').find(isCutNote) || '';
   const src = readSources(texts), qDrugs = texts.filter((x) => x.own).flatMap((x) => drugsOf(String(x.t)).map((d) => d.w));
@@ -272,7 +274,9 @@ export function doseGuard(a, texts, { web = false, whole = false } = {}) {
   const nextDrugs = (i) => { const l = lines0.slice(i + 1).find((x) => drugsOf(x).length); return l ? drugsOf(l).map((d) => d.w).slice(0, 1) : []; };
   let cut = 0, last = [];
   const gone = new Set();
+  let outside = false;   // under «outside the notes»
   const lines = lines0.map((l, i) => {
+    if (OUT_RE.test(l)) outside = true;
     if (OUT_RE.test(l) && l.replace(/[:：*\s]+$/, '').length < 45 && !new RegExp(AMT.source, 'iu').test(digits(l))) return l;
     workedOut(l, have).forEach((k) => made.add(k));
     const s = digits(l), here = drugsOf(l).map((d) => d.w), ds = dosesOf(l);
@@ -283,7 +287,9 @@ export function doseGuard(a, texts, { web = false, whole = false } = {}) {
       const drugs = d.drugs.length ? d.drugs : last.length ? last : nextDrugs(i).length ? nextDrugs(i) : qDrugs;
       const gap = s.slice(d.from, d.at);
       const loose = strange.length && (!d.bound || strange.some((w) => gap.toLowerCase().includes(w.toLowerCase())) || /[.؛;،,]/.test(gap));
-      const b = backing(d, drugs, src, loose ? null : d.bound ? d.drugs : [...drugs, ...last, ...nextDrugs(i), ...qDrugs]);
+      // the dose was the question: «outside the notes: 500 mg twice a day» with no source passed, since a slide gives that dose for another illness (metronidazole
+      // for C. difficile, 2026-12-29). There only the student's own words back it
+      const b = backing(d, drugs, bare && outside && !/\[\d/.test(l) ? src.filter((x) => x.own || x.mine) : src, loose ? null : d.bound ? d.drugs : [...drugs, ...last, ...nextDrugs(i), ...qDrugs]);
       const f = d.freq[0];
       if (b.st === 'ok') {
         const fs = b.hits.map((h) => h.form).filter(Boolean);
@@ -372,4 +378,28 @@ export function noHeads(a, dose = false) {
   if (dose) ls = ls.filter((l) => !(kind(l) === 2 && l.length < 110 && /^\s*[-•*]\s+(?:if|when|for|إذا|لو|لما)\s/i.test(l) && !/[,،:]\s*\S/.test(l.replace(/\[\d+\]/g, '').slice(4)) && !dosesOf(l).length));
   const head = (l) => /^\s*(?:\d+[.)]|[-•*])\s.*[:：]\s*(?:\*\*)?\s*$/.test(l);
   return ls.filter((l, i) => { if (!head(l)) return true; const n = ls.slice(i + 1).find((x) => x.trim()); return !!n && (kind(n) > kind(l) || (kind(n) === kind(l) ? /^\s/.test(n) && !/^\s/.test(l) : !/[:：]\s*$/.test(n))); }).join('\n').replace(/\n{3,}/g, '\n\n');
+}
+
+/* The dose of an adult: a line on children or infants is not his («10 mg/kg» of a child's row times 80 kg came as his dose of vancomycin, 2026-12-29). And
+   a table's row for a weight nobody told («100 kg: 250 mcg», for «his CrCl is 20») is not his answer either */
+const ADULT = /\badults?\b|بالغ|(?<!\p{L})(?:رجل|مرا?ه|ختيار|حامل|مرضع)(?!\p{L})|(?:عمر\S*|aged?|age of)\s*(?:1[89]|[2-9]\d)(?!\d)|(?<!\d)(?:1[89]|[2-9]\d)[- ]?(?:years?|yrs?|سن[ةه])/iu;
+const KIDL = /child|infant|neonat|newborn|p(?:a)?ediatric|(?<!\p{L})(?:ال|لل|ل|و|ب)*(?:طفل|اطفال|رضيع|رضع|مواليد|خدج)(?!\p{L})/iu;
+export function hisOwn(a, q) {
+  const s = ar(digits(q)), kid = KIDL.test(s) || /ابن[يه]|بنت[يه]|\b(?:son|daughter|baby|boy|girl)\b/i.test(s), kg = +((s.match(/(\d{2,3})(?:\.\d+)?\s*-?\s*(?:kg|kilo|كيلو|كغ|كجم)/i) || [])[1] || 0), adult = !kid && (ADULT.test(s) || kg >= 50);
+  let cut = 0, w = false;
+  const out = String(a).split('\n').map((l) => {
+    const cs = l.split(/(?<=[.؛;](?:\s*\[\d{1,2}\])*)\s+(?!\[)/), keep = cs.filter((c) => {
+      const t = ar(digits(c));
+      if (!dosesOf(c).some((d) => isDose({ ...d, measured: false }))) return true;
+      if (adult && KIDL.test(t) && !/adult|بالغ|كبار/i.test(t)) return false;
+      const m = kg ? null : t.match(/(?:وزن\S*|weigh\w*|weight)[^\d\n<>≥≤]{0,14}(\d{2,3})\s*(?:kg|كغ|كيلو|كجم)(?!\s*(?:و[اأ]ك[تث]ر|or more|\s*(?:-|–|to)))/i);
+      if (m && +m[1] !== 70 && !new RegExp(`(?<!\\d)${m[1]}(?!\\d)`).test(s)) { w = true; return false; }
+      return true;
+    });
+    if (keep.length === cs.length) return l;
+    cut++;
+    return keep.join(' ').trim();
+  }).filter((l, i) => l || !String(a).split('\n')[i].trim());
+  if (w) out.push(/[\u0600-\u06FF]/.test(q) ? 'الجدول بالمصدر بيعطي الجرعة حسب الوزن كمان، ووزنه مش مكتوب بسؤالك: اكتبه وبنشوف سطره.' : 'The table in the source goes by weight too, and his weight is not in your question: tell me and we will find his row.');
+  return { a: out.join('\n'), cut };
 }

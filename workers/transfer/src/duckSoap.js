@@ -13,13 +13,13 @@ const LABS = [
   ['Na', /\bNa\+?(?![a-z])|sodium level|صوديوم|hyponat|hypernat/i, (x) => x < 125 || x > 155, 'sodium'],
   ['eGFR', /e?gfr|cr\s?cl|clearance|تصفية|كلى|كلوي|renal|kidney/i, (x) => x < 30, 'renal impairment'],
   ['INR', /\binr\b/i, (x) => x > 4.5, 'INR'],
-  ['glucose', /glucose|blood sugar|سكر (?:ال)?دم|hypoglyc|hyperglyc/i, (x) => x < 70 || x > 300, 'glucose'],
+  ['glucose', /glucose|blood sugar|(?<!\p{L})(?:ال)?سكر(?:ه|ها)?(?: (?:ال)?دم)?(?!\p{L})|hypoglyc|hyperglyc/iu, (x) => (x >= 15 && x < 70) || x > 300, 'glucose'],
   ['SpO2', /spo2|o2 sat|saturation|أكسجين|اكسجين/i, (x) => x < 90, 'oxygen saturation'],
   ['Hb', /\bh(?:b|gb)\b|hemoglobin|haemoglobin|هيموغلوبين/i, (x) => x < 7, 'hemoglobin'],
   ['QTc', /\bqtc?\b/i, (x) => x > 500, 'QT prolongation'],
 ];
 // a value of the question that cannot wait: which line of the plan it needs, no more; what to do is the sources' to say
-export const criticalOf = (q) => LABS.flatMap(([n, re, bad, en]) => { const s = digits(q), m = s.match(new RegExp(`(?:${re.source})[^\\d\\n،,;.]{0,18}(\\d{1,4}(?:\\.\\d+)?)`, 'i')); return m && bad(+m[1]) ? [{ n, re, v: m[1], en: (HILO[n] || [])[+m[1] > HILO_AT[n] ? 1 : 0] || en }] : []; });
+export const criticalOf = (q) => LABS.flatMap(([n, re, bad, en]) => { const s = digits(q).replace(/(?:عمر\S*|\baged?)\s*\d+|\d+[- ]?(?:سن[ةه]|years?|yrs?|يوم|شهر)/gi, ' '), m = s.match(new RegExp(`(?:${re.source})[^\\d\\n،,;.]{0,18}(\\d{1,4}(?:\\.\\d+)?)`, re.flags)); return m && bad(+m[1]) ? [{ n, re, v: m[1], en: (HILO[n] || [])[+m[1] > HILO_AT[n] ? 1 : 0] || en }] : []; });
 const HILO_AT = { K: 4, Na: 140, glucose: 150 }, HILO = { K: ['hypokalemia', 'hyperkalemia'], Na: ['hyponatremia', 'hypernatremia'], glucose: ['hypoglycemia', 'hyperglycemia'] };
 // what the sources are searched for: what each critical value needs, and his drugs in his diseases
 export const soapParts = (q, ill = '') => { const m = medsOf(q); return [...criticalOf(q).map((v) => `${v.en} treatment and drugs to stop`).slice(0, 2), ...[0, 3].map((i) => m.slice(i, i + 3).join(' ')).filter(Boolean).map((x) => `${x} ${ill} contraindication caution`.replace(/\s+/g, ' '))].slice(0, 4); };
@@ -29,10 +29,16 @@ const blockAt = (a) => { const o = { S: [], O: [], A: [], P: [] }; let k = ''; S
 // → what an answer still misses, in words for the next writer
 export function soapMiss(q, a) {
   const ls = String(a).split('\n'), b = blockAt(a), plan = b.P.join('\n');
-  const meds = medsOf(q).filter((w) => !ls.some((l, i) => meet(subsOf(l), subsOf(w)) && DECIDE.test(l + ' ' + (/[:：]\**\s*$/.test(l) ? ls[i + 1] || '' : '')))), vals = criticalOf(q).filter((v) => !v.re.test(plan.replace(HEAD, '')) && !(v.n === 'glucose' && /سكر|glucagon|غلوكاجون|جلوكاجون|dextrose|دكستروز/i.test(plan)));
+  // the decision is the drug's own when it is the first one its sentence names: «stop ciprofloxacin, since it interacts with warfarin» decides nothing on warfarin (exam, 2026-12-29)
+  const own = (l, w) => l.split(/(?<=[.؛;])\s+/).some((c) => { const d = drugsOf(c)[0]; return d && meet(subsOf(d.w), subsOf(w)) && DECIDE.test(c); }) || (/^[^:：]{2,60}[:：]/.test(l) && meet(subsOf(l.split(/[:：]/)[0]), subsOf(w)) && DECIDE.test(l));
+  const meds = medsOf(q).filter((w) => !ls.some((l, i) => own(l + ' ' + (/[:：]\**\s*$/.test(l) ? ls[i + 1] || '' : ''), w))), vals = criticalOf(q).filter((v) => !v.re.test(plan.replace(HEAD, '')) && !(v.n === 'glucose' && /سكر|glucagon|غلوكاجون|جلوكاجون|dextrose|دكستروز/i.test(plan)));
   return { meds, vals, heads: ['S', 'O', 'A', 'P'].filter((k) => b[k].length < 2 && !(b[k][0] || '').replace(HEAD, '').replace(/[^\p{L}]/gu, '').slice(24)) };
 }
-export const soapAsk = (q) => { const m = medsOf(q), v = criticalOf(q); return [
+export const soapAsk = (q) => { const m = medsOf(q), v = criticalOf(q); return (String(q).match(/[\u0600-\u06FF]{2,}/g) || []).length < 2 ? [
+  'Write the whole note in English. The titles exactly so, each on its own line: **S – Subjective**, **O – Objective**, **A – Assessment**, **P – Plan**. Labs and vital signs go under O. No title without content, and no "[user\'s case]" marks.',
+  m.length ? `The patient takes: ${m.join(', ')}. Under P write one line for each: stop, continue, adjust or monitor, with the reason and the source number.` : '',
+  v.length ? `A value that cannot wait: ${v.map((x) => `${x.n} = ${x.v}`).join(', ')}. The first step under P is about it.` : '',
+  'Suggest a new drug only when the passages say it for a patient like this one.'].filter(Boolean).join('\n') : [
   'العناوين زي هيك بالزبط، كل واحد بسطر لحاله: **S – Subjective**، **O – Objective**، **A – Assessment**، **P – Plan**. التحاليل والعلامات الحيوية (K, eGFR, BP…) بـ O، مش بـ S. ما تترك عنوان بدون محتوى.',
   m.length ? `المريض بياخد: ${m.join('، ')}. بالـ P اكتب سطر لكل واحد منهم: «وقّف» أو «كمّل» أو «عدّل» أو «راقب»، مع السبب ورقم المصدر.` : '',
   v.length ? `قيمة ما بتستنى: ${v.map((x) => `${x.n} = ${x.v}`).join('، ')}. أول خطوة بالـ P بتكون عنها.` : '',
@@ -53,7 +59,7 @@ const LABLINE = new RegExp(`(?:${LABS.map((x) => x[1].source).join('|')}|\\bB\\.
 export function soapEnd(q, a, lost = []) {
   const en = !/[\u0600-\u06FF]/.test(q);
   // «Hydrochlorothiazide من الخيارات لمريض الكلى» under «stop it»: a line for «which drug?», no part of a note
-  let ls = onceSoap(q, a).split('\n').filter((l) => !/^[\s\-•*]*[^.:]{2,90}(?:من الخيارات|من أدوية الاختيار|(?:is an option|are options) in)[^.]*\.?\s*$/.test(l));
+  let ls = onceSoap(q, a).replace(/[ \t]*\[(?:user'?s?|patient'?s?|the) case\]/gi, '').split('\n').filter((l) => !/^[\s\-•*]*[^.:]{2,90}(?:من الخيارات|من أدوية الاختيار|(?:is an option|are options) in)[^.]*\.?\s*$/.test(l));
   // «- K 5.8» under S goes to O
   const at = {}; ls.forEach((l, i) => { const m = l.match(HEAD); if (m && at[m[1].toUpperCase()] === undefined) at[m[1].toUpperCase()] = i; });
   if (at.S !== undefined && at.O > at.S) {

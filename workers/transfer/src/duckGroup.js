@@ -439,7 +439,7 @@ const PICK = /(?<!\p{L})(?:شو|اي|ايش)\s+(?:هو\s+|هي\s+)?(?:ال)?(?:�
    alternative was found» (live, 2026-12-28). What is forbidden to him was cut before this; never with an allergy */
 export const ownPair = (q, a) => { const ds = new Set(found(q).filter((d) => !d.cls).map((d) => d.id)), mine = subsOf(q); return ds.size > 1 && !allergyOf(q).any && /مقارن|قارن|فرق|افضل|احسن|ولا|\bcompar\w*|\bdifference|\bversus\b|\bvs\b|\bor\b|\bbetter\b/iu.test(ar(q)) && [...mine].filter((x) => String(a).split('\n').some((l) => /\[\d/.test(l) && meet(subsOf(l), new Set([x])))).length > 1; };
 export const asksPick = (q) => (PICK.test(ar(q)) || (asksDrug(q) && isSpecial(q) && !YESNO.test(ar(q)))) && !/جرع|\bdos(?:e|es|age|ing)\b|\bavoid|نتجنب|نبعد/iu.test(ar(q));
-const PLAIN = /\bantacids?\b|\bORS\b|oral rehydration|\blaxatives?\b|desensiti[sz]ation|\bLMWH\b|\bIVIG\b|مضادات الحموضه|محلول (?:ال)?(?:جفاف|اماهه)/iu;
+const PLAIN = /\bantacids?\b|\bORS\b|oral rehydration|\blaxatives?\b|desensiti[sz]ation|\bLMWH\b|\bIVIG\b|immune fab|\bfab\b|antivenom|antitoxin|charcoal|مضادات الحموضه|محلول (?:ال)?(?:جفاف|اماهه)/iu;
 export const names = (a, asked) => offersAny(a, asked) || String(a).split('\n').some((l) => { const x = ar(l); return /\[\d/.test(l) && PLAIN.test(x) && !bans(x); });
 // «is X safe for her?», with a drug and a patient: only a sourced yes or no answers it
 /* The ban comes first (owner, 2026-12-27: amoxicillin for a severe penicillin allergy was forbidden in the middle of a dose calculation, and cephalexin
