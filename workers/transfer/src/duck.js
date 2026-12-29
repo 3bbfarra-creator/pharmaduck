@@ -626,9 +626,12 @@ async function askKado(P, key, who, prompt, sys, max, wait) {
       response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: { type: 'object', properties: { answer: { type: 'string', description: 'the whole reply, as the rules ask for it' } }, required: ['answer'], additionalProperties: false } } } }),
     signal: AbortSignal.timeout(wait),
   });
+  if (r.status === 429) { kadoOut.set(who, Date.now() + Math.min(24 * 3600, Math.max(60, +r.headers.get('retry-after') || 0)) * 1000); throw new Error(`kado full for this person ${(await r.text()).slice(0, 80)}`); }
   const t = String((((((await jsonOf(r, P.name)).choices || [])[0] || {}).message || {}).content || ''));
   try { return String(JSON.parse(t).answer || '').trim(); } catch (e) { return ''; }   // cut short, or not in the schema: no answer
 }
+// a 429 of Kado is mostly this person's (his own day, or a new person once the day's places are taken), so it rests for him alone: whoever has a place goes on
+const kadoOut = new Map();   // person → until when
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
 async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT, live = null) {
   const r = await fetch(P.chat, {
@@ -709,7 +712,7 @@ const NOT_CHAT = /guard|embed|whisper|tts|audio|vision|image|moderation|aqa|imag
 const SICK = 15 * 60000;
 const sick = new Map();
 const isSick = (p, x) => (sick.get(p + ':' + x) || 0) > Date.now();
-const modelErr = (e) => !!e && ((e.quota && (e.quota.per === 'min' || e.quota.roll)) || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel|kado) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
+const modelErr = (e) => !!e && ((e.quota && (e.quota.per === 'min' || e.quota.roll)) || e.status === 503 || e.status === 404 || (e.status === 402 && /^ollama /.test(String(e.message))) || (e.status === 429 && /^(zai|xpl|ovh|kilo|requesty|vercel) /.test(String(e.message))) || (e.status === 429 && /provider returned error/i.test(String(e.message)))
   || /no serving capacity|not available|does not exist|no endpoints/i.test(String(e.message)));
 // `prefer`: the families an entry tries first, in this order (owner's check, 2026-12-21: OpenRouter's free list is mostly
 // Z.ai's GLM, busy upstream all day, and Ollama's big models are paid); ids no `prefer` names keep their order after them
@@ -719,7 +722,7 @@ const prefOf = (m, ids) => {
   return ids.map((x, i) => [x, at(x), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
 };
 // a model outside a free plan (Ollama's 402) will not join it today: left for a day, not SICK
-const sickFor = (e) => (e && e.quota && e.quota.roll ? Math.max(20, e.quota.wait) * 1000 : e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel|kado) /.test(String(e.message)) ? 60000 : SICK);
+const sickFor = (e) => (e && e.quota && e.quota.roll ? Math.max(20, e.quota.wait) * 1000 : e && e.quota && e.quota.per === 'min' ? Math.max(20, Math.min(120, e.quota.wait || 60)) * 1000 : e && e.status === 402 ? 24 * 3600000 : e && e.status === 503 && /^gemini /.test(String(e.message)) ? 20000 : e && e.status === 429 && /^(kilo|requesty|vercel) /.test(String(e.message)) ? 60000 : SICK);
 // how many stand-ins one question may try after the first (Ollama: until a free-plan model answers)
 const triesOf = (m) => m.tries || 1;
 const SMALL = /(^|[-_/:])([1-9]|1[0-4])(\.\d)?b\b|mini|nano|tiny|\bsmall/i;
@@ -808,13 +811,13 @@ const CHAIN = [
   { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
   // it always thinks (no setting turns it off), so some 16 s an answer; in LAST for the same reason (2026-12-26)
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
-  // in LAST until it is measured
+  // first for an ordinary question's answer (orderOf('kado')), last everywhere else until it is measured there
   { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 2000 },
 ];
 const keyOf = (m) => PROV[m.p].key;
 const kinOf = (m) => m.kin || m.p, TWIN = { groq2: 'vgoss', vgoss: 'groq2', gemma: 'vggem', vggem: 'gemma' };
 const CHECK_N = 4;   // models in one /duck/check call
-const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]) && (m.p !== 'kado' || !!env.WHO);   // Kado is for a person's own request, never the night's work
+const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]) && (m.p !== 'kado' || (!!env.WHO && (kadoOut.get(env.WHO) || 0) < Date.now()));   // Kado is for a person's own request, never the night's work
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
@@ -982,6 +985,8 @@ const LAST = ['kado', 'requesty', 'clod', 'beam', 'glmv'];
 const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
+  // an ordinary question's own answer: Kado first (owner, 2026-12-29: «ارفعه فوق عشان نستعمله اكتر من الباقي»). Not cards: it answers inside a JSON of its own
+  if (strong === 'kado') return [CHAIN.find((m) => m.id === 'kado'), ...EASY.filter((m) => m.id !== 'kado')];
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
   // only the readers the exam above measured (owner, 2026-12-26: 23 of 28 requests for these reviews came to nothing, on GLM and Kilo's models one
@@ -1698,7 +1703,7 @@ export const idleOf = (l = []) => { let end = 0, n = 0; for (const [a, b] of l.s
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
-  if (!inner && env.KADO_API_KEY && devId(body)) env.WHO = 'u' + (await sha('kado:' + devId(body))).slice(0, 32);
+  if (!inner && env.KADO_API_KEY && devId(body)) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
   try {
@@ -2228,7 +2233,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const drawn = !!img && (!seen || /\[رسمة\]/.test(seen)), dk = 'dr:' + dev;
   const few = drawn && ((await boss(env, body, now)) || (await bump(env, dk, day, +env.DUCK_DRAW_DAY || 5)) >= 0);
   const eyes = !drawn ? 'scan' : few ? 'look' : 'look2';
-  const lead = () => (pic ? eyes : strong);
+  const lead = () => (pic ? eyes : strong || (!mode && 'kado'));
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : '', mode === 'soap' ? soapAsk(q) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });

@@ -999,7 +999,8 @@ await item(261, 'Kado is asked in the strict schema only, for one person, never 
     say = [200, '{"choices":[{"message":{"content":"plain words, 10% off"}}]}']; const loose = await D.evalOne(e, day, 'kado', 'q');
     say = [400, '{}']; await D.evalOne(e, day, 'kado', 'q');
     say = [429, '{"error":{"code":"daily_users"}}']; const full = await D.evalOne(e, day, 'kado', 'q');
-    return all({ a: a.a === 'تمام', night: night.err === 'nokey', loose: !loose.a, busy: full.err === 'busy' || full.err, n: sent.length, schema: sent.every((b) => b.response_format.json_schema.strict === true && b.safety_identifier === 'u1'),
+    say = [200, '{"choices":[{"message":{"content":"{\\"answer\\":\\"تمام\\"}"}}]}']; const again = await D.evalOne(e, day, 'kado', 'q'), other = await D.evalOne(env({ KADO_API_KEY: 'k', WHO: 'u2' }), day, 'kado', 'q');
+    return all({ a: a.a === 'تمام', night: night.err === 'nokey', loose: !loose.a, full: full.err === 'error', again: again.err === 'nokey', other: other.a === 'تمام', first: D.orderOf('kado')[0].id === 'kado' && D.orderOf('kado').length === D.orderOf().length, n: sent.length, schema: sent.every((b) => b.response_format.json_schema.strict === true && /^u[12]$/.test(b.safety_identifier)),
       last: D.orderOf().map((m) => m.id).indexOf('kado') > D.orderOf().map((m) => m.id).indexOf('helium'), open: /kado: \{[^}]*open: true/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')) });
   } finally { globalThis.fetch = g0; }
 });

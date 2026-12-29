@@ -52,6 +52,7 @@ for (const [way, l] of Object.entries(sum)) {
 if (ONCE) {
   const db1 = dbRows(), mean = (l, k) => (l.reduce((s, y) => s + y[k], 0) / Math.max(1, l.length)).toFixed(2);
   for (const k of [0, 1]) { const l = sum.now.filter((y) => y.risk === k); console.log(`${k ? 'risky' : 'ordinary'} ${l.length}: requests a question ${mean(l, 'req')}, most ${Math.max(...l.map((y) => y.req))}, no answer ${l.filter((y) => y.none).length}`); }
+  for (const by of [...new Set(sum.now.map((y) => y.by))]) { const l = sum.now.filter((y) => y.by === by); console.log(`written by ${by}: ${l.length}, right ${l.filter((y) => y.ok).length}, median ${(l.map((y) => y.ms).sort((p, q) => p - q)[l.length >> 1] / 1000).toFixed(1)} s`); }
   console.log(`database rows ${db0} → ${db1}: ${Math.round((db1 - db0) / ask.length)} a question`);
   process.exit();
 }
