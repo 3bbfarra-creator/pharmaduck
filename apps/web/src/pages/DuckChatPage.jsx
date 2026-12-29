@@ -5,6 +5,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import StructureCards from '@/components/StructureCard.jsx';
+import FormCards from '@/components/FormCards.jsx';
+import { formsFor } from '@/lib/doseForms';
 import DuckWait from '@/components/DuckWait.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
@@ -1116,7 +1118,10 @@ export default function DuckChatPage() {
               {m.keyOut && <p className="pd-dk-dim">{t('duck.meter.keyOut')} {t('duck.meter.fromSite')}</p>}
               {m.by === 'cf' && <p className="pd-dk-dim">{t('duck.backup')}</p>}
               {m.mode && m.mode !== 'web' && <PaperBtn m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} />}
-              {m.structures && <StructureCards m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onZoom={setZoom} />}
+              {(() => {
+                const q = (msgs[i - 1] && msgs[i - 1].me && msgs[i - 1].t) || '', forms = q && m.a && (!m.mode || m.mode === 'web') && !m.step && !m.err ? formsFor({ q, a: m.a, before: (msgs[i - 2] && msgs[i - 2].a) || '', mol: !!(m.structures && m.structures.length) }) : [];
+                return <>{forms.length > 0 && <FormCards ids={forms} t={t} />}{m.structures && (!forms.length || m.chem) && <StructureCards m={m} q={q} t={t} onZoom={setZoom} />}</>;
+              })()}
               {(() => {
                 const { scenes, pics } = mediaOf(m);
                 if (!scenes.length && !pics.length) return null;
