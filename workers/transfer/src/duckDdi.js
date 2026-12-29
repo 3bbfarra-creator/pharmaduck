@@ -17,15 +17,17 @@ export async function ddiTable(origin) {
 // other ways the table's names are written
 const ALSO = {
   'Co-trimoxazole': ['co trimoxazole', 'cotrimoxazole', 'tmp smx', 'bactrim', 'septrin'], 'Oral contraceptive': ['oral contraceptives', 'birth control', 'contraceptive pill', 'contraceptive pills', 'coc', 'ocp', 'منع الحمل'],
-  'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'ferrous', 'حبوب الحديد'],
+  'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'iron', 'ferrous', 'حديد', 'حبوب الحديد'],
   Valproate: ['valproic acid', 'sodium valproate', 'depakine', 'divalproex', 'فالبرويك'], Furosemide: ['lasix', 'frusemide'], Pseudoephedrine: ['pseudoephedrin'],
-  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'],
+  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'], 'Calcium carbonate': ['calcium', 'كالسيوم'],
 };
+// «iron» and «calcium» alone are the tablets, but not in these
+const ILL = /(?:نقص|عوز|فقر|مخزون|مستوى|ارتفاع|هبوط|قنوات)\s+(?:ال)?(?:حديد|كالسيوم)|(?:iron|calcium)[ -](?:deficien\w*|overload|poison\w*|toxic\w*|store\w*|level\w*|channel\w*|gluconate|chloride)|(?:low|high|serum) (?:iron|calcium)/giu;
 const flat = (s) => ` ${bare(String(s)).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
 // → the table's drugs a text names, in the order it names them
 export function ddiNames(text, d) {
   if (!d) return [];
-  const T = flat(text), found = new Map(), put = (k, i) => { if (i >= 0 && (!found.has(k) || found.get(k) > i)) found.set(k, i); };
+  const T = flat(String(text).replace(ILL, ' ')), found = new Map(), put = (k, i) => { if (i >= 0 && (!found.has(k) || found.get(k) > i)) found.set(k, i); };
   const ws = Array.from(T.matchAll(/\S+/g)).map((m) => ({ w: m[0], at: m.index, en: one(m[0]), ar: /[\u0600-\u06FF]/.test(m[0]) ? forms(m[0]) : null }));
   // a word is read whole first, and only then without its prefixes («كلاريثروميسين» without «كلا» is erythromycin)
   const hits = new Map(ws.map((x) => [x, []]));
@@ -94,7 +96,9 @@ const plain = (s) => String(s).replace(/[\u064B-\u0652\u0640]/g, '');
 const adviceOf = (p) => plain(p.why).split(/[،.]\s*/).map((x) => x.trim().replace(/^(?:ف|و)(?=لازم|الافضل|الأفضل)/, '')).filter((x) => ACT.test(x) && !/^كلا|^الكلا/.test(x)).join('، ');
 // the answer does say it: something to do, and what to watch by its name (INR, البوتاسيوم, 4 ساعات)
 const saysDo = (a, p) => { const l = plain(a).split(/\n|[.؛]\s/).filter((x) => ACT.test(x)), key = (adviceOf(p).match(/INR|البوتاسيوم|\d+(?= ساعات)/) || [])[0]; return l.length > 0 && (!key || l.some((x) => x.includes(key) || (key === 'البوتاسيوم' && /potassium|\bK\b/i.test(x)))); };
-const doLine = (p, n, en) => `${en ? 'What to do' : 'شو نعمل'}: ${en ? (/INR/.test(p.why) ? 'Monitor the INR closely. ' : '') + DO.en[p.sev] : [adviceOf(p), DO.ar[p.sev]].filter(Boolean).join('. ')} [${n}]`;
+// hours between them is the whole advice: «4 hours apart. They can be given together» said both (2026-12-29)
+const hoursOf = (p) => (p.sev < 2 && plain(p.why).match(/(\d+) ساعات/) || [])[1];
+const doLine = (p, n, en) => `${en ? 'What to do' : 'شو نعمل'}: ${en ? (hoursOf(p) ? `Keep ${hoursOf(p)} hours between them.` : (/INR/.test(p.why) ? 'Monitor the INR closely. ' : '') + DO.en[p.sev]) : hoursOf(p) ? `${adviceOf(p)}.` : [adviceOf(p), DO.ar[p.sev]].filter(Boolean).join('. ')} [${n}]`;
 // an answer in words about a pair of the table: what to do is added when it is not there
 export const withAdvice = (q, pairs, a) => pairs.reduce((s, p, k) => (p.sev && (s.includes(`[${k + 1}]`) || /تداخل|interact/i.test(s)) && !saysDo(s, p) ? `${s}\n${doLine(p, k + 1, isEn(q))}` : s), a);
 // «وقف Digoxin» with the notes only saying to watch K⁺ (the live site, 2026-12-23): stopping a drug is said when a source says it of that

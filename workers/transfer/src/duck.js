@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -1584,7 +1584,7 @@ const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) 
 const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label6:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
-const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
+const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b|\bhow (?:much|many (?:mg|mcg|grams?|tablets?|units?))\b[^?؟]{2,70}\b(?:takes?|give[ns]?|needs?|be given)\b|\bhow much (?:\w+ ){1,3}(?:for (?:an?|the|my)|per day|a day|daily)\b|(?:قديش|كم)\s+(?:\S+\s+){1,3}(?:لازم|ب?[تي]?[اآأ]خد|ب?[نتيا]?عطي)/i;   // «how much folic acid should she take?» was no dose question (exam, 2026-12-29)
 // what is asked, not its choices («b) A single dose», 2026-12-23) nor its story («swallows a single dose … How is this damage classified?», 2026-12-24)
 export const doseAsked = (q) => {
   // «do we stay on the same dose?» is a yes or no: «no, it is reduced» was thrown away for giving no amount (exam, 2026-12-29)
@@ -2147,7 +2147,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v89|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v92|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2420,6 +2420,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // «he takes none», with its source, is the whole answer to «what dose?»: metformin in CKD 4 went to the web and came back with a trial's dose
     const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && (!givesDose(a) || (weightOf(q) && !perKilo(a))) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && !verdict(q, (g.lc || { a }).a) ? 'verdict' : isOld(q) && !mode && yesOf(q) && !oldSaid((g.lc || { a }).a, secs) ? 'old' : '');
     const pick = !mode && risky && asksPick(q) && !factOf(q);
+    const mine = () => { const t = asksDose ? ownRow(q, secs) : ''; const g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null; if (!g || g.noDrug || g.dose) return false; tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; return (done = quoted = true); };
     const seek = async (why, a) => {
       // no drug left: the notes' own row for this patient comes before the web (duckGroup.js fromNotes)
       // «how much folic acid…, and with valproate?»: a dose, not «which drug suits her?», whose row is on another illness (2026-12-28)
@@ -2428,7 +2429,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
         if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; return null; }
       }
-      const noDrug = async () => [200, { ...none(q), a: banFirst(q, noAlt(qx)), left: await back() }];
+      const noDrug = async () => (mine() ? null : [200, { ...none(q), a: banFirst(q, noAlt(qx)), left: await back() }]);
       // near the birth, with nothing for her in the notes: said, and to the doctor, not to a site (owner, 2026-12-24)
       if (!why || tried || (why === 'drug' && nearTerm(qx) && illsOf(qx).includes(0))) return why === 'drug' ? noDrug() : null;
       tried = true;
@@ -2440,6 +2441,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (why !== 'drug' && !unknown && (why !== 'dose' || DRUG_Q.test(q))) return null;
       if (why === 'drug') return noDrug();
       // «not in a reliable source» would not be true: paracetamol for a child, with NICE's row in hand (2026-12-27)
+      if (mine()) return null;
       if (mute) { await back(); return [503, { error: 'busy' }]; }
       const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
@@ -2492,8 +2494,9 @@ async function duckOf(path, body, env, now, ip, origin) {
       else if (!r) {
         // an allergic patient: the notes' own row before «nothing found»
         const t = canWeb && asksDrug(q) && isSpecial(qx) ? fromNotes(qx, secs) : '', g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
-        if (!g || g.noDrug) return [200, { ...none(q), ...(canWeb && asksDrug(q) && isSpecial(qx) ? { a: banFirst(q, noAlt(qx)) } : {}), left: await back() }];
-        tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true;
+        if ((!g || g.noDrug) && mine()) { /* the adopted dose stands */ }
+        else if (!g || g.noDrug) return [200, { ...none(q), ...(canWeb && asksDrug(q) && isSpecial(qx) ? { a: banFirst(q, noAlt(qx)) } : {}), left: await back() }];
+        else { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; }
       }
       else { got = r.g; tr = r.t; src2 = null; }
     }

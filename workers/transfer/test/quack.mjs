@@ -229,7 +229,7 @@ await item(26, 'the dose asked for is not in the notes: answered from trusted si
   return all({ adult: /4 g/.test(r.a), liver: /2 g/.test(r.a), notTheOld: !/3\.3|7 g/.test(r.a), link: r.src.length > 0 && r.src.every((s) => /^https/.test(s.url || '')), label: r.chk && r.chk.v === 'web' });
 });
 await item(26, 'and when no site has it: one sentence, not counted, not kept', async () => {
-  const r = await ask({ q: PQ, ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
+  const r = await ask({ q: 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ؟', ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
   return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
 });
 // no section of the notes is on a breastfeeding woman's UTI, so this one goes to the web
@@ -462,7 +462,12 @@ await item(11, 'nothing to do with study: a short Palestinian reply, no buttons 
 const MAXQ = 'ارجع جاوبني عادي. شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟';
 const allBad = (us) => JSON.stringify({ bad: us.slice(us.lastIndexOf('الجواب (كل سطر')).split('\n').map((l) => l.match(/^(\d+):/)).filter(Boolean).map((m) => ({ n: +m[1], why: 'x' })) });
 await item(12, 'the review takes every line out: another model, then a plain «no reliable answer», not cached, not counted', async () => {
+  const r = await ask({ q: 'ارجع جاوبني عادي. شو الجرعة القصوى للباراسيتامول باليوم للبالغ؟', ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
+// with a dose the owner adopted in hand, that source is told word for word instead (2026-12-29)
+await item(12, 'the review takes every line out, with an adopted source on it: its own words', async () => {
   const r = await ask({ q: MAXQ, ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
+  return all({ own: /^المصدر بيقول بالحرف:\n- «Adults with cirrhosis/.test(r.a), cited: r.a.split('\n').slice(1).every((l) => /\[\d\]$/.test(l)), used: r.used === 1 });
+});
   return all({ notEmpty: /[\u0600-\u06FF]{3}/.test(r.a), says: /ما لقيت جواب موثوق|هالجرعة مش موجودة/.test(r.a), notSite: !r.chk || r.chk.v !== 'site', notKept: r.kept === 0, free: r.used === 0 });
 });
 await item(12, 'the second model\'s answer stands when it passes', async () => {
@@ -3219,7 +3224,25 @@ await item(248, 'a stopped tool is not offered by «/», is still understood whe
     router: /else if \(OFF\.has\(k\)\) toolOff\(k\)/.test(page), rules: /if \(OFF\.has\(kind\)\) \{ toolOff\(kind\); return; \}/.test(page), button: page.includes("!OFF.has('table') &&"), cards: page.includes("DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k))") });
 });
 
-await item(249, 'a new worker reads the sections\' vectors in a few rows, finds the same sections, and a changed section is found before and after the pack is written again (owner, 2026-12-29)', async () => {
+await item(249, '«الحديد» alone is the tablets, a vitamin\'s dose is its own, and an adopted dose is told word for word when everything else came back empty (owner, 2026-12-29)', async () => {
+  const K = await import('../src/duckDdi.js'), W = await import('../src/duckKeep.js'), T = JSON.parse(fs.readFileSync(path.join(WEB, '../public/duck/ddi.json'), 'utf8'));
+  const p = (q) => K.ddiPairs(K.ddiNames(q, T), T).map((x) => `${x.a}+${x.b}`).join(), cut = (a, q, t) => Ds.doseGuard(a, [{ h: 'x', t }, { t: q, own: 1 }]).cut, own = (q) => W.ownRow(q, [{ i: 'x', h: 'dose', t: '9 mg' }, ...W.adopted(q)]);
+  const en = own('Dose of folic acid when planning to conceive, for a woman on depakine?'), ar = own('كم جرعة الفوليك للي بدها تحمل؟');
+  return all({ iron: p('شو بيصير لو أخدت الحديد مع levothyroxine بنفس الوقت؟') === 'Ferrous sulfate+Levothyroxine', en: p('can I take iron and levothyroxine together') === 'Ferrous sulfate+Levothyroxine', calcium: p('الليفوثيروكسين والكالسيوم سوا') === 'Levothyroxine+Calcium carbonate',
+    ill: p('ciprofloxacin لمريض عنده نقص الحديد') === '' && p('levothyroxine with a calcium channel blocker') === '' && p('levothyroxine and iron deficiency anemia') === '', row: /^The source says:\n- «Folic acid for every woman.*\[\d\]/.test(en) && !en.includes('9 mg') && /بالحرف/.test(ar), none: own('dose of digoxin in heart failure') === '',
+    apart: ['iron with levothyroxine?', 'حديد مع levothyroxine؟'].every((q) => { const l = K.ddiAnswer(q, K.ddiPairs(K.ddiNames(q, T), T), ''); return /4 hours between|4 ساعات/.test(l) && !/given together|ينعطوا سوا/.test(l); }),
+    named: cut('High risk of neural tube defects: 4–5 mg daily [1].', 'How much folic acid, and on valproate?', 'Folic acid at high risk: 4 to 5 mg daily.') === 0 && cut('Give oral vitamin K 2 mg [1].', 'INR 7 on warfarin, vitamin K dose?', 'Vitamin K orally 2 mg.') === 0 && cut('Give warfarin 2 mg daily [1].', 'warfarin dose?', 'Vitamin K orally 2 mg daily.') === 1 }) || en;
+});
+
+await item(250, 'an adopted dose passes the allergy check too: no amoxicillin for a child allergic to penicillin, and folic acid stands when the review empties the answer (owner, 2026-12-29)', async () => {
+  const run = (q, main, re) => ask({ q, ids: near(re).slice(0, 3), study: 1 }, web([], '', { first: main, verify: allBad }), TV);
+  const al = await run('طفل وزنه 10 كيلو عنده التهاب أذن وعنده حساسية شديدة من البنسلين، شو جرعة amoxicillin؟', 'amoxicillin 90 mg/kg باليوم [1].', /amoxicillin/i);
+  const fo = await run('How much folic acid does a woman on valproate need before she conceives?', 'Folic acid 9 mg daily [1].', /valproate/i);
+  const D = (await from(path.join(SRC, 'duck.js'))).doseAsked, is = ['How much vitamin D should an adult take?', 'كم فيتامين د لازم آخد باليوم؟', 'How much naproxen for a man with gout?'], not = ['How much does aspirin affect the INR?', 'How much metformin is excreted by the kidney?', 'قديش بتزيد الـ warfarin من النزيف؟', 'كم نوع insulin في؟'];
+  return all({ asked: is.every((q) => D(q)) && !not.some((q) => D(q)), allergy: !/\d ?(?:mg|ملغ)/.test(al.a), folic: /0\.4 to 0\.8 mg/.test(fo.a) && /4 to 5 mg/.test(fo.a) }) || `${al.a}\n--\n${fo.a}`;
+});
+
+await item(251, 'a new worker reads the sections\' vectors in a few rows, finds the same sections, and a changed section is found before and after the pack is written again (owner, 2026-12-29)', async () => {
   const { L, D } = await sqlite('CREATE TABLE duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL); CREATE TABLE duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
   let rows = 0, n = 0; const count = (st) => ({ ...st, bind: (...a) => count(st.bind(...a)), all: async () => { const r = await st.all(); rows += r.results.length; return r; } });
   const vec = (t) => { let h = 7; return Array.from({ length: 1024 }, (_, k) => { h = Math.imul(h ^ (t.charCodeAt(k % t.length) + k), 16777619); return (h >>> 0) / 4294967296; }); };

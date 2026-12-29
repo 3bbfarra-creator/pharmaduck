@@ -18,7 +18,8 @@ export const near = (w) => { const g = SAME.find((x) => x.includes(w.toLowerCase
 // herbs have no drug's ending, so no check saw them: ginger was given to a pregnant woman over its own source's «avoid» (2026-12-27).
 // Each under one name, as it is written in both languages
 // (and one drug that every note writes by its three letters)
-const HERBS = [['propylthiouracil', /ptu/], ['ginger', /zingiber(?! ?ene)|gingers?|زنجبيل/], ['ginkgo', /ginkgo|gingko|جنكه|جنكو|الجنكة|جنكة/], ['ginseng', /ginseng|جنسنج|جينسنج/], ['garlic', /garlic|ثوم/], ['turmeric', /turmeric|curcumin|كركم/], ['licorice', /li(?:c|qu)orice|عرق السوس|عرقسوس/],
+// folic acid and the vitamins too: their dose was read as the other drug's of the question, valproate's or warfarin's, and cut (2026-12-29)
+const HERBS = [['propylthiouracil', /ptu/], ['folic', /folic(?!(?: acid)? (?:antagonist|analog))(?: acid)?|(?:حمض )?(?:ال)?فوليك(?: [أا]سيد)?/], ['vitamin-k', /vitamin k1?(?! antagonist)|phytonadione|phytomenadione|فيتامين ك(?:ي)?/], ['vitamin-d', /vitamin d3?|فيتامين د(?:ال)?/], ['vitamin-b12', /vitamin b-?12|cyanocobalamin|فيتامين ب ?12/], ['ginger', /zingiber(?! ?ene)|gingers?|زنجبيل/], ['ginkgo', /ginkgo|gingko|جنكه|جنكو|الجنكة|جنكة/], ['ginseng', /ginseng|جنسنج|جينسنج/], ['garlic', /garlic|ثوم/], ['turmeric', /turmeric|curcumin|كركم/], ['licorice', /li(?:c|qu)orice|عرق السوس|عرقسوس/],
   ['fenugreek', /fenugreek|حلبة/], ['chamomile', /cham?omile|بابونج/], ['peppermint', /peppermint|نعناع/], ['valerian', /valerian|فاليريان/], ['echinacea', /echinacea|[إا]كيناسيا/], ['hypericum', /hypericum|st\.? john['’]?s[ -]wort|عشبة القديس يوحنا/], ['senna', /senna|سنامكي/],
   ['feverfew', /feverfew/], ['cohosh', /(?:black )?cohosh/], ['palmetto', /saw palmetto/], ['silymarin', /milk thistle|silymarin/]];
 const HERB = new RegExp(`(?<![\\p{L}])(?:[وف]?[بلك]?(?:ال|ل)?)?(${HERBS.map(([, re]) => re.source).join('|')})(?!\\p{L})`, 'giu');
