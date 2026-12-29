@@ -3188,9 +3188,10 @@ await item(245, 'a drug picked for a patient of a special group in an exam has a
   const u = (h, t) => P.unfit({ h, t: `الجواب: ${t} · التفسير: x` }, secs);
   const pts = [['الجرعات السامة', ['الباراسيتامول بجرعة عالية سام', 'الصيام بينقص الغلوتاثيون', 'مرضى mefenamic acid بياخدوا أقل']], ['حمض N-arylanthranilic', ['صنف حمض anthranilic', 'Diclofenac للرثياني', 'بخلاف باقي NSAIDs، diclofenac سام زي acetaminophen']], ['العلاج', ['N-acetylcysteine هو الـ antidote', 'Activated charcoal خلال ساعة']]];
   const txt = pts.flatMap((x) => x[1]), r = await P.prove('sum', JSON.stringify({ title: 't', secs: pts.map(([h, p]) => ({ h, pts: p })) }), { secs: [{ h: 'Paracetamol', t: txt.join('\n') }], topic: 'paracetamol poisoning', ask: async () => JSON.stringify({ p: txt.map((_, i) => [i + 1, [i + 1]]) }) });
+  const alone = await P.prove('exam', JSON.stringify({ qs: [['A patient with severe CKD needs an anticoagulant. Which one is recommended?', 'Rivaroxaban'], ['Which one is a direct factor Xa inhibitor?', 'Rivaroxaban']].map(([q, o]) => ({ q, o: [o, 'Heparin', 'Aspirin', 'Alteplase'], a: 0, e: 'x' })) }), { secs, topic: 'anticoagulants', ask: async () => '' });
   const left = JSON.parse(r.a).secs;
   return all({ sick: u('A patient with severe chronic kidney disease requires anticoagulation. Which agent is recommended?', 'Rivaroxaban'), ar: u('مريض كلى شديد بده مميّع، شو الأنسب؟', 'Rivaroxaban'), has: !u('A patient with severe CKD needs an anticoagulant. Which one?', 'Warfarin'),
-    ban: !u('Which anticoagulant is contraindicated during pregnancy?', 'Warfarin'), any: !u('Which is a direct factor Xa inhibitor?', 'Rivaroxaban'), secs: left.map((x) => x.h).join() === 'الجرعات السامة,العلاج', pts: left[0].pts.length === 2 });
+    ban: !u('Which anticoagulant is contraindicated during pregnancy?', 'Warfarin'), any: !u('Which is a direct factor Xa inhibitor?', 'Rivaroxaban'), alone: JSON.parse(alone.a).qs.length === 1, secs: left.map((x) => x.h).join() === 'الجرعات السامة,العلاج', pts: left[0].pts.length === 2 });
 });
 await item(246, 'the compounds of a chemistry question go as `structures`, their marks never in the text, and a dose or a hint has none (owner, 2026-12-29)', async () => {
   const M = await import('../src/duckMol.js'), T = await import('../src/duckTrust.js'), F = await import('../src/duckDraft.js');

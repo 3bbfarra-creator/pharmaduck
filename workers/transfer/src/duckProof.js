@@ -228,12 +228,12 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   v.forEach((x, i) => { if (x.is === 'fix') { const h = pts[i].h, m = h && x.t.match(/^\[([^\]]+)\]\s*[:：]?\s*/); if (m && m[1].trim() === h) x.t = x.t.slice(m[0].length); if (strays(pts[i], x.t)) x.is = 'wrong'; } });
   const st = pts.map((p, i) => {
     if (alien.has(i)) return { is: 'no' };
+    if (mode === 'exam' && unfit(p, secs)) return { is: 'no' };   // also when nobody was free to review
     const x = v.get(i);
     if (!x) return raw1.has(i) || moved(p, lines) ? { is: 'no' } : { is: 'unseen' };
     // «MIC creeping up suggests MIC creep» says nothing · an exam's reason names a mechanism its lines never do (carvedilol «releases NO», 2026-12-27)
     if (selfSame(x.is === 'fix' ? x.t : p.t)) return { is: 'no' };
     if (mode === 'exam' && x.is === 'ok' && !saysTerms(p, x.l, lines)) return { is: 'no' };
-    if (mode === 'exam' && unfit(p, secs)) return { is: 'no' };
     if (x.is === 'ok') return x.l.length && sameSubject(p, x.l) && (!p.num || sameNumbers(p, `${p.t}`, x.l, lines)) && !moved(p, lines) ? x : { is: 'no' };
     if (x.is === 'fix') { const q = { ...p, t: x.t }; return !p.nofix && x.l.length && sameSubject(q, x.l) && sameNumbers(q, x.t, x.l, lines) && !moved(q, lines) ? x : { is: 'no' }; }
     if (x.is === 'out') return moved(p, lines) ? { is: 'no' } : x;
