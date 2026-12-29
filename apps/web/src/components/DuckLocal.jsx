@@ -54,7 +54,7 @@ export default function DuckLocal() {
 
   const fail = (e) => {
     const m = String((e && e.message) || e);
-    setErr(m === 'nogpu' ? 'هالمتصفح أو الجهاز ما بيدعم WebGPU. جرّب Chrome أو Edge محدّث على كمبيوتر.' : `ما زبط: ${m.slice(0, 300)}`);
+    setErr(m === 'nogpu' ? 'هالمتصفح أو الجهاز ما بيدعم WebGPU. جرّب Chrome أو Edge محدّث على كمبيوتر.' : /device.*lost|external Instance|out of memory/i.test(m) ? 'كرت الشاشة وقف: الموديل تقيل عليه. جرّب موديل أصغر، وسكّر التبويبات التانية.' : `ما زبط: ${m.slice(0, 300)}`);
   };
 
   async function engine() {
