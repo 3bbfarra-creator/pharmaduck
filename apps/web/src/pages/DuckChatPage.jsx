@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download, KeyRound, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download, KeyRound, UserPlus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import StructureCards from '@/components/StructureCard.jsx';
 import FormCards from '@/components/FormCards.jsx';
@@ -11,7 +11,7 @@ import DuckWait from '@/components/DuckWait.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
 import { currentAccount } from '@/lib/account';
-import { askDuck, stopAsk, myKey, dayUse, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
+import { askDuck, stopAsk, myKey, dayUse, isGuest, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -120,7 +120,7 @@ function HomeDuck({ box }) {
    null: a key is linked, the account has no limit, or the number is not here yet. Else { left, at }, the server's */
 const NUDGE = 'pd_duck_nudge';   // the day (use.at) whose strip he closed
 const NUDGE_AT = 10;
-const needKey = () => { const u = dayUse(); return !u || u.free || myKey() ? null : { left: u.max - u.used, at: u.at }; };
+const needKey = () => { const u = dayUse(); return !u || u.free || myKey() ? null : { up: isGuest() ? u.up : 0, left: u.max - u.used, at: u.at }; };
 function useNeedKey() {
   const [need, setNeed] = useState(needKey);
   useEffect(() => {
@@ -322,9 +322,9 @@ export default function DuckChatPage() {
   const deckDocs = useRef({});                    // a presentation's file, while the page is open: deck id → { n, pages }
   const howRef = useRef(howOf(was.msgs));                      // how the student asked to be helped in this chat (the router's `how`): «تلميحات بس»…
   // «سجّل دخول» leaves for /account and comes back to the same chat and card (AccountPage.jsx)
-  const signIn = () => {
+  const signIn = (e, tab = 'in') => {
     try { sessionStorage.setItem('pd_acct_chat', cur || ''); } catch { /* the chat is kept on the device anyway */ }
-    navigate('/account?in=1', { state: { back: '/ask-duck', from, chat: cur } });
+    navigate(`/account?${tab}=1`, { state: { back: '/ask-duck', from, chat: cur } });
   };
   const nearRef = useRef([]);                     // questions like the last one, already answered: offered under its answer
   const readRef = useRef(null);                                // how long understanding the message took, for the line of times developers see
@@ -521,10 +521,20 @@ export default function DuckChatPage() {
   const [ready, setReady] = useState([]);
   const [first, setFirst] = useState([]);   // three of them for an empty chat
   useEffect(() => { let on = true; const off = whenLanded(() => readyQs().then((l) => { if (!on) return; setReady(l); readyStart(l, from).then((x) => { if (on) setFirst(x); }); })); return () => { on = false; off(); }; }, []);  // eslint-disable-line react-hooks/exhaustive-deps
-  const need = useNeedKey(), hasCard = !!need;
+  const need = useNeedKey(), hasCard = !!need, guest = isGuest();
   const [closed, setClosed] = useState(() => { try { return +localStorage.getItem(NUDGE) || 0; } catch { return 0; } });
   const strip = !!need && msgs.length > 0 && !busy && need.left > 0 && need.left <= NUDGE_AT && closed !== need.at;
   const closeStrip = (e) => { setClosed(need.at); try { localStorage.setItem(NUDGE, need.at); } catch { /* storage blocked: until the page is opened again */ } if (!e.detail && box.current) box.current.focus({ preventScroll: true }); };   // closed by the keyboard: a tap would open the phone's
+  // no questions without an account (owner, 2026-12-29)
+  const acctBox = () => (
+    <div className="pd-dkc-acct">
+      <p>{need && need.up ? t('duck.acct.sub').replace('{n}', need.up) : t('duck.acct.free')}</p>
+      <div className="pd-dkc-acts">
+        <button type="button" className="go" onClick={(e) => signIn(e, 'new')}><UserPlus size={18} aria-hidden="true" />{t('duck.acct.make')}</button>
+        <button type="button" onClick={signIn}><LogIn size={18} aria-hidden="true" />{t('duck.acct.have')}</button>
+      </div>
+    </div>
+  );
   // they come after he has landed and move him up: he slides there instead of jumping
   const hiTop = useRef(0);
   useLayoutEffect(() => {
@@ -955,16 +965,17 @@ export default function DuckChatPage() {
         {!msgs.length && (
           <div className="pd-dkc-hi">
             <HomeDuck box={box} />
-            <h1>{t('duck.hello')}</h1>
+            <h1>{t(guest ? 'duck.acct.title' : 'duck.hello')}</h1>
+            {guest && acctBox()}
             {need && (
               <button type="button" className="pd-dkc-key" onClick={linkKey}>
                 <KeyRound size={24} aria-hidden="true" /><span><b>{t('duck.link.title')}</b><small>{t('duck.meter.moreSub')}</small></span>{en ? <ChevronRight size={20} aria-hidden="true" /> : <ChevronLeft size={20} aria-hidden="true" />}
               </button>
             )}
-            <div className="pd-dkc-do">
+            {!guest && <div className="pd-dkc-do">
               {DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k)).map(([k, Ico]) => <button type="button" key={k} onClick={() => startDo(k)}><Ico size={24} aria-hidden="true" /><span>{t('duck.do.' + k)}</span></button>)}
-            </div>
-            {first.length > 0 && (
+            </div>}
+            {!guest && first.length > 0 && (
               <div className="pd-dk-more"><span className="pd-dk-dim">{t('duck.first')}</span>
                 <div className="pd-dkc-chips">{first.map((x) => <button type="button" key={x} onClick={() => askReady(x)} disabled={busy}><span dir="auto">{x}</span></button>)}</div>
               </div>
@@ -1109,7 +1120,8 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-duck pd-dkc-bad">
                 {['limit', 'guest', 'ownout', 'day', 'rest', 'closed'].includes(m.err) && <QuackDuck mood="sleep" size={72} />}
                 <p>{t('duck.err.' + m.err)}</p>
-                {['guest', ...(currentAccount() ? [] : ['closed'])].includes(m.err) && <button type="button" onClick={signIn}><LogIn size={14} />{t('duck.signin')}</button>}
+                {m.err === 'guest' && !currentAccount() && acctBox()}
+                {m.err === 'closed' && !currentAccount() && <button type="button" onClick={signIn}><LogIn size={14} />{t('duck.signin')}</button>}
                 {(m.err === 'limit' || m.err === 'guest') && <DuckKey t={t} onDone={() => retry(i)} />}
                 {!['limit', 'guest', 'day', 'rest', 'closed'].includes(m.err) && <button type="button" onClick={() => retry(i)} disabled={busy}><RotateCcw size={14} />{t('duck.retry')}</button>}
               </div>

@@ -102,7 +102,8 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
 
   const own = use && use.own, spent = own && (own.out || own.used >= own.max), key = own && !spent;
   const s = !use || use.free ? null : key ? own : use, left = s ? s.max - s.used : 0;
-  const pct = s ? (s.max ? (s.used ? Math.max(2, Math.round((s.used / s.max) * 100)) : 0) : 100) : 0;
+  const guest = !!s && !s.max && !!use.up;   // no share without an account
+  const pct = s && !guest ? (s.max ? (s.used ? Math.max(2, Math.round((s.used / s.max) * 100)) : 0) : 100) : 0;
   const lv = !s || key || pct < 70 ? '' : pct < 90 ? ' warn' : ' out';
   const say = s ? s.used : use && use.free ? '∞' : '';
 
@@ -130,9 +131,9 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
   }, [open]);
 
   const of = (x) => T('used', { n: x.used, m: x.max }), back = at ? T('back', { h: hourOf(at, en) }) : '';
-  const head = !use ? T('none') : use.free ? T('free') : key ? T('keyOn') : own && own.out && left ? T('keyOut') : own && left ? T('keyFull') : left ? T('left', { q: countQ(left, en) }) : T('over');
+  const head = !use ? T('none') : guest ? T('noAcct') : use.free ? T('free') : key ? T('keyOn') : own && own.out && left ? T('keyOut') : own && left ? T('keyFull') : left ? T('left', { q: countQ(left, en) }) : T('over');
   const spare = use && !use.free ? use.max - use.used : 0;
-  const sub = !use ? [T('noneSub')] : use.free ? [T('freeSub')]
+  const sub = !use ? [T('noneSub')] : guest ? [] : use.free ? [T('freeSub')]
     : key ? [T('usedKey', { n: own.used, m: own.max }), spare ? T('spare', { q: countQ(spare, en) }) : T('siteBack', { h: hourOf(at, en) })]
       : own && left ? [T('fromSite'), of(use) + ' · ' + back] : [of(use), back];
   const by = s ? s.by : {}, rest = s ? Math.max(0, s.used - by.prop - by.deck - by.exam) : 0;
@@ -168,7 +169,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
               </div>
             ) : (
               <div className="pd-mt-view" key="main">
-                {s && (
+                {s && !guest && (
                   <>
                     <div className="pd-mt-bar up" style={{ '--i': 1 }} aria-hidden="true">{kinds.map(([k, x], i) => <i key={k} className={k} style={{ '--i': i, width: `${s.max ? (x / s.max) * 100 : 0}%` }} />)}</div>
                     <ul>{kinds.map(([k, x], i) => <li key={k} className="up" style={{ '--i': i + 2 }}><i className={k} aria-hidden="true" /><span>{T('k_' + k)}</span><b>{x}</b></li>)}</ul>
@@ -177,7 +178,7 @@ export default function DuckMeter({ t, en, busy, onSignIn }) {
                 {!(use && use.free) && (
                   <>
                     <hr className="up" style={{ '--i': 6 }} />
-                    {!currentAccount() && use && use.up && !key && row('in', UserRound, T('in'), T('inSub', { a: use.up, b: use.max }), onSignIn)}
+                    {!currentAccount() && use && use.up && !key && row('in', UserRound, T('in'), guest ? T('inNew', { a: use.up }) : T('inSub', { a: use.up, b: use.max }), onSignIn)}
                     {myKey() ? (
                       <div className="pd-mt-row up" style={{ '--i': 7 }}><Check size={22} aria-hidden="true" /><span><b>{T('linked')}</b><small>{T(spent ? 'fromSite' : 'linkedSub')}</small></span>
                         <button type="button" onClick={() => setKey('')}>{t('duck.key.off')}</button></div>

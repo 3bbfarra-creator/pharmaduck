@@ -3149,6 +3149,9 @@ body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
 .pd-dkc-key small{font-size:13px;color:var(--pd-muted)}
 .pd-dkc-key svg,.pd-dkc-nudge .go svg{flex:none;color:var(--dkc-ac)}
 .pd-dkc-key:active{transform:scale(.98)}
+.pd-dkc-acct{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:440px}
+.pd-dkc-acct p{margin:0;font-size:15.5px;line-height:1.7;color:var(--pd-muted)}
+.pd-dkc-acct .pd-dkc-acts button{padding:0 18px;border-radius:14px;font-size:15px}
 .pd-dkc-nudge{box-sizing:border-box;display:flex;width:100%;max-width:880px;height:calc(var(--dkc-tap) + 2px);margin-bottom:8px;border:1px solid var(--pd-line-2);border-radius:18px;background:var(--dkc-soft);animation:pdDkcUp .3s ease-out}
 .pd-dkc-nudge.off{visibility:hidden;animation:none}
 .pd-dkc-nudge button{display:flex;align-items:center;border:0;border-radius:18px;background:none;color:var(--pd-text);font:inherit;cursor:pointer}

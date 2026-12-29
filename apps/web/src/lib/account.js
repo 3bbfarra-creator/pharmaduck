@@ -308,7 +308,8 @@ async function firstSync() {   // like syncNow's first round, but right away and
   try { return await afterSignIn(); } catch (e) { return 'later'; } finally { busy = false; }
 }
 export async function signUp({ name, password, email }) {
-  const r = await post('/acct/signup', { name, password, email: email || undefined });
+  const { deviceId } = await import('@/lib/leaderboard');   // one account a device
+  const r = await post('/acct/signup', { name, password, email: email || undefined, id: deviceId() });
   keepSession(r);
   return { ...r, next: await firstSync() };   // a new account is empty: this device's progress goes up, no reload
 }

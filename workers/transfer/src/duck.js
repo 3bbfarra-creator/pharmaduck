@@ -17,7 +17,7 @@
 // sections; the worker reads those sections from the site's own files (/duck/s/<n>.json, made by
 // apps/web/tools/build-duck-index.mjs), so the AI is only ever given the site's text plus the student's question.
 // Who writes the answer: the first free provider of CHAIN (below) that still has some of its day left.
-// Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
+// Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
 import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
@@ -111,7 +111,7 @@ const stopped = async (env, body, day) => !!(body && RID.test(body.rid || '')) &
 const boss = async (env, body, now) => { try { return isAdminAcct(env, body && body.token ? await accountOf(env, body.token, now) : null); } catch (e) { return false; } };
 // one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
 // (owner, 2026-12-22: a new account on the same phone is not a new 60), then, for a guest, the network's. What a later limit refuses is given back.
-const limitsOf = (env, acct, dev, ip) => [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85],
+const limitsOf = (env, acct, dev, ip) => [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 0], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 60],
   // a whole university is one network: only guests are counted by it (owner, 2026-12-23)
   ...(acct ? [] : [['ip:' + ip, +env.DUCK_IP_DAY || 200]])];
 export async function spend(env, day, acct, dev, ip) {
@@ -1711,6 +1711,7 @@ export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
   if (!inner && env.KADO_API_KEY && devId(body)) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
+  if (!inner && body && body.tk && env.DUCK_TOOLS === 'dev') env.DUCK_DEVICE_DAY = 25;   // our measurements ask as guests, on the test site only
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
   try {
@@ -1771,6 +1772,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, { open: await mayUse(env, body && body.token, now) }];
   }
   if (GATED.test(path) && !(await mayUse(env, body && body.token, now))) return [403, { error: 'closed' }];
+  // no share for a guest (owner, 2026-12-29): nothing of the site's is used for him, the router and the kept answers too. His own key still opens it
+  if (GATED.test(path) && !/\/(?:use|key)$/.test(path) && !(+env.DUCK_DEVICE_DAY > 0) && !env.OWN && !env.EXAM && !(body && body.token && (await accountOf(env, body.token, now)))) return [429, { error: 'guest' }];
   if (path === '/duck/use') return [200, {}];   // the meter alone: duck() adds it
   if (path === '/duck/usage') {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
