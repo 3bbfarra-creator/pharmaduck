@@ -810,7 +810,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-11, -6).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-11, -6).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-11, -6).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-11, -6).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-11, -6).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-10, -5).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -943,7 +943,7 @@ await item(34, 'a student\'s own key answers past the day\'s limit; a used-up or
 });
 
 // the free ones with nothing to sign up for (owner, 2026-12-23)
-await item(50, 'Beam comes last, and Z.ai\'s small model answers pictures only, sent as plain base64', async () => {
+await item(50, 'Beam comes last but for Solar, and Z.ai\'s small model answers pictures only, sent as plain base64', async () => {
   const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?50'), sent = [];
   globalThis.fetch = async (u, o = {}) => {
     if (!/api\.z\.ai/.test(String(u))) return g0(u, o);
@@ -956,8 +956,8 @@ await item(50, 'Beam comes last, and Z.ai\'s small model answers pictures only, 
     await go({ ids: near(/omeprazole/i).slice(0, 2) });
     const words = sent.map((b) => b.model);
     const r = await go({ img: 'data:image/jpeg;base64,DDDD', seen: '1. [رسمة] حلقتين' }), pic = sent.find((b) => b.model === 'glm-4.6v-flash');
-    const last = (x) => D.orderOf(x).map((m) => m.id).slice(-2).join();
-    return all({ words: words.length > 0 && !words.includes('glm-4.6v-flash'), pic: !!pic && pic.messages[1].content[1].image_url.url === 'DDDD', by: r.by === 'glmv', last: last() === 'beam,glmv' && last('hard') === 'beam,glmv' });
+    const last = (x) => D.orderOf(x).map((m) => m.id).slice(-3).join();
+    return all({ words: words.length > 0 && !words.includes('glm-4.6v-flash'), pic: !!pic && pic.messages[1].content[1].image_url.url === 'DDDD', by: r.by === 'glmv', last: last() === 'beam,glmv,solar' && last('hard') === 'beam,glmv,solar' });
   } finally { globalThis.fetch = g0; }
 });
 
@@ -985,7 +985,7 @@ await item(181, 'Requesty is asked for its free model only, near the end, and a 
   };
   try {
     const b = await D.evalOne(env({ REQUESTY_API_KEY: 'r' }), new Date().toISOString().slice(0, 10), 'requesty', 'q');
-    return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => m === 'google/gemma-4-31b-it'), last: D.orderOf().map((m) => m.id).slice(-4)[0] === 'requesty' });
+    return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => m === 'google/gemma-4-31b-it'), last: D.orderOf().map((m) => m.id).slice(-5)[0] === 'requesty' });
   } finally { globalThis.fetch = g0; }
 });
 
@@ -2487,7 +2487,7 @@ await item(172, 'slow answers: 3.1 Flash-Lite reads right after Groq\'s models, 
   const D = await import(path.join(SRC, 'duck.js')), P = await import(path.join(SRC, 'duckParts.js')), o = D.orderOf('check'), ids = (after) => D.afterOwn(o, { after, strong: 'check' }).map((m) => m.id);
   const g = ids('gemini'), q = ids('groq'), plain = D.afterOwn(o, { after: 'gemini', strong: 'hard' }).map((m) => m.id);
   const A = 'الـ caking بنمنعه.\nعشان نمنع الـ caking فيه، بنتحكم بالـ flocculation بإضافة electrolytes [2].\nالأعراض الجانبية للـ Spironolactone بتشمل:\n- ارتفاع البوتاسيوم بالدم Hyperkalemia [1].';
-  return all({ first: g.slice(0, 4).join() === 'groq2,vgoss,groq,gemini31', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
+  return all({ first: g.slice(0, 5).join() === 'groq2,vgoss,groq,solar,gemini31' && o[4].id === 'solar' && D.orderOf().at(-1).id === 'solar', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
     said: P.covered('كيف بنمنع الـ caking فيه', A) && P.covered('شو أعراضه الجانبية', A), not: !P.covered('كيف بنمنع الـ cracking فيه', A) && !P.covered('شو أعراضه الجانبية', 'الأعراض الجانبية مش موجودة بشرح الموقع بهالمقاطع أبداً [1].') && !P.covered('شو جرعته', A) });
 });
 

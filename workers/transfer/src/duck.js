@@ -816,7 +816,7 @@ const CHAIN = [
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
   // first for an ordinary question's answer (orderOf('kado')), last everywhere else until it is measured there
   { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 2000 },
-  // Solar Pro 4, not measured yet; `day` spreads the $10 (some 10,000 answers) over months
+  // Solar Pro 4: a reader in reserve (CHECKERS), the last of all to write; `day` spreads the $10 given once (some 18,000 requests) over 6 months
   { id: 'solar', p: 'upstage', v: 'UPSTAGE_MODEL', want: 'solar-pro4', unlisted: true, day: 100 },
 ];
 const keyOf = (m) => PROV[m.p].key;
@@ -968,7 +968,8 @@ const LOOK2 = ['qwen', 'gemma', 'gemini', 'gemini31', 'gemma4', 'glmv'];
 const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
 const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
-const CHECKERS = ['groq2', 'vgoss', 'gemini31', 'groq'];
+// Solar last (owner, 2026-12-29: 20/5 in 1.3 s in the same exam; its credit was given once), and not for `light` ones
+const CHECKERS = ['groq2', 'vgoss', 'gemini31', 'groq', 'solar'];
 // the questions with no risk in them that still need a reader: Gemma's thousands a day, the usual readers when its minute is full (owner, 2026-12-24)
 // the exam of test/readers.mjs, mistakes caught / right answers called wrong, of 20 each: Gemma 26B 19/5 (2.5 s), GPT-OSS 20/3, 3.1 Flash-Lite
 // 20/6, GPT-OSS 20B 19/4 (0.7 to 1.6 s). So 26B reads; the 31B (20/2) takes 17 s, which a student would wait for (2026-12-26)
@@ -986,7 +987,8 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
-const LAST = ['solar', 'kado', 'requesty', 'clod', 'beam', 'glmv'];
+// Solar is the last of them: right on 18 of 18, but in weak Arabic (2026-12-29)
+const LAST = ['kado', 'requesty', 'clod', 'beam', 'glmv', 'solar'];
 const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
@@ -996,7 +998,7 @@ export const orderOf = (strong) => {
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
   // only the readers the exam above measured (owner, 2026-12-26: 23 of 28 requests for these reviews came to nothing, on GLM and Kilo's models one
   // after the other, up to 10 s); none of them free → «ما انراجع», as before
-  if (strong === 'light') return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...CHECKERS.map((id) => CHAIN.find((m) => m.id === id))];
+  if (strong === 'light') return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...CHECKERS.filter((id) => id !== 'solar').map((id) => CHAIN.find((m) => m.id === id))];
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
