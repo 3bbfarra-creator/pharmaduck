@@ -71,7 +71,7 @@ ADOPTED.push(
   { when: (q) => (speaksOf(q, ['child']) || /(?<!\p{L})(?:ابن|بنت|ولد|بيبي|رضيع)|عمرها? (?:سنه|سنتين)(?!\p{L})|toddler/iu.test(ar(q))) && !/(?<!\d)(?:1[2-9]|[2-9]\d)\s*[- ]?(?:سن|عام|years?|yrs?)/iu.test(ar(q)) && has(/cough|\bcold\b|كحه|سعال|رشح|زكام/i)(q), secs: [{ i: 'w-cough', k: 'web', s: 'JACEP Open 2021 · CHEST 2017', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8212563/', h: 'Cough and cold medicines in children', t: 'Children under 2 years: over-the-counter cough and cold medicines should not be used, and children under 2 years should not be given dextromethorphan for cough. The labels say not under 4 years.\nChildren under 12 years: codeine should not be used for cough.\nInfants under 1 year: no honey, because of infantile botulism.' }] },
 );
 /* The medium mistakes of the second fixed exam (2026-12-29): a dose or a step the notes do not hold, or hold only for another illness or age. Each page was
-   opened and read, and the text says no more than it; new ones, so the owner's word is needed before pharmaduck.com */
+   opened and read, and the text says no more than it; the owner approved them on 2026-12-29 */
 const PMC = (n) => `https://pmc.ncbi.nlm.nih.gov/articles/PMC${n}/`;
 const lowSugar = (q) => /hypoglyc|low (?:blood )?sugar|هبوط (?:ال)?سكر|سكر\S* (?:نازل|واطي|نزل)|نزل سكر/i.test(ar(q)) || criticalOf(q).some((v) => v.n === 'glucose' && +v.v < 70);
 const highInr = (q) => criticalOf(q).some((v) => v.n === 'INR');
