@@ -3219,6 +3219,23 @@ await item(248, 'a stopped tool is not offered by «/», is still understood whe
     router: /else if \(OFF\.has\(k\)\) toolOff\(k\)/.test(page), rules: /if \(OFF\.has\(kind\)\) \{ toolOff\(kind\); return; \}/.test(page), button: page.includes("!OFF.has('table') &&"), cards: page.includes("DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k))") });
 });
 
+await item(249, 'a new worker reads the sections\' vectors in a few rows, finds the same sections, and a changed section is found before and after the pack is written again (owner, 2026-12-29)', async () => {
+  const { L, D } = await sqlite('CREATE TABLE duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL); CREATE TABLE duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+  let rows = 0, n = 0; const count = (st) => ({ ...st, bind: (...a) => count(st.bind(...a)), all: async () => { const r = await st.all(); rows += r.results.length; return r; } });
+  const vec = (t) => { let h = 7; return Array.from({ length: 1024 }, (_, k) => { h = Math.imul(h ^ (t.charCodeAt(k % t.length) + k), 16777619); return (h >>> 0) / 4294967296; }); };
+  const E = { DB: { prepare: (q) => count(D.prepare(q)), batch: D.batch }, AI: { run: async (m, o) => ({ data: o.text.map(vec) }) } };
+  // a query string is a module of its own: another worker, with nothing in its memory
+  const fresh = () => import(pathToFileURL(path.join(SRC, 'duckTrust.js')) + '?w=' + ++n), of = async (fn) => { rows = 0; return [await fn(await fresh()), rows]; }, look = (q) => of((M) => M.semantic(E, 'https://x', q, 4));
+  const T = await fresh(); let e; do e = await T.embedMissing(E, 'https://x', 50); while (e.left > 0);
+  const [a, ra] = await look('digoxin toxicity'), [again, rm] = await of((M) => M.embedMissing(E, 'https://x', 50));
+  const keep = L.prepare('SELECT k, v FROM duck_meta').all(); L.exec('DELETE FROM duck_meta'); const [b, rb] = await look('digoxin toxicity');   // as before the pack
+  // one section is new: its vector is stored, the pack does not have it yet
+  keep.forEach((x, k) => L.prepare('INSERT INTO duck_meta VALUES (?, ?)').run(x.k, k ? x.v : x.v.slice(x.v.indexOf('\n') + 1)));
+  const [c] = await look('digoxin toxicity'); await of((M) => M.embedMissing(E, 'https://x', 50)); const [d, rd] = await look('digoxin toxicity');
+  const same = (x) => x.length === 4 && JSON.stringify(x) === JSON.stringify(b);
+  return all({ few: ra < 10 && rm < 10 && rd < 10, before: rb > 1000, done: again.left === 0, same: same(a), changed: same(c), packed: same(d) }) === true || JSON.stringify([ra, rm, rb, rd, a, b, c, d]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
