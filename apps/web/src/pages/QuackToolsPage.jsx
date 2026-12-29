@@ -7,7 +7,6 @@ import DuckUse from '@/components/DuckUse';
 import DuckCheck from '@/components/DuckCheck';
 import DuckEval from '@/components/DuckEval';
 import DuckReports from '@/components/DuckReports';
-import DuckLocal from '@/components/DuckLocal';
 import { DuckUnderstand, DuckMissed } from '@/components/DuckMind';
 
 /* «أدوات Quack» at /dev/quack (owner, 2026-12-23: «جمعها كلها بأيقونة وحدة»): every tool of Quack's behind one line of /dev. */
@@ -28,7 +27,6 @@ export default function QuackToolsPage() {
       <DuckMissed />
       <DuckUnderstand />
       <DuckEval />
-      <DuckLocal />
     </div>
   );
 }
