@@ -88,7 +88,9 @@ export function fromPubChem(name) {
   return asking[k] || (asking[k] = (async () => {
     let r = known()[k];
     if (!r) {
-      const res = await fetch(`${PUG}/name/${encodeURIComponent(name)}/property/Title,MolecularFormula,MolecularWeight/JSON`, { referrerPolicy: 'no-referrer', credentials: 'omit', signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+      const get = () => fetch(`${PUG}/name/${encodeURIComponent(name)}/property/Title,MolecularFormula,MolecularWeight/JSON`, { referrerPolicy: 'no-referrer', credentials: 'omit', signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+      let res = await get();
+      if (res.status === 503) { await new Promise((ok) => { setTimeout(ok, 1500); }); res = await get(); }   // «too many requests»: once more
       if (res.status === 404 || res.status === 400) { gone.add(k); return null; }
       if (!res.ok) throw new Error('pubchem ' + res.status);
       const p = (((await res.json()).PropertyTable || {}).Properties || [])[0];
