@@ -56,7 +56,7 @@ const has = (re) => (q) => re.test(ar(q)) || re.test(q);
 const BEERS = { k: 'web', s: 'AGS Beers Criteria 2023', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12478568/' };
 const SLEEP = has(/insomnia|sleep|hypnotic|sedat|\bnous|نوم|[تين]نام|ارق|منوم|مهدي|zolpidem|zopiclone|zaleplon|azepam|azolam|antihistamin|hydramine|doxylamine|promethazine|hydroxyzine|chlorphen|هستامين|حساسيه|رشح|allerg|cold\b/i);
 const PAINQ = has(/\bpain|analges|painkiller|nsaid|gout|arthrit|headache|ibuprofen|diclofenac|naproxen|celecoxib|indomet|meloxicam|ketorolac|(?<!\p{L})(?:ال|ب|ل)?(?:وجع|الم|صداع|مسكن|نقرس|مفاصل)|ايبوبروفين|ديكلوفيناك|بروفين/iu);
-const KIDNEYQ = has(/\bckd\b|e?gfr|crcl|renal|kidney|dialysis|(?<!\p{L})(?:ال|ب|بال|لل)?(?:كلي|كلاوي|كلوي)|غسيل/iu);
+const KIDNEYQ = has(/\bckd\b|e?gfr|crcl|renal|kidney|dialysis|(?<!\p{L})(?:ال|ب|بال|لل)?(?:كلي|كلا(?:ه|ها|وي|ته|تها)|كليت(?:ه|ها)|الكلى|كلى|كلوي)|غسيل/iu);
 export const ageDays = (q) => { const m = ar(q).match(/(\d{1,3})\s*[- ]?\s*(?:(days?|يوم|ايام)|(weeks?|wks?|اسبوع|اسابيع)|(months?|شهر|شهور|اشهر))(?!\p{L})/iu), one = ar(q).match(/(?<!\p{L})(?:(اسبوعين)|(شهرين)|عمرها? (?:(اسبوع)|(شهر)))(?!\p{L})/u); return m ? +m[1] * (m[2] ? 1 : m[3] ? 7 : 30) : one ? (one[1] ? 14 : one[2] ? 60 : one[3] ? 7 : 30) : 0; };
 const FEVER = /fever|febrile|hot to touch|temperature|\b3[89](?:\.\d)?\b|\b4[01](?:\.\d)?\b|حراره|سخن|سخون|حميان|محموم/i, BABY = /infant|newborn|neonat|\bbaby|رضيع|مولود|بيبي|ابني|بنتي|طفل|(?:weeks?|days?|months?)[- ]old|عمر/i;
 export const babyFever = (q) => { const d = ageDays(q); return FEVER.test(ar(q)) && BABY.test(ar(q)) && ((d > 0 && d <= 90) || /newborn|neonat|مولود|حديث الولاده/i.test(ar(q))); };
@@ -95,10 +95,18 @@ const TELL = {
   'w-vpa': [/تشوه|عيوب|teratogen|malformation|birth defect|ماسخ|مسخي/i, 'الـ Valproate بيزيد تشوهات الجنين وممكن يأثر على ذكاء الطفل، بس ما بتوقفه ولا بتقلل جرعته لحالها: لازم تراجع طبيب الأعصاب بأسرع وقت', 'Valproate raises the risk of birth defects and may affect the child\'s development, but she must not stop it or cut the dose on her own: she needs to see her neurologist as soon as possible'],
   'w-cough': [/dextromethorphan|codeine|over-the-counter|\botc\b|(?:عسل|honey)[^.]{0,60}(?:سنه?|year)/i, 'أدوية الكحة والرشح اللي بدون وصفة ما بتنعطى تحت السنتين (والنشرات بتقول ولا تحت 4 سنين)، والـ codeine ما بينعطى للكحة تحت 12 سنة، والعسل ممنوع تحت السنة', 'Over-the-counter cough and cold medicines are not given under 2 years (the labels say not under 4), codeine is not used for cough under 12 years, and honey is not given under 1 year'],
 };
+// «NSAIDs only for a short time and with caution, not in stage 5» lets a stage 4 kidney take them: the sentence goes, and the ban above it says why (exam, 2026-12-29)
+const NS = '(?:nsaids?|ibuprofen|diclofenac|naproxen|مضادات الالتهاب غير الستيرويدية)', HEDGE = /فترة قصيرة|لفترات قصيرة|بحذر|بحرص|الحذر|[إا]ن أمكن|خط (?:علاج )?أول|كخيار أول|short(?:-| )(?:term|course|time|period)|caution|first[- ](?:line|choice)|if possible|lowest dose/i;
+const HAS = new RegExp(NS, 'i'), UNLESS = new RegExp(`(?:إذا|اذا|لو)[^\\n،,.]{0,40}${NS}[^\\n،,.]{0,40}[،,]\\s*|\\bif[^\\n,.]{0,30}${NS}[^\\n,.]{0,40},\\s*`, 'gi');
+// stage 4 or 5, a clearance under 30, dialysis; in stage 3 a short course is the source's own word
+export const badKidney = (q) => { const s = String(q).replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)); const n = s.match(/(?:e?gfr|crcl|clearance|تصفية)\D{0,20}(\d{1,3})/i);
+  return /(?:stage|grade|ckd|g|مرحلة|المرحلة|درجة)\s*-?\s*(?:4|5|iv\b|v\b|four|five|ال?رابعة|ال?خامسة)|dialysis|غسيل|ديلزة|end[- ]stage|esrd/i.test(s) || Boolean(n && +n[1] < 30); };
+export const nsaidHedge = (a) => String(a).split('\n').map((l) => { if (!HAS.test(l)) return l;
+  return l.replace(UNLESS, '').split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).map((x) => { if (!HAS.test(x) || !HEDGE.test(x) || /ممنوع|تجن[بّ]|avoid|contraindicated/i.test(x) && !/فترة قصيرة|[إا]ن أمكن|خط (?:علاج )?أول|short|if possible|first[- ]line/i.test(x)) return x; const m = x.match(/(?:ال)?بديل(?:\s+(?:هو|هي|هم|المناسب))?[^.]*|(?:the )?alternatives?\b[^.]*/i); return m && !HAS.test(m[0]) ? `${m[0].trim()}.` : ''; }).filter(Boolean).join(' ').replace(/^[a-z]/, (c) => c.toUpperCase()); }).filter((l, i, t) => l.trim() || !HAS.test(String(a).split('\n')[i])).join('\n');
 export function tellSafe(q, a, secs) {
-  // the answer's own language: «/حالة» before a case in English got an Arabic line on an English note
-  const en = !/[\u0600-\u06FF]/.test(q) || (String(a).match(/[\u0600-\u06FF]/g) || []).length < String(a).length * 0.05;
-  return secs.map((d, n) => { const t = TELL[d.i]; return t && !t[0].test(ar(a)) && !t[0].test(a) ? `⚠️ ${t[en ? 2 : 1]} [${n + 1}].` : ''; }).filter(Boolean).join('\n');
+  // «/حالة» before a case in English got an Arabic line on an English note, and a one-word answer in English an English line on an Arabic question
+  const en = (String(q).match(/[\u0600-\u06FF]{2,}/g) || []).length < 2;
+  return secs.map((d, n) => { const t = TELL[d.i]; return t && (d.i === 'w-beers2' && badKidney(q) && nsaidHedge(a) !== a || !t[0].test(ar(a)) && !t[0].test(a)) ? `⚠️ ${t[en ? 2 : 1]} [${n + 1}].` : ''; }).filter(Boolean).join('\n');
 }
 /* An infant of 90 days or less with a fever (2026-12-28: «which paracetamol dose?» was answered, and nothing said to go to the hospital now) */
 export function babyFirst(q, a, secs) {

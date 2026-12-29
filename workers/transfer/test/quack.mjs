@@ -3079,6 +3079,16 @@ await item(235, 'drugs with no usual ending are known by the checks, and ordinar
     cmp: G.ownPair('Compare allopurinol and febuxostat in CKD stage 3', 'Allopurinol is the usual first choice [2].\nFebuxostat is an alternative in CKD [3].') });
 });
 
+await item(236, 'stage 4 or 5 kidneys: no «NSAIDs for a short time with caution», the ban stands first, in the language of the question (exam, 2026-12-29)', async () => {
+  const K = await import('../src/duckKeep.js'), G = (q, a) => { const s = [{ i: 1, t: '' }, ...K.adopted(q)]; return `${K.tellSafe(q, a, s)}\n${K.badKidney(q) ? K.nsaidHedge(a) : a}`; };
+  const x = G('ختيار كلاه مرحلة 4 وعنده نقرس حاد، شو المسكن؟', 'الـ NSAIDs بتنفع لفترة قصيرة وبحذر [1].\nإذا ما نفعت الـ NSAIDs، ممكن colchicine أو prednisone [3].');
+  const y = G('Pain relief for a woman on dialysis with a sprained ankle', 'Naproxen may be given at the lowest dose for a short course [2]. Paracetamol is preferred [1].');
+  const keep1 = 'Avoid NSAIDs; use colchicine with caution [2].', three = 'NSAIDs may be used for a short course with caution [2].';
+  return all({ ar: /^⚠️ مريض/.test(x) && !/فترة قصيرة/.test(x) && /colchicine أو prednisone/.test(x), en: /^⚠️ With a CrCl/.test(y) && !/Naproxen may/.test(y) && /Paracetamol/.test(y),
+    keep: K.nsaidHedge(keep1) === keep1, three: !K.badKidney('CKD stage 3 with an eGFR of 45') && G('CKD stage 3, eGFR 45, gout pain', three).includes(three),
+    lang: /^⚠️ مريض/.test(G('مريض eGFR 25 وعنده وجع ظهر، شو مسكن؟', 'Acetaminophen (paracetamol) [1].')) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
