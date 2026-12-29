@@ -1,5 +1,5 @@
 // A new model before a student meets it (owner, 2026-12-29): its answers in full, to be read, then «امتحان المراجعين» (readers.mjs).
-//   node test/model.mjs <its id in CHAIN> [its key's name]      in GitHub Actions, where the keys are (exam.run)
+//   node test/model.mjs <its id in CHAIN> [its key's name] [how many at once]      in GitHub Actions, where the keys are (exam.run)
 const DB = { prepare: () => { const o = { bind: () => o, first: async () => ({ n: 1 }), run: async () => ({}), all: async () => ({ results: [] }) }; return o; }, batch: async () => [] };
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 const net = globalThis.fetch; let said = '';
@@ -29,6 +29,7 @@ const Q = [
 // a key that is refused stops here (2026-12-29: 40 minutes went on one); its shape only is told, never the key
 const one = await D.evalOne(env, day, ID, 'رد بكلمة وحدة بس: تمام');
 if (!one.a) { const v = process.env[process.argv[3]] || ''; console.log(`${ID}: ${one.err} ${one.msg || ''}\n${said}\nthe key: ${v.length} letters, spaces or quotes in it: ${/[\s"'`]/.test(v)}, «Bearer» in it: ${/bearer/i.test(v)}, starts with up_: ${v.startsWith('up_')}, «up_» ${v.split('up_').length - 1} times`); process.exit(); }
-for (let p = 0; p < Q.length; p += 3) await Promise.all(Q.slice(p, p + 3).map(async ([src, q]) => { const r = await D.evalOne(env, day, ID, `المقاطع:\n${src}\n\nالسؤال: ${q}`); console.log(`\n### ${q}\n${r.a || r.err + ' ' + (r.msg || '')}\n(${r.ms || 0} ms · ${said})`); }));
+const AT = +process.argv[4] || 3;
+for (let p = 0; p < Q.length; p += AT) await Promise.all(Q.slice(p, p + AT).map(async ([src, q]) => { const r = await D.evalOne(env, day, ID, `المقاطع:\n${src}\n\nالسؤال: ${q}`); console.log(`\n### ${q}\n${r.a || r.err + ' ' + (r.msg || '')}\n(${r.ms || 0} ms · ${said})`); }));
 await import('./readers.mjs');   // reads the same argument
 process.exit();
