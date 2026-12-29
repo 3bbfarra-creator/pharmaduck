@@ -3242,7 +3242,16 @@ await item(250, 'an adopted dose passes the allergy check too: no amoxicillin fo
   return all({ asked: is.every((q) => D(q)) && !not.some((q) => D(q)), allergy: !/\d ?(?:mg|ملغ)/.test(al.a), folic: /0\.4 to 0\.8 mg/.test(fo.a) && /4 to 5 mg/.test(fo.a) }) || `${al.a}\n--\n${fo.a}`;
 });
 
-await item(251, 'a new worker reads the sections\' vectors in a few rows, finds the same sections, and a changed section is found before and after the pack is written again (owner, 2026-12-29)', async () => {
+await item(251, '«شكل» is a structure, with the drug from what the router understood, and no «I cannot draw» stands over the drawing (owner, 2026-12-29)', async () => {
+  const M = await import('../src/duckMol.js'), w = (q, b = {}, r = {}) => M.withMols({ a: 'x', chk: { v: 'site' }, ...r }, { q, ...b });
+  const is = (r, x) => (r.structures || []).join() === x;
+  return all({ follow: is(w('طيب كيف شكله؟', { parts: ['propranolol'] }), 'propranolol'), mean: is(w('ارسمه', { mean: 'The chemical structure of propranolol' }), 'propranolol'), ar: is(w('شكل الديجوكسين', { parts: ['digoxin'] }), 'digoxin'), risky: is(w('ورجيني شكل الـ lithium carbonate', { parts: [] }, { structures: ['lithium carbonate'] }), 'lithium carbonate'),
+    family: w('اعطيني أشكال الـ barbiturates').chem === 1 && !w('شكل الـ endospore').chem, forms: !('structures' in w('شو الأشكال الصيدلانية للـ naproxen؟')) && !('structures' in w('dosage forms of naproxen')) && !('structures' in w('تأثير الـ clozapine على صورة الدم وأعراضه')), adverb: !(w('كيف بيشتغل بشكل عام؟', { parts: ['naproxen'] }).structures || []).length,
+    empty: /تركيبه/.test(w('شكل الـ naproxen', {}, { chk: { v: 'none' } }).a) && !('structures' in w('ليش الـ naproxen؟', {}, { chk: { v: 'none' } })),
+    cant: M.noCant('بقدر أشرحلك، بس ما بقدر أرسم تركيبات كيميائية. فيه حلقة naphthalene.', 'ارسم naproxen') === 'فيه حلقة naphthalene.' && M.noCant("I can't draw images. It has a naphthalene ring.", 'draw naproxen') === 'It has a naphthalene ring.' && M.noCant('ما بقدر أرسم.', 'شو جرعة naproxen؟') === 'ما بقدر أرسم.' });
+});
+
+await item(252, 'a new worker reads the sections\' vectors in a few rows, finds the same sections, and a changed section is found before and after the pack is written again (owner, 2026-12-29)', async () => {
   const { L, D } = await sqlite('CREATE TABLE duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL); CREATE TABLE duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
   let rows = 0, n = 0; const count = (st) => ({ ...st, bind: (...a) => count(st.bind(...a)), all: async () => { const r = await st.all(); rows += r.results.length; return r; } });
   const vec = (t) => { let h = 7; return Array.from({ length: 1024 }, (_, k) => { h = Math.imul(h ^ (t.charCodeAt(k % t.length) + k), 16777619); return (h >>> 0) / 4294967296; }); };
