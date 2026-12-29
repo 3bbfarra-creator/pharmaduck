@@ -375,9 +375,12 @@ export function fromNotes(asked, secs) {
   const sick = illsOf(asked).length > 0, forIt = (x) => !sick || ANTI.test(x.w);
   const gs = groupsOf(asked), want = condsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
   if (!gs.length) return allergyRow(asked, secs);
+  // a drug she takes, with no illness named: only a section that knows this drug («albuterol suits a pregnant woman», for one on carbimazole; exam, 2026-12-29)
+  const hers = !sick && !want.length && !allergyOf(asked).any ? subsOf(asked) : new Set();
   for (let n = 0; n < secs.length; n++) {
     const d = secs[n], t = `${d.c || ''} ${d.ce || ''} ${d.h || ''} ${d.en || ''}`, title = ar(`${d.h || ''} ${d.en || ''}`);
     if (want.length && !condsOf(t).some((i) => want.includes(i))) continue;
+    if (hers.size && !meet(subsOf(`${t} ${d.t}`), hers)) continue;
     if (!gs.every((k) => GROUPS[k][0].test(title))) {
       const r = want.length && !d.k ? rowOf(d, gs) : null, al = allergyOf(asked), g = gs.map((k) => GROUPS[k][2]).join(' and ');
       const ok = r ? r.ds.filter((x) => forIt(x) && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)) : [];

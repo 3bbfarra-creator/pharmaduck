@@ -2,7 +2,7 @@
 // to /duck/ddi.json by apps/web/tools/build-duck-index.mjs) are looked up before anything else when a student asks about taking two drugs
 // together: any order, English or Arabic spelling, other names (rifampicin = rifampin). Whether they interact and how bad it is come
 // from the table and are written here, in the student's language; the AI only explains the mechanism and what to do.
-import { SAME, one, drugsOf, skel, bare, forms } from './duckNames.js';
+import { SAME, one, subsOf, meet, drugsOf, skel, bare, forms } from './duckNames.js';
 
 let D = null, at = 0;
 export async function ddiTable(origin) {
@@ -64,7 +64,7 @@ export function ddiMissing(text, d) {
 }
 const OPEN = ['ما لقينا إله معلومة عنا، وهاد مش معناه إنه آمن. اسأل الصيدلي', 'we have no information on it, which does not mean it is safe. Ask the pharmacist'];
 // a pair an answer in words already speaks of, with its source, is not «no information»
-export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l)), left = open.filter((p) => !ls.some((l) => l.toLowerCase().includes(p.a.toLowerCase()) && l.toLowerCase().includes(p.b.toLowerCase()))); // «Severity: none, can be taken together», with no source, and «we have no information» under it (2026-12-28)
+export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l)), has = (l, n) => l.toLowerCase().includes(n.toLowerCase()) || meet(subsOf(l), subsOf(n)), left = open.filter((p) => !ls.some((l) => has(l, p.a) && has(l, p.b))); // «Severity: none, can be taken together», with no source, and «we have no information» under it (2026-12-28)
   const body = left.length === open.length && left.length && !ls.length ? '' : `${a}\n`; return left.length ? `${body}${left.map((p) => `- ${p.a} + ${p.b}: ${OPEN[+en]}.`).join('\n')}` : a; };
 export const isOpenLine = (l) => OPEN.some((x) => String(l).includes(x));
 export const SEV = { ar: ['آمنين مع بعض', 'في تداخل، انتبه', 'تداخل خطير'], en: ['safe together', 'an interaction, be careful', 'a dangerous interaction'] };
@@ -79,6 +79,7 @@ const DO = {
   ar: ['ممكن ينعطوا سوا مع المتابعة العادية.', 'ممكن ينعطوا سوا إذا لزم، بس بمتابعة وانتباه للأعراض.', 'الأفضل تجنّب الجمع واختيار بديل؛ وإذا كان لازم، بس بقرار الطبيب ومتابعة قريبة.'],
   en: ['They can be given together with the usual follow-up.', 'They can be given together if needed, with monitoring and attention to symptoms.', 'Better to avoid the combination and choose an alternative; if it is needed, only by the doctor\'s decision and with close monitoring.'],
 };
+const NOT_BOTH = /تجنب|ممنوع|بديل|بدل|وقف|[إا]يقاف|ما (?:ب?[نتي])|لا (?:ي|ت)|avoid|contraindic|alternative|instead|stop|hold|do not|never|switch/i;
 const TODO = /شو (?:ب)?نعمل|شو العمل|what to do/i;
 // what the table itself says to do («لازم مراقبة INR»), which has to be in the answer (owner, 2026-12-23)
 const ACT = /لازم|مراقب|راقب|متابع|تابع|تجنب|ممنوع|ما بيعتمد|بديل|فاصل|افصل|ساعات|(?<!\p{L})(?:خفف|قلل|وقف|عدل)|monitor|avoid|separat|hours|alternative|reduce|adjust|\bstop|switch|follow/iu;
@@ -121,6 +122,8 @@ export function ddiAnswer(q, pairs, body) {
     if (!MECH.test(rest)) rest = `${p.lab ? (en ? 'What the label says' : 'النشرة') : en ? 'Mechanism (the site\'s note, in Arabic)' : 'الآلية'}: ${p.why} [1].${rest ? '\n' + rest : ''}`;
     if (!TODO.test(rest)) rest += `\n${p.sev ? doLine(p, 1, en) : `${en ? 'What to do' : 'شو نعمل'}: ${(en ? DO.en : DO.ar)[0]}`}`;
     else if (p.sev && adviceOf(p) && !saysDo(rest, p)) rest += ` ${en ? '' : adviceOf(p)} [1]`.replace(/ +/g, ' ');
+    // a dangerous pair whose step only tells of one rare use of both («when used together for diabetes insipidus, watch it», 2026-12-29)
+    if (p.sev === 2 && !NOT_BOTH.test(plain(rest.split('\n').filter((l) => TODO.test(l)).join(' ')))) rest = `${rest.split('\n').filter((l) => !TODO.test(l)).join('\n')}\n${doLine(p, 1, en)}`;
     return [...head, rest.trim()].filter(Boolean).join('\n');
   }
   const some = pairs.some((p) => p.sev);

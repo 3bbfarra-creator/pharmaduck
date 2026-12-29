@@ -3147,6 +3147,36 @@ await item(242, 'the verdict that forbids a drug stays when its source forbids i
     vpa: /neurologist/.test(K.tellSafe('Pregnant and takes valproate', 'It causes malformations [1].', K.adopted('Pregnant and takes valproate'))) });
 });
 
+await item(243, 'one step of a schedule is kept, «same dose?» is a yes or no, no drug of another illness for her, a correction keeps its drug, and isotretinoin always warns of pregnancy (exam, 2026-12-29)', async () => {
+  const T = await import('../src/duckTrust.js'), G = await import('../src/duckGroup.js'), P = await import('../src/duckParts.js'), K = await import('../src/duckKeep.js'), O = await import('../src/duckSoap.js'), D = await import('../src/duck.js'), R = await import('../src/duckRow.js');
+  const src = 'Acetylcysteine: 150 mg/kg over 1 hour, then 50 mg/kg over 4 hours, then 100 mg/kg over 16 hours.', st = 'Acetylcysteine is given in 3 doses [1].\nFirst: 150 mg/kg over 1 hour [1].\nThird: 100 mg/kg over 16 hours [1].', cut = (l) => T.applyVer(l, [{ k: 2, fix: '', quote: '' }], src).a;
+  const g = 'Grapefruit raises felodipine and may cause low blood pressure', secs = [{ h: 'Asthma in pregnancy', c: 'asthma', t: 'In pregnancy, albuterol and budesonide are the drugs of choice.' }], mm = [{ h: 'Hyperthyroidism in pregnancy', t: 'In pregnancy, propylthiouracil is the drug of choice in the first trimester; methimazole is avoided.' }];
+  const warn = (q, a) => K.tellSafe(q, a, K.adopted(q)), s = O.soapEnd('رجل بياخد Glyburide وسكره 50', '**S – Subjective**\n- تعبان\n**O – Objective**\n- سكر 50\n**P – Plan**\n- Glyburide: وقّفه [1].');
+  return all({ step: /100 mg/.test(cut(st)), wrong: !/200 mg/.test(cut(st.replace('100 mg', '200 mg'))),
+    same: !D.doseAsked('كلاه تعبانة وبياخد atenolol، بنكمل على نفس الجرعة؟') && !D.doseAsked('Do we keep the same dose of lithium?') && D.doseAsked('شو الجرعة لنفس المريض؟') && D.doseAsked('كم جرعة atenolol؟ نفس الجرعة للكبار؟'),
+    hers: G.fromNotes('حامل وبتاخد methimazole، شو نعمل؟', secs) === '' && /propylthiouracil/i.test(G.fromNotes('حامل وبتاخد methimazole، شو نعمل؟', [...secs, ...mm])),
+    lab: /^Felodipine: /.test(T.applyVer('Felodipine: safe with it [1].', [{ k: 0, fix: 'It raises the level and may cause low blood pressure', quote: g }], g).a),
+    much: P.covered('كم الجرعة القصوى من naproxen باليوم؟', 'الجرعة القصوى من naproxen باليوم هي 1000 mg للبالغ [1].') && !P.covered('كم الجرعة القصوى من naproxen باليوم؟', 'الجرعة القصوى من naproxen باليوم بتختلف حسب عمر المريض [1].'),
+    often: !/ناقص/.test(JSON.stringify(R.afterRow('الدفعة الأولى 150 mg/kg خلال ساعة [1].\nالدفعة التانية 50 mg/kg خلال الـ 4 ساعات اللي بعدها [1].', 'شو جرعة acetylcysteine؟', true))),
+    iso: /فحص حمل/.test(warn('شب بيسأل لأخته عن isotretinoin', 'بيرفع الدهون [1].')) && /pregnancy test/.test(warn('Can she start Roaccutane?', 'It raises the lipids [1].')) && warn('isotretinoin لبنت', 'لازم فحص حمل [1].') === '',
+    head: !/اللي قبله|الموقع/.test(K.leftovers('وقّفه [1].\nمن برّا شرح الموقع:', false, true)), soap: /\*\*A – Assessment\*\*\n- المشكلة/.test(s) && s.indexOf('**A') < s.indexOf('**P') });
+});
+
+await item(244, 'a child\'s dose is of his own illness and a day\'s total is a day\'s, a teaching line decides nothing, one plant is one name, and a dangerous pair is told to be avoided (live, 2026-12-29)', async () => {
+  const L = await import('../src/duckLabel.js'), W = await import('../src/duckWeight.js'), O = await import('../src/duckSoap.js'), D = await import('../src/duckDdi.js'), P = await import('../src/duckProof.js');
+  const x = { dosage_and_administration: ['For infections other than meningitis, the total daily dose is 40 to 60 mg/kg, given in divided doses every 12 hours. In the treatment of meningitis, the initial dose should be 90 mg/kg (not to exceed 4 grams). Thereafter, a total daily dose of 90 mg/kg/day (not to exceed 4 grams daily) is recommended.'] };
+  const say = (q, ill) => { const k = L.kiloOf(x, ill); return W.byWeight(L.kiloSay(q, { kilo: k }), [{ h: 'FDA label: cefotaxime', t: k.join('\n') }], q); }, m = say('كم جرعة cefotaxime لطفل 10 كيلو معه meningitis؟', /meningitis/i), o = say('cefotaxime dose for a 10 kg child with sepsis?', /sepsis/i);
+  const each = W.byWeight('Ibuprofen 10 mg/kg every 6 hours [1].', [{ h: 'Ibuprofen', t: 'Ibuprofen 10 mg/kg every 6 hours for a child.' }], 'ibuprofen for a 10 kg child?');
+  const p = [{ a: 'Lithium', b: 'Furosemide', sev: 2, why: 'x' }], weak = D.ddiAnswer('lithium مع furosemide', p, 'الآلية: بيقلل طرحه [1].\nشو نعمل: إذا انعطوا سوا لحالة نادرة، راقب المستوى [2].'), good = D.ddiAnswer('lithium مع furosemide', p, 'الآلية: بيقلل طرحه [1].\nشو نعمل: تجنّب الجمع بينهم [2].');
+  const sum = { secs: [{ h: 'Digoxin toxicity', pts: ['Digoxin toxicity causes nausea.'] }, { h: 'Other drugs', pts: ['Verapamil and diltiazem slow the heart.'] }, { h: 'What we give', pts: ['The antidote is given; atropine and lidocaine are used for the rhythm.'] }] };
+  const secs = [{ h: 'Digoxin', t: 'Digoxin toxicity causes nausea.\nVerapamil and diltiazem slow the heart.\nThe antidote is given; atropine and lidocaine are used for the rhythm.' }];
+  const all1 = await P.prove('sum', JSON.stringify(sum), { secs, topic: 'digoxin toxicity', ask: async () => null });
+  return all({ ill: /900 mg باليوم/.test(m) && !/other than/.test(m) && !/400/.test(m), day: /400–600 mg\/day = 200–300 mg every 12 hours/.test(o), each: /100 mg every 6 hours/.test(each),
+    teach: O.soapMiss('She takes Methotrexate and Naproxen', '**P – Plan**\n- Naproxen: stop it [1].\n- Patient education: avoid methotrexate with NSAIDs [1].').meds.join() === 'Methotrexate',
+    plant: !/hypericum/.test(D.withOpen("St John's wort مع cyclosporine؟", [{ a: 'cyclosporine', b: 'hypericum' }], "في تداخل بين St. John's wort و cyclosporine [1].")), avoid: /تجنّب الجمع/.test(weak) && !/نادرة/.test(weak) && /بينهم \[2\]/.test(good),
+    sum: JSON.parse(all1.a).secs.map((s) => s.h).join() === 'Digoxin toxicity,What we give' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

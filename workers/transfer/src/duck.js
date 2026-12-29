@@ -1579,12 +1579,14 @@ async function cachedWeb(cache, q, make) {
 const CLEAR = 'السؤال فوق كامل وواضح: جاوب عليه مباشرة، وما تحكي إنه ناقص ولا تطلب من الطالب يبعته. مصدر واحد ممكن يحكي عن كذا مرض: ما تقترح دواء إلا إذا المصدر كاتبه لنفس المرض اللي بالسؤال، ومش لأنه آمن للمريض بمرض تاني.';
 // «The student is asking for …» is not what to search for
 const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) : drugsOf(bareQ(mean))).filter((d) => subsOf(d.w).size).map((d) => d.w.toLowerCase())));
-const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label5:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
+const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label6:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b/i;
 // what is asked, not its choices («b) A single dose», 2026-12-23) nor its story («swallows a single dose … How is this damage classified?», 2026-12-24)
 export const doseAsked = (q) => {
+  // «do we stay on the same dose?» is a yes or no: «no, it is reduced» was thrown away for giving no amount (exam, 2026-12-29)
+  if (/نفس (?:ال)?جرع|\bsame dos/i.test(q) && !/(?:كم|قديش|شو|ايش|اي)\s+(?:هي\s+)?(?:ال)?جرع|(?:how much|what|which)\s+(?:is the\s+)?dos/i.test(q)) return false;
   const stem = String(q).replace(/\sa[).]\s.*\sb[).]\s.*/i, ''), asks = stem.match(/[^.?؟!\n]*(?:\.\d[^.?؟!\n]*)*[?؟]/g);
   return DOSE_Q.test((asks ? asks.join(' ') : stem).replace(/\bsingle[- ]doses?\b|جرعة (?:وحدة|واحدة)/gi, ''));
 };
@@ -2142,7 +2144,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v85|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v86|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2183,7 +2185,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
   }
   // …and a child's, by his weight, when nothing else of him changes it
-  if (!mode && risky && weightOf(q) && doseAsked(q) && groupsOf(q).join() === 'child' && !allergyOf(q).any && !page.length && !file && !seen && !img && !hints && !pairs.length) {
+  // the dose of the child's own illness, from a source the owner adopted, comes before a label's general one (otitis: 80–90 against 20–45 mg/kg/day, exam, 2026-12-29)
+  if (!mode && risky && !ad.some((d) => /mg\/kg/.test(d.t)) && weightOf(q) && doseAsked(q) && groupsOf(q).join() === 'child' && !allergyOf(q).any && !page.length && !file && !seen && !img && !hints && !pairs.length) {
     const ds = namesOf(q, mean), k = ds.length && ds.length < 3 ? (await labelOf(cache, ds, q, mean).catch(() => ({ hits: [] }))).hits[0] : null;
     if (k && (k.kilo || []).length) {
       const ws = [{ i: 'w0', k: 'web', h: k.t, s: webSite(k), t: `${k.s}\n${k.kilo.join('\n')}`, url: k.url }], a = byWeight(kiloSay(q, k), ws, q);

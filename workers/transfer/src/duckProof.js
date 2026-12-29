@@ -257,7 +257,10 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   if (mode === 'sum' && top.size && !extra.length) {
     const names = (s) => subsOf(`${S(s.h)} ${S(s.en)}`), headOf = (s) => S(s.h) + (S(s.en) ? ` (${S(s.en)})` : ''), from = new Map();
     pts.forEach((p, i) => { const x = st[i]; if (x.l && (x.is === 'ok' || x.is === 'fix')) from.set(p.head, [...(from.get(p.head) || []), ...x.l.map((l) => l.k)]); });
-    const named = (k) => secs[k] && meet(subsOf(`${secs[k].h || ''} ${secs[k].en || ''} ${secs[k].t}`), top), left = A(j.secs).filter((s) => { if (!s) return false; const n = names(s), ks = from.get(headOf(s)) || []; return !(n.size && !meet(n, top)) && !(ks.length && !ks.some(named)); });
+    const named = (k) => secs[k] && meet(subsOf(`${secs[k].h || ''} ${secs[k].en || ''} ${secs[k].t}`), top), left = A(j.secs).filter((s) => { if (!s) return false; const n = names(s), ks = from.get(headOf(s)) || []; const body = A(s.pts).map(S).join(' '), ds = subsOf(`${headOf(s)} ${body}`);
+      // its passage names the subject once, and the section speaks of others only (NSAIDs, fenamates); the subject's treatment and antidote may name other drugs
+      const else1 = ds.size > 1 && !meet(ds, top) && !/ترياق|تسمم|سمي[ةه]|علاج|antidote|toxic|overdos|poison|treat|manag/i.test(`${headOf(s)} ${body}`);
+      return !else1 && !(n.size && !meet(n, top)) && !(ks.length && !ks.some(named)); });
     if (left.length > 1) j.secs = left;
   }
   if (mode === 'sum') j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));

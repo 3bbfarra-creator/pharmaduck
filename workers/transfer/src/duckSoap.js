@@ -13,7 +13,7 @@ const LABS = [
   ['Na', /\bNa\+?(?![a-z])|sodium level|صوديوم|hyponat|hypernat/i, (x) => x < 125 || x > 155, 'sodium'],
   ['eGFR', /e?gfr|cr\s?cl|clearance|تصفية|كلى|كلوي|renal|kidney/i, (x) => x < 30, 'renal impairment'],
   ['INR', /\binr\b/i, (x) => x > 4.5, 'INR'],
-  ['glucose', /glucose|blood sugar|(?<!\p{L})(?:ال)?سكر(?:ه|ها)?(?: (?:ال)?دم)?(?!\p{L})|hypoglyc|hyperglyc/iu, (x) => (x >= 15 && x < 70) || x > 300, 'glucose'],
+  ['glucose', /glucose|blood sugar|(?<!\p{L})[وفب]?(?:ال)?سكر(?:ه|ها)?(?: (?:ال)?دم)?(?!\p{L})|hypoglyc|hyperglyc/iu, (x) => (x >= 15 && x < 70) || x > 300, 'glucose'],
   ['SpO2', /spo2|o2 sat|saturation|أكسجين|اكسجين/i, (x) => x < 90, 'oxygen saturation'],
   ['Hb', /\bh(?:b|gb)\b|hemoglobin|haemoglobin|هيموغلوبين/i, (x) => x < 7, 'hemoglobin'],
   ['QTc', /\bqtc?\b/i, (x) => x > 500, 'QT prolongation'],
@@ -31,11 +31,13 @@ export function soapMiss(q, a) {
   const ls = String(a).split('\n'), b = blockAt(a), plan = b.P.join('\n');
   // the decision is the drug's own when it is the first one its sentence names: «stop ciprofloxacin, since it interacts with warfarin» decides nothing on warfarin (exam, 2026-12-29)
   const own = (l, w) => l.split(/(?<=[.؛;])\s+/).some((c) => { const d = drugsOf(c)[0]; return d && meet(subsOf(d.w), subsOf(w)) && DECIDE.test(c); }) || (/^[^:：]{2,60}[:：]/.test(l) && meet(subsOf(l.split(/[:：]/)[0]), subsOf(w)) && DECIDE.test(l));
-  const meds = medsOf(q).filter((w) => !ls.some((l, i) => own(l + ' ' + (/[:：]\**\s*$/.test(l) ? ls[i + 1] || '' : ''), w))), vals = criticalOf(q).filter((v) => !v.re.test(plan.replace(HEAD, '')) && !(v.n === 'glucose' && /سكر|glucagon|غلوكاجون|جلوكاجون|dextrose|دكستروز/i.test(plan)));
+  // «he never takes methotrexate with an NSAID», under teaching, decides nothing on the methotrexate he is poisoned by (2026-12-29)
+  const teach = /^[\s\-•*]*(?:تثقيف|نصائح|patient education|education|counsel)/i;
+  const meds = medsOf(q).filter((w) => !ls.some((l, i) => !teach.test(l) && own(l + ' ' + (/[:：]\**\s*$/.test(l) ? ls[i + 1] || '' : ''), w))), vals = criticalOf(q).filter((v) => !v.re.test(plan.replace(HEAD, '')) && !(v.n === 'glucose' && /سكر|glucagon|غلوكاجون|جلوكاجون|dextrose|دكستروز/i.test(plan)));
   return { meds, vals, heads: ['S', 'O', 'A', 'P'].filter((k) => b[k].length < 2 && !(b[k][0] || '').replace(HEAD, '').replace(/[^\p{L}]/gu, '').slice(24)) };
 }
 export const soapAsk = (q) => { const m = medsOf(q), v = criticalOf(q); return (String(q).match(/[\u0600-\u06FF]{2,}/g) || []).length < 2 ? [
-  'Write the whole note in English. The titles exactly so, each on its own line: **S – Subjective**, **O – Objective**, **A – Assessment**, **P – Plan**. Labs and vital signs go under O. No title without content, and no "[user\'s case]" marks.',
+  'Write the whole note in English. The titles exactly so, each on its own line: **S – Subjective**, **O – Objective**, **A – Assessment**, **P – Plan**. Labs and vital signs go under O. Every label inside is in English too. No title without content, and no "[user\'s case]" marks.',
   m.length ? `The patient takes: ${m.join(', ')}. Under P write one line for each: stop, continue, adjust or monitor, with the reason and the source number.` : '',
   v.length ? `A value that cannot wait: ${v.map((x) => `${x.n} = ${x.v}`).join(', ')}. The first step under P is about it.` : '',
   'Suggest a new drug only when the passages say it for a patient like this one.'].filter(Boolean).join('\n') : [
@@ -74,6 +76,9 @@ export function soapEnd(q, a, lost = []) {
   ls = ls.filter((l) => !/^[\s\-•*]*(?:stop|continue|adjust|monitor|وق[ّ]?ف|كم[ّ]?ل|عد[ّ]?ل|راقب)[^:：]{0,20}[:：]\**\s*(?:none|nothing|لا (?:يوجد|شي)|ما في)\b/i.test(l));
   // no S at all: what the student told is the S
   if (miss.heads.includes('S') && !ls.some((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'S')) ls = ['**S – Subjective**', `- ${String(q).replace(/^[^:：\n]{0,30}\bsoap\b[^:：\n]{0,12}[:：]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 300)}`, ...ls];
+  // no A at all: the critical value is the problem, by its name
+  const has = (k) => ls.some((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === k), crit = criticalOf(q);
+  if (miss.heads.includes('A') && !has('A') && crit.length) { const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'), a1 = ['**A – Assessment**', ...crit.map((v) => (en ? `- Main problem: ${v.en} (${v.n} ${v.v}).` : `- المشكلة الأساسية: ${v.en} (${v.n} ${v.v}).`))]; ls = p < 0 ? [...ls, ...a1] : [...ls.slice(0, p), ...a1, ...ls.slice(p)]; }
   if (add.length) { const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'); ls = p < 0 ? [...ls, '**P – Plan**', ...add] : [...ls.slice(0, p + 1), ...add, ...ls.slice(p + 1)]; }
   // a title with nothing under it
   const isH = (l) => /[:：]\**\s*$|^\s*#+\s|^\s*\*\*[^*]+\*\*\s*$/.test(l) || (HEAD.test(l) && l.replace(HEAD, '').length < 30);

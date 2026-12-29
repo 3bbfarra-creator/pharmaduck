@@ -102,8 +102,10 @@ const SEVERE = /contraindicat|\bavoid|do not (?:use|co|take|admin)|should not|li
    all, or its indications with the amounts taken out. Too many sentences (a dose for each infection) is a choice, not left to code */
 export function kiloOf(x, ill = null) {
   const ls = txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=[a-z)\d]\.)\s+(?=\p{Lu})/u), kg = /\d\s*(?:mg|mcg|units?)\s*\/\s*kg/i, max = /maximum|exceed|no more than/i;
-  const all = ls.filter((u) => kg.test(u) && u.length < 420 && !/neonat|premature|renal|creatinine|dialysis|overdos|adult/i.test(u)), l = ill && all.some((u) => ill.test(u)) ? all.filter((u) => ill.test(u)) : all;
-  const doses = l.filter((u) => !max.test(u) && /every|divided|times|daily|\/day|hours/i.test(u)), caps = l.filter((u) => max.test(u));
+  // «serious infections other than meningitis» is no line on meningitis, and «Thereafter, …» goes on with the illness before it (2026-12-29)
+  const of = (u) => { const i = ls.indexOf(u); return `${/^(?:thereafter|then)\b/i.test(u) ? ls[i - 1] || '' : ''} ${u}`.replace(/\b(?:other than|except(?: for)?|excluding)\b[^,.;]*/gi, ''); }, over = (u) => max.test(u.replace(/\([^)]*\)/g, ''));
+  const all = ls.filter((u) => kg.test(u) && u.length < 420 && !/neonat|premature|renal|creatinine|dialysis|overdos|adult/i.test(u)), l = ill && all.some((u) => ill.test(of(u))) ? all.filter((u) => ill.test(of(u))) : all;
+  const doses = l.filter((u) => !over(u) && /initial|every|divided|times|daily|\/day|hours/i.test(u)), caps = l.filter(over);
   return doses.length && doses.length < 4 ? [...doses, ...Array.from(new Set(caps)).slice(0, 1)] : [];
 }
 export const kiloSay = (q, hit, n = 1) => [/[\u0600-\u06FF]/.test(q) ? 'من النشرة الرسمية للأطفال، بكلامها:' : 'From the official label, for children, in its own words:', ...hit.kilo.map((u) => `- ${u.replace(/\.$/, '')} [${n}].`)].join('\n');
