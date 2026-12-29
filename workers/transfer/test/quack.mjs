@@ -3212,6 +3212,13 @@ await item(247, 'the structure cards find a compound by its names, Arabic, Engli
     options: f('Which has a CF3 group? A) Fluoxetine B) Sertraline C) Paroxetine D) Citalopram', { a: 'الجواب: A) Fluoxetine [1]\nSertraline has Cl' }) === 'fluoxetine', max: f('x', { structures: ['a1', 'b1', 'c1', 'd1'] }) === '?a1,?b1,?c1' });
 });
 
+await item(248, 'a stopped tool is not offered by «/», is still understood when typed, and every way to it in the chat asks OFF first (owner, 2026-12-29)', async () => {
+  const { OFF } = await toolsLib(), C = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckCommands.js'), 'utf8').replace(/^import .*$/gm, '') + `\nconst OFF = new Set(${JSON.stringify([...OFF])}), convAsk = () => null;`));
+  const page = fs.readFileSync(path.join(WEB, 'pages/DuckChatPage.jsx'), 'utf8'), menu = C.matchCommands('/').map((x) => x.do);
+  return all({ named: [...OFF].every((k) => C.COMMANDS.some((x) => x.do === k)), menu: menu.length === C.COMMANDS.length - OFF.size && !menu.some((k) => OFF.has(k)), typed: [...OFF].every((k) => C.readCommand('/' + C.COMMANDS.find((x) => x.do === k).name.ar + ' digoxin').cmd.do === k),
+    router: /else if \(OFF\.has\(k\)\) toolOff\(k\)/.test(page), rules: /if \(OFF\.has\(kind\)\) \{ toolOff\(kind\); return; \}/.test(page), button: page.includes("!OFF.has('table') &&"), cards: page.includes("DO.filter(([k]) => !OFF.has(k === 'file' ? 'sum' : k))") });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

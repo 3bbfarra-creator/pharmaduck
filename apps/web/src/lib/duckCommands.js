@@ -1,4 +1,5 @@
 import { convAsk } from '@/lib/duckConvert';
+import { OFF } from '@/lib/duckTools';
 
 /* «اكتب / للأوامر» (owner, 2026-12-22: «علامة / تفتح شو قدرات كواك… وعند الضغط بتنكتب القدرة وبعدها بيحدد الطالب شو بده»).
    «/» at the start of the chat's box lists these. A command runs its tool at once, with no router: `do` is a step of
@@ -33,7 +34,7 @@ const low = (s) => String(s).toLowerCase();
 // what «/…» may still become, while its name is being typed; [] once there is a space
 export function matchCommands(q) {
   const m = /^\/(\S*)$/.exec(q);
-  return m ? COMMANDS.filter((x) => x.name.ar.startsWith(m[1]) || x.name.en.startsWith(low(m[1]))) : [];
+  return m ? COMMANDS.filter((x) => !OFF.has(x.do) && (x.name.ar.startsWith(m[1]) || x.name.en.startsWith(low(m[1])))) : [];
 }
 // «/امتحان beta blockers» → { cmd, rest, text, to }, or null when it is no command
 export function readCommand(q) {
