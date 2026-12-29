@@ -51,7 +51,7 @@ import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAl
 import { noMark, noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson, gapsOf } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
-import { ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
+import { wholeDdi, ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
 import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
@@ -2144,7 +2144,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v86|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v87|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2519,6 +2519,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!hints && ['', 'ddi', 'web'].includes(mode) && !hollow(tr.a, tr.a, q, isDoseNote)) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n'), at = src2 || secs;
       let b = pairs.length && !src2 && !tableSays ? withAdvice(q, pairs, noStop(tr.a, secs)) : tr.a;
+      if (mode === 'ddi' && !pairs.length && !tableSays) b = wholeDdi(tidyRefs(raw), b);
       if (open.length && !tableSays) b = withOpen(q, open, b);
       // a page's questions are counted in code: the review takes out a line it doubts, and the question went with it (owner, 2026-12-24)
       const told = (x, t) => answered(x, t, (l) => isGroupNote(l) && !asksDrug(x.t)), gone = page.filter((x) => !told(x, blockOf(page, b, x)));

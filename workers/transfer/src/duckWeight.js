@@ -46,7 +46,7 @@ export function byWeight(a, secs, q) {
       // «every 8 to 12 hours»: each has its own dose; one dose for both gave a third of the day twice a day (owner's list, 2026-12-27)
       const each = (split ? Array.from(new Set([ks[0], ks[ks.length - 1]])) : []).map((k) => `${r(k / 24)} ${u} ${say([String(k)], en)}`).join(en ? ', or ' : '، أو ');
       if (whole) day = true; else { top = Math.max(top, d.vals[d.vals.length - 1]); most = Math.max(most, 24 / ks[0]); }
-      out.push(`- ${d.vals.map(n1).join('–')} ${u}/kg${whole ? '/day' : ''} × ${n1(w)} kg = ${r(1)} ${u}${whole ? (en ? '/day' : ' باليوم') : ''}${split ? ` = ${each}` : ks.length ? ' ' + say(ks.map(String), en) : ''} ${refs.join('')}`);
+      out.push(`- ${d.vals.map(n1).join('–')} ${u}/kg${whole ? '/day' : ''} × ${n1(w)} kg = ${r(1)} ${u}${whole ? (en ? '/day' : ' باليوم') : ''}${split ? ` = ${each}` : ks.length && !(whole && d.freq.every((f) => f.soft)) ? ' ' + say(ks.map(String), en) : ''} ${refs.join('')}`);
     });
   });
   if (!out.length) return ls.join('\n');

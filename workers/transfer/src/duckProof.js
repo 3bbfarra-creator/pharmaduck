@@ -259,7 +259,7 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
     pts.forEach((p, i) => { const x = st[i]; if (x.l && (x.is === 'ok' || x.is === 'fix')) from.set(p.head, [...(from.get(p.head) || []), ...x.l.map((l) => l.k)]); });
     const named = (k) => secs[k] && meet(subsOf(`${secs[k].h || ''} ${secs[k].en || ''} ${secs[k].t}`), top), left = A(j.secs).filter((s) => { if (!s) return false; const n = names(s), ks = from.get(headOf(s)) || []; const body = A(s.pts).map(S).join(' '), ds = subsOf(`${headOf(s)} ${body}`);
       // its passage names the subject once, and the section speaks of others only (NSAIDs, fenamates); the subject's treatment and antidote may name other drugs
-      const else1 = ds.size > 1 && !meet(ds, top) && !/ترياق|تسمم|سمي[ةه]|علاج|antidote|toxic|overdos|poison|treat|manag/i.test(`${headOf(s)} ${body}`);
+      const others = A(s.pts).filter((x) => { const d = subsOf(S(x)); return d.size && !meet(d, top); }).length, else1 = !meet(n, top) && !/ترياق|علاج|antidote|treat|manag/i.test(`${headOf(s)} ${body}`) && (others * 2 > A(s.pts).length || (ds.size > 1 && !meet(ds, top)));
       return !else1 && !(n.size && !meet(n, top)) && !(ks.length && !ks.some(named)); });
     if (left.length > 1) j.secs = left;
   }
@@ -276,7 +276,7 @@ const empty = (c) => !S(c) || /^[—–-]+$/.test(S(c));
 export function gapsOf(mode, j, topic) {
   if (mode === 'table') {
     const hd = A(j.head).map(S), rows = A(j.rows).filter((r) => A(r).slice(1).some((c) => !empty(c))), at = rows.flatMap((r) => hd.map((h, c) => ({ r, c })).filter((x) => x.c && empty(r[x.c])));
-    if (hd.length < 3 || !hd.some((_, c) => at.filter((x) => x.c === c).length > 1)) return null;
+    if (hd.length < 3 || at.length < 2) return null;
     const cols = [...new Set(at.map((x) => x.c))];
     return { find: cols.map((c) => `${hd[c]} ${at.filter((x) => x.c === c).map((x) => S(x.r[0])).join(' ')}`),
       ask: `جدول المقارنة «${S(j.title)}» فيه خانات فاضية. عبّي الفاضي بس، من المقاطع، بنفس لغة الجدول وبقصر باقي الخانات. اللي مش بالمقاطع اكتبه «—».\n${cols.map((c) => `- «${hd[c]}»: ${at.filter((x) => x.c === c).map((x) => `«${S(x.r[0])}»`).join('، ')}`).join('\n')}\nالصيغة: {"title":"...","head":${JSON.stringify(hd)},"rows":[["اسم الناحية زي ما هو","...", "..."]]}، والخانات اللي مش مطلوبة اتركها "".`,

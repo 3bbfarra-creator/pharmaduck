@@ -17,7 +17,8 @@ export const one = (w) => w.toLowerCase().replace(/ph/g, 'f').replace(/y/g, 'i')
 export const near = (w) => { const g = SAME.find((x) => x.includes(w.toLowerCase())); return (g || [w]).map(one); };
 // herbs have no drug's ending, so no check saw them: ginger was given to a pregnant woman over its own source's «avoid» (2026-12-27).
 // Each under one name, as it is written in both languages
-const HERBS = [['ginger', /zingiber(?! ?ene)|gingers?|زنجبيل/], ['ginkgo', /ginkgo|gingko|جنكه|جنكو|الجنكة|جنكة/], ['ginseng', /ginseng|جنسنج|جينسنج/], ['garlic', /garlic|ثوم/], ['turmeric', /turmeric|curcumin|كركم/], ['licorice', /li(?:c|qu)orice|عرق السوس|عرقسوس/],
+// (and one drug that every note writes by its three letters)
+const HERBS = [['propylthiouracil', /ptu/], ['ginger', /zingiber(?! ?ene)|gingers?|زنجبيل/], ['ginkgo', /ginkgo|gingko|جنكه|جنكو|الجنكة|جنكة/], ['ginseng', /ginseng|جنسنج|جينسنج/], ['garlic', /garlic|ثوم/], ['turmeric', /turmeric|curcumin|كركم/], ['licorice', /li(?:c|qu)orice|عرق السوس|عرقسوس/],
   ['fenugreek', /fenugreek|حلبة/], ['chamomile', /cham?omile|بابونج/], ['peppermint', /peppermint|نعناع/], ['valerian', /valerian|فاليريان/], ['echinacea', /echinacea|[إا]كيناسيا/], ['hypericum', /hypericum|st\.? john['’]?s[ -]wort|عشبة القديس يوحنا/], ['senna', /senna|سنامكي/],
   ['feverfew', /feverfew/], ['cohosh', /(?:black )?cohosh/], ['palmetto', /saw palmetto/], ['silymarin', /milk thistle|silymarin/]];
 const HERB = new RegExp(`(?<![\\p{L}])(?:[وف]?[بلك]?(?:ال|ل)?)?(${HERBS.map(([, re]) => re.source).join('|')})(?!\\p{L})`, 'giu');

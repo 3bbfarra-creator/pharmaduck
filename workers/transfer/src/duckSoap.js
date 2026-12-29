@@ -78,8 +78,8 @@ export function soapEnd(q, a, lost = []) {
   // no S at all: what the student told is the S
   if (miss.heads.includes('S') && !ls.some((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'S')) ls = ['**S – Subjective**', `- ${String(q).replace(/^[^:：\n]{0,30}\bsoap\b[^:：\n]{0,12}[:：]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 300)}`, ...ls];
   // no A at all: the critical value is the problem, by its name
-  const has = (k) => ls.some((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === k), crit = criticalOf(q);
-  if (miss.heads.includes('A') && !has('A') && crit.length) { const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'), a1 = ['**A – Assessment**', ...crit.map((v) => (en ? `- Main problem: ${v.en} (${v.n} ${v.v}).` : `- المشكلة الأساسية: ${v.en} (${v.n} ${v.v}).`))]; ls = p < 0 ? [...ls, ...a1] : [...ls.slice(0, p), ...a1, ...ls.slice(p)]; }
+  const crit = criticalOf(q);
+  if (miss.heads.includes('A') && crit.length) { ls = ls.filter((l) => !((l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'A')); const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'), a1 = ['**A – Assessment**', ...crit.map((v) => (en ? `- Main problem: ${v.en} (${v.n} ${v.v}).` : `- المشكلة الأساسية: ${v.en} (${v.n} ${v.v}).`))]; ls = p < 0 ? [...ls, ...a1] : [...ls.slice(0, p), ...a1, ...ls.slice(p)]; }
   if (add.length) { const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'); ls = p < 0 ? [...ls, '**P – Plan**', ...add] : [...ls.slice(0, p + 1), ...add, ...ls.slice(p + 1)]; }
   // a title with nothing under it
   const isH = (l) => /[:：]\**\s*$|^\s*#+\s|^\s*\*\*[^*]+\*\*\s*$/.test(l) || (HEAD.test(l) && l.replace(HEAD, '').length < 30);
