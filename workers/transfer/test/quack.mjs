@@ -3173,6 +3173,7 @@ await item(244, 'a child\'s dose is of his own illness and a day\'s total is a d
   const all1 = await P.prove('sum', JSON.stringify(sum), { secs, topic: 'digoxin toxicity', ask: async () => null });
   return all({ ill: /900 mg باليوم/.test(m) && !/other than/.test(m) && !/400/.test(m), day: /400–600 mg\/day = 200–300 mg every 12 hours/.test(o), each: /100 mg every 6 hours/.test(each),
     teach: O.soapMiss('She takes Methotrexate and Naproxen', '**P – Plan**\n- Naproxen: stop it [1].\n- Patient education: avoid methotrexate with NSAIDs [1].').meds.join() === 'Methotrexate',
+    low: !/glucagon/.test(O.soapEnd('Takes Glyburide, glucose 45', '**P – Plan**\n- Glyburide: stop it [1].', ['glucagon'])) && /omeprazole/.test(O.soapEnd('Takes Glyburide, glucose 45', '**P – Plan**\n- Glyburide: stop it [1].', ['omeprazole'])),
     plant: !/hypericum/.test(D.withOpen("St John's wort مع cyclosporine؟", [{ a: 'cyclosporine', b: 'hypericum' }], "في تداخل بين St. John's wort و cyclosporine [1].")), avoid: /تجنّب الجمع/.test(weak) && !/نادرة/.test(weak) && /بينهم \[2\]/.test(good),
     sum: JSON.parse(all1.a).secs.map((s) => s.h).join() === 'Digoxin toxicity,What we give' });
 });
