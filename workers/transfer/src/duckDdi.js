@@ -96,7 +96,9 @@ const plain = (s) => String(s).replace(/[\u064B-\u0652\u0640]/g, '');
 const adviceOf = (p) => plain(p.why).split(/[،.]\s*/).map((x) => x.trim().replace(/^(?:ف|و)(?=لازم|الافضل|الأفضل)/, '')).filter((x) => ACT.test(x) && !/^كلا|^الكلا/.test(x)).join('، ');
 // the answer does say it: something to do, and what to watch by its name (INR, البوتاسيوم, 4 ساعات)
 const saysDo = (a, p) => { const l = plain(a).split(/\n|[.؛]\s/).filter((x) => ACT.test(x)), key = (adviceOf(p).match(/INR|البوتاسيوم|\d+(?= ساعات)/) || [])[0]; return l.length > 0 && (!key || l.some((x) => x.includes(key) || (key === 'البوتاسيوم' && /potassium|\bK\b/i.test(x)))); };
-const doLine = (p, n, en) => `${en ? 'What to do' : 'شو نعمل'}: ${en ? (/INR/.test(p.why) ? 'Monitor the INR closely. ' : '') + DO.en[p.sev] : [adviceOf(p), DO.ar[p.sev]].filter(Boolean).join('. ')} [${n}]`;
+// hours between them is the whole advice: «4 hours apart. They can be given together» said both (2026-12-29)
+const hoursOf = (p) => (p.sev < 2 && plain(p.why).match(/(\d+) ساعات/) || [])[1];
+const doLine = (p, n, en) => `${en ? 'What to do' : 'شو نعمل'}: ${en ? (hoursOf(p) ? `Keep ${hoursOf(p)} hours between them.` : (/INR/.test(p.why) ? 'Monitor the INR closely. ' : '') + DO.en[p.sev]) : hoursOf(p) ? `${adviceOf(p)}.` : [adviceOf(p), DO.ar[p.sev]].filter(Boolean).join('. ')} [${n}]`;
 // an answer in words about a pair of the table: what to do is added when it is not there
 export const withAdvice = (q, pairs, a) => pairs.reduce((s, p, k) => (p.sev && (s.includes(`[${k + 1}]`) || /تداخل|interact/i.test(s)) && !saysDo(s, p) ? `${s}\n${doLine(p, k + 1, isEn(q))}` : s), a);
 // «وقف Digoxin» with the notes only saying to watch K⁺ (the live site, 2026-12-23): stopping a drug is said when a source says it of that
