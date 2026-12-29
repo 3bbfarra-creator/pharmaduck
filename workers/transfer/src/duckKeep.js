@@ -151,7 +151,7 @@ export function kclCard(topic, j) {
 }
 
 /* «Valproate: stop it or change it» in a pregnant woman's case, beside a source that says never on her own (exam, 2026-12-29): the line is the sources' */
-const VPA_STOP = /(?:valpro\w*|فالبرو\S*)\**\s*[:：–-]?\s*\**\s*(?:[^.\n]{0,12}?)(?:وق[ّ]?ف|[اأإ]يقاف|stop|discontinue)|(?:وق[ّ]?ف|[اأإ]يقاف|stop|discontinue)\s+(?:الـ?\s*|the\s+)?(?:valpro|فالبرو)/i;
+const VPA_STOP = /(?:valpro\w*|فالبرو\S*)\**\s*[:：–-]?\s*\**\s*(?:[^.\n]{0,12}?)(?:وق[ّ]?ف|[اأإ]يقاف|stop|discontinue)|(?:وق[ّ]?ف|[اأإ]يقاف|stop|discontinue)[\s:：*]+(?:الـ?\s*|the\s+)?(?:valpro|فالبرو)/i;
 export function vpaStop(q, a, secs) {
   const v = secs.findIndex((d) => d.i === 'w-vpa') + 1, n = secs.findIndex((d) => d.i === 'w-aed') + 1;
   if (!v) return a;
