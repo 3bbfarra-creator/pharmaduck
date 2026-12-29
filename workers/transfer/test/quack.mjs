@@ -3176,7 +3176,8 @@ await item(244, 'a child\'s dose is of his own illness and a day\'s total is a d
     low: !/glucagon/.test(O.soapEnd('Takes Glyburide, glucose 45', '**P – Plan**\n- Glyburide: stop it [1].', ['glucagon'])) && /omeprazole/.test(O.soapEnd('Takes Glyburide, glucose 45', '**P – Plan**\n- Glyburide: stop it [1].', ['omeprazole'])),
     plant: !/hypericum/.test(D.withOpen("St John's wort مع cyclosporine؟", [{ a: 'cyclosporine', b: 'hypericum' }], "في تداخل بين St. John's wort و cyclosporine [1].")), avoid: /تجنّب الجمع/.test(weak) && !/نادرة/.test(weak) && /بينهم \[2\]/.test(good),
     ptu: (await import('../src/duckGroup.js')).names('وبنحوّلها لـ PTU بأول 3 شهور [2].', 'حامل وبتاخد methimazole، شو البديل؟'),
-    head: /\*\*A – Assessment\*\*\n- Main problem: hypoglycemia/.test(O.soapEnd('Takes Glyburide, glucose 45', '**S**\n- Tired\n**A – Assessment**\n**P – Plan**\n- Glyburide: stop it [1].')),
+    subj: /^\*\*S – Subjective\*\*\n- Takes Glyburide, glucose 45/.test(O.soapEnd('Takes Glyburide, glucose 45', '**S – Subjective**\n\n**O – Objective**\n- 45\n\n**P – Plan**\n- Glyburide: stop it [1].')),
+    head: /\*\*A – Assessment\*\*\n- Main problem: hypoglycemia/.test(O.soapEnd('Takes Glyburide, glucose 45', '**S – Subjective**\n\n**O – Objective**\n- 45\n\n**A – Assessment**\n\n**P – Plan**\n- Glyburide: stop it [1].')),
     ddi: ((r) => D.wholeDdi(r, 'الآلية: بيحفّز الإنزيمات [3]') === r)('نعم، في تداخل بين X و Y [3]\nالآلية: بيحفّز الإنزيمات [3]\nشو نعمل: تجنّب الجمع [3]') && D.wholeDdi('لأ، ما في تداخل [1]', 'الآلية: x [1]') === 'الآلية: x [1]' && !/عنا/.test(D.withOpen('x', [{ a: 'Oral contraceptive', b: 'hypericum' }], "St John's wort بيقلل مفعول حبوب منع الحمل [10]")),
     sum: JSON.parse(all1.a).secs.map((s) => s.h).join() === 'Digoxin toxicity,What we give' });
 });

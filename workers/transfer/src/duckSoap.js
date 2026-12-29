@@ -25,7 +25,7 @@ const HILO_AT = { K: 4, Na: 140, glucose: 150 }, HILO = { K: ['hypokalemia', 'hy
 export const soapParts = (q, ill = '') => { const m = medsOf(q); return [...criticalOf(q).map((v) => `${v.en} treatment and drugs to stop`).slice(0, 2), ...[0, 3].map((i) => m.slice(i, i + 3).join(' ')).filter(Boolean).map((x) => `${x} ${ill} contraindication caution`.replace(/\s+/g, ' '))].slice(0, 4); };
 
 const HEAD = /^\s*(?:#+\s*)?(?:[-•*]\s+)?\**\s*(S|O|A|P)\**\s*(?:[(:：—–.-]|\b(?=subjective|objective|assessment|plan)|$)/i;
-const blockAt = (a) => { const o = { S: [], O: [], A: [], P: [] }; let k = ''; String(a).split('\n').forEach((l) => { const m = l.match(HEAD); if (m) k = m[1].toUpperCase(); if (k) o[k].push(l); }); return o; };
+const blockAt = (a) => { const o = { S: [], O: [], A: [], P: [] }; let k = ''; String(a).split('\n').forEach((l) => { const m = l.match(HEAD); if (m) k = m[1].toUpperCase(); if (k && l.trim()) o[k].push(l); }); return o; };
 // → what an answer still misses, in words for the next writer
 export function soapMiss(q, a) {
   const ls = String(a).split('\n'), b = blockAt(a), plan = b.P.join('\n');
@@ -76,10 +76,11 @@ export function soapEnd(q, a, lost = []) {
   if (gone.length) add.push(en ? `- Not confirmed by a source for this patient, so not suggested: ${gone.join(', ')}.` : `- ما قدرنا نأكده بمصدر لهالمريض، فما اقترحناه: ${gone.join('، ')}.`);
   ls = ls.filter((l) => !/^[\s\-•*]*(?:stop|continue|adjust|monitor|وق[ّ]?ف|كم[ّ]?ل|عد[ّ]?ل|راقب)[^:：]{0,20}[:：]\**\s*(?:none|nothing|لا (?:يوجد|شي)|ما في)\b/i.test(l));
   // no S at all: what the student told is the S
-  if (miss.heads.includes('S') && !ls.some((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'S')) ls = ['**S – Subjective**', `- ${String(q).replace(/^[^:：\n]{0,30}\bsoap\b[^:：\n]{0,12}[:：]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 300)}`, ...ls];
+  const bare = (k) => ls.filter((l) => !((l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === k));   // its title may stand with nothing under it
+  if (miss.heads.includes('S')) ls = ['**S – Subjective**', `- ${String(q).replace(/^[^:：\n]{0,30}\bsoap\b[^:：\n]{0,12}[:：]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 300)}`, ...bare('S')];
   // no A at all: the critical value is the problem, by its name
   const crit = criticalOf(q);
-  if (miss.heads.includes('A') && crit.length) { ls = ls.filter((l) => !((l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'A')); const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'), a1 = ['**A – Assessment**', ...crit.map((v) => (en ? `- Main problem: ${v.en} (${v.n} ${v.v}).` : `- المشكلة الأساسية: ${v.en} (${v.n} ${v.v}).`))]; ls = p < 0 ? [...ls, ...a1] : [...ls.slice(0, p), ...a1, ...ls.slice(p)]; }
+  if (miss.heads.includes('A') && crit.length) { ls = bare('A'); const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'), a1 = ['**A – Assessment**', ...crit.map((v) => (en ? `- Main problem: ${v.en} (${v.n} ${v.v}).` : `- المشكلة الأساسية: ${v.en} (${v.n} ${v.v}).`))]; ls = p < 0 ? [...ls, ...a1] : [...ls.slice(0, p), ...a1, ...ls.slice(p)]; }
   if (add.length) { const p = ls.findIndex((l) => (l.match(HEAD) || [])[1] && l.match(HEAD)[1].toUpperCase() === 'P'); ls = p < 0 ? [...ls, '**P – Plan**', ...add] : [...ls.slice(0, p + 1), ...add, ...ls.slice(p + 1)]; }
   // a title with nothing under it
   const isH = (l) => /[:：]\**\s*$|^\s*#+\s|^\s*\*\*[^*]+\*\*\s*$/.test(l) || (HEAD.test(l) && l.replace(HEAD, '').length < 30);
