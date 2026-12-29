@@ -12,6 +12,7 @@
 import { digits } from './duckTrust.js';
 import { words } from './duckText.js';
 import { subsOf, meet } from './duckNames.js';
+import { groupsOf, speaksOf, asksAvoid } from './duckGroup.js';
 
 const PROOF_MODES = new Set(['deckfill', 'sum', 'cards', 'exam', 'table', 'flow', 'viva', 'poster', 'pcase']);
 export const needsProof = (mode) => PROOF_MODES.has(mode);
@@ -188,6 +189,13 @@ const saysTerms = (p, l, lines) => {
   const at = l.map((n) => lines[n - 1]).filter(Boolean), src = lines.filter((x) => at.some((y) => y.k === x.k)).map((x) => `${x.h} ${x.t}`).join('\n').toLowerCase(), given = `${p.h} ${p.see || ''}`.toLowerCase();
   return (S(p.t).match(/\b[A-Z][A-Z0-9]{1,5}\b|\bnitric oxide\b/g) || []).every((w) => given.includes(w.toLowerCase()) || new RegExp(`\\b${w.toLowerCase()}\\b`).test(src) || (/^(?:NO|nitric oxide)$/.test(w) && /nitric oxide|\bno\b[ -]?(?:release|donor|mediated)/.test(src)));
 };
+// «severe CKD, which agent is recommended? Rivaroxaban»: a drug picked for a patient of a special group has a source that gives it to that group (exam, 2026-12-29)
+export const unfit = (p, secs) => {
+  const gs = groupsOf(p.h), right = S((p.t.match(/^الجواب: (.*?)(?: · التفسير: |$)/) || [])[1]);
+  if (!gs.length || !subsOf(right).size || asksAvoid(p.h) || /contraindicat|avoid|worsen|teratogen|harm|toxic|ممنوع|تجنب|يضر|بيضر/i.test(p.h)) return false;
+  // the drug and the patient within three lines of a source, or under a title on him, and not to forbid it
+  return !secs.some((d) => { const ls = String(d.t).split('\n'); return ls.some((l, i) => meet(subsOf(l), subsOf(right)) && !/avoid|contraindicat|not recommended|ممنوع|تجنب|ما بينعطى/i.test(l) && speaksOf([d.h, d.en, ...ls.slice(Math.max(0, i - 2), i + 1)].join('\n'), gs)); });
+};
 export async function prove(mode, raw, { secs, extra = [], topic = '', lang = '', ask }) {
   const j = readJson(raw);
   if (!j) return null;
@@ -225,6 +233,7 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
     // «MIC creeping up suggests MIC creep» says nothing · an exam's reason names a mechanism its lines never do (carvedilol «releases NO», 2026-12-27)
     if (selfSame(x.is === 'fix' ? x.t : p.t)) return { is: 'no' };
     if (mode === 'exam' && x.is === 'ok' && !saysTerms(p, x.l, lines)) return { is: 'no' };
+    if (mode === 'exam' && unfit(p, secs)) return { is: 'no' };
     if (x.is === 'ok') return x.l.length && sameSubject(p, x.l) && (!p.num || sameNumbers(p, `${p.t}`, x.l, lines)) && !moved(p, lines) ? x : { is: 'no' };
     if (x.is === 'fix') { const q = { ...p, t: x.t }; return !p.nofix && x.l.length && sameSubject(q, x.l) && sameNumbers(q, x.t, x.l, lines) && !moved(q, lines) ? x : { is: 'no' }; }
     if (x.is === 'out') return moved(p, lines) ? { is: 'no' } : x;
@@ -257,6 +266,15 @@ export async function prove(mode, raw, { secs, extra = [], topic = '', lang = ''
   if (mode === 'sum' && top.size && !extra.length) {
     const names = (s) => subsOf(`${S(s.h)} ${S(s.en)}`), headOf = (s) => S(s.h) + (S(s.en) ? ` (${S(s.en)})` : ''), from = new Map();
     pts.forEach((p, i) => { const x = st[i]; if (x.l && (x.is === 'ok' || x.is === 'fix')) from.set(p.head, [...(from.get(p.head) || []), ...x.l.map((l) => l.k)]); });
+    /* a point that opens with another drug and never names the subject is that drug's («Mefenamic acid للألم…» in a summary on paracetamol poisoning), and a
+       section where the subject is never spoken of alone goes with it; the subject's treatment, interactions and comparisons name others rightly */
+    const REL = /ترياق|علاج|تداخل|مقارن|بديل|بدل|antidote|treat|manag|interact|compar|versus|\bvs\b|alternativ/i, begins = (t) => { const d = subsOf(S(t).split(' ').slice(0, 4).join(' ')); return d.size && !meet(d, top); };
+    A(j.secs).forEach((s) => {
+      if (!s || REL.test(headOf(s))) return;
+      const mine = A(s.pts).some((x) => { const d = subsOf(S(x)); return meet(d, top) && !begins(x); }), own = A(s.pts).filter((x) => REL.test(S(x)) || !begins(x) || meet(subsOf(S(x)), top));
+      if (own.length < A(s.pts).length) s.pts = mine || meet(subsOf(headOf(s)), top) ? own : [];
+    });
+    j.secs = A(j.secs).filter((s) => s && (A(s.pts).length || (s.table && A(s.table.rows).length)));
     const named = (k) => secs[k] && meet(subsOf(`${secs[k].h || ''} ${secs[k].en || ''} ${secs[k].t}`), top), left = A(j.secs).filter((s) => { if (!s) return false; const n = names(s), ks = from.get(headOf(s)) || []; const body = A(s.pts).map(S).join(' '), ds = subsOf(`${headOf(s)} ${body}`);
       // its passage names the subject once, and the section speaks of others only (NSAIDs, fenamates); the subject's treatment and antidote may name other drugs
       const others = A(s.pts).filter((x) => { const d = subsOf(S(x)); return d.size && !meet(d, top); }).length, else1 = !meet(n, top) && !/ترياق|علاج|antidote|treat|manag/i.test(`${headOf(s)} ${body}`) && (others * 2 > A(s.pts).length || (ds.size > 1 && !meet(ds, top)));

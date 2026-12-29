@@ -3182,6 +3182,35 @@ await item(244, 'a child\'s dose is of his own illness and a day\'s total is a d
     sum: JSON.parse(all1.a).secs.map((s) => s.h).join() === 'Digoxin toxicity,What we give' });
 });
 
+await item(245, 'a drug picked for a patient of a special group in an exam has a source for that group, and a summary keeps no point or section that is another drug\'s (exam, 2026-12-29)', async () => {
+  const P = await import('../src/duckProof.js');
+  const secs = [{ h: 'Anticoagulants', t: 'Rivaroxaban is a direct factor Xa inhibitor.\nWarfarin is used in severe CKD.' }];
+  const u = (h, t) => P.unfit({ h, t: `الجواب: ${t} · التفسير: x` }, secs);
+  const pts = [['الجرعات السامة', ['الباراسيتامول بجرعة عالية سام', 'الصيام بينقص الغلوتاثيون', 'مرضى mefenamic acid بياخدوا أقل']], ['حمض N-arylanthranilic', ['صنف حمض anthranilic', 'Diclofenac للرثياني', 'بخلاف باقي NSAIDs، diclofenac سام زي acetaminophen']], ['العلاج', ['N-acetylcysteine هو الـ antidote', 'Activated charcoal خلال ساعة']]];
+  const txt = pts.flatMap((x) => x[1]), r = await P.prove('sum', JSON.stringify({ title: 't', secs: pts.map(([h, p]) => ({ h, pts: p })) }), { secs: [{ h: 'Paracetamol', t: txt.join('\n') }], topic: 'paracetamol poisoning', ask: async () => JSON.stringify({ p: txt.map((_, i) => [i + 1, [i + 1]]) }) });
+  const left = JSON.parse(r.a).secs;
+  return all({ sick: u('A patient with severe chronic kidney disease requires anticoagulation. Which agent is recommended?', 'Rivaroxaban'), ar: u('مريض كلى شديد بده مميّع، شو الأنسب؟', 'Rivaroxaban'), has: !u('A patient with severe CKD needs an anticoagulant. Which one?', 'Warfarin'),
+    ban: !u('Which anticoagulant is contraindicated during pregnancy?', 'Warfarin'), any: !u('Which is a direct factor Xa inhibitor?', 'Rivaroxaban'), secs: left.map((x) => x.h).join() === 'الجرعات السامة,العلاج', pts: left[0].pts.length === 2 });
+});
+await item(246, 'the compounds of a chemistry question go as `structures`, their marks never in the text, and a dose or a hint has none (owner, 2026-12-29)', async () => {
+  const M = await import('../src/duckMol.js'), T = await import('../src/duckTrust.js'), F = await import('../src/duckDraft.js');
+  const w = (q, r = {}, b = {}, h) => M.withMols({ a: 'x', ...r }, { q, ...b }, h);
+  const a = 'It has a CF3 group [1].\n[[STRUCTURE:fluoxetine]]\n[[STRUCTURE: <img src=x>]]';
+  return all({ marks: M.molsOf(a).join() === 'fluoxetine', text: T.tidyText(a) === 'It has a CF3 group [1].', draft: !/STRUCT|\[\[/.test(F.shown('It has a CF3 group on the ring.\n[[STRUCTURE:fluox') + F.shown('It has a CF3 group on the ring.\n[[STRUCTURE:fluoxetine]')),
+    said: w('شو الـ SAR تبع البنزوديازيبين؟', { structures: ['diazepam'] }).structures.join() === 'diazepam', forgot: w('ارسملي vancomycin').structures.join() === 'vancomycin', plain: w('شو هو الـ fluoxetine؟').structures.join() === 'fluoxetine' && !w('شو هو الـ fluoxetine؟').chem,
+    ar: Array.isArray(w('احكيلي عن الباراسيتامول').structures), dose: !('structures' in w('شو جرعة paracetamol لطفل وزنه 12 كيلو؟', { structures: ['paracetamol'] })), side: !('structures' in w('What are the side effects of fluoxetine?')), chemDose: 'structures' in w('ليش الـ lactam ring بـ amoxicillin مهمة لجرعته؟'),
+    hint: !('structures' in w('تركيب aspirin', {}, {}, true)), tool: !('structures' in w('تركيب aspirin', {}, { mode: 'exam' })), max: w('structure', { structures: ['a1', 'b1', 'A1', 'c1', 'd1'] }).structures.join() === 'a1,b1,c1' });
+});
+
+await item(247, 'the structure cards find a compound by its names, Arabic, English or a brand, and never by a ring, a family or a plain word (owner, 2026-12-29)', async () => {
+  const src = fs.readFileSync(path.join(SRC, '../../../apps/web/src/lib/moleculeIndex.js'), 'utf8').replace(/^import .*$/m, ''), I = await import('data:text/javascript,' + encodeURIComponent(src));
+  const ix = I.indexOf(JSON.parse(fs.readFileSync(path.join(SRC, '../../../apps/web/public/duck/mols.json'), 'utf8')));
+  const f = (q, more = {}) => I.pickMols(ix, { q, a: '', chem: 1, ...more }).map((m) => m.id || '?' + m.name).join();
+  return all({ ar: f('ارسملي تركيب الفلوكسيتين') === 'fluoxetine' && f('شو تركيب الفلوكستين') === 'fluoxetine', brand: f('structure of Prozac') === 'fluoxetine', syn: f('acetaminophen SAR') === 'paracetamol' && f('بنادول شو تركيبه') === 'paracetamol' && f('للباراسيتامول وبالديازيبام') === 'paracetamol,diazepam',
+    ring: f('حلقة البيبريدين والبيريميدين') === '' && f('مشتقات الساليسيلات') === '', plain: f('melting point of the ketone') === '' && f('الدول العربية والمستشفيات') === '', out: f('شو تركيب daptomycin', { structures: ['daptomycin'] }) === '?daptomycin', none: f('علاقة السكر بالجلوكوز', { chem: 0 }) === '',
+    options: f('Which has a CF3 group? A) Fluoxetine B) Sertraline C) Paroxetine D) Citalopram', { a: 'الجواب: A) Fluoxetine [1]\nSertraline has Cl' }) === 'fluoxetine', max: f('x', { structures: ['a1', 'b1', 'c1', 'd1'] }) === '?a1,?b1,?c1' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
