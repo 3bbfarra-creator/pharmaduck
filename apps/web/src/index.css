@@ -3440,6 +3440,12 @@ html.pd-light .pd-dkc-att.bad{color:#b91c1c}
 .pd-mol .go3,.pd-mol .re{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--dkc-tap,44px);margin-top:auto;padding:0 12px;border-radius:12px;border:1px solid var(--pd-line-2);background:transparent;color:var(--pd-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .pd-mol .re{justify-self:start;font-weight:500;color:var(--pd-muted)}
 .pd-mol a{color:inherit;text-decoration:underline}
+.pd-forms .pd-mol{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+.pd-forms .pic{height:auto;padding:0;aspect-ratio:7/5;overflow:hidden;cursor:pointer}
+.pd-forms .v3{margin-top:10px}
+.pd-forms .v3 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pd-forms .v3 .hd button{display:grid;place-items:center;width:var(--dkc-tap,44px);height:var(--dkc-tap,44px);border:0;background:transparent;color:var(--pd-text);cursor:pointer}
+.pd-forms .pdf-stage{height:clamp(260px,42vh,420px)}
 .pd-dkc-scene>button{width:100%;display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;border:1px dashed var(--pd-line-2);background:linear-gradient(135deg,#0d2b33,#3a1630);color:#fff;font:inherit;text-align:start;cursor:pointer}
 .pd-dkc-scene>button>svg{flex:none;width:34px;height:34px;padding:8px;border-radius:50%;background:rgba(255,255,255,.92);color:#0b2a24}
 .pd-dkc-scene>button span{display:flex;flex-direction:column;min-width:0}

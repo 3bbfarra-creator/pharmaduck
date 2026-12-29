@@ -56,7 +56,7 @@ import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
-import { withMols, molsOf, noMol, noCant, drawsOne, isChem, MOL_RULE } from './duckMol.js';
+import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -2149,7 +2149,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v94|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v95|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2175,7 +2175,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (risky && env.U.kind === 'ask') env.U.risk = true;   // the models' last quarter is for these (duckUse.js)
   // hard: the router says it takes reasoning, or it has several parts
   // a drawing (a structure, a curve) is misread by the small models: omeprazole was called pantoprazole (owner, 2026-12-22)
-  const story = !mode && caseOf(q), brief = thrift && sys === null && !risky && !story && !mode && !page.length && !file && !seen && !img ? rulesFor(q, { study, hist, many: parts.length > 1 || manyAsked(q, parts), chem: isChem(`${q} ${mean}`) || /^\/(?:medchem|organic)/.test((secs[0] || {}).r || '') }) : undefined;
+  const story = !mode && caseOf(q), brief = thrift && sys === null && !risky && !story && !mode && !page.length && !file && !seen && !img ? rulesFor(q, { study, hist, many: parts.length > 1 || manyAsked(q, parts), chem: isChem(`${q} ${mean}`) || isForm(q) || /^\/(?:medchem|organic)/.test((secs[0] || {}).r || '') }) : undefined;
   const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
   // The row of his own kidney function, by code from the official label: a model read another row of the same table one time in three, and with

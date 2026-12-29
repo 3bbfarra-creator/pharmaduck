@@ -887,10 +887,15 @@
     const ph = host && host.querySelector('[data-pdforms]');
     if (!ph) { stop(); V = null; return; }
     if (V && V.el === ph) return;
-    stop();
     const part = +ph.dataset.pdforms, list = partList(part);
-    V = { el: ph, part, list, i: Math.max(0, list.indexOf(ph.dataset.first)), helpers: helpers || {} };
-    ph.innerHTML = shell(V);
+    mount(ph, { part, list, i: Math.max(0, list.indexOf(ph.dataset.first)), helpers: helpers || {} }, shell);
+  }
+  // one form alone, just the stage: under an answer of Quack (components/FormCards.jsx)
+  const bare = () => `<div class="pdf" dir="rtl"><div class="pdf-stage" tabindex="0" role="img" aria-label="مجسم ثلاثي الأبعاد: اسحب للتدوير"><span class="pdf-hint"></span><div class="pdf-load" data-pdfo="load">جاري تحميل المجسم…</div></div></div>`;
+  function mount(ph, v, draw) {
+    stop();
+    V = { el: ph, ...v };
+    ph.innerHTML = draw(V);
     ph.addEventListener('click', onClick);
     ph.querySelector('.pdf-stage').addEventListener('keydown', onKey);
     const mine = V;
@@ -900,7 +905,7 @@
       const stg = ph.querySelector('.pdf-stage'); stg.appendChild(R.renderer.domElement);
       const l = out('load'); if (l) l.remove();
       applyStudio(R.studio); press('rot', R.controls.autoRotate); press('wire', R.wire); press('grid', R.grid);
-      resize(); build(V.i); start();
+      resize(); build(V.i); if (V.still) { setGrid(false); R.controls.autoRotate = false; R.controls.minDistance = 0; R.camera.position.multiplyScalar(0.62); } start();
       if (window.DeviceOrientationEvent) listenTilt();
       if (window.ResizeObserver) { R.ro = new ResizeObserver(resize); R.ro.observe(stg); }
     }).catch(() => { const l = out('load'); if (l) l.textContent = 'ما انحمّلت المجسمات. جرّب مرة تانية لما يكون في إنترنت.'; });
@@ -919,6 +924,8 @@
       };
     },
     attach,
+    // still: for its picture (tools/make-form-pics.mjs), near, with no grid and no turning
+    one(el, id, still) { if (byId[id]) mount(el, { part: 0, list: [id], i: 0, helpers: {}, still }, bare); },
     chips(course, ch) {
       const part = COURSE_PART[course]; if (!part) return '';
       const fs = FORMS.filter((f) => f[4] === part && f[5] === ch);

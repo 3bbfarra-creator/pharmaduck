@@ -3254,6 +3254,15 @@ await item(251, '«شكل» is a structure, with the drug from what the router u
     cant: M.noCant('بقدر أشرحلك، بس ما بقدر أرسم تركيبات كيميائية. فيه حلقة naphthalene.', 'ارسم naproxen') === 'فيه حلقة naphthalene.' && M.noCant("I can't draw images. It has a naphthalene ring.", 'draw naproxen') === 'It has a naphthalene ring.' && M.noCant('ما بقدر أرسم.', 'شو جرعة naproxen؟') === 'ما بقدر أرسم.' });
 });
 
+await item(252, 'a question on a dosage form shows the form\'s picture and 3D model, never a compound, and a dose or a patient shows none (owner, 2026-12-29)', async () => {
+  const F = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/doseForms.js'), 'utf8'))), M = await import('../src/duckMol.js');
+  const f = (q, a = '', more = {}) => F.formsFor({ q, a, ...more }).join(), viewer = fs.readFileSync(path.join(WEB, '../public/challenge/ceutics-forms.js'), 'utf8');
+  return all({ list: F.DOSE_FORMS.length === 33 && F.DOSE_FORMS.every(([id, en, ar]) => viewer.includes(`['${id}', '${en}', '${ar}',`) && fs.existsSync(path.join(WEB, `../public/challenge/forms/${id}.webp`))),
+    ar: f('ورجيني صورة اللصقة') === 'transdermal_patch' && f('شو الفرق بين المعلق والمستحلب؟') === 'suspension_bottle,emulsion_bottle', en: f('what does a lozenge look like?') === 'lozenge' && f('Explain chewable tablets') === 'chewable_tablet', answer: f('الأشكال الصيدلانية للـ naproxen', 'Tablets, suppositories and gel [1]') === 'tablet,suppository,gel',
+    follow: f('ورجيني شكله', '', { before: 'المرهم أساسه دهني' }) === 'ointment' && f('ورجيني شكله', '', { before: 'amoxicillin capsule', mol: true }) === '', none: ['كم مل شراب لطفل؟', 'dose of amoxicillin suspension', 'مريض بياخد حبوب ضغط', 'شو هو حجم الحبيبات؟', 'شو هو الـ digoxin؟'].every((q) => !f(q, 'tablet')),
+    server: !('structures' in M.withMols({ a: 'x', chk: { v: 'site' }, structures: ['gelatin'] }, { q: 'ورجيني شكل الكبسولة' })) && M.isForm('شكل التحميلة') && !M.isChem('شكل التحميلة') && !M.isForm('شكل الـ naproxen') && M.noCant('طوربيد مدبب. ما بقدر أعرض صورة.', 'شكل التحميلة') === 'طوربيد مدبب.' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
