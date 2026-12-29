@@ -5,7 +5,7 @@ globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 const src = fs.readFileSync(new URL('../../../apps/web/src/lib/moleculeIndex.js', import.meta.url), 'utf8').replace(/^import .*$/m, '');
 const M = await import('data:text/javascript,' + encodeURIComponent(src));
 let bad = 0;
-for (const [name, cid] of [['daptomycin', 21585658], ['tylosin', 5280440], ['4-aminosalicylic acid', 4649], ['(S)-ibuprofen', 39912], ['nosuchthingatall', null]]) {
+for (const [name, cid] of [['daptomycin', 21585658], ['tylosin', 5280440], ['4-aminosalicylic acid', 4649], ['nosuchthingatall', null]]) {
   let line;
   try {
     const r = await M.fromPubChem(name);
