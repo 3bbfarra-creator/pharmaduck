@@ -3234,6 +3234,14 @@ await item(249, '«الحديد» alone is the tablets, a vitamin\'s dose is its
     named: cut('High risk of neural tube defects: 4–5 mg daily [1].', 'How much folic acid, and on valproate?', 'Folic acid at high risk: 4 to 5 mg daily.') === 0 && cut('Give oral vitamin K 2 mg [1].', 'INR 7 on warfarin, vitamin K dose?', 'Vitamin K orally 2 mg.') === 0 && cut('Give warfarin 2 mg daily [1].', 'warfarin dose?', 'Vitamin K orally 2 mg daily.') === 1 }) || en;
 });
 
+await item(250, 'an adopted dose passes the allergy check too: no amoxicillin for a child allergic to penicillin, and folic acid stands when the review empties the answer (owner, 2026-12-29)', async () => {
+  const run = (q, main, re) => ask({ q, ids: near(re).slice(0, 3), study: 1 }, web([], '', { first: main, verify: allBad }), TV);
+  const al = await run('طفل وزنه 10 كيلو عنده التهاب أذن وعنده حساسية شديدة من البنسلين، شو جرعة amoxicillin؟', 'amoxicillin 90 mg/kg باليوم [1].', /amoxicillin/i);
+  const fo = await run('How much folic acid does a woman on valproate need before she conceives?', 'Folic acid 9 mg daily [1].', /valproate/i);
+  const D = (await from(path.join(SRC, 'duck.js'))).doseAsked, is = ['How much vitamin D should an adult take?', 'كم فيتامين د لازم آخد باليوم؟', 'How much naproxen for a man with gout?'], not = ['How much does aspirin affect the INR?', 'How much metformin is excreted by the kidney?', 'قديش بتزيد الـ warfarin من النزيف؟', 'كم نوع insulin في؟'];
+  return all({ asked: is.every((q) => D(q)) && !not.some((q) => D(q)), allergy: !/\d ?(?:mg|ملغ)/.test(al.a), folic: /0\.4 to 0\.8 mg/.test(fo.a) && /4 to 5 mg/.test(fo.a) }) || `${al.a}\n--\n${fo.a}`;
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
