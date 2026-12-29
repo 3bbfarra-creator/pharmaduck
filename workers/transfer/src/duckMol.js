@@ -26,7 +26,7 @@ export const isChem = (q) => CHEM.test(q) || isShape(q);
 // a drug to draw, and nothing that tells of a scheme or a mechanism
 export const drawsOne = (q, topic) => /رسم|\bdraw\b/i.test(q) && !/مخطط|تشارت|chart|diagram|map|خريط|[آأا]لي[ةه]|مسار|خطو|مراحل|دور[ةه]|عمل|علاج|pathway|steps?|mechanism|cycle/i.test(q) && drugsOf(String(topic || '')).length === 1 && /^\S+(?: \S+)?$/.test(String(topic).trim());
 // «ما بقدر أرسم تركيبات»: the page draws it right under that line
-const CANT = /(?:ما|مش|لا|لن)\s+(?:\S+\s+)?(?:ب?[أا]?قدر|قادر|[أا]ستطيع|بمقدوري)[^.\n]{0,40}(?:رسم|عرض|ورجي|صور)|ما في\S*\s+(?:\S+\s+)?(?:رسم|صور|شكل)|\b(?:can(?:no|['’])t|unable to|not able to)\b[^.\n]{0,30}\b(?:draw|display|show|image|picture)/iu;
+const CANT = /(?:ما|مش|لا|لن)\s+(?:\S+\s+)?(?:ب?[أا]?قدر|قادر|[أا]ستطيع|بمقدوري)[^.\n]{0,40}(?:رسم|عرض|ورجي|صور)|ما في\S*\s+(?:\S+\s+)?(?:رسم|صور|شكل)|(?:لا|ما)\s+(?:بي?|ي)عرض|\b(?:can(?:no|['’])t|unable to|not able to)\b[^.\n]{0,30}\b(?:draw|display|show|image|picture)/iu;
 export const noCant = (t, q) => (isChem(q) && CANT.test(t) ? String(t).split('\n').map((l) => (CANT.test(l) ? l.split(/(?<=[.!؟?])\s+/).filter((x) => !CANT.test(x)).join(' ') : l)).join('\n').replace(/\n{3,}/g, '\n\n').trim() : t);
 /* the reply with its compounds: null when it is no answer to a question about one. «شو هو الـ fluoxetine؟» is one; its dose or its side effects are
    not, unless the question speaks of chemistry */
@@ -46,6 +46,9 @@ export function withMols(r, body, hints) {
   if (none && !said.length && !(shape && own.length)) return rest;
   const all = [...said, ...own.filter((x) => !said.some((y) => y.toLowerCase().split(' ').includes(x)))], seen = new Set();
   const structures = all.filter((x) => { const k = x.toLowerCase(); return !seen.has(k) && seen.add(k); }).slice(0, MOL_MAX);
-  if (none && shape && structures.length) rest.a = /[\u0600-\u06FF]/.test(q) ? 'ما لقيت شرح موثوق لشكله، وهاد تركيبه:' : 'I found no reliable explanation of its shape; this is its structure:';
+  // …an answer kept from before may say it too, and with nothing else in it the drawing is the answer
+  if (structures.length) rest.a = noCant(rest.a, q);
+  const hollow = rest.a !== r.a && rest.a.replace(/^.*[:：]\s*$/gm, '').replace(/\[\d+\]/g, '').trim().length < 25;
+  if (structures.length && (hollow || (none && shape))) { rest.a = /[\u0600-\u06FF]/.test(q) ? 'ما لقيت شرح موثوق لشكله، وهاد تركيبه:' : 'I found no reliable explanation of its shape; this is its structure:'; if (hollow) { rest.src = []; delete rest.chk; } }
   return { ...rest, structures, ...(chem || (shape && FAMS.test(`${q} ${more}`)) ? { chem: 1 } : {}) };
 }
