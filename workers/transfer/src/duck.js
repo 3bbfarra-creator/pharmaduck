@@ -56,7 +56,7 @@ import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
-import { withMols, molsOf, noMol, isChem, MOL_RULE } from './duckMol.js';
+import { withMols, molsOf, noMol, noCant, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
 const SHARD = 50;          // same as build-duck-index.mjs
@@ -2147,7 +2147,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v92|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v93|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2249,7 +2249,7 @@ async function duckOf(path, body, env, now, ip, origin) {
 
   let out, keep = true, web2 = false;
   const steps = [];
-  const structures = isJson(mode0) ? [] : molsOf(got.a), cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(noMol(got.a));
+  const structures = isJson(mode0) ? [] : molsOf(got.a), cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(noCant(noMol(got.a), `${q} ${mean}`));
   let raw = cut.a.slice(0, deck ? 16000 : 4000);
   if (body.tk) { env.U.raw = raw; env.U.saw = [{ secs: secs.map((d) => [d.h, d.t]) }]; }   // what was written before the checks, and from what: for the tests
   // a card nobody can read: another provider writes it once more, and it is never kept (2026-12-25: a plan with a stray word in its JSON was,
