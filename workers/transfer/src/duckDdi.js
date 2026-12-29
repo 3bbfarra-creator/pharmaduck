@@ -113,7 +113,7 @@ export function ddiAnswer(q, pairs, body) {
   if (pairs.length === 1) {
     const p = pairs[0];
     // «is it safe?» of a dangerous pair is not answered by «yes, they interact» (2026-12-27)
-    const no = p.sev && (/(?<!\p{L})(?:آمن|امن|بي?نفع|بصير|مسموح|بت?[يا]?قدر)(?!\p{L})/u.test(q) || /\b(?:safe|can (?:he|she|i|we|they|the|a)|okay|allowed)\b/i.test(q)) ? (p.sev === 2 ? ['لأ، مش آمن: ', 'No, it is not safe: '] : ['بحذر: ', 'Only with care: '])[+en] : '';
+    const no = p.sev && (/(?<!\p{L})(?:آمن|امن|[بيت]{0,2}نفع|بصير|مسموح|بت?[يا]?قدر)(?!\p{L})/u.test(q) || /\b(?:safe|can (?:he|she|i|we|they|the|a)|okay|allowed)\b/i.test(q)) ? (p.sev === 2 ? ['لأ، مش آمن: ', 'No, it is not safe: '] : ['بحذر: ', 'Only with care: '])[+en] : '';
     const head = en
       ? [p.sev ? `${no || 'Yes, '}${p.a} and ${p.b} interact [1].` : `No important interaction between ${p.a} and ${p.b} [1].`, `Severity: ${L[p.sev]} [1].`]
       : [p.sev ? `${no || 'نعم، '}في تداخل بين ${p.a} و ${p.b} [1].` : `لأ، ما في تداخل مهم بين ${p.a} و ${p.b} [1].`, `الشدة: ${L[p.sev]} [1].`];
