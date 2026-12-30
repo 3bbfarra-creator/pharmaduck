@@ -1821,9 +1821,10 @@ await item(115, "Quack's tools: the owner alone where DUCK_TOOLS is admin (or mi
 });
 
 await item(116, 'a right option with one wrong word is still the answer, and the wrong word is said to be wrong; the notes give methadone for pain every 8–12 hours, never once a day', async () => {
-  let sys = ''; const e = env({ GEMINI_API_KEY: 'x' }), g0 = globalThis.fetch;
+  let sys = ''; const e = env({ GEMINI_API_KEY: 'x' }), g0 = globalThis.fetch, now0 = Date.now;
+  Date.now = () => now0() - 3600000;   // every model fails here: an hour ago, so none is left resting for the checks after it (221)
   globalThis.fetch = async (u, o = {}) => { if (/generativelanguage/.test(String(u)) && o.body) sys += o.body; return new Response('{}', { status: 503 }); };
-  try { await duck('/duck/ask', { id: 'dev116', q: 'Ipratropium works by: A) Blockade of Nn and M3 receptors B) Blockade of leukotriene receptors', ids: near(/ipratropium/i).slice(0, 2) }, e, Date.now(), '1.1.1.6', 'https://x'); } finally { globalThis.fetch = g0; }
+  try { await duck('/duck/ask', { id: 'dev116', q: 'Ipratropium works by: A) Blockade of Nn and M3 receptors B) Blockade of leukotriene receptors', ids: near(/ipratropium/i).slice(0, 2) }, e, Date.now(), '1.1.1.6', 'https://x'); } finally { globalThis.fetch = g0; Date.now = now0; }
   const said = docs.filter((d) => /methadone/i.test(d.t)).map((d) => d.t).join('\n');
   return all({ rule: /بالخيار جزء مش دقيق/.test(sys), pain: /كل 8–12 ساعة/.test(said), once: !/methadone[^؛.\n]{0,30}مرة باليوم/i.test(said) });
 });
