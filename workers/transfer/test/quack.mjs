@@ -1044,7 +1044,9 @@ await item(268, '«…, and what if he is allergic?» is two patients: the first
   const g = await go(W1), one = String(g.a).split(/إذا معه حساسية/);
   const bad = await go(W1.replace('ممنوع amoxicillin، والبديل azithromycin 10 mg/kg مرة باليوم', 'amoxicillin 80 mg/kg/day بينفع'));
   if (process.env.SHOW) console.log(g.a, '\n---\n', bad.a, '\n', JSON.stringify(g.tk));
-  return all({ two, no: !no, first: /80[-–]90/.test(one[0]), alt: /azithromycin 10/i.test(g.a), cutBad: !/amoxicillin 80/i.test(String(bad.a).split('⛔')[1]) && /⛔ إذا معه حساسية: /.test(bad.a), once: g.tk.groq2[0] + ((g.tk.groq || [0])[0]) <= 3 });
+  const Gg = await import('../src/duckGroup.js'), AQ = 'Adult with severe penicillin allergy and cellulitis: which antibiotic and dose?', AS = [{ h: 'Cellulitis', t: 'Cellulitis: flucloxacillin 500 mg to 1 g four times a day. In penicillin allergy clindamycin 300 mg four times a day.' }];
+  const nameless = Gg.groupGuard('The recommended antibiotic is flucloxacillin [1]. The dosage is 500 mg to 1 g four times a day [1]. If he cannot take it, clindamycin 300 mg four times a day [1].', [], AS, '', AQ).a;
+  return all({ nameless: !/1 g/.test(nameless) && /clindamycin/i.test(nameless), two, no: !no, first: /80[-–]90/.test(one[0]), alt: /azithromycin 10/i.test(g.a), cutBad: !/amoxicillin 80/i.test(String(bad.a).split('⛔')[1]) && /⛔ إذا معه حساسية: /.test(bad.a), once: g.tk.groq2[0] + ((g.tk.groq || [0])[0]) <= 3 });
 });
 
 // «امتحن Quack» as a student (owner, 2026-12-23)

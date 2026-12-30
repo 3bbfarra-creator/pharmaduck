@@ -628,13 +628,14 @@ export function groupGuard(a, groups, secs, own, asked) {
     const roles = rolesOf(l, all), mark = new Map(all.map((d, i) => [`${d.at}`, roles[i]]));
     let at = 0;
     const head = (l.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
-    const pieces = l.slice(head.length).split(CLAUSE), res = pieces.map((c) => {
+    const pieces = l.slice(head.length).split(CLAUSE), read1 = (c) => {
       at = l.indexOf(c, Math.max(at, head.length));
       const base = at; at += c.length;
       const ds = found(c), role = (d) => mark.get(`${base + d.at}`) || '';
       const was = open; if (/\.\s*(?:\[\d+\]\s*)*$/.test(c)) open = false;   // «Nitrofurantoin…؛ ما بيشتغل على Proteus»
       // the rest of a sentence whose drug went goes with it
-      if (!ds.length) return was ? null : c;
+      // «…is flucloxacillin [3]. The dosage is 500 mg to 1 g»: the name went and its dose stayed, for a severe penicillin allergy (2026-12-30)
+      if (!ds.length) return was || (dropped && (hasAmount(c) || FOLLOWS.test(ar(c)))) ? null : c;
       open = false;
       if (ban) return c;
       const x = ar(c), dosed = hasAmount(c);
@@ -668,7 +669,9 @@ export function groupGuard(a, groups, secs, own, asked) {
         const pre = s.slice(0, d.at).replace(/(?:\s*(?:أو|او|or|and|و|\/|\+)\s*)?(?:الـ?\s*)?$/iu, '').replace(ds.some((y) => y.at > d.at && !bad.includes(y)) ? /$^/ : /[,،]?\s*(?<![\p{L}])(?:such as|like|including|for example|e\.g\.,?|زي|مثل|متل)\s*$/iu, ''), post = s.slice(d.end).replace(/^\s*\([^)]*\)/, '').replace(ITS_DOSE, '');
         return ds.some((y) => y.at < d.at && !bad.includes(y)) ? pre + post : (pre.trim() ? pre + ' ' : pre) + post.replace(/^\s*(?:أو|او|or|and|و|\/|\+)\s*/iu, '');
       }, c);
-    });
+    };
+    let dropped = false;
+    const res = pieces.map((c) => { const r = read1(c); if (found(c).length) dropped = r === null; return r; });
     if (!lost) { gone = false; out.push(l); return; }
     // a sentence that lost something is not patched: what still stands in it is said again, whole (owner, 2026-12-24)
     const whole = [];

@@ -1527,7 +1527,10 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
     if (env.U && env.U.saw && env.U.saw.length) env.U.saw[env.U.saw.length - 1].bad = { by: got && got.by, bad, off: bad && bad.off };
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
-    if (bad) { const la = tidyRefs(a).split('\n'); bad = bad.filter((b) => !lifts(q, la[b.k] || '', b.fix)); }
+    if (bad) { const la = tidyRefs(a).split('\n'); 
+      // a doubt with no proof on doses that all stand in the sources under that drug's name: the line stays (three right doses of amoxicillin went, 2026-12-30)
+      const src = flat(srcText), stands = (w, b) => dose && b.fix && hasAmount(w) && !(b.quote && src.includes(flat(b.quote))) && subsOf(b.fix).size > 0 && [...subsOf(b.fix)].every((d) => subsOf(w).has(d)) && !doseGuard(w, doseSrc(secs, asked, hist, own), { web: dose === 'web' }).cut;
+      bad = bad.filter((b) => !lifts(q, la[b.k] || '', b.fix) && !stands(la[b.k] || '', b)); }
     if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own), k0 = optionsOf(asked).length > 2 && !offOptions(asked, a) && offOptions(asked, v.a);
       // «Answer: A) Fehling's reagent»: the correction is none of the options, so the writer's own line stays (2026-12-28)
       if (k0) { const ls = v.a.split('\n'), i = ls.findIndex((l) => l.trim()), w = tidyRefs(a).split('\n').find((l) => l.trim()); ls[i] = w; v.a = ls.join('\n'); }
@@ -2203,7 +2206,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v103|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v104|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2424,7 +2427,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => (g === 'renal' && crOf(q) ? `${drugs.join(' ') || what} dosage in renal impairment creatinine clearance table prescribing information` : g === 'child' ? `${drugs.join(' ') || what} dose in children mg/kg every hours maximum daily dose` : `${what} maximum daily dose in ${groupEn(g)}`)) : [];
       // the drug's own leaflet is asked beside the search (duckLabel.js)
       const lab = drugs.length && drugs.length < 3 && (asksDose || asksSafe(q)) ? labelOf(cache, drugs, q, mean).catch(() => ({ hits: [] })) : { hits: [] };
-      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...((!asksDose || beforeIf(q)) && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2).map((x) => (x.trim().split(/\s+/).length < 3 ? `${bareQ(mean) || q} ${x}` : x)) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
+      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...(allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2).map((x) => (x.trim().split(/\s+/).length < 3 ? `${bareQ(mean) || q} ${x}` : x)) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       // nothing came back at all, which is a busy search more often than an empty web: the question itself, once more
       if (!fs.some((f) => f.hits.length)) fs[0] = await lap('web', cachedWeb(cache, `${q} treatment`, () => webFind(env, `${q} treatment`)).catch(() => ({ hits: [] })));
       const lh = (await lab).hits;
