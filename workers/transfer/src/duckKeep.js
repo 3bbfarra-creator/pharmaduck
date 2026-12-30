@@ -192,7 +192,7 @@ export function qtFirst(q, a, secs) {
   if (!l.length || /^(?:ليش|ليه|كيف|why|how)/i.test(String(q).trim())) return null;
   const n = secs.findIndex((d) => /^QT طويل من الأدوية/.test(d.h || '')) + 1, r = n ? ` [${n}]` : '', en = !/[\u0600-\u06FF]/.test(q);
   // a sentence that picks one of them, or calls one the lighter; «not safe» beside the drug is no pick, wherever else the sentence says «not»
-  const D = `(?:${QTDRUG.source})`, PICKS = [new RegExp(`${D}(?:(?!${D})[^.\\n]){0,25}?(?:الا?أ?أمن|[أا]أمن|آمن أكتر|أخف|safer|safest|preferred|milder|lower risk)`, 'giu'), new RegExp(`(?:\\p{L}*[خ]تار[ي]?|\\p{L}*عطي(?:ه|ها)?|بنفضل|choose|prefer|(?:safer|safest|preferred|أأمن)[^.\\n]{0,20}(?: is|هو|هي))[^.\\n]{0,12}?${D}`, 'giu')];
+  const D = `(?:${QTDRUG.source})`, PICKS = [new RegExp(`${D}(?:(?!${D})[^.\\n]){0,25}?(?:الا?أ?أمن|[أا]أمن|آمن أكتر|أخف|safer|safest|preferred|milder|lower risk)`, 'giu'), new RegExp(`(?:\\p{L}*[خ]تار[ي]?|\\p{L}*عطي(?:ه|ها)?|بنفضل|(?:\\p{L}*روح|\\p{L}*لجأ|\\p{L}*مشي) (?:على|ع|ل)|choose|go with|prefer|(?:safer|safest|preferred|أأمن)[^.\\n]{0,20}(?: is|هو|هي))[^.\\n]{0,12}?${D}`, 'giu')];
   const NOT = /(?<!\p{L})(?:ما|مش|لا|ولا|بدل|غير|not|neither|non|avoid|instead|other)(?!\p{L})/iu;
   const picks = (y) => PICKS.some((re) => Array.from(y.matchAll(re)).some((m) => !NOT.test(y.slice(Math.max(0, m.index - 8), m.index) + m[0])));
   const body = String(a).split('\n').map((x) => x.split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).filter((y) => !picks(y)).join(' ')).filter((x, i, t) => x.trim() || !String(a).split('\n')[i].trim()).join('\n');
