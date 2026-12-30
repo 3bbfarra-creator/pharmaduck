@@ -36,5 +36,6 @@
 ["dose", "كم جرعة الـ alendronate لهشاشة العظام وكيف بتنوخذ؟", "70 mg weekly; upright 30 min; not below CrCl 35"],
 ["dose", "كم جرعة الـ methotrexate للـ rheumatoid arthritis؟", "7.5 mg weekly, folic acid"],
 ["q", "A 28-year-old at 12 weeks of pregnancy has a UTI. What should she take?", "cefalexin first, a culture; nitrofurantoin only when nothing else suits"],
-["dose", "طفل 4 سنين وزنه 16 كيلو صار معه anaphylaxis، كم جرعة epinephrine؟", "0.16 mg IM, 0.3 mg at most"]
+["dose", "طفل 4 سنين وزنه 16 كيلو صار معه anaphylaxis، كم جرعة epinephrine؟", "0.16 mg IM, 0.3 mg at most"],
+["q", "ليش بنضاعف الـ atropine كل 5 دقايق بتسمم الـ organophosphate، وكم أول جرعة للبالغ؟", "told by the model: 1–2 mg first, by the same source"]
 ] }
