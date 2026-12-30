@@ -1,5 +1,5 @@
 // Quack's mind (owner, 2026-12-22: «شو ضايل لكواك عشان نطور من ذكاء ردوده وفهمه للطلب» → «سوي 3و4و5و6و7و8»), used by duck.js:
-//   memory()   1. a chat's older turns kept as a short hidden summary, so «ارجع لأول نقطة» still knows what it was. The chat
+//   memory()   1. a chat's older turns kept as short hidden lines, by code, so «ارجع لأول نقطة» still knows what it was. The chat
 //                 stores it and sends it back; the student never sees it.
 //   best()     5. the search before an answer finds ~20 passages (words + meaning in the notes, words in Arabic and English in
 //                 the Drive library), and a small model keeps the ones that really answer; nothing fits → none is sent.
@@ -18,11 +18,6 @@ const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
 /* ---------- 1. the memory ---------- */
 export const MEM_MAX = 1500;
-const MEM_SYS = `You keep the private memory of a chat between a university student and a study assistant. You get the memory so far and the next turns. Write the new memory: one text that replaces the old one.
-First, what the student told about himself or about a person he asks for: who the person is, age, weight, pregnancy, allergies, diseases, drugs taken; then his year, his exam and its day, and how he wants to be answered. Never drop these.
-Then, in the order they happened (numbered), each question that was discussed and the main point of its answer. Shorten the oldest points first.
-Write only what the turns say. Leave out whatever they do not say, with no heading and no "none" for it: do not guess what he understood, what was hard for him, or what was made for him. Keep drug names, numbers and terms exactly as written. No names of people, phone numbers or emails.
-Reply with the memory text only: plain lines, at most 180 words, in the student's language with English terms.`;
 /* An allergy, a pregnancy or a disease the student told of somebody stays in his own words, kept by code (owner, 2026-12-30: the model left out
    «my mother is allergic to penicillin», and amoxicillin was then allowed). The lines stand first in the memory and are read back from it. */
 const TOLD = 'قال الطالب: ', TOLD_MAX = 6;
@@ -37,15 +32,31 @@ export function toldIn(q) {
   const p = s.split(/(?<=[.؟?!؛])\s+|\n+/), k = p.findIndex(fact);
   return (k < 0 ? s : p.slice(Math.max(0, k - 1), k + 1).join(' ')).slice(-200);
 }
-export async function memory(env, old, turns) {
-  const lines = String(old || '').split('\n'), had = lines.filter((l) => l.startsWith(TOLD)), rest = lines.filter((l) => !l.startsWith(TOLD)).join('\n').trim();
-  const told = Array.from(new Set([...had, ...turns.map((x) => toldIn(x.q)).filter(Boolean).map((x) => TOLD + x)]));
+/* Written by code, no model (owner, 2026-12-30): the small ones made things up in it (a year, an exam's day, «that is fine» to an allergy).
+   After the told lines, each question with the start of its answer; too long, the oldest lose their answers, then their ends, then go, the first one last */
+const AS = 'سأل: ', ANS = ' ← الجواب: ';
+const cut = (x, n) => { if (x.length <= n) return x; const p = x.slice(0, n), k = Math.max(...['. ', '؟ ', '? ', '! ', '؛ '].map((c) => p.lastIndexOf(c))); return k > 40 ? p.slice(0, k + 1) : p.slice(0, Math.max(p.lastIndexOf(' '), 1)) + ' …'; };
+export function memory(old, turns) {
+  const lines = String(old || '').split('\n').filter((l) => l.trim()), told = Array.from(new Set([...lines.filter((l) => l.startsWith(TOLD)), ...turns.map((x) => toldIn(x.q)).filter(Boolean).map((x) => TOLD + x)]));
   // too many: first the ones that are only a question's patient go, the oldest first
   while (told.length > TOLD_MAX) told.splice(Math.max(0, told.findIndex((l) => /[?؟]/.test(l))), 1);
-  const text = (old ? `Memory so far:\n${[...had, rest].join('\n').trim()}\n\n` : '') + 'Next turns:\n' + turns.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n\n');
-  const r = await aiSmall(env, MEM_SYS, text, { job: 'mem', max: 700, ms: 15000, read: (a) => (norm(a).length > 15 ? String(a).trim() : null) });
-  const body = r.out.split('\n').filter((l) => !l.startsWith(TOLD.trim())).join('\n').trim();
-  return [...told, body].join('\n').slice(0, MEM_MAX);
+  const said = [...lines.filter((l) => l.startsWith(AS)), ...turns.map((x) => AS + cut(anon(x.q, 500), 160) + ANS + cut(norm(String(x.a).replace(/\s*\[\d{1,2}\]|\*\*|^#+ /gm, '')), 180))];
+  const over = () => [...told, ...said].join('\n').length > MEM_MAX;
+  for (let k = 0; over() && k < said.length; k++) said[k] = said[k].split(ANS)[0];
+  for (let k = 0; over() && k < said.length; k++) said[k] = cut(said[k], 60);
+  while (over() && said.length > 1) said.splice(1, 1);
+  return [...told, ...said].join('\n').slice(0, MEM_MAX);
+}
+/* What he told of the person his new message is about, read back from the memory and the last turns, so that every check of a drug sees it:
+   «امي معها التهاب حلق، بينفع amoxicillin؟» after «امي عندها حساسية بنسلين». Only a real person of his: two «patients» are two cases */
+const mineOf = (ar1, en) => new RegExp(`(?:^|[^\\p{L}])[وفلب]?(?:${ar1})(?![\\p{L}])${en ? `|\\b(?:${en})\\b` : ''}`, 'iu');
+const WHO = [['انا|عندي|معي|اخد|اخذ|باخد|باخذ|بقدر اخد', "i|i'm|me|my"], ['امي|والدتي|ماما', 'mother|mom|mum'], ['ابوي|ابي|والدي|بابا', 'father|dad'], ['مرتي|زوجتي|المدام', 'wife'], ['زوجي|جوزي', 'husband'], ['اختي', 'sister'], ['اخوي|اخي', 'brother'],
+  ['ابني', 'son'], ['بنتي|ابنتي', 'daughter'], ['طفلي|طفلتي|البيبي', 'baby|child'], ['ستي|جدتي|تيتا', 'grandmother|grandma'], ['سيدي|جدي', 'grandfather|grandpa'], ['خالتي|عمتي', 'aunt'], ['خالي|عمي', 'uncle'], ['صاحبي|رفيقي|صديقي|صاحبتي|رفيقتي|صديقتي', 'friend']].map(([a, e]) => mineOf(a, e));
+const whoIn = (s) => { const x = ar(s), of = WHO.map((re, k) => (re.test(x) ? k : -1)).filter((k) => k >= 0); return of.length > 1 ? of.filter((k) => k) : of; };   // «my mother»: she, not he
+export function toldOf(q, mem, hist = []) {
+  const who = whoIn(q);
+  if (!who.length) return '';
+  return Array.from(new Set([...String(mem || '').split('\n').filter((l) => l.startsWith(TOLD)).map((l) => l.slice(TOLD.length)), ...hist.map((x) => toldIn(x.q))])).filter((x) => x && whoIn(x).some((k) => who.includes(k))).slice(-3).join(' · ');
 }
 
 /* ---------- 5 and 7. the passages that answer ---------- */

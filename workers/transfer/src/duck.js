@@ -36,7 +36,7 @@ import { devOf, isAdminAcct } from './tweaks.js';
 import { prop, propCheck } from './duckProp.js';
 import { webFind, webSite, webCheck, webRefs } from './duckWeb.js';
 import { aiSmall, jsonIn, route, think, thinkSmart, DOS } from './duckRoute.js';
-import { memory, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
+import { memory, toldOf, MEM_MAX, best, fuse, CHECK_ASK, cutCheck, checkOf, missed, missList } from './duckMind.js';
 import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
@@ -1863,7 +1863,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!dev || !turns.length) return [400, { error: 'bad' }];
     await ensure(env);
     if ((await bump(env, 'm:' + dev, day, 60)) < 0 && !(await boss(env, body, now))) return [429, { error: 'limit' }];
-    try { return [200, { mem: await memory(env, String(body.mem || '').slice(0, MEM_MAX), turns) }]; } catch (e) { return [503, { error: 'busy' }]; }
+    return [200, { mem: memory(String(body.mem || '').slice(0, MEM_MAX), turns) }];
   }
   if (path === '/duck/review') return reviewCall(env, body, day, now, ip, origin);
   // «شو ما فهم» and «امتحان الفهم» on /dev, for developers: the messages, and one message read by the router as it is now
@@ -2018,6 +2018,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   const size = mode === 'report' && ['s', 'm', 'l'].includes(body.size) ? body.size : '';   // a research's card sends its length
   const study = !!(body && body.study);   // the router found a study question in it (duckRoute.js): never read as small talk
   let mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
+  const about = isJson(mode) || pageOf(q).items.length ? '' : toldOf(q, mem, hist);   // «امي معها التهاب حلق»: her allergy, told before
+  if (about) mean = `${mean || q} (${about})`.slice(0, 600);
   const img = imgOf(body && body.img);
   const file = body && typeof body.doc === 'string' && body.doc.trim()
     ? { n: norm(body.docName).slice(0, 120) || 'file', t: String(body.doc).slice(0, DOC_MAX), cut: !!body.docCut } : null;

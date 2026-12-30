@@ -164,7 +164,7 @@ const down = new Map();
 const said = (r) => (typeof r === 'string' ? r : r && (r.response ?? (((r.choices || [])[0] || {}).message || {}).content));
 // one request to a small model: read(text) → the result, or null when it can't be used and the next model is asked.
 // env.SPARE(job, sys, text, max, ms): Google's Gemma, for the jobs in SPARED when Cloudflare answers none of them (owner, 2026-12-26)
-const SPARED = ['webq', 'allergy', 'left', 'hint', 'mem'];
+const SPARED = ['webq', 'allergy', 'left', 'hint'];
 // opt: job: its name in the day's count (duckNeurons.js) · max tokens · ms before giving up on a model · tries: how many may be slow or unreadable;
 // one that fails at once takes none of them, so the only try of best() is not lost on a retired model
 // env.CF_OFF: the developers' check, as if Cloudflare's day were over. Who answered goes in env.U.by[job]: 'cf', 'vercel' or 'gemma'
@@ -304,6 +304,13 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
       // both found no question in it: answered from the conversation, which still turns to the notes when a fact is needed
       if (b.blank && b.steps.length === 1) out.steps = [{ do: 'talk', topic: b.steps[0].topic, n: 0, ...(b.steps[0].mean ? { mean: b.steps[0].mean } : {}) }];
     }
+  }
+  // nobody free to confirm, and one of two joined requests went missing: each half is read alone, the second with the first before it
+  const at = !sure && out && out.steps && out.steps.length === 1 && !file ? q.search(JOINED) : -1;
+  if (at > 3) {
+    const a = q.slice(0, at), b = q.slice(at).trim(), one = (t) => think(env, t, refs, !!att).then((r) => (r.out.steps || [])[0], () => null);
+    const [x, y] = await Promise.all([one(text.slice(0, text.length - q.length) + a), one(`Conversation so far:\nStudent: ${a}\nAssistant: Done.\n\nNew message: ${b}`)]);
+    if (x && y && x.do !== y.do) out.steps = [x, { ...y, topic: x.topic || y.topic }];
   }
   // «عن شو بيحكي الملف» opened the conversion card (owner, 2026-12-22): the small model alone takes an attached file for a
   // request to convert it. A message that names a format is read in the browser before this (convAsk), so nothing is lost

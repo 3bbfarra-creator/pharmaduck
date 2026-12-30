@@ -1072,21 +1072,27 @@ await item(270, 'the two texts adopted on 2026-12-30: otitis media and a UTI in 
 });
 
 await item(271, 'the chat\'s memory never loses an allergy or a pregnancy he told, in his own words; a joined request is confirmed by the better model; a child\'s own dose is not followed by «no dose for children» (owner, 2026-12-30)', async () => {
-  const M = await from(path.join(SRC, 'duckMind.js')), R = await from(path.join(SRC, 'duckRoute.js')), lazy = '1. beta blockers were explained to him';
+  const M = await from(path.join(SRC, 'duckMind.js')), R = await from(path.join(SRC, 'duckRoute.js'));
   const E = (say) => ({ AI: { run: async (m, b) => { E.saw = JSON.stringify(b); return { response: say }; } } }), T = (...q) => q.map((x) => ({ q: x, a: 'تمام.' }));
-  const told = ['امي عمرها 60 وعندها حساسية بنسلين', 'انا حامل بالشهر السابع', 'My wife is breastfeeding', 'ابني عنده نقص G6PD', 'اختي بتتحسس من السلفا'], out = await Promise.all(told.map((q) => M.memory(E(lazy), '', T('شو آلية propranolol', q, 'وشو البديل؟'))));
-  const again = await M.memory(E('شي تاني قصير عن الموضوع'), out[0], T('شو الفرق بين furosemide و HCTZ')), fixed = await M.memory(E(lazy), out[0], T('طلعت امي ما عندها حساسية بنسلين'));
-  const echo = await M.memory(E(out[0]), out[0], T('طيب')), many = await M.memory(E('x'.repeat(3000)), '', T('امي عندها حساسية بنسلين', ...Array.from({ length: 7 }, (_, k) => `مريض ${k} عنده حساسية سلفا شو نعطيه؟`)));
+  const told = ['امي عمرها 60 وعندها حساسية بنسلين', 'انا حامل بالشهر السابع', 'My wife is breastfeeding', 'ابني عنده نقص G6PD', 'اختي بتتحسس من السلفا'], out = told.map((q) => M.memory('', T('شو آلية propranolol', q, 'وشو البديل؟')));
+  const again = M.memory(out[0], T('شو الفرق بين furosemide و HCTZ')), fixed = M.memory(out[0], T('طلعت امي ما عندها حساسية بنسلين'));
+  let many = M.memory('', T('امي عندها حساسية بنسلين', 'ليش الـ propranolol ممنوع بالربو؟'));
+  for (let k = 0; k < 12; k++) many = M.memory(many, [{ q: `مريض ${k} عنده حساسية سلفا شو نعطيه؟`, a: 'كلام طويل عن الموضوع. '.repeat(30) }, { q: `شو آلية الدوا رقم ${k}؟`, a: 'كلام طويل. '.repeat(60) }]);
+  const who = (q, mem = out[0], h = []) => M.toldOf(q, mem, h), about = who('امي معها التهاب حلق، بينفع amoxicillin؟') === told[0] && who('Can my mother take Augmentin?') === told[0] && who('امي معها صداع', '', [{ q: told[0] }]) === told[0] && who('بينفع اخد ibuprofen؟', out[1]) === told[1];
+  const other = ['ابوي معه التهاب حلق', 'شو جرعة amoxicillin؟', 'مريض معه التهاب حلق'].some((q) => who(q)) || !!who('مريض معه UTI، بينفع Bactrim؟', '', [{ q: 'مريض عنده حساسية سلفا' }]);
+  const mum = await ask({ q: 'امي معها التهاب حلق، بينفع amoxicillin؟', mem: out[0], ids: near(/amoxicillin/i).slice(0, 2), study: 1 }, { main: 'أيوه، بينفع amoxicillin 500 mg [1].' });
   const long = M.toldIn('مرحبا كيفك اليوم، بدي اسألك عن مادة الفارما اللي عندي فيها امتحان الأسبوع الجاي وانا متوتر كتير. '.repeat(2) + 'امي عمرها 60. عندها حساسية بنسلين. شو رأيك؟');
   const none = ['شو أدوية الضغط للحامل؟', 'which drugs are avoided in pregnancy?', 'شو آلية الحساسية من النوع الأول؟', 'شو الفرق بين furosemide و HCTZ'].some(M.toldIn);
   const steps = (...d) => JSON.stringify({ steps: d.map((x) => ({ do: x, topic: 'warfarin', asks: x === 'answer' ? 'explain warfarin' : '', find: ['warfarin'] })), sure: true });
+  const halves = { AI: { run: async (m, b) => { const t = JSON.stringify(b); return { response: /New message: واعملي/.test(t) ? steps('cards') : steps('sum') }; } } };
+  const alone = ((await R.route({ q: 'لخصلي الـ warfarin واعملي عليه بطاقات', hint: 'sum', id: 'd271' }, halves, Date.now(), async () => 1, async () => null))[1].steps || []).map((x) => x.do).join();
   const go = async (q, small, big, hint) => { let n = 0; const smart = async () => { n++; return big; }, r = await R.route({ q, hint, id: 'd271' }, E(small), Date.now(), async () => 1, smart); return { n, do: ((r[1] || {}).steps || []).map((x) => x.do).join() }; };
   const j = [await go('اشرحلي الـ warfarin واعملي عليه أسئلة', steps('answer'), steps('answer', 'exam')), await go('Explain warfarin, then make flashcards', steps('answer'), steps('answer', 'cards')), await go('كيف بيشتغل الـ warfarin وشو علاج التسمم؟', steps('answer'), steps('talk'))];
   const site = [{ url: 'https://www.cdc.gov/a', title: 'Otitis media in children', content: 'Penicillin allergy: azithromycin 10 mg/kg once daily.' }], q = 'طفل عنده التهاب أذن وسطى وعنده حساسية شديدة من البنسلين، شو نعطيه وكم الجرعة؟';
   const g = await ask({ q, ids: near(/otitis/i).slice(0, 2), tk: 1 }, web(site, 'من الإنترنت:\nجرعة الـ azithromycin 10 mg/kg مرة وحدة باليوم [2].', { first: 'مش موجود بشرح الموقع.' }), TV);
-  return all({ told: told.every((q, k) => out[k].startsWith('قال الطالب: ' + q) && out[k].includes(lazy)), again: again.includes(told[0]) && again.includes('شي تاني') && !again.includes(lazy), fixed: fixed.includes('طلعت امي') && fixed.indexOf('طلعت') > fixed.indexOf(told[0]), echo: echo.split(told[0]).length === 2,
-    many: many.length <= M.MEM_MAX && many.includes('امي عندها حساسية بنسلين') && many.split('قال الطالب').length === 7, long: /امي عمرها 60\. عندها حساسية بنسلين/.test(long) && long.length <= 200, none: !none,
-    joined: j[0].do === 'answer,exam' && j[1].do === 'answer,cards', plain: j[2].n === 0 && j[2].do === 'answer', dose: /10 mg\/kg/.test(g.a), noMiss: !/ما لقيت الجرعة/.test(g.a) });
+  return all({ told: told.every((q, k) => out[k].startsWith('قال الطالب: ' + q) && out[k].includes('سأل: شو آلية propranolol')), again: again.startsWith('قال الطالب: ' + told[0]) && /HCTZ/.test(again) && /propranolol/.test(again), about, other: !other, mum: !/أيوه|بينفع amoxicillin 500/.test(mum.a), fixed: fixed.includes('طلعت امي') && fixed.indexOf('طلعت') > fixed.indexOf(told[0]),
+    many: many.length <= M.MEM_MAX && many.includes('امي عندها حساسية بنسلين') && many.split('قال الطالب').length === 7 && /سأل: امي/.test(many) && /رقم 11/.test(many), long: /امي عمرها 60\. عندها حساسية بنسلين/.test(long) && long.length <= 200, none: !none,
+    alone: alone === 'sum,cards', joined: j[0].do === 'answer,exam' && j[1].do === 'answer,cards', plain: j[2].n === 0 && j[2].do === 'answer', dose: /10 mg\/kg/.test(g.a), noMiss: !/ما لقيت الجرعة/.test(g.a) });
 });
 
 await item(268, '«…, and what if he is allergic?» is two patients: the first keeps his dose, the second gets none of the family, in one writing (owner, 2026-12-30)', async () => {
@@ -2424,14 +2430,14 @@ await item(159, 'llama down: every small job goes on with GLM, its thinking off,
   sq.exec('CREATE TABLE duck_ai (day TEXT PRIMARY KEY, v TEXT NOT NULL)');
   const DB = { prepare: (s) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, run: async () => sq.prepare(s).run(...a), all: async () => ({ results: sq.prepare(s).all(...a) }) }; return o; } };
   const now0 = Date.now; let hop = 0, later = [], calls = []; Date.now = () => now0() + 72e6 + hop;
-  const reply = (sys) => (/which passages/.test(sys) ? '{"use":[2,1]}' : /leaves out/.test(sys) ? '{"left":["what are its side effects"]}' : /hints only/.test(sys) ? '{"told":true}' : /private memory/.test(sys) ? '1. beta blockers were explained' : '{"steps":[{"do":"answer","topic":"","asks":"x"}],"sure":true}');
+  const reply = (sys) => (/which passages/.test(sys) ? '{"use":[2,1]}' : /leaves out/.test(sys) ? '{"left":["what are its side effects"]}' : /hints only/.test(sys) ? '{"told":true}' : '{"steps":[{"do":"answer","topic":"","asks":"x"}],"sure":true}');
   // llama is retired (an error at once) and GLM answers as Cloudflare gives it; `mute`: it answers nothing because it was left thinking
   const envOf = (kind) => ({ DB, LATER: (p) => later.push(p), U: { kind }, AI: { run: async (model, o) => { calls.push(model); if (/llama/.test(model)) throw new Error('5028: deprecated'); if (/glm/.test(model)) return o.chat_template_kwargs?.enable_thinking === false ? { choices: [{ message: { content: reply(o.messages[0].content) } }], usage: { prompt_tokens: 1000, completion_tokens: 100, ...(kind === 'dev' ? { neurons: 7 } : {}) } } : { choices: [{ message: { content: null, reasoning_content: 'hmm' } }] }; return { data: o.text.map(() => [1]), ...(o.text.length > 1 ? { meta: { cost_metric_value_1: 18, neurons: 0.02 } } : {}) }; } } });
   // each starts with llama not yet known to be down, then once more while it is set aside
   const twice = async (fn, ok) => { hop += 16 * 60000; calls = []; const a = ok(await fn()), n = calls.length; calls = []; return a && n === 2 && ok(await fn()) && calls.length === 1 && /glm/.test(calls[0]); };
   const e = envOf('ask'), docs2 = [1, 2].map((i) => ({ i, s: 'a', c: 'b', h: 'c', t: 'text' }));
   const got = { best: await twice(() => M.best(e, 'q of two', [], docs2, 5), (r) => r && r.join() === '1,0'), left: await twice(() => PA.leftOut(e, 'How does digoxin work, and what are its side effects?', 'x'), (r) => r.length === 1),
-    hint: await twice(() => H2.gaveAway(e, 'how is it cleared', 'think of the kidney'), (r) => r === true), mem: await twice(() => M.memory(e, '', [{ q: 'a', a: 'b' }]), (r) => /beta/.test(r)), route: await twice(() => R2(e), (r) => r === 'answer') };
+    hint: await twice(() => H2.gaveAway(e, 'how is it cleared', 'think of the kidney'), (r) => r === true), route: await twice(() => R2(e), (r) => r === 'answer') };
   async function R2(x) { return (await route({ q: 'شو آلية الـ digoxin يعني بالتفصيل الممل كيف بيشتغل', id: 'exam' }, x, Date.now(), async () => 1, null, null, { exam: 1 }))[1].out.steps[0].do; }
   // the reading of an allergy, through a whole question: what GLM read decides whether a cephalosporin may be offered (owner, 2026-12-24)
   const told = async (how) => {
@@ -2447,7 +2453,7 @@ await item(159, 'llama down: every small job goes on with GLM, its thinking off,
   const v = envOf('ask'); await N.counted(v, 'mean', '@cf/baai/bge-m3', { text: ['abcdefgh'] }); await N.counted(v, 'same', '@cf/baai/bge-m3', { text: ['a', 'b'] }); N.saveNeurons(v, 0, false);
   await Promise.all(later); Date.now = now0;
   const [d] = await N.neurons({ DB }), wr = later.length;
-  return all({ ...got, allergyGLM: [sev, mild].every((x) => x.l.length === 2 && /llama/.test(x.l[0]) && /glm/.test(x.l[1])), severe: !/cephalexin/i.test(sev.a), mild: /cephalexin/i.test(mild.a),writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint', 'mem'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 && d.same.i === 18 && d.same.u === 0.02 && !d.same.e });
+  return all({ ...got, allergyGLM: [sev, mild].every((x) => x.l.length === 2 && /llama/.test(x.l[0]) && /glm/.test(x.l[1])), severe: !/cephalexin/i.test(sev.a), mild: /cephalexin/i.test(mild.a),writes: wr === 4, q: d.q === 2, best: d.best.n === 3 && d.best.f === 1 && d.best.i === 2000 && d.best.o === 200 && !d.best.e && Math.abs(d.best.u - 2 * (5.5 + 3.64)) < 1e-6, jobs: ['route', 'left', 'hint'].every((k) => d[k].n === 3), dev: d.dev_best.n === 1 && d.dev_best.u === 7, mean: d.mean.e === 1 && d.mean.i === 2 && d.same.i === 18 && d.same.u === 0.02 && !d.same.e });
 });
 
 await item(160, 'a question of the bank is answered from the ones solved ahead, with no model; a changed option, a held or a reported one goes the usual way (owner, 2026-12-24)', async () => {
@@ -2650,7 +2656,7 @@ const googled = async (fn) => {
     W.log.push(`${own ? 'own' : 'site'} ${model}`);
     if (what === 'slow') { await new Promise((ok) => setTimeout(ok, 3500)); return json({ candidates: [{ content: { parts: [{ text: W.json }] } }] }); }
     if (what !== 'ok') return err(what === 'bad' ? 400 : 429, what === 'bad' ? '' : what === 'day' ? 'GenerateRequestsPerDay' : 'GenerateContentInputTokensPerMinute');
-    return json({ candidates: [{ content: { parts: [{ text: /You route messages/.test(b) ? W.json : /pharmacy question/.test(b) ? W.al : /hints only/.test(b) ? '{"told":true}' : /private memory/.test(b) ? '1. beta blockers were explained' : W.main }] } }] });
+    return json({ candidates: [{ content: { parts: [{ text: /You route messages/.test(b) ? W.json : /pharmacy question/.test(b) ? W.al : /hints only/.test(b) ? '{"told":true}' : W.main }] } }] });
   };
   const AI = { run: async (m, o) => { W.log.push('cf'); if (W.cloud === 'out') throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); if (o.text) return { data: o.text.map(() => null) }; return { response: /which passages/.test(o.messages[0].content) ? '{"use":[1,2]}' : W.json }; } };
   let n = 0;
@@ -2679,10 +2685,10 @@ await item(177, 'Cloudflare used up: Gemma reads the ordinary messages, a full m
   // fresh models for the last part: the ones above are left alone for their minute
   W.D2 = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?h' + Math.random());
   const al = await spare(1), jobs = [], E = { AI: W.AI, SPARE: async (job) => { jobs.push(job); return job === 'hint' ? '{"told":true}' : '1. beta blockers were explained'; } };
-  const hint = await H2.gaveAway(E, 'how is it cleared', 'think of the kidney'), mem = await M.memory(E, '', [{ q: 'a', a: 'b' }]), pick = await M.best(E, 'سؤال', [], [{ i: 1, h: 'a', t: 'b' }], 5);
+  const hint = await H2.gaveAway(E, 'how is it cleared', 'think of the kidney'), pick = await M.best(E, 'سؤال', [], [{ i: 1, h: 'a', t: 'b' }], 5);
   const once = W.log.filter((x) => x === 'cf').length;
   return all({ first: one.ok && one.sure === 2 && /^cf,site [^,]*$/.test(one.log), quiet: two.ok && /^site gemma[^,]*$/.test(two.log), risk: risk.ok && /^site gemini-flash-lite-latest$/.test(risk.log), full: full.every((x) => x.ok && x.ms < 1000 && /site gemma-4-31b/.test(x.log) && !/gemini/.test(x.log)), both: both.ok && /gemini/.test(both.log) && both.ms < 1500, none: !!none.none && none.ms < 2000,
-    allergy: al.log.some((x) => /gemma/.test(x)) && !/cephalexin/i.test(al.a), hint: hint === true, mem: /beta/.test(mem), notBest: pick === null && jobs.join() === 'hint,mem', once: once === 0 }) === true || JSON.stringify({ one, two, risk, full, both, none, al, hint, mem, pick, jobs });
+    allergy: al.log.some((x) => /gemma/.test(x)) && !/cephalexin/i.test(al.a), hint: hint === true, notBest: pick === null && jobs.join() === 'hint', once: once === 0 }) === true || JSON.stringify({ one, two, risk, full, both, none, al, hint, pick, jobs });
 }));
 
 await item(185, 'a patient told with a word before «woman» is a patient, so a second model reads the answer; the reviewer of a deck is told that a title naming one thing needs a point on it (2026-12-26)', async () => {
