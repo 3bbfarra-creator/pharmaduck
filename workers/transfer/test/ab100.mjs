@@ -39,7 +39,7 @@ for (const [n, x] of ask.entries()) for (const way of ONCE ? ['now'] : n % 2 ? [
   const ls = [search(x.text, 8), ...parts.map((p) => search(p, 4))], ids = [...new Set(Array.from({ length: 8 }, (_, k) => ls.map((l) => l[k])).flat().filter((i) => i != null))].slice(0, 16);
   const r = await post('/duck/ask', { id, q: x.text, ids, parts, mean: st.mean, hard: st.hard, study: 1, fresh: 1, tk: 1, old }), ms = Date.now() - t0;
   const all = [rt.tk, r.tk].flatMap((t) => Object.entries(t || {})), y = { n, f: x.f, risk: x.risk || 0, ok: picked(r.a) === x.L ? 1 : 0, none: r.a ? 0 : 1, code: r.by === 'duck' ? 1 : 0, req: all.reduce((s, e) => s + e[1][0], 0), let: all.reduce((s, e) => s + e[1][1], 0), ms, unrev: x.risk && !(r.chk && r.chk.ver) ? 1 : 0, by: r.by };
-  sum[way].push(y); rows.push({ way, ...y, tk: all, q: x.text, want: x.L, a: r.a });
+  sum[way].push(y); rows.push({ way, ...y, tk: all, q: x.text, want: x.L, a: r.a, why: r.error });
   if (process.argv[3] && !ONCE) fs.writeFileSync(process.argv[3], JSON.stringify(rows, null, 1));
   await new Promise((ok) => setTimeout(ok, 3000));
 }
@@ -53,6 +53,8 @@ if (ONCE) {
   const db1 = dbRows(), mean = (l, k) => (l.reduce((s, y) => s + y[k], 0) / Math.max(1, l.length)).toFixed(2);
   for (const k of [0, 1]) { const l = sum.now.filter((y) => y.risk === k); console.log(`${k ? 'risky' : 'ordinary'} ${l.length}: requests a question ${mean(l, 'req')}, most ${Math.max(...l.map((y) => y.req))}, no answer ${l.filter((y) => y.none).length}`); }
   for (const by of [...new Set(sum.now.map((y) => y.by))]) { const l = sum.now.filter((y) => y.by === by); console.log(`written by ${by}: ${l.length}, right ${l.filter((y) => y.ok).length}, median ${(l.map((y) => y.ms).sort((p, q) => p - q)[l.length >> 1] / 1000).toFixed(1)} s`); }
+  // what was not right is read by eye
+  rows.filter((y) => !y.ok).forEach((y) => console.log(`${y.risk ? 'RISKY ' : ''}not right (${y.f}, want ${y.want}, by ${y.by}, ${y.why || ''}): ${y.q}\n  → ${String(y.a || '').slice(0, 700)}`));
   console.log(`database rows ${db0} → ${db1}: ${Math.round((db1 - db0) / ask.length)} a question`);
   process.exit();
 }
