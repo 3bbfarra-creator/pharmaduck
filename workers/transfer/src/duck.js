@@ -2215,7 +2215,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v111|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v112|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2469,7 +2469,9 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (!t2) return null;
       mute = false;
       // a patient he asked about and nothing here speaks of: said, not passed over
-      let no = asksDose ? unsaid(t2.a, qx) : [];
+      // …but a dose from a source on this very patient is his («للأطفال: ما لقيت الجرعة» stood under the child's own dose, 2026-12-30)
+      const his = (g) => unsaid('', qx).length === 1 && tidyRefs(t2.a).split('\n').some((l) => givesDose(l) && (l.match(/\[(\d{1,2})\]/g) || []).some((n) => { const d = ws[+n.slice(1, -1) - 1]; return d && speaksOf(d.h || '', [g]); }));
+      let no = asksDose ? unsaid(t2.a, qx).filter((g) => !his(g)) : [];
       if (no.length) {
         // asked alone, from the same results
         const g2 = await lap('left out', answer(env, day, promptOf(`${what || q}: ${no.map((k) => groupAr(k)).join(' و')} قديش الجرعة القصوى؟`, ws, [], 'web', { en, mean: `${mean || q} — only the dose for ${no.map(groupEn).join(' and ')}`, more: 'سطر واحد بس لكل فئة، بيبدأ باسمها، والجرعة مع وحدتها زي ما هي بالنتيجة.' }), null, undefined, false, 600, { strong: true, hedge: HEDGE_HARD, until: Date.now() + 10000 }));

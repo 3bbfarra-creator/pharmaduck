@@ -1071,6 +1071,24 @@ await item(270, 'the two texts adopted on 2026-12-30: otitis media and a UTI in 
   return all({ kid, preg, no: !/w-aompen|w-utip/.test(ids('Dose of amoxicillin in otitis media?') + ids('Pregnant, UTI, which antibiotic?') + ids('UTI with penicillin allergy, which antibiotic?')) });
 });
 
+await item(271, 'the chat\'s memory never loses an allergy or a pregnancy he told, in his own words; a joined request is confirmed by the better model; a child\'s own dose is not followed by «no dose for children» (owner, 2026-12-30)', async () => {
+  const M = await from(path.join(SRC, 'duckMind.js')), R = await from(path.join(SRC, 'duckRoute.js')), lazy = '1. beta blockers were explained to him';
+  const E = (say) => ({ AI: { run: async (m, b) => { E.saw = JSON.stringify(b); return { response: say }; } } }), T = (...q) => q.map((x) => ({ q: x, a: 'تمام.' }));
+  const told = ['امي عمرها 60 وعندها حساسية بنسلين', 'انا حامل بالشهر السابع', 'My wife is breastfeeding', 'ابني عنده نقص G6PD', 'اختي بتتحسس من السلفا'], out = await Promise.all(told.map((q) => M.memory(E(lazy), '', T('شو آلية propranolol', q, 'وشو البديل؟'))));
+  const again = await M.memory(E('شي تاني قصير عن الموضوع'), out[0], T('شو الفرق بين furosemide و HCTZ')), fixed = await M.memory(E(lazy), out[0], T('طلعت امي ما عندها حساسية بنسلين'));
+  const echo = await M.memory(E(out[0]), out[0], T('طيب')), many = await M.memory(E('x'.repeat(3000)), '', T('امي عندها حساسية بنسلين', ...Array.from({ length: 7 }, (_, k) => `مريض ${k} عنده حساسية سلفا شو نعطيه؟`)));
+  const long = M.toldIn('مرحبا كيفك اليوم، بدي اسألك عن مادة الفارما اللي عندي فيها امتحان الأسبوع الجاي وانا متوتر كتير. '.repeat(2) + 'امي عمرها 60. عندها حساسية بنسلين. شو رأيك؟');
+  const none = ['شو أدوية الضغط للحامل؟', 'which drugs are avoided in pregnancy?', 'شو آلية الحساسية من النوع الأول؟', 'شو الفرق بين furosemide و HCTZ'].some(M.toldIn);
+  const steps = (...d) => JSON.stringify({ steps: d.map((x) => ({ do: x, topic: 'warfarin', asks: x === 'answer' ? 'explain warfarin' : '', find: ['warfarin'] })), sure: true });
+  const go = async (q, small, big, hint) => { let n = 0; const smart = async () => { n++; return big; }, r = await R.route({ q, hint, id: 'd271' }, E(small), Date.now(), async () => 1, smart); return { n, do: ((r[1] || {}).steps || []).map((x) => x.do).join() }; };
+  const j = [await go('اشرحلي الـ warfarin واعملي عليه أسئلة', steps('answer'), steps('answer', 'exam')), await go('Explain warfarin, then make flashcards', steps('answer'), steps('answer', 'cards')), await go('كيف بيشتغل الـ warfarin وشو علاج التسمم؟', steps('answer'), steps('talk'))];
+  const site = [{ url: 'https://www.cdc.gov/a', title: 'Otitis media in children', content: 'Penicillin allergy: azithromycin 10 mg/kg once daily.' }], q = 'طفل عنده التهاب أذن وسطى وعنده حساسية شديدة من البنسلين، شو نعطيه وكم الجرعة؟';
+  const g = await ask({ q, ids: near(/otitis/i).slice(0, 2), tk: 1 }, web(site, 'من الإنترنت:\nجرعة الـ azithromycin 10 mg/kg مرة وحدة باليوم [2].', { first: 'مش موجود بشرح الموقع.' }), TV);
+  return all({ told: told.every((q, k) => out[k].startsWith('قال الطالب: ' + q) && out[k].includes(lazy)), again: again.includes(told[0]) && again.includes('شي تاني') && !again.includes(lazy), fixed: fixed.includes('طلعت امي') && fixed.indexOf('طلعت') > fixed.indexOf(told[0]), echo: echo.split(told[0]).length === 2,
+    many: many.length <= M.MEM_MAX && many.includes('امي عندها حساسية بنسلين') && many.split('قال الطالب').length === 7, long: /امي عمرها 60\. عندها حساسية بنسلين/.test(long) && long.length <= 200, none: !none,
+    joined: j[0].do === 'answer,exam' && j[1].do === 'answer,cards', plain: j[2].n === 0 && j[2].do === 'answer', dose: /10 mg\/kg/.test(g.a), noMiss: !/ما لقيت الجرعة/.test(g.a) });
+});
+
 await item(268, '«…, and what if he is allergic?» is two patients: the first keeps his dose, the second gets none of the family, in one writing (owner, 2026-12-30)', async () => {
   const F = await import('../src/duckFamily.js'), q = 'كم جرعة الأموكسيسيلين لطفل وزنه 12 كيلو عنده التهاب أذن وسطى؟ وإذا عنده حساسية بنسلين؟';
   const two = [q, 'Dose of amoxicillin for a child with otitis media, and what if he is allergic to penicillin?', 'شو علاج strep throat ولو المريض متحسس من البنسلين شو البديل؟'].every(F.beforeIf);

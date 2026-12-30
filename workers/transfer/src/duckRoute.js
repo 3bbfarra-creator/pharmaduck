@@ -69,7 +69,7 @@ const SYS = `You route messages of a university student (pharmacy first, any oth
 Tools ("do"):
 ${Object.entries(DOS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 Decide in this order and stop at the first that fits:
-1. The student names something to be made or done now (a tool above): that tool. A wish about the manner of all your coming replies, with no subject given in the message itself, makes nothing now, even when its verb is the name of a tool: that is "say" with "how" (4), and the subject talked about before is not taken for it. What they ask for decides, not the words of its topic: a paper about the differences between things is still a paper, a way to remember a list is still a mnemonic. Count what they ask for: every separate thing is a step of its own, so a message that joins two requests has two steps. "patient", "viva" and "convert" are right even with no topic or file yet; the tool asks for it.
+1. The student names something to be made or done now (a tool above): that tool. A wish about the manner of all your coming replies, with no subject given in the message itself, makes nothing now, even when its verb is the name of a tool: that is "say" with "how" (4), and the subject talked about before is not taken for it. What they ask for decides, not the words of its topic: a paper about the differences between things is still a paper, a way to remember a list is still a mnemonic. Count what they ask for: every separate thing is a step of its own, so a message that joins two requests has two steps, each with its own "do" and the same "topic" when the second one says "it"; explaining a thing and making something about it are two as well. "patient", "viva" and "convert" are right even with no topic or file yet; the tool asks for it.
 2. The message, however short and even with no verb, puts a drug, disease, test or study term in front of you and wants to know something about it: "answer" ("ddi" when it is about taking drugs together). Two drugs side by side ask whether they go together. A question that follows your last answer and asks why, how or what about something is "answer" too, even when the answer touched on it.
 3. The student waits for a text from you that needs no new fact: "talk". Asking for your last answer in another form, or for what was said earlier, is always this, since the reply is that text itself. So is a message that says your last answer was not clear to them or was too hard: tell it again an easier way at once, and never ask which part they mean.
 4. Everything else: "say". A request for help that announces questions, homework or a subject without giving them has nothing in it to answer yet: "say", never "answer". So is a message that only sets how you should help from now on, with "how".
@@ -227,7 +227,10 @@ const offSay = (q) => (/[\u0600-\u06FF]/.test(q) ? OFF[Array.from(q).reduce((s, 
 
 // the small model's reading with nothing to back it
 const MORE = /(^|\s)و[^\s\d]{3,}|بعدين|كمان|\b(and|then|also)\b/i;
+// a second thing asked to be made, joined to the first: the small model dropped it («explain warfarin and write me questions on it», 2026-12-30)
+const JOINED = /(?:^|\s)و\s?(?:ا?عمل|سو|[اأ]?عطي|حضر|جهز|لخص|اختبر|[اأ]?متحن|ارسم|[اأ]?كتب|اشرح|بدي|كمان)|(?:بعدين|بعدها)\s|\b(?:and|then|also)\s+(?:then\s+|also\s+)?(?:make|quiz|test|give|draw|write|summari[sz]e|prepare|create|explain)\b/iu;
 function aloneOf(steps, hint, q) {
+  if (steps.length === 1 && JOINED.test(q)) return true;
   if (steps.some((x) => x.do !== 'answer')) return !steps.some((x) => x.do === hint) || (steps.length === 1 && MORE.test(q));
   return !!hint || !/[a-z]{3}/i.test(q);
 }
@@ -259,7 +262,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v22|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v23|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);

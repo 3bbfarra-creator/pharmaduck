@@ -11,18 +11,41 @@ import { aiSmall, jsonIn } from './duckRoute.js';
 import { counted } from './duckNeurons.js';
 import { vercelRank, vercelTurn } from './duckVercel.js';
 import { words } from './duckText.js';
+import { allergyOf, ar } from './duckFamily.js';
+import { groupsOf } from './duckGroup.js';
 
 const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 
 /* ---------- 1. the memory ---------- */
 export const MEM_MAX = 1500;
 const MEM_SYS = `You keep the private memory of a chat between a university student and a study assistant. You get the memory so far and the next turns. Write the new memory: one text that replaces the old one.
-Keep, in the order they happened (numbered): each subject discussed and the main point or conclusion given; what was made (quiz, summary, slides, research) and about what; what the student found hard, got wrong or asked to come back to; how they want to be answered. Keep drug names, numbers and terms exactly as written. Shorten the oldest points first. Never add a fact that is not in the turns. No names, phone numbers or emails.
+First, what the student told about himself or about a person he asks for: who the person is, age, weight, pregnancy, allergies, diseases, drugs taken; then his year, his exam and its day, and how he wants to be answered. Never drop these.
+Then, in the order they happened (numbered), each question that was discussed and the main point of its answer. Shorten the oldest points first.
+Write only what the turns say. Leave out whatever they do not say, with no heading and no "none" for it: do not guess what he understood, what was hard for him, or what was made for him. Keep drug names, numbers and terms exactly as written. No names of people, phone numbers or emails.
 Reply with the memory text only: plain lines, at most 180 words, in the student's language with English terms.`;
+/* An allergy, a pregnancy or a disease the student told of somebody stays in his own words, kept by code (owner, 2026-12-30: the model left out
+   «my mother is allergic to penicillin», and amoxicillin was then allowed). The lines stand first in the memory and are read back from it. */
+const TOLD = 'قال الطالب: ', TOLD_MAX = 6;
+// about somebody, not a question on a whole group («which drugs in pregnancy?»)
+const SOMEONE = /(?:^|[^\p{L}])[وفل]?(?:انا|اني|عندي|معي|حامل[ةه]?\s+ب|(?:ال)?(?:مريض|حال[هة]|ست|مر[اأ]?[ةه]|زلم[ةه]|مدام|رجل|وحد[ةه]|واحد)[ةه]?|(?:ام|اب|ابو|اخ|اخو|اخت|ابن|بنت|زوج|زوجت|مرت|مرات|ست|سيد|جد|جدت|خال|خالت|عم|عمت|طفل|صاحب|صاحبت|جار|جارت|رفيق|رفيقت)(?:ي|تي|نا|ه|ها)|عند(?:ه|ها)|مع(?:ه|ها)|هي|هو)(?![\p{L}])|\b(?:i|i'm|im|my|me|he|she|his|her|patient|a (?:wo)?man)\b/iu;
+const FACT = /حساسي|تحسس|allerg/iu;
+export function toldIn(q) {
+  const s = anon(q, 500), fact = (x) => allergyOf(x).any || ((FACT.test(ar(x)) || groupsOf(x).length > 0) && SOMEONE.test(ar(x)));
+  if (!fact(s)) return '';
+  if (s.length <= 200) return s;
+  // a long message: the sentence that says it, with the one before it, which says of whom
+  const p = s.split(/(?<=[.؟?!؛])\s+|\n+/), k = p.findIndex(fact);
+  return (k < 0 ? s : p.slice(Math.max(0, k - 1), k + 1).join(' ')).slice(-200);
+}
 export async function memory(env, old, turns) {
-  const text = (old ? `Memory so far:\n${old}\n\n` : '') + 'Next turns:\n' + turns.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n\n');
+  const lines = String(old || '').split('\n'), had = lines.filter((l) => l.startsWith(TOLD)), rest = lines.filter((l) => !l.startsWith(TOLD)).join('\n').trim();
+  const told = Array.from(new Set([...had, ...turns.map((x) => toldIn(x.q)).filter(Boolean).map((x) => TOLD + x)]));
+  // too many: first the ones that are only a question's patient go, the oldest first
+  while (told.length > TOLD_MAX) told.splice(Math.max(0, told.findIndex((l) => /[?؟]/.test(l))), 1);
+  const text = (old ? `Memory so far:\n${[...had, rest].join('\n').trim()}\n\n` : '') + 'Next turns:\n' + turns.map((x) => `Student: ${x.q}\nAssistant: ${x.a}`).join('\n\n');
   const r = await aiSmall(env, MEM_SYS, text, { job: 'mem', max: 700, ms: 15000, read: (a) => (norm(a).length > 15 ? String(a).trim() : null) });
-  return r.out.slice(0, MEM_MAX);
+  const body = r.out.split('\n').filter((l) => !l.startsWith(TOLD.trim())).join('\n').trim();
+  return [...told, body].join('\n').slice(0, MEM_MAX);
 }
 
 /* ---------- 5 and 7. the passages that answer ---------- */
