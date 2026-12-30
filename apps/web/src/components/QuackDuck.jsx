@@ -16,6 +16,13 @@ export default function QuackDuck({ mood = 'idle', size = 48, className = '' }) 
         <path fill="var(--duck-fill)" d="M52 50C58 47 60 40 60 34A18 18 0 1 0 27 44C31 49 30 54 28 60C24 78 40 94 64 94C90 94 106 78 108 52C98 60 86 60 76 56C68 53 60 52 52 50Z" />
         <path className="wing" d="M56 66C62 80 82 82 92 68" />
         <circle className="eye" cx="38" cy="30" r={size < 60 ? 4 : size < 100 ? 3 : 2.6} fill="var(--duck-line)" stroke="none" />
+        {/* the New Year hat, unseen outside its days (components/NewYear.jsx) */}
+        <g className="ny-hat">
+          <path d="M27 23Q43 13 58 24.5L48.5-14Z" fill="var(--ny-hat)" stroke="none" />
+          <path d="M36.2 6.4 55.3 13.5 53.2 5 40.2-.3Z" fill="var(--ny-gold)" stroke="none" />
+          <path d="M27 23Q43 13 58 24.5L48.5-14Z" />
+          <circle cx="48.5" cy="-15" r="5" fill="var(--ny-gold)" />
+        </g>
       </g>
       {mood === 'unsure' && <path className="q" stroke="var(--pd-foot)" d="M82 16c0-9 14-9 14 0 0 6-7 6-7 12M89 36v.5" />}
       {mood === 'sleep' && <><path className="z" stroke="var(--pd-foot)" d="M74 22h10l-10 12h10" /><path className="z z2" stroke="var(--pd-foot)" d="M92 6h8l-8 10h8" /></>}

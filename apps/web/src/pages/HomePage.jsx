@@ -30,6 +30,7 @@ import { findBySlug, slugPath } from '@/lib/shareSlugs';
 import { Banner } from '@/components/DevLayer.jsx';
 import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
+import { NewYearLine } from '@/components/NewYear';
 import { accountsShown, currentAccount } from '@/lib/account';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon, SECTION_DEFAULTS } from '@/lib/tweaks';
 // home tabs (2026-11-27): the drug guide and the dose calculator load only when their tab opens
@@ -1503,6 +1504,7 @@ const HomePage = () => {
               </button>
             );
           })}
+          {homeTab === 'years' && <NewYearLine />}
         </div>
         <h2 className="sr-only">{L(`tab_${homeTab}`)}</h2>
       </div>

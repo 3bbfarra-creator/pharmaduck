@@ -3818,3 +3818,28 @@ button.pd-mt-row{cursor:pointer}
 @keyframes pdMdEdge { from { opacity: .2; } to { opacity: .9; } }
 html.pd-lowpower .pd-md-lag { transition: none; }
 html.pd-lowpower .pd-md-edge { animation: none; opacity: .45; }
+
+/* New Year 2027 (components/NewYear.jsx): html[data-ny] is there only in its days. Nothing here moves the layout or takes a tap */
+:root{--ny-gold:#F59E0B;--ny-hat:#0F5138;--ny-a:#F59E0B;--ny-b:#10B981;--ny-c:#A3E635;--ny-line:#34D399;--ny-card:#0C1A13;--ny-ink:#fff}
+html.pd-light{--ny-hat:#A7F3D0;--ny-b:#6EE7B7;--ny-c:#D9F99D;--ny-line:#047857;--ny-card:#fff;--ny-ink:#0B2A1C}
+html.pd-dusk{--ny-gold:#F48FB8;--ny-hat:#4A3578;--ny-a:#F48FB8;--ny-b:#8B6BE0;--ny-c:#FFE3B0;--ny-line:#D9A73E;--ny-card:#1F1331}
+.ny-hat,.ny-line{display:none}
+html[data-ny] .ny-hat{display:inline}
+html[data-ny] svg:has(>.ny-hat){overflow:visible}
+html[data-ny] .pd-htabs{z-index:4}
+html[data-ny] .ny-line{display:flex;position:absolute;top:100%;left:26px;right:26px;direction:ltr;pointer-events:none}
+.ny-sw{position:relative;flex:1 1 0;min-width:0;height:60px}
+.ny-sw>svg{position:absolute;left:0;top:0;width:100%;height:26px;overflow:visible}
+.ny-sw>svg path{fill:none;stroke:var(--ny-line);stroke-width:1.8;vector-effect:non-scaling-stroke}
+.ny-sw::before,.ny-line::after{content:'';position:absolute;z-index:1;left:-3.5px;top:-1.5px;width:7px;height:7px;border-radius:50%;background:var(--ny-line)}
+.ny-line::after{left:auto;right:-3.5px}
+@media (max-width:640px){.ny-sw:first-child,.ny-sw:last-child{display:none}}
+.ny-cap{position:absolute;width:15px;margin-left:-7.5px;transform-origin:50% 0;animation:nySwing 3.6s ease-in-out calc(var(--i)*70ms) 1 backwards}
+.ny-cap.dg{width:26px;margin-left:-13px}
+.ny-cap svg{display:block;width:100%;height:auto;overflow:visible}
+.ny-cap text{font:700 17px 'Readex Pro',sans-serif;fill:var(--ny-ink);text-anchor:middle}
+@keyframes nySwing{0%,100%{transform:none}12%{transform:rotate(13deg)}30%{transform:rotate(-10deg)}48%{transform:rotate(7deg)}66%{transform:rotate(-4deg)}84%{transform:rotate(2deg)}}
+.ny-conf{position:fixed;inset:0;z-index:2147479500;pointer-events:none;overflow:hidden;contain:strict;direction:ltr}
+.ny-conf i{position:absolute;top:0;opacity:0;border-radius:99px;border:1.5px solid var(--ny-line)}
+.ny-hi{position:fixed;z-index:2147479600;top:calc(74px + env(safe-area-inset-top));left:50%;transform:translate(-50%,0);opacity:0;padding:11px 18px;border-radius:999px;border:1.5px solid var(--ny-line);background:var(--ny-card);color:var(--ny-ink);font:700 15.5px/1.4 'Readex Pro',sans-serif;white-space:nowrap;box-shadow:0 14px 34px -14px rgba(0,0,0,.5);pointer-events:none}
+html.pd-lowpower .ny-cap{animation:none}
