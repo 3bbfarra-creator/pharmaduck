@@ -1034,6 +1034,19 @@ await item(267, 'a dose told only for prevention is no dose for one who has the 
   return all({ bite, wk, less, lift, dose1, cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
 });
 
+await item(269, 'nobody free to write from the web: Kado writes in place of «busy», and is not asked when another is free (owner, 2026-12-30)', async () => {
+  const g0 = globalThis.fetch, site = [{ title: 'Acetaminophen', url: 'https://www.ncbi.nlm.nih.gov/books/NBK1', content: 'Acetaminophen maximum daily dose for adults is 4 g/day; with liver disease 3 g/day.' }];
+  let n = 0;
+  // the first writer leaves the dose out, and the others stay silent past the time given to the second writing
+  let hang = false, web1 = 0;
+  globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return hang && /نتائج بحث بالإنترنت/.test(String(o.body)) && /chat/.test(String(u)) && web1++ ? new Promise(() => {}) : g0(u, o); const w = /نتائج بحث بالإنترنت/.test(String(o.body)); if (w) n++; return json({ choices: [{ message: { content: JSON.stringify({ answer: w ? 'البالغ: 4 g/day [1].\nمريض الكبد: 3 g/day [1].' : 'الـ paracetamol للبالغ 7 g باليوم [1].' }) } }] }); };
+  try {
+    const go = async (free) => { n = 0; web1 = 0; hang = !free; const r = await ask({ q: PQ, ids: PIDS, study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'x' : free ? 'البالغ: 4 g/day [1].\nمريض الكبد: 3 g/day [1].' : 'شكلك نسيت تكتب السؤال، ابعته وجاهز أساعدك!') }, { ...TV, KADO_API_KEY: 'k' }); return { ...r, n }; };
+    const out = await go(false), free = await go(true);
+    return all({ kado: out.status === 200 && out.by === 'kado' && /3 g/.test(out.a) && out.n > 0, free: free.by !== 'kado' && /3 g/.test(free.a) && !free.n });
+  } finally { globalThis.fetch = g0; }
+});
+
 await item(268, '«…, and what if he is allergic?» is two patients: the first keeps his dose, the second gets none of the family, in one writing (owner, 2026-12-30)', async () => {
   const F = await import('../src/duckFamily.js'), q = 'كم جرعة الأموكسيسيلين لطفل وزنه 12 كيلو عنده التهاب أذن وسطى؟ وإذا عنده حساسية بنسلين؟';
   const two = [q, 'Dose of amoxicillin for a child with otitis media, and what if he is allergic to penicillin?', 'شو علاج strep throat ولو المريض متحسس من البنسلين شو البديل؟'].every(F.beforeIf);
