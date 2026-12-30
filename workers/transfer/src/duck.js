@@ -41,7 +41,7 @@ import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
-import { noHeads, doseGuard, toPrevent, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
+import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
@@ -1537,7 +1537,9 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
     if (bad) { const la = tidyRefs(a).split('\n'); 
       // a doubt with no proof on doses that all stand in the sources under that drug's name: the line stays (three right doses of amoxicillin went, 2026-12-30)
       const src = flat(srcText), stands = (w, b) => dose && b.fix && hasAmount(w) && !(b.quote && src.includes(flat(b.quote))) && subsOf(b.fix).size > 0 && [...subsOf(b.fix)].every((d) => subsOf(w).has(d)) && !doseGuard(w, doseSrc(secs, asked, hist, own), { web: dose === 'web' }).cut;
-      bad = bad.filter((b) => !lifts(q, la[b.k] || '', b.fix) && !stands(la[b.k] || '', b)); }
+      // …and a correction quoted from the row that only prevents the illness is no dose for one who has it (erythromycin 500 mg became 250)
+      const wards = (b) => { const at = b.quote && !toPrevent(asked) && illsOf(asked).length ? src.indexOf(flat(b.quote)) : -1; return at >= 0 && hasAmount(b.fix || '') && PREVENTS.test(src.slice(Math.max(0, at - 160), at)); };
+      bad = bad.filter((b) => !wards(b) && !lifts(q, la[b.k] || '', b.fix) && !stands(la[b.k] || '', b)); }
     if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own), k0 = optionsOf(asked).length > 2 && !offOptions(asked, a) && offOptions(asked, v.a);
       // «Answer: A) Fehling's reagent»: the correction is none of the options, so the writer's own line stays (2026-12-28)
       if (k0) { const ls = v.a.split('\n'), i = ls.findIndex((l) => l.trim()), w = tidyRefs(a).split('\n').find((l) => l.trim()); ls[i] = w; v.a = ls.join('\n'); }
@@ -2213,7 +2215,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v108|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v109|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

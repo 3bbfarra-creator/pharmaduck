@@ -1034,6 +1034,8 @@ await item(267, 'a dose told only for prevention is no dose for one who has the 
   const AB = 'IV clarithromycin 500 mg twice a day or IV clindamycin 600 mg to 2.7 g daily in two to four divided doses [1].', two = Ds.doseGuard(AB, [{ h: 'x', t: 'Clarithromycin 500 mg twice a day\nClindamycin 600 mg to 2.7 g daily in two to four divided doses' }]), wrong = Ds.doseGuard(AB.replace('600 mg to 2.7 g', '900 mg'), [{ h: 'x', t: 'Clarithromycin 500 mg twice a day\nClindamycin 600 mg daily' }]);
   const lim = 'Amoxicillin 15 mg/kg/dose (to a maximum of 1 gram) every 8 hours.', per = (a) => Ds.doseGuard(a, [{ h: 'Amoxicillin', t: lim }]).cut;
   if (per('Amoxicillin 15 mg/kg/day every 8 hours [1].') !== 1 || per('Amoxicillin 15 mg/kg/dose every 8 hours [1].') || per('Amoxicillin 15 mg/kg every 8 hours [1].') || per(lim + ' [1]')) return 'a dose told as a day';
+  const day2 = Ds.dosesOf('Amoxicillin 15 mg/kg/dose every 8 hours, or 90 mg/kg/day in divided doses')[1], iv = Ds.dosesOf('Paracetamol 15 mg/kg per administration, and the maximum daily dose is 60 mg/kg')[0];
+  if (day2.keys.includes('8') || iv.freq.length) return 'how often of another dose: ' + JSON.stringify([day2.keys, iv.freq]);
   const Wt = await import('../src/duckWeight.js'), NB = [{ h: 'Otitis', t: 'Clarithromycin: | 8 kg to 11 kg, 62.5 mg twice a day for 5 to 7 days | 12 kg to 19 kg, 125 mg twice a day for 5 to 7 days |' }], bg = (a) => Wt.bandGuard(a, NB, 'clarithromycin for a child of 12 kg?'), okRow = 'For 12 to 19 kg clarithromycin 125 mg twice a day [1].';
   if (!/125 mg/.test(bg('For 12 kg (8 to 11 kg range) clarithromycin 62.5 mg twice a day [1].')) || /62/.test(bg('For 12 kg (8 to 11 kg range) clarithromycin 62.5 mg twice a day [1].')) || bg(okRow) !== okRow) return 'the row of another weight';
   if (/30 mg\/kg/.test(Wt.byWeight('Amoxicillin 80 mg/kg/day [1].\nNote: cefdinir is not an option: «amoxicillin 30 mg/kg/day in 2 doses» [1]', NB, 'amoxicillin dose, 12 kg child?').split('For 12 kg')[1] || '')) return 'a dose from a note';
@@ -1051,6 +1053,11 @@ await item(269, 'nobody free to write from the web: Kado writes in place of «bu
     const D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?69'), out = await go(false), free = await go(true);
     const order = D.kadoWeb(D.orderOf(true)).map((m) => m.id), reads = D.orderOf('check').map((m) => m.id);
     if (order[order.indexOf('gemini') + 1] !== 'kado' || reads.includes('kado')) return 'order: ' + order + ' / ' + reads;
+    // a reader's correction taken from the row that only prevents the illness
+    globalThis.fetch = g0;
+    const cel = [{ title: 'Cellulitis in adults', url: 'https://www.ncbi.nlm.nih.gov/books/NBK2', content: 'Cellulitis treatment in adults with penicillin allergy: erythromycin 500 mg twice a day.\nDiscuss any trial of antibiotic prophylaxis, and choose erythromycin 250 mg twice a day for penicillin allergy.' }];
+    const pr = await ask({ q: 'بالغ عنده cellulitis وحساسية بنسلين، شو المضاد وجرعته؟', ids: PIDS, study: 1 }, { tavily: cel, web0: 1, main: (us) => (/نتائج بحث بالإنترنت/.test(us) ? 'البالغ بياخد erythromycin 500 mg مرتين باليوم [1].' : 'x'), verify: () => JSON.stringify({ bad: [{ n: 1, why: 'dose', fix: 'البالغ بياخد erythromycin 250 mg مرتين باليوم [1].', quote: 'erythromycin 250 mg twice a day for penicillin allergy' }] }) }, TV);
+    if (!/500 mg/.test(pr.a) || /250/.test(pr.a)) return 'the preventive row: ' + pr.a;
     return all({ kado: out.status === 200 && out.by === 'kado' && /3 g/.test(out.a) && out.n > 0, free: free.by !== 'kado' && /3 g/.test(free.a) && !free.n });
   } finally { globalThis.fetch = g0; }
 });

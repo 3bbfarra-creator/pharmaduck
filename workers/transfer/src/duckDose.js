@@ -61,7 +61,9 @@ function freqsOf(s) {
     else if (g.w) k = [24 / (WORDN[g.w.split(' ')[0].toLowerCase()] || 2)];
     else if (g.d1) k = [...[g.d1, g.d2].filter(Boolean).map((x) => 24 / (+x || WORDN[x.toLowerCase()])), 'D'];   // D: the amount is the whole day's
     else k = [g.bid ? 12 : g.tid ? 8 : g.qid ? 6 : g.wk ? 168 : 24];
-    out.push({ at, end, k: k.map(String), soft: !!g.day || /^(once|hs)$/i.test(m[0].trim()) });
+    out.push({ at, end, k: k.map(String), soft: !!g.day || /^(once|hs)$/i.test(m[0].trim()),
+      // «15 mg/kg per administration, maximum daily dose 60 mg/kg»: that «daily» is the limit's (2026-12-30)
+      lim: !!g.day && /max\w*\s*$/i.test(s.slice(0, at)) && /^\s*dos/i.test(s.slice(end)) });
   }
   return out;
 }
@@ -97,7 +99,7 @@ export function dosesOf(row) {
     const hi = Math.min(nxt ? nxt.at : s.length, ...stops.filter((k) => k >= x.end));
     // «5–10 mg/kg every 6–8 hours, to a max of 40 mg/kg/day»: how often is the dose's, not the day's limit's
     const day0 = /day|\bd\b|يوم|24/i.test(per), cap = day0 && /(?:\bmax\w*|up to|exceed\w*|above|over|more than|فوق|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قصى|القصوى|تجاوز\S*|تزيد)[^\d\n]{0,25}$/i.test(s.slice(Math.max(0, x.at - 40), x.at));
-    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at && !(day0 && i && f.k.includes('D'))
+    const after = fr.filter((f) => !f.lim && f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at && !(day0 && i && (f.k.includes('D') || (f.at >= amts[i - 1].end && /[،,;]|(?<!\p{L})(?:or|أو|او)(?!\p{L})/iu.test(s.slice(f.end, x.at)))))
       // «A 500 mg twice a day or B 600 mg»: the first drug's; read as B's, B's name was cut and its dose was left to A (2026-12-30)
       && !(i && f.at >= amts[i - 1].end && dr.some((d) => d.at >= f.end && d.end <= x.at)));   // «30–40 mg/kg/day in 3 doses, milder 20 mg/kg/day»
     // «50 mg qid، ونفحص الكلى مرتين باليوم»: the first one is the dose's own
@@ -125,7 +127,7 @@ export const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim 
 /* ---------- the sources ---------- */
 // texts: [{ h, t, own }]; own: the student's words, where the drug may be written any way («أموكسيسيلين»)
 // a dose that a source gives only to prevent the illness («daily prophylaxis: cephalexin 250-500 mg nightly», told to a woman who has it, 2026-12-30)
-const PREVENTS = /prophyla|prevent|suppressi|وقاي/i;
+export const PREVENTS = /prophyla|prevent|suppressi|وقاي/i;
 // …but there prevention is what is asked: a bite's antibiotic is one (a cat bite lost its dose the same day), so is a contact's or an operation's
 export const toPrevent = (q) => PREVENTS.test(q) || /recurr|\bbit(?:es?|ten)\b|scratch|contact|expos|surg|operation|متكرر|بترجع|عض|خدش|خربش|مخالط|تعرض|جراح|عملي[ةه]/i.test(q);
 const TREATS = /\btreat|therap|علاج/i;
