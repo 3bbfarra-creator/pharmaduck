@@ -557,8 +557,8 @@ export function rolesOf(l, ds) {
       // «يُمنع ACE inhibitors، ARBs، وaliskiren»: a comma between names of a list opens no new sentence
       const cutAt = Math.max(...Array.from(gap.matchAll(/[،,.؛;](?=\s|$)/g)).filter((m) => !(/[،,]/.test(m[0]) && CLS_END.test(gap.slice(0, m.index)) && CLS_LIST.test(gap.slice(m.index + 1)))).map((m) => m.index + 1), -1);
       const near = cutAt < 0 ? gap : gap.slice(cutAt);
-      // «if she cannot take labetalol»: a condition, not a ban
-      if (/(?:اذا|لو|عند وجود|في حال|\bif|\bwhen|in case)(?![\p{L}])[^،,.]*(?:موانع|مانع|تحسس|حساسيه|contraindicat|allerg|intoleran)[^،,.]*$/iu.test(near)) break;
+      // «if she cannot take labetalol»: a condition, not a ban; but «if allergic: avoid cephalexin» is one, after its colon (2026-12-30)
+      if (/(?:اذا|لو|عند وجود|في حال|\bif|\bwhen|in case)(?![\p{L}])[^،,.]*(?:موانع|مانع|تحسس|حساسيه|contraindicat|allerg|intoleran)[^،,.:]*$/iu.test(near)) break;
       const o = last(near, OUT_M), n = last(near, IN_M);
       if (o && (!n || n.index <= o.index + o[0].length || !/[،,.؛;]/.test(near.slice(o.index, n.index)))) { if (!n || n.index < o.index + o[0].length + 14) return 'ban'; }
       if (n) return 'offer';

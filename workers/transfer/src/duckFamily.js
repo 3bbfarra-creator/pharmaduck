@@ -199,7 +199,8 @@ export function beforeIf(q) {
 export function ifParts(a) {
   const ls = String(a).replace(/([.؛;](?:\s*\[\d+\])*)[ \t]+(?=(?:[أا]ما\s+|و)?(?:إذا|اذا|لو|if|for|in)(?=\s)[^.\n]{0,70}(?:حساسي|allerg))/giu, '$1\n').split('\n'), one = [], two = [];
   let on = false;
-  ls.forEach((l) => { const x = ar(l); if (ALLERGIC.test(x)) on = !/(?<!\p{L})(?:ما (?:عنده|معه|في|عندها|معها)|بدون|بلا|no|not|without|isn't)\s+(?:\S+\s+){0,2}?(?:ال)?(?:حساسي|متحسس|allerg)/iu.test(x); (on ? two : one).push(l); });
+  // «إذا البكتيريا حساسة إله» in a culture is no allergy
+  ls.forEach((l) => { const x = ar(l).replace(/(?:culture|مزرع|زراع|بكتيريا|susceptib)[^.\n]{0,60}?حساس\S*|حساس\S*(?=[^.\n]{0,30}(?:culture|مزرع|زراع|بكتيريا))/giu, ' '); if (ALLERGIC.test(x)) on = !/(?<!\p{L})و?(?:ما (?:عنده|معه|في|عندها|معها)|بدون|بلا|no|not|without|isn't)\s+(?:\S+\s+){0,2}?(?:ال)?(?:حساسي|متحسس|allerg)/iu.test(x); (on ? two : one).push(l); });
   return one.join('').trim() && two.length ? [one.join('\n').trim(), two.join('\n').trim()] : null;
 }
 export function allergyOf(q) {
