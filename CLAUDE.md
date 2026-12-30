@@ -165,6 +165,10 @@ Games in «المركز» (owner, 2026-12-12): the tab holds seven games — cen
 - Its card on /challenges (owner, 2026-12-27) sits beside «كمّل من وين وقفت» (`lab` in `ChallengesPage`), not in the year lists. The number of cases and the beat on it come from the lab's files at build time (`ecgCard()` in `vite.config.js`), so the page loads none of them; «خلصت X» = the case's step in «ابدأ هون», or answered right once.
 - Doors show only while the section is on (`window.pdEcgOn()`): a notes section with `ecg: { from, cases: [[id, name]] }` gets «شوف التخطيط» (`from` must be in `ECG_FROM`, App.jsx); drugs with the `qt` warning in the drug guide; and Duck Hospital tests, where `ecg: [id, { hr }]` beside the text draws the strip with the text folded under it. That strip must show what the case's text says, no more.
 
+## New Year decoration (owner, 2026-12-30; section flag `ny`)
+
+`components/NewYear.jsx`, `.ny-*` at the end of `index.css`: a party hat on the site's bird (`BookLogo`; on the test site on Quack too, `QuackDuck`), a capsule string with 2027 under the home tabs, and confetti with a greeting once per device (`pd_ny27`). `html[data-ny]` shows it between `FROM` and `TO` (Palestine time; the test site shows it at once), so it goes by itself on 2027-01-04; after that all of it can be removed.
+
 ## «دواء اليوم» (owner, 2026-12-27; `/daily-drug`, flag `daily`, `SHOW_DAILY_DRUG`)
 
 A card and one question a day; the old game keeps its address and saves and is now called «خمّن الدواء» (only while the flag is on). The home pill replaces the files counter.
