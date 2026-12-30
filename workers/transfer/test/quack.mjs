@@ -3574,6 +3574,11 @@ await item(286, '«pregnant, week 20, UTI: which antibiotic?» was read as a sum
   return all({ no: no.filter(isSum).join() === '', yes: yes.filter((q) => !isSum(q)).join() === '' });
 });
 
+await item(287, 'a sum card shows no words copied from the example, and calls nothing missing that it has (2026-12-30)', async () => {
+  const { parseCalc } = await import('../../../apps/web/src/lib/duckCalc.js'), card = (sex) => parseCalc(JSON.stringify({ steps: [{ f: 'crcl', v: { age: [70, 'yr'], weight: [65, 'kg'], scr: [1.8, 'mg/dL'], ...sex } }], ask: 'شو المطلوب بجملة قصيرة', miss: ['sex'] }));
+  return all({ has: card({ sex: 'm' }).miss.length === 0 && card({ sex: 'm' }).ask === '', not: card({}).miss.join() === 'sex' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

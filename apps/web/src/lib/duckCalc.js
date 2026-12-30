@@ -345,7 +345,9 @@ export function parseCalc(txt) {
   if (!j || j.none || !Array.isArray(j.steps) || !j.steps.length) return { none: true };
   const steps = j.steps.slice(0, 6).map((s) => ({ f: String(s && s.f || ''), v: (s && s.v && typeof s.v === 'object') ? s.v : {}, q: (s && s.q && typeof s.q === 'object') ? s.q : {} }));
   if (steps.some((s) => !FORMULAS[s.f])) return { none: true };
-  return { steps, ask: String(j.ask || '').slice(0, 200), miss: (Array.isArray(j.miss) ? j.miss : []).map(String).slice(0, 6), note: String(j.note || '').slice(0, 300), ...(['dose', 'day'].includes(j.want) ? { want: j.want } : {}) };
+  // a small model copied the example's «ask» and called the sex missing while it had filled it in (2026-12-30)
+  const lacks = (k) => { const l = steps.filter((s) => FORMULAS[s.f].in.includes(k)); return !l.length || l.some((s) => s.v[k] == null || s.v[k] === ''); };
+  return { steps, ask: String(j.ask || '').replace(/^شو المطلوب بجملة قصيرة$/, '').slice(0, 200), miss: (Array.isArray(j.miss) ? j.miss : []).map(String).filter(lacks).slice(0, 6), note: String(j.note || '').slice(0, 300), ...(['dose', 'day'].includes(j.want) ? { want: j.want } : {}) };
 }
 
 // a zero or a negative value has no answer in any of the formulas (a weight, a creatinine, a time…), and dividing by it gives Infinity;
