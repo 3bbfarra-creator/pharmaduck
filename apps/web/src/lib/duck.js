@@ -173,9 +173,14 @@ export async function post(path, body, onText = () => {}) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   if (use && FOR_ACCT.test(path) && !body.exam && isGuest()) { const e = new Error('guest'); e.code = 'guest'; throw e; }   // the server would say the same
   let r;
+  const t0 = Date.now();
   const gkey = WITH_KEY.test(path) && !body.exam ? myKey() : '';
   try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gkey ? { ...body, gkey } : body) }); }
-  catch { const e = new Error('net'); e.code = 'net'; throw e; }
+  catch {
+    // a line that broke at once (2 of 6 in his trial, 2026-12-30, each while a new version went up): asked once more before he is told to check his internet
+    if (Date.now() - t0 < 3000 && !onText.again) { await new Promise((k) => { setTimeout(k, 1200); }); return post(path, body, Object.assign((x) => onText(x), { again: 1, stage: onText.stage })); }
+    const e = new Error('net'); e.code = 'net'; throw e;
+  }
   let j, ok = r.ok;
   if (/ndjson/.test(r.headers.get('Content-Type') || '')) {
     try { ({ ok, j } = await readLive(r, onText)); } catch { const e = new Error('net'); e.code = 'net'; throw e; }

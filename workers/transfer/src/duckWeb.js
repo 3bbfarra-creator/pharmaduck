@@ -188,13 +188,16 @@ export const guideQ = (q) => {
   const ws = Array.from(new Set((en.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []))).filter((w) => !NOT_TOPIC.test(w)).slice(0, 3);
   return ws.length ? `TITLE:(${ws.join(' AND ')}) AND (PUB_TYPE:"Practice Guideline" OR PUB_TYPE:"Guideline" OR TITLE:guideline OR TITLE:guidelines OR TITLE:recommendations OR TITLE:"standards of care" OR TITLE:consensus)` : '';
 };
+// beside the guideline itself an encyclopedia page adds nothing: «آخر توصيات GINA» listed the actresses Gina Rodriguez and Gina Hinojosa (his trial, 2026-12-30)
+export const guideOnly = (q, hits) => { const l = GUIDE.test(q) ? hits.filter((h) => !under(host(h.url), ['wikipedia.org'])) : hits; return l.length ? l : hits; };
 async function free(q) {
   const en = enWords(q), ar = q.replace(/[^\u0600-\u06FF\s]+/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !AR_STOP.has(w)).join(' ');
   const got = await Promise.allSettled([en && wiki('en', en), ar && wiki('ar', ar), en && epmc(en), guideQ(q) && epmc(guideQ(q), thisYear() - 4)].filter(Boolean));
   // these two return something for any words: a result has to speak of what was asked
   const ws = Array.from(new Set(en.toLowerCase().match(/[a-z]{4,}/g) || [])).filter((w) => !/^(?:student|asking|with|that|have|from|this|used|treatment|patient|patients|alternative|disease|dose)$/.test(w));
   const about = (h) => { const t = `${h.t} ${h.s}`.toLowerCase(); return ws.filter((w) => t.includes(w)).length >= Math.min(2, Math.ceil(ws.length / 3)); };
-  const hits = got.filter((g) => g.status === 'fulfilled').flatMap((g) => g.value).filter(about);
+  let hits = got.filter((g) => g.status === 'fulfilled').flatMap((g) => g.value).filter(about);
+  hits = guideOnly(q, hits);
   return hits.length ? hits.slice(0, 6) : null;
 }
 

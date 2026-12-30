@@ -415,7 +415,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
         <div className="pd-dkt-ph"><b dir={dirOf(po.title)}>{po.title}</b>{po.sub && <span dir="auto">{po.sub}</span>}{d.who && <small dir="auto">{d.who}</small>}</div>
         {po.secs.map((s, k) => (hid.has(`s${k}`)
           ? <div key={k} className="pd-dkd-slide gone"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => bring(`s${k}`)}><RotateCcw size={13} />{t('duck.deck.bring')}</button></div>
-          : <div key={k} className="pd-dkd-slide"><div className="pd-dkd-top"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div><div className="pd-dkd-body"><ul>{s.pts.map((p, j) => <li key={j}><span dir={dirOf(p)}>{p}</span></li>)}</ul></div></div>))}
+          : <div key={k} className="pd-dkd-slide"><div className="pd-dkd-top"><b dir={dirOf(s.h)}>{s.h}</b><button type="button" onClick={() => toggle(`s${k}`)} aria-label={T('hide')}><EyeOff size={15} /></button></div><div className="pd-dkd-body"><ul>{s.pts.map((p, j) => <li key={j} dir={dirOf(p)}><span>{p}</span></li>)}</ul></div></div>))}
         {po.key.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('key')} onChange={() => toggle('key')} />{T('keyMsgs')}</label>}
         {po.refs.length > 0 && <label className="pd-dkt-check"><input type="checkbox" checked={!hid.has('refs')} onChange={() => toggle('refs')} />{T('refs')}</label>}
       </div>

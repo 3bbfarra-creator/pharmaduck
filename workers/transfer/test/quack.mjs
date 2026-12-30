@@ -3624,7 +3624,8 @@ await item(294, 'ciprofloxacin after an antacid waits 6 hours, the writer does n
   const K = await import('../src/duckKeep.js'), W = await import('../src/duckWeb.js'), say = (q, a) => K.tellSafe(q, a, K.adopted(q));
   return all({ told: /6 ساعات/.test(say('قديش بين الـ ciprofloxacin ومضاد الحموضة؟', 'من ساعتين لـ 3 ساعات قبل أو بعد [1].')) && /6 hours/.test(say('How far apart are ciprofloxacin and an iron tablet?', '2 to 3 hours [1].')), once: !say('ciprofloxacin with antacid?', 'Take it 2 hours before or 6 hours after [1].'), not: !K.adopted('جرعة ciprofloxacin للـ UTI').some((x) => x.i === 'w-cipx'),
     aside: K.noAside('الربو التهاب مزمن [1].\nالمصدر [12] ما إله علاقة بالربو.\nاسأل دكتورك حسب حالتك الصحية.').a === 'الربو التهاب مزمن [1].', said: K.noAside('Clindamycin [13].\nمن برّا شرح الموقع: المصدر [12] بيقول إن دواء معين ما له cross-reactivity.').a === 'Clindamycin [13].', kept: K.noAside('المصدر الأساسي لفيتامين D هو الشمس [2].').a.includes('الشمس'),
-    guide: /TITLE:\(diabetes\)/.test(W.guideQ('ADA (American Diabetes Association) type 2 diabetes treatment recommendations')) && W.guideQ('semaglutide indications') === '' });
+    guide: /TITLE:\(diabetes\)/.test(W.guideQ('ADA (American Diabetes Association) type 2 diabetes treatment recommendations')) && W.guideQ('semaglutide indications') === '',
+    gina: ((h) => W.guideOnly('GINA asthma recommendations', h).length === 1 && W.guideOnly('GINA recommendations', h.slice(1)).length === 1 && W.guideOnly('who is Gina', h).length === 2)([{ t: 'GINA 2026', url: 'https://europepmc.org/a' }, { t: 'Gina Rodriguez · Wikipedia', url: 'https://en.wikipedia.org/wiki/Gina_Rodriguez' }]) });
 });
 
 await item(295, 'an emergency dose by code is given with every model out and nothing searched for (one waited 100 seconds, 2026-12-30)', async () => {
