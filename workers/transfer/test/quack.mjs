@@ -3477,6 +3477,18 @@ await item(273, 'an instruction written for Quack never reaches the student: the
     asked: !/انصحه يسأل|ذكّر إنك للدراسة/.test((await import('node:fs')).readFileSync(new URL('../src/duck.js', import.meta.url), 'utf8')) });
 });
 
+await item(274, '«do I give him aspirin?» is no allergy to aspirin, and an NSAID in heart failure is said to be avoided at the top (owner, 2026-12-30)', async () => {
+  const F = await import('../src/duckFamily.js'), K = await import('../src/duckKeep.js');
+  const al = (q, to) => { F.tellAllergy(q, { to, word: to, how: 'unknown' }); return F.allergyOf(q).any; };
+  const S = (q) => K.adopted(q).filter((d) => d.i === 'w-hfn'), tell = (q, a) => S(q).length ? K.tellSafe(q, a, S(q)) : 'none';
+  const en = 'My father has heart failure, can he take diclofenac for his back?', arq = 'أبوي قلبه ضعيف، بيقدر ياخد فولتارين؟';
+  return all({ boy: !al('أخوي عمره 8 سنين وحرارته عالية، بعطيه aspirin؟', 'aspirin'), her: !al('بنتي مريضة، نعطيها ibuprofen؟', 'ibuprofen'), en: !al('My son has a fever, do I give him aspirin?', 'aspirin'),
+    real: al('نفخ وجهه من الـ aspirin، بعطيه aspirin؟', 'aspirin') && al('أخوي عنده حساسية من aspirin، بعطيه aspirin؟', 'aspirin') && al('اعطيته aspirin وصار يهرش، بعطيه aspirin؟', 'aspirin') && al('مرة اخد aspirin وتخربط، بعطيه aspirin؟', 'aspirin') && al('aspirin بيعمله هرش، بينفع؟', 'aspirin') && al('وجهه بينفخ على aspirin، بعطيه؟', 'aspirin'),
+    soft: /should be avoided/.test(tell(en, 'He should not take diclofenac for his back without checking with his doctor.')), arab: /بيتجنّب/.test(tell(arq, 'أحسن ما ياخد diclofenac بدون ما يسأل الدكتور.')) && /بيتجنّب/.test(tell('مسكن لمريض قصور قلب', 'Paracetamol مناسب [1].')),
+    said: !tell(en, 'No. NSAIDs should be avoided in heart failure [1].') && !tell(arq, 'لأ، diclofenac ممنوع لمريض قصور القلب [1].') && !tell(arq, 'لأ، لازم يتجنب الـ NSAIDs [1].'),
+    other: !S('جرعة carvedilol لمريض قصور قلب').length && !S('بينفع diclofenac لوجع الظهر؟').length });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

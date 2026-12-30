@@ -118,7 +118,7 @@ function gradeAt(s, at, end) {
 }
 // a reaction told without the word: «rash and wheeze with penicillin», «اخد أموكسيسيلين وصار وجهه منفخ». A sign and the drug that did it,
 // in one sentence, with what ties the two between them
-const RASH = /\brash\w*|\bitch\w*|\breact(?:ed|ion|s)\b|طفح|حكه|حبوب حمر|تفاعل/iu;
+const RASH = /\brash\w*|\bitch\w*|\breact(?:ed|ion|s)\b|طفح|حكه|حبوب حمر|تفاعل|هرش|(?<!\p{L})[يبت]{0,2}نفخ/iu;
 const TIE = /\b(?:after|from|to|with|when(?:ever)?|every time|each time|once|on|following|caused|causes?|gave|gives?|makes?|made|develop\w*|then|got|gets?|had|within|minutes?|hours?)\b|(?<!\p{L})(?:بعد|لما|من|كل ما|اخر مره|مره|صار|صارت|بيصير|بصير|عمل|بيعمل|بعمل|سبب|بيسبب|طلع|طلعت|بيطلع|اجا|اجاه|اجاها|خلا|علي|عال|مع|و?(?:اخد|اخذ|اكل|بلع|شرب)\p{L}*|بياخد|باخد|بتاخد|ورم\p{L}*|نفخ\p{L}*|انتفخ\p{L}*|و\p{L}+)(?!\p{L})/iu;
 const TREATS = /(?:\bfor\b|treat|indicat|عشان|لعلاج|يعالج)/iu;
 function reactions(s, read) {
@@ -148,7 +148,7 @@ export const asksDrug = (q) => ASK.test(ar(q));
    too (readAllergy in duck.js), and the worse of the two readings counts. Kept by the question's words */
 const told = new Map();
 // a brand is in no list either: a thing that came after something he took is worth the reading
-const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})(?:بعد|لما|من ورا|صار|صارت|بسبب)(?!\p{L})/iu;
+const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})[وف]?(?:بعد|لما|من ورا|صار|صارت|بسبب|اخد|اخدت|اخذ|شرب|شربت|بلع|ا?عطيت\S*|ا?عطينا\S*)(?!\p{L})/iu;
 export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || STORY.test(s); };
 export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","word":"<the word of the question that names that drug or family, copied exactly, or empty when no word of it does>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
 severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, or told to avoid it, but not what happened.`;
@@ -161,8 +161,8 @@ export function tellAllergy(q, j, stem = q) {
   const word = ar(j.word || '').trim();
   if (!mayBeAllergic(stem) && !(word.length > 2 && s.includes(word))) return;
   // «what is the dose of levofloxacin?», «can he take ibuprofen?»: the one drug it asks about, and nothing that happened (2026-12-27: read as
-  // an allergy to it, and the right dose was taken out)
-  if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن)(?!\p{L})|\b(?:can|may|is|safe|should)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
+  // an allergy to it, and the right dose was taken out); «بعطيه aspirin؟» too (2026-12-30: «paracetamol for his aspirin allergy», for a boy with a fever)
+  if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن|(?:[بنتي]{1,2}ا?|ا)عطي(?:ه|ها|هم|له|لها)?)(?!\p{L})|\b(?:can|may|is|safe|should|do i give)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
   // «why does amoxicillin treat influenza?»: one drug, asked about as a subject, and nobody who took it (2026-12-28: «no alternative for the penicillin allergy»)
   if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /^(?:طيب |و)?(?:ليش|ليه|لماذا|كيف|شو يعني|ما هو|ما هي|why|how|what is|what does|does)(?!\p{L})/iu.test(s) && !/اخد|اخذ|شرب|بلع|انعط|عطو|مريض|عمر|ممنوع|منع|\b(?:patient|took|taken|taking|given|gave|he|she|his|her|my|avoid|cannot|told)\b/i.test(s)) return;
   // «K 6.2 وبياخد lisinopril، شو نعمل؟»: a drug he is on, with nothing told of a reaction (2026-12-27: «no alternative for his ACE inhibitor allergy»)
