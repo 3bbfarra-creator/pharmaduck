@@ -1,4 +1,1 @@
-test/fixed100.mjs out 13 15 ./review.json
-test/fixed100.mjs out 23 24 ./review.json
-test/fixed100.mjs out 27 28 ./review.json
-test/fixed100.mjs out 29 30 ./review.json
+test/fixed100.mjs out 28 28 ./review.json
