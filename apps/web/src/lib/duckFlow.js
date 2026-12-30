@@ -2,6 +2,10 @@
    angiotensin II). An arrow that goes back (the feedback) makes a ring, and the longest path then pushes every box of it down: those arrows are
    found first and left out of the levels, and are drawn at the side, dashed. */
 export const BW = 210, BH = 62, GX = 30, GY = 60, TOP = 56;
+// a box is as tall as its words: the line under a title was cut at 38 letters, and «500 mcg q30min × 3 ثم…» or «40–80…» is half a dose (his trial, 2026-12-30)
+export const wrap = (s, n) => { const out = []; let line = ''; String(s).split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out; };
+export const linesOf = (n) => ({ t: wrap(n.t, 24).slice(0, 3), s: n.s ? wrap(n.s, 34) : [] });
+const tall = (f) => Math.max(BH, ...f.nodes.map((n) => { const l = linesOf(n); return 22 + l.t.length * 17 + l.s.length * 15; }));
 export function backEdges(f) {
   const at = new Map(f.nodes.map((n, i) => [n.id, i])), back = new Set();
   const reach = (from, to) => { const seen = new Set([from]), q = [from]; while (q.length) { const x = q.pop(); if (x === to) return true; f.edges.forEach(([a, b], k) => { if (a === x && !back.has(k) && !seen.has(b)) { seen.add(b); q.push(b); } }); } return false; };
@@ -14,6 +18,7 @@ export function backEdges(f) {
   }
 }
 export function layoutFlow(f) {
+  const BH = tall(f);
   const back = backEdges(f), fwd = f.edges.filter((_, k) => !back.has(k)), lvl = {};
   f.nodes.forEach((n) => { lvl[n.id] = 0; });
   for (let k = 0; k < f.nodes.length; k++) fwd.forEach(([a, b]) => { if (lvl[b] < lvl[a] + 1) lvl[b] = lvl[a] + 1; });
@@ -46,5 +51,5 @@ export function layoutFlow(f) {
     right = Math.max(right, l ? lx + 8 + wide(l) : 0);
     return { d: `M${x1} ${y1} C ${x1} ${y1 + GY / 2}, ${x2} ${y2 - GY / 2}, ${x2} ${y2 - 2}`, back: false, l, lx: lx + 6, ly: ly + 4, end: 'start' };
   });
-  return { x0: left ? left - 8 : 0, W: right - left + (left ? 8 : 0) + (right > W0 ? 8 : 0), H: TOP + full.length * (BH + GY), pos, edges, lvl };
+  return { x0: left ? left - 8 : 0, W: right - left + (left ? 8 : 0) + (right > W0 ? 8 : 0), H: TOP + full.length * (BH + GY), BH, pos, edges, lvl };
 }

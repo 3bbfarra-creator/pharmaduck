@@ -3639,6 +3639,12 @@ await item(296, 'a proposal\'s question is the one of the title he chose, and no
   return all({ asked: /"q"/.test(PP.titleQ(GD())), second: r({ title: g.titles[1].t }) === 'What do clients ask for?', ar: r({ title: g.titles[1].t, lang: 'ar' }) === 'شو بيطلبوا؟', none: r({ title: '' }) === 'How common is it among students?', old: PP.rqOf({ lang: 'en', title: 'T', titles: [{ t: 'T', en: 'T' }], rqs: { en: 'Q?' } }) === 'Q?', own: r({ title: 'Mine', titles: [...g.titles, { t: 'Mine', en: 'Mine', own: 1 }] }) === '' });
 });
 
+await item(297, 'a diagram shows the whole line under a box, and «/احفظ» runs the memory tool (his trial, 2026-12-30)', async () => {
+  const F = await import(path.join(WEB, 'lib/duckFlow.js')), C = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckCommands.js'), 'utf8').replace(/^import .*$/gm, '') + '\nconst OFF = new Set(), convAsk = () => null;'));
+  const s = '500 mcg q30min × 3 ثم q2–4h، بس مضاف للـ SABA بالطوارئ', f = (x) => ({ nodes: [{ id: 'a', t: 'Ipratropium', s: x }, { id: 'b', t: 'SABA' }], edges: [['a', 'b', '']] }), big = F.layoutFlow(f(s)), low = F.layoutFlow(f('قصير'));
+  return all({ whole: F.linesOf({ t: 'x', s }).s.join(' ') === s, room: big.BH > low.BH && low.BH === F.BH && big.pos.b.y - big.pos.a.y === big.BH + F.GY, verb: C.readCommand('/احفظ أعراض RIPE').cmd.do === 'mnemo' && C.readCommand('/ارسم RAAS').cmd.do === 'flow' && !C.readCommand('/كلام فاضي') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

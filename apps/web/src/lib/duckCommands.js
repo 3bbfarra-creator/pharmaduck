@@ -37,9 +37,11 @@ export function matchCommands(q) {
   return m ? COMMANDS.filter((x) => !OFF.has(x.do) && (x.name.ar.startsWith(m[1]) || x.name.en.startsWith(low(m[1])))) : [];
 }
 // «/امتحان beta blockers» → { cmd, rest, text, to }, or null when it is no command
+// the command's own verb, as it is typed from memory: «/احفظ …» was read as a plain question (his trial, 2026-12-30)
+const VERB = { 'احفظ': 'mnemo', 'حساب': 'calc', 'ارسم': 'flow' };
 export function readCommand(q) {
   const m = /^\s*\/(\S+)(?:\s+([\s\S]*))?$/.exec(q);
-  const cmd = m && COMMANDS.find((x) => x.name.ar === m[1] || x.name.en === low(m[1]));
+  const cmd = m && COMMANDS.find((x) => x.name.ar === m[1] || x.name.en === low(m[1]) || x.do === VERB[m[1]]);
   if (!cmd) return null;
   const rest = (m[2] || '').trim().replace(/^(?:عن|about)\s+/i, '').replace(cmd.do === 'table' ? /^(?:ال)?فرق بين\s+/ : /$^/, '');   // «/بحث عن X» gave «اعملي بحث عن عن X»
   const text = cmd.say(rest).trim().replace(/\s+(عن|بين)$/, '');

@@ -6,7 +6,7 @@ import DuckWait from '@/components/DuckWait.jsx';
 import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
 import { THEME_KEYS } from '@/lib/duckDeck';
-import { layoutFlow, BW, BH } from '@/lib/duckFlow';
+import { layoutFlow, linesOf, BW } from '@/lib/duckFlow';
 import { Q, noteQ, READ, jsonOf, sectionGroups, inPairs, OFF, thinPoster, sameCard, dirOf, siteQuestions, nameOf, makePlan, tooTight, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
@@ -32,11 +32,8 @@ const hoursIn = (h, en) => (en ? `${h} h` : h === 1 ? 'ساعة' : h === 2 ? 'س
 const Field = ({ label, children }) => <div className="pd-dkd-f"><span>{label}</span>{children}</div>;
 
 /* ---------- the diagram: layers by the longest path, boxes and arrows ---------- */
-// cut at a word, with «…»: half a word under a box read as a mistake (owner's trial, 2026-12-30)
-const cutAt = (s, n) => (s.length <= n ? s : `${s.slice(0, n).replace(/[\s،,]+\S*$/, '')}…`);
-const wrap = (s, n) => { const out = []; let line = ''; String(s).split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out.slice(0, 3); };
 const Flow = React.forwardRef(function Flow({ f }, ref) {
-  const { x0, W, H, pos, edges } = useMemo(() => layoutFlow(f), [f]);
+  const { x0, W, H, BH, pos, edges } = useMemo(() => layoutFlow(f), [f]);
   return (
     <svg ref={ref} viewBox={`${x0} 0 ${W} ${H}`} width="100%" style={{ minWidth: Math.round(W * 0.7), maxWidth: Math.round(W * 1.3) }} xmlns="http://www.w3.org/2000/svg" className="pd-dkt-flow" fontFamily="Readex Pro, Arial, sans-serif">
       <defs>
@@ -44,16 +41,16 @@ const Flow = React.forwardRef(function Flow({ f }, ref) {
         <marker id="pdB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309" /></marker>
       </defs>
       <rect x={x0} width={W} height={H} fill="#ffffff" />
-      <text x={x0 + W / 2} y="32" textAnchor="middle" fontSize="19" fontWeight="700" fill="#065f46">{f.title}</text>
+      <text x={x0 + W / 2} y="32" textAnchor="middle" direction={dirOf(f.title) === 'rtl' ? 'rtl' : 'ltr'} fontSize="19" fontWeight="700" fill="#065f46">{f.title}</text>
       {edges.map((e, k) => <path key={k} d={e.d} fill="none" stroke={e.back ? '#b45309' : '#059669'} strokeWidth="2" strokeLinejoin="round" strokeDasharray={e.back ? '7 5' : undefined} markerEnd={e.back ? 'url(#pdB)' : 'url(#pdA)'} />)}
       {f.nodes.map((n) => {
         const p = pos[n.id];
-        const lines = wrap(n.t, 24);
+        const l = linesOf(n), top = p.y + (BH - l.t.length * 17 - l.s.length * 15) / 2 + 13;
         return (
           <g key={n.id}>
             <rect x={p.x} y={p.y} width={BW} height={BH} rx="12" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
-            {lines.map((l, k) => <text key={k} x={p.x + BW / 2} y={p.y + (n.s ? 24 : 36) + k * 17 - (lines.length - 1) * 8} textAnchor="middle" fontSize="15" fontWeight="700" fill="#064e3b">{l}</text>)}
-            {n.s && <text x={p.x + BW / 2} y={p.y + BH - 8} textAnchor="middle" fontSize={n.s.length > 32 ? 10.5 : 12} fill="#4b5563">{cutAt(n.s, 38)}</text>}
+            {l.t.map((x, k) => <text key={k} x={p.x + BW / 2} y={top + k * 17} direction={dirOf(n.t) === 'rtl' ? 'rtl' : 'ltr'} textAnchor="middle" fontSize="15" fontWeight="700" fill="#064e3b">{x}</text>)}
+            {l.s.map((x, k) => <text key={k} x={p.x + BW / 2} y={top + l.t.length * 17 + k * 15} direction={dirOf(n.s) === 'rtl' ? 'rtl' : 'ltr'} textAnchor="middle" fontSize="11.5" fill="#4b5563">{x}</text>)}
           </g>
         );
       })}
