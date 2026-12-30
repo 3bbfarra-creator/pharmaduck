@@ -376,8 +376,10 @@ export function verifyOf(txt, a) {
 // The notes' sections (apps/web/tools/build-duck-index.mjs) have a hash each in /duck/vh.json, by id; their vectors are kept in
 // duck_vec by that hash, so a section that did not change is never embedded again. /duck/embed (run by the deploy until
 // it says left: 0) embeds the missing ones, EMB_BATCH at a time. Vectors are kept as int8 (normalised × 127): 1 KB each.
+// Every new worker needs them all, and D1 counts each row, so the live ones are also kept together in duck_meta «vec:<n>», PACK a row
+// (owner, 2026-12-29). A section the pack does not have: duck_vec is read as before, and embedMissing() writes the pack again.
 export const EMB = '@cf/baai/bge-m3';
-const EMB_BATCH = 40;
+const EMB_BATCH = 40, PACK = 500;   // 500 vectors: 0.7 MB, and a D1 row holds 2
 const VH_TTL = 10 * 60 * 1000;
 let vh = null, vhAt = 0;
 let mem = null, memAt = 0;   // hash → Int8Array, read from duck_vec (again after a minute while some are missing)
@@ -396,13 +398,24 @@ function quant(v) {
   const norm = Math.sqrt(v.reduce((a, x) => a + x * x, 0)) || 1;
   return Int8Array.from(v, (x) => Math.max(-127, Math.min(127, Math.round((x / norm) * 127))));
 }
-async function vectors(env, all = 0) {
-  if (mem && (mem.size >= all || Date.now() - memAt < 60000)) return mem;
+const holds = (m, hs) => !!m && hs.every((h) => !h || m.has(h));
+const rowsIn = async (env, sql) => { try { return (await env.DB.prepare(sql).all()).results || []; } catch (e) { return []; } };   // no table yet
+async function packed(env) {
   const m = new Map();
-  try {
-    const r = await env.DB.prepare('SELECT h, v FROM duck_vec').all();
-    (r.results || []).forEach((x) => m.set(x.h, unb64(x.v)));
-  } catch (e) { /* no table yet */ }
+  for (const x of await rowsIn(env, "SELECT v FROM duck_meta WHERE k >= 'vec:' AND k < 'vec;'")) for (const l of x.v.split('\n')) { const k = l.indexOf(' '); m.set(l.slice(0, k), unb64(l.slice(k + 1))); }
+  return m;
+}
+async function pack(env, hs) {
+  const live = new Set(hs), l = (await rowsIn(env, 'SELECT h, v FROM duck_vec')).filter((x) => live.has(x.h)).map((x) => `${x.h} ${x.v}`);
+  if (!l.length) return;
+  const put = env.DB.prepare('INSERT INTO duck_meta (k, v) VALUES (?, ?)'), rows = [];
+  for (let k = 0; k < l.length; k += PACK) rows.push(put.bind('vec:' + k / PACK, l.slice(k, k + PACK).join('\n')));
+  await env.DB.batch([env.DB.prepare("DELETE FROM duck_meta WHERE k >= 'vec:' AND k < 'vec;'"), ...rows]);
+}
+async function vectors(env, hs) {
+  if (holds(mem, hs) || (mem && Date.now() - memAt < 60000)) return mem;
+  let m = await packed(env);
+  if (!holds(m, hs)) m = new Map((await rowsIn(env, 'SELECT h, v FROM duck_vec')).map((x) => [x.h, unb64(x.v)]));
   mem = m; memAt = Date.now();
   return m;
 }
@@ -413,7 +426,8 @@ async function embed(env, texts, job) {
 export async function embedMissing(env, origin, SHARD) {
   if (!env.AI) return { left: -1 };
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL)').run();
-  const hs = await hashes(origin);
+  const hs = await hashes(origin), kept = hs.length ? await packed(env) : null;
+  if (kept && holds(kept, hs)) return { done: hs.length, left: 0, all: hs.length };
   // which are stored is read from the table each time: another isolate may have stored some since
   const stored = new Set(((await env.DB.prepare('SELECT h FROM duck_vec').all()).results || []).map((x) => x.h));
   const have = mem || new Map();
@@ -429,6 +443,7 @@ export async function embedMissing(env, origin, SHARD) {
     docs.forEach((d, k) => { if (vs[k]) { const q = quant(vs[k]); have.set(hs[d.i], q); rows.push(st.bind(hs[d.i], b64(new Uint8Array(q.buffer)))); } });
     if (rows.length) await env.DB.batch(rows);
   }
+  if (hs.length && miss.length <= take.length) await pack(env, hs).catch(() => {});   // the rows are still there
   return { done: hs.length - miss.length + take.length, left: Math.max(0, miss.length - take.length), all: hs.length };
 }
 // → [{ i, s }] the best sections by meaning, s the cosine
@@ -438,7 +453,7 @@ export async function semantic(env, origin, qs, n = 6) {
   const none = many ? texts.map(() => []) : [];
   if (!env.AI) return none;
   const hs = await hashes(origin);
-  const have = await vectors(env, hs.length);
+  const have = await vectors(env, hs);
   if (!have.size) return none;
   const vs = await embed(env, texts, 'mean');
   const all = texts.map((_, k) => near(vs[k], hs, have, n));

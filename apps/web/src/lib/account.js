@@ -16,7 +16,7 @@ const SESSION_KEY = 'pd_auth_session';   // {token, name, email, emailOk}
 const SYNC_KEY = 'pd_auth_sync';         // {ver, hash, at}
 const BASE_KEY = 'pd_auth_base';         // the last progress this device and the account agreed on (encoded), for merging
 const RELOAD_KEY = 'pd_auth_reloaded';   // sessionStorage: don't reload twice in a row
-const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$|^pd_duck_(understand|eval)$/;
+const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$|^pd_duck_(understand|eval|nudge)$/;
 const EVERY = 45000;                     // look for changes to send every 45 s (and when the page is hidden)
 const ASK = 5 * 60000;                   // ask whether another device sent something, when there is nothing to send
 
@@ -308,7 +308,8 @@ async function firstSync() {   // like syncNow's first round, but right away and
   try { return await afterSignIn(); } catch (e) { return 'later'; } finally { busy = false; }
 }
 export async function signUp({ name, password, email }) {
-  const r = await post('/acct/signup', { name, password, email: email || undefined });
+  const { deviceId } = await import('@/lib/leaderboard');   // one account a device
+  const r = await post('/acct/signup', { name, password, email: email || undefined, id: deviceId() });
   keepSession(r);
   return { ...r, next: await firstSync() };   // a new account is empty: this device's progress goes up, no reload
 }

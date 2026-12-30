@@ -20,6 +20,7 @@ for (let n = +from; n <= Math.min(+to, Q.length); n++) {
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
     let body = q.postData() || undefined;
     if (/\/duck\/(?:ask|route)$/.test(u.pathname)) body = JSON.stringify({ ...JSON.parse(body), fresh: 1 });
+    if (/^\/duck\//.test(u.pathname) && body) body = JSON.stringify({ ...JSON.parse(body), tk: 1 });   // a guest has no questions (2026-12-29)
     try {
       const x = await fetch(BASE + u.pathname + u.search, { method: q.method(), headers: { origin: 'https://test.pharmaduck.com', 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(120000) }), text = await x.text();
       if (/\/duck\/(?:ask|route)$/.test(u.pathname)) { let o = {}; try { o = JSON.parse(text.trim().split('\n').pop()); o = o.r || o; } catch { /* not JSON */ } log.push({ p: u.pathname.slice(6), mode: JSON.parse(body).mode, st: x.status, ms: Date.now() - t, by: o.by, err: o.error, why: o.why, do: (o.steps || []).map((s) => s.do) }); }

@@ -2,7 +2,7 @@
 // Owner's choices: username of 2+ characters in any language; email is optional and only used to send a code when the
 // password is forgotten; without an email the student gets a recovery code instead.
 //
-//   POST /acct/signup   {name, password, email?}        → {token, name, email, emailOk, recovery?, mail?}
+//   POST /acct/signup   {name, password, email?, id: device} → {token, name, email, emailOk, recovery?, mail?}
 //   POST /acct/login    {name (or email), password}     → {token, name, email, emailOk, ver}
 //   POST /acct/me       {token}                          → {name, email, emailOk, ver, saved}
 //   POST /acct/logout   {token}
@@ -228,6 +228,17 @@ const byWho = (env, w) => {   // username or email
     : env.DB.prepare('SELECT * FROM accounts WHERE uname = ?').bind(nameKey(w)).first();
 };
 
+/* One account a device and SIGN_DAY new ones a day from one network (owner, 2026-12-29), so a new account is no way round Quack's limit.
+   A network is often a whole university's, so it is never held to one. IPv6 is counted by its /64, which is one home. */
+const SIGN_DAY = 2, DAY = 864e5;
+const netOf = (ip) => (ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip);
+async function signupStop(env, dev, net, now) {
+  // lb_names: a device that already plays under an account
+  if (dev && await env.DB.prepare('SELECT 1 FROM acct_dev WHERE dev = ? UNION SELECT 1 FROM lb_names WHERE id = ?').bind(dev, dev).first()) return 'device';
+  const r = await env.DB.prepare('SELECT n, since FROM auth_tries WHERE k = ?').bind(`signday:${net}`).first();
+  return r && r.n >= SIGN_DAY && now - r.since <= DAY ? 'netDay' : '';
+}
+
 // ---------- routes ----------
 export async function account(path, body, env, now, ip) {
   const b = body || {};
@@ -241,11 +252,15 @@ export async function account(path, body, env, now, ip) {
     if (!(await allow(env, `signup:${ip}`, 8, 3600e3, now))) return [429, { error: 'slow' }];
     if (await env.DB.prepare('SELECT 1 FROM accounts WHERE uname = ?').bind(nameKey(name)).first()) return [409, { error: 'taken' }];
     if (email && await env.DB.prepare('SELECT 1 FROM accounts WHERE email = ?').bind(email).first()) return [409, { error: 'emailTaken' }];
+    const dev = /^[a-z0-9]{16,40}$/.test(b.id || '') ? b.id : '', net = netOf(ip), stop = await signupStop(env, dev, net, now);
+    if (stop) return [429, { error: stop }];
     const id = b64u(rand(12));
     try {
       await env.DB.prepare('INSERT INTO accounts (id, uname, display, pw, email, email_ok, created, save_ver) VALUES (?, ?, ?, ?, ?, 0, ?, 0)')
         .bind(id, nameKey(name), name, await hashPassword(b.password), email, now).run();
     } catch (e) { return [409, { error: 'taken' }]; }   // two sign-ups with the same name at the same moment
+    await allow(env, `signday:${net}`, SIGN_DAY, DAY, now);
+    if (dev) await env.DB.prepare('INSERT OR IGNORE INTO acct_dev (dev, account) VALUES (?, ?)').bind(dev, id).run();
     const mail = email ? await sendCode(env, id, 'confirm', email, now) : false;
     // a recovery code when there is no email, or when the email code could not be sent
     let recovery = null;
@@ -413,6 +428,7 @@ export async function account(path, body, env, now, ip) {
     await env.DB.prepare('DELETE FROM auth_codes WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM acct_profile WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM acct_photo WHERE account = ?').bind(a.id).run();
+    await env.DB.prepare('DELETE FROM acct_dev WHERE account = ?').bind(a.id).run();
     await env.DB.prepare('DELETE FROM lb_names WHERE account = ?').bind(a.id).run();   // the scores stay, under the name the device had
     await groupForget(env, a.id).catch(() => null);   // leaves its graduation-project groups (src/group.js)
     await hxForget(env, a.id).catch(() => null);   // and its «فريق التشخيص» rooms (src/hxteam.js)

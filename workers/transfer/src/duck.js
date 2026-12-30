@@ -17,7 +17,7 @@
 // sections; the worker reads those sections from the site's own files (/duck/s/<n>.json, made by
 // apps/web/tools/build-duck-index.mjs), so the AI is only ever given the site's text plus the student's question.
 // Who writes the answer: the first free provider of CHAIN (below) that still has some of its day left.
-// Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device, a student signed in with «حسابي»
+// Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
 import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
@@ -111,7 +111,7 @@ const stopped = async (env, body, day) => !!(body && RID.test(body.rid || '')) &
 const boss = async (env, body, now) => { try { return isAdminAcct(env, body && body.token ? await accountOf(env, body.token, now) : null); } catch (e) { return false; } };
 // one question off the day: the account's (or the guest device's), then the device's total whoever is signed in on it
 // (owner, 2026-12-22: a new account on the same phone is not a new 60), then, for a guest, the network's. What a later limit refuses is given back.
-const limitsOf = (env, acct, dev, ip) => [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 25], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 85],
+const limitsOf = (env, acct, dev, ip) => [[acct ? 'a:' + acct.id : 'd:' + dev, acct ? +env.DUCK_ACCOUNT_DAY || 60 : +env.DUCK_DEVICE_DAY || 0], ['dt:' + dev, +env.DUCK_DEVICE_MAX || 60],
   // a whole university is one network: only guests are counted by it (owner, 2026-12-23)
   ...(acct ? [] : [['ip:' + ip, +env.DUCK_IP_DAY || 200]])];
 export async function spend(env, day, acct, dev, ip) {
@@ -513,7 +513,7 @@ const SOLO = (l) => `بالمرفق سؤال واحد، والطالب اختا�
 // no model that sees answered in time: the answer stands on what was read of the drawing only
 const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
 
-function promptOf(q, secs, hist = [], mode = '', att = {}) {
+export function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
@@ -588,7 +588,7 @@ async function jsonOf(r, who) {
     const e = new Error(`${who} ${r.status}: ${t.slice(0, 60)}${r.redirected ? ' → ' + r.url : ''}`); e.status = r.status; throw e;
   }
 }
-const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$)/;
+const NO_MINIMAL = /^gemini-(flash-latest|3\.8-flash$|4-hydrogen)/;
 const wholeText = (j, textOf) => (ranOut(j) ? wholeOf(textOf(j)) : textOf(j));
 async function askGemini(env, model, prompt, think = true, img = null, sys = SYSTEM, again = true, max = 1800, live = null) {
   const gen = { temperature: 0.2, maxOutputTokens: max };
@@ -616,6 +616,22 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
   const textOf = (j) => ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter((x) => !x.thought).map((x) => x.text || '').join('');
   return (live && r.ok && isStream(r) ? await readStream(r.body, textOf, live) : wholeText(await jsonOf(r, 'gemini'), textOf)).trim();
 }
+// Kado is paid for by offers written into some replies: a reply held to a strict JSON schema never carries one (its docs, «Structured output»), so there is
+// no way here to ask it without the schema. `who`: the person, hashed, since its limits are for each one; its own web search is off, the notes are the source
+async function askKado(P, key, who, prompt, sys, max, wait) {
+  const r = await fetch(P.chat, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, 'x-kado-web-search': 'off' },
+    body: JSON.stringify({ model: 'kado', safety_identifier: who, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }], temperature: 0.2, max_tokens: max + 200,
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: { type: 'object', properties: { answer: { type: 'string', description: 'the whole reply, as the rules ask for it' } }, required: ['answer'], additionalProperties: false } } } }),
+    signal: AbortSignal.timeout(wait),
+  });
+  if (r.status === 429) { kadoOut.set(who, Date.now() + Math.min(24 * 3600, Math.max(60, +r.headers.get('retry-after') || 0)) * 1000); throw new Error(`kado full for this person ${(await r.text()).slice(0, 80)}`); }
+  const t = String((((((await jsonOf(r, P.name)).choices || [])[0] || {}).message || {}).content || ''));
+  try { return String(JSON.parse(t).answer || '').trim(); } catch (e) { return ''; }   // cut short, or not in the schema: no answer
+}
+// a 429 of Kado is mostly this person's (his own day, or a new person once the day's places are taken), so it rests for him alone: whoever has a place goes on
+const kadoOut = new Map();   // person → until when
 // Mistral, Cerebras, Groq, OpenRouter and SambaNova speak the OpenAI chat format (GitHub Models was retired by GitHub on 2026-07-30: its address answers «OK» to everything)
 async function askOpenAi(P, key, model, prompt, img = null, sys = SYSTEM, max = 1800, extra = P.extra, wait = TIMEOUT, live = null) {
   const r = await fetch(P.chat, {
@@ -659,6 +675,12 @@ const PROV = {
   // moment (modelErr). It sells paid models on the same key, so by name only (`unlisted`). Its list says it keeps what it is sent for
   // 30 days and trains on none of it: `open` for the keeping. Its free NVIDIA models train on what they get
   requesty: { name: 'requesty', key: 'REQUESTY_API_KEY', open: true, chat: 'https://router.requesty.ai/v1/chat/completions' },
+  // Kado (owner, 2026-12-29): DeepSeek V4.1 Flash, free and paid for by offers (askKado keeps them out). 1000 requests a day for each person, and so many
+  // people a day: 100 since it approved the app (Build, 2026-12-30; `day` leaves room for 100 students' 60 questions). It may keep what it is sent for quality checks, trains on none of it: `open`
+  kado: { name: 'kado', key: 'KADO_API_KEY', open: true, chat: 'https://api.kado.so/v1/chat/completions' },
+  // Upstage (owner, 2026-12-29): the $10 its university account was given, once; no card on it, ever: with one, what passes the credit is charged.
+  // Calls to the ordinary models are not kept or trained on; never the `-contributor` names, which are
+  upstage: { name: 'upstage', key: 'UPSTAGE_API_KEY', chat: 'https://api.upstage.ai/v1/chat/completions' },
   // Vercel AI Gateway (duckVercel.js): its free $5 a month, never bought credit. By name only: it sells paid models on the same key
   vercel: { name: 'vercel', key: 'AI_GATEWAY_API_KEY' },
   // Ollama Cloud (owner, 2026-12-21: «افحصهم وضيف المناسبين», after freellmapi): free plan, OpenAI format, keeps no
@@ -792,16 +814,21 @@ const CHAIN = [
   { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
   // it always thinks (no setting turns it off), so some 16 s an answer; in LAST for the same reason (2026-12-26)
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
+  // first to write a question's answer (kadoFirst), last everywhere else: a card it was not measured on, and as a reader it gave nothing (2026-12-30)
+  { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 8000 },
+  // Solar Pro 4: a reader in reserve (CHECKERS), the last of all to write; `day` spreads the $10 given once (some 18,000 requests) over 6 months
+  { id: 'solar', p: 'upstage', v: 'UPSTAGE_MODEL', want: 'solar-pro4', unlisted: true, day: 100 },
 ];
 const keyOf = (m) => PROV[m.p].key;
 const kinOf = (m) => m.kin || m.p, TWIN = { groq2: 'vgoss', vgoss: 'groq2', gemma: 'vggem', vggem: 'gemma' };
 const CHECK_N = 4;   // models in one /duck/check call
-const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]);
+const hasKey = (env, m) => !!((PROV[m.p] || {}).nokey || env[keyOf(m)]) && (m.p !== 'kado' || (!!env.WHO && (kadoOut.get(env.WHO) || 0) < Date.now()));   // Kado is for a person's own request, never the night's work
 const capOf = (env, m) => +env['DUCK_' + m.id.toUpperCase() + '_DAY'] || m.day;
 async function run(env, m, model, prompt, img, sys, max = 1800, live = null) {
   if (m.p === 'gemini') return askGemini(env, model, prompt, m.think === 'low' ? 'low' : m.think !== false, img, sys, true, max, live);
   if (/gpt-oss/.test(model)) prompt = prompt.replaceAll(AR_LAST, FUS_LAST);
   if (m.p === 'vercel') return String((await vercelWrite(env, model, sys || SYSTEM, prompt, max, env.WAIT || TIMEOUT)) || '').trim();   // whole, not streamed: it takes some 2 s
+  if (m.p === 'kado') return askKado(PROV.kado, env.KADO_API_KEY, env.WHO, prompt, sys, max, env.WAIT || TIMEOUT);
   return askOpenAi(PROV[m.p], env[PROV[m.p].key], model, prompt, img, sys, max, m.extra || PROV[m.p].extra, env.WAIT, live);
 }
 // the models that read pictures (owner, 2026-12-20: «امكانية ارسال صور»): only they are asked when a picture goes with the
@@ -941,7 +968,8 @@ const LOOK2 = ['qwen', 'gemma', 'gemini', 'gemini31', 'gemma4', 'glmv'];
 const SCAN = ['gemini', 'qwen', 'gemini31', 'gemma4', 'gemma'];
 const EYES = { look: LOOK, look2: LOOK2, scan: SCAN };
 // the second reader of an answer: quick ones first, the student is waiting
-const CHECKERS = ['groq2', 'vgoss', 'gemini31', 'groq'];
+// Solar last (owner, 2026-12-29: 20/5 in 1.3 s in the same exam; its credit was given once), and not for `light` ones
+const CHECKERS = ['groq2', 'vgoss', 'gemini31', 'groq', 'solar'];
 // the questions with no risk in them that still need a reader: Gemma's thousands a day, the usual readers when its minute is full (owner, 2026-12-24)
 // the exam of test/readers.mjs, mistakes caught / right answers called wrong, of 20 each: Gemma 26B 19/5 (2.5 s), GPT-OSS 20/3, 3.1 Flash-Lite
 // 20/6, GPT-OSS 20B 19/4 (0.7 to 1.6 s). So 26B reads; the 31B (20/2) takes 17 s, which a student would wait for (2026-12-26)
@@ -959,15 +987,19 @@ const NIGHT_HARD = ['zai', 'particle', 'gemma4'], NIGHT_READ = ['gemma', 'gemma4
 const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Groq's Qwen is kept for pictures (2026-12-23: text reviews had spent its day by the morning)
 // LAST: after even Google's 20-a-day ones, since a wrong explanation is worse than one of those spent
-const LAST = ['requesty', 'clod', 'beam', 'glmv'];
+// Solar is the last of them: right on 18 of 18, but in weak Arabic (2026-12-29)
+const LAST = ['kado', 'requesty', 'clod', 'beam', 'glmv', 'solar'];
 const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
+// Kado first, for a question's own answer (owner, 2026-12-29), risky and hard ones too (2026-12-30: 72 of them, none dangerous, 1.3 s): GPT-OSS is then
+// their reader. Not cards: it answers inside a JSON of its own
+export const kadoFirst = (order) => [CHAIN.find((m) => m.id === 'kado'), ...order.filter((m) => m.id !== 'kado')];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
   // only the readers the exam above measured (owner, 2026-12-26: 23 of 28 requests for these reviews came to nothing, on GLM and Kilo's models one
   // after the other, up to 10 s); none of them free → «ما انراجع», as before
-  if (strong === 'light') return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...CHECKERS.map((id) => CHAIN.find((m) => m.id === id))];
+  if (strong === 'light') return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...CHECKERS.filter((id) => id !== 'solar').map((id) => CHAIN.find((m) => m.id === id))];
   if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
@@ -1164,7 +1196,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   // `after`: the writer's own provider comes last. Its other models used to be left out, and once the other providers' day was over nobody
   // reviewed what Gemini wrote (17 of 20 answers on an allergy, 2026-12-24)
   // but 3.1 Flash-Lite comes right after Groq's: with Groq's day over, the others were waited for up to 7 s and mostly had nothing (owner, 2026-12-25)
-  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong);
+  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : opt.kado ? kadoFirst(orderOf(opt.strong)) : orderOf(opt.strong);
   for (const m of [...(opt.after ? afterOwn(order, opt) : order), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
@@ -1679,6 +1711,8 @@ export const idleOf = (l = []) => { let end = 0, n = 0; for (const [a, b] of l.s
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
+  if (!inner && env.KADO_API_KEY && devId(body)) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
+  if (!inner && body && body.tk && env.DUCK_TOOLS === 'dev') env.DUCK_DEVICE_DAY = 25;   // our measurements ask as guests, on the test site only
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
   try {
@@ -1739,6 +1773,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, { open: await mayUse(env, body && body.token, now) }];
   }
   if (GATED.test(path) && !(await mayUse(env, body && body.token, now))) return [403, { error: 'closed' }];
+  // no share for a guest (owner, 2026-12-29): nothing of the site's is used for him, the router and the kept answers too. His own key still opens it
+  if (GATED.test(path) && !/\/(?:use|key)$/.test(path) && !(+env.DUCK_DEVICE_DAY > 0) && !env.OWN && !env.EXAM && !(body && body.token && (await accountOf(env, body.token, now)))) return [429, { error: 'guest' }];
   if (path === '/duck/use') return [200, {}];   // the meter alone: duck() adds it
   if (path === '/duck/usage') {
     if (!(await devCall(env, body, now))) return [403, { error: 'dev' }];
@@ -2208,13 +2244,13 @@ async function duckOf(path, body, env, now, ip, origin) {
   const drawn = !!img && (!seen || /\[رسمة\]/.test(seen)), dk = 'dr:' + dev;
   const few = drawn && ((await boss(env, body, now)) || (await bump(env, dk, day, +env.DUCK_DRAW_DAY || 5)) >= 0);
   const eyes = !drawn ? 'scan' : few ? 'look' : 'look2';
-  const lead = () => (pic ? eyes : strong);
+  const lead = () => (pic ? eyes : strong), kado = !pic && (!mode || mode === 'ddi');
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : '', mode === 'soap' ? soapAsk(q) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
   const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
   // calm: an ordinary question has one more model beside a silent one, a third only 9 s later (owner, 2026-12-26: 15 of 37 were asked for nothing)
-  let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
+  let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), kado, mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : pairs.length && mode === 'ddi' ? { within: 20000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
@@ -2273,7 +2309,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const wrongLang = (a) => (en && !['report', 'patient'].includes(mode) && mostlyAr(a)) || (arAsked && mostlyEn(a));
     const glued = !mode && /[ء-ي]{4,}[a-z]{3,}/i.test(raw);   // «التابينتadol»
     if (((odd.length && !mode) || glued || wrongLang(raw)) && !deck && !big) {
-      const g2 = await ask({ check: false }, false, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
+      const g2 = await ask({ check: false }, false, max, { strong: lead(), kado, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
       const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)).split(PICKED).join('') : '';
       if (r2 && !strayWords(r2, given).length && !wrongLang(r2)) { got = g2; raw = r2; odd = []; }
     }
@@ -2345,7 +2381,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const said = hist.map((x) => `${x.q}\n${x.a}`).join('\n');
     // a hint that gives the answer away is written again before it is reviewed (reviewing it first took a minute); twice: the site's own hint
     if (hints && await gaveAway(env, q, raw, said)) {
-      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
+      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong: lead(), kado, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
       const r2 = g ? clean(g) : '';
       if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
       got = g; raw = r2;
@@ -2464,7 +2500,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, id: got.by, verify: false, dose, page: page.length ? pg : null });
     }
     // another provider writes it again
-    const rewrite = (say2 = '') => lap('again', ask({ check: false, more: say2 + 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' + (file || seen ? ' المرفق وصل ونصه موجود فوق: جاوب منه، وما تطلبه.' : '') }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 }));
+    const rewrite = (say2 = '') => lap('again', ask({ check: false, more: say2 + 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' + (file || seen ? ' المرفق وصل ونصه موجود فوق: جاوب منه، وما تطلبه.' : '') }, big, max, { strong: lead(), kado, mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 }));
     const again = async (say2 = '') => {
       const g = await rewrite(say2);
       if (!g) return null;
@@ -2544,7 +2580,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         && !(asksOf(q).length < 2 && pickAsked(x, isSpecial(qx)) && offersAny(b, qx))) : [];
       if (left.length) {
         quoted = false;
-        const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
+        const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), kado, mine: false, hedge: HEDGE_HARD, within: 14000 }));
         const c = g ? wholeEnd(clean(g)) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, id: g.by, verify: false, dose, asked: q, how: hway })).a.trim() : '';
         // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
         const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add, q, !risky && !story) : null;

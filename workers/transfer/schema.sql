@@ -135,6 +135,8 @@ CREATE TABLE IF NOT EXISTS lb_names (
   name    TEXT NOT NULL,
   avatar  TEXT NOT NULL DEFAULT ''
 );
+-- (2026-12-29) the device an account was made on: one account a device (src/account.js signup)
+CREATE TABLE IF NOT EXISTS acct_dev (dev TEXT PRIMARY KEY, account TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS lb_names_account ON lb_names (account);
 
 -- (2026-11-30) a photo the student uploaded (base64 of a small JPEG/PNG/WebP), served at GET /acct/pic/<pid>

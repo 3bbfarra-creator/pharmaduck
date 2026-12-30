@@ -36,7 +36,7 @@ globalThis.fetch = async (u, o = {}) => {
 const { duck, doseAsked } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
-const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
+const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DUCK_DEVICE_DAY: '25', DUCK_DEVICE_MAX: '85', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
 async function ask(body, s, more) {
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
@@ -810,7 +810,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-9, -4).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-9, -4).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-11, -6).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-11, -6).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-10, -5).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -943,7 +943,7 @@ await item(34, 'a student\'s own key answers past the day\'s limit; a used-up or
 });
 
 // the free ones with nothing to sign up for (owner, 2026-12-23)
-await item(50, 'Beam comes last, and Z.ai\'s small model answers pictures only, sent as plain base64', async () => {
+await item(50, 'Beam comes last but for Solar, and Z.ai\'s small model answers pictures only, sent as plain base64', async () => {
   const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?50'), sent = [];
   globalThis.fetch = async (u, o = {}) => {
     if (!/api\.z\.ai/.test(String(u))) return g0(u, o);
@@ -956,8 +956,8 @@ await item(50, 'Beam comes last, and Z.ai\'s small model answers pictures only, 
     await go({ ids: near(/omeprazole/i).slice(0, 2) });
     const words = sent.map((b) => b.model);
     const r = await go({ img: 'data:image/jpeg;base64,DDDD', seen: '1. [رسمة] حلقتين' }), pic = sent.find((b) => b.model === 'glm-4.6v-flash');
-    const last = (x) => D.orderOf(x).map((m) => m.id).slice(-2).join();
-    return all({ words: words.length > 0 && !words.includes('glm-4.6v-flash'), pic: !!pic && pic.messages[1].content[1].image_url.url === 'DDDD', by: r.by === 'glmv', last: last() === 'beam,glmv' && last('hard') === 'beam,glmv' });
+    const last = (x) => D.orderOf(x).map((m) => m.id).slice(-3).join();
+    return all({ words: words.length > 0 && !words.includes('glm-4.6v-flash'), pic: !!pic && pic.messages[1].content[1].image_url.url === 'DDDD', by: r.by === 'glmv', last: last() === 'beam,glmv,solar' && last('hard') === 'beam,glmv,solar' });
   } finally { globalThis.fetch = g0; }
 });
 
@@ -985,8 +985,36 @@ await item(181, 'Requesty is asked for its free model only, near the end, and a 
   };
   try {
     const b = await D.evalOne(env({ REQUESTY_API_KEY: 'r' }), new Date().toISOString().slice(0, 10), 'requesty', 'q');
-    return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => m === 'google/gemma-4-31b-it'), last: D.orderOf().map((m) => m.id).slice(-4)[0] === 'requesty' });
+    return all({ busy: b.err === 'busy' || b.err, ids: sent.length > 0 && sent.every((m) => m === 'google/gemma-4-31b-it'), last: D.orderOf().map((m) => m.id).slice(-5)[0] === 'requesty' });
   } finally { globalThis.fetch = g0; }
+});
+
+// Kado (owner, 2026-12-29): offers pay for it, so never a reply without the schema that keeps them out
+await item(261, 'Kado is asked in the strict schema only, for one person, never at night, and no file goes to it', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?261'), sent = [], day = new Date().toISOString().slice(0, 10);
+  let say = [200, '{"choices":[{"message":{"content":"{\\"answer\\":\\"تمام\\"}"}}]}'];
+  globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return g0(u, o); sent.push(JSON.parse(o.body)); return new Response(say[1], { status: say[0] }); };
+  try {
+    const e = env({ KADO_API_KEY: 'k', WHO: 'u1' }), a = await D.evalOne(e, day, 'kado', 'q'), night = await D.evalOne(env({ KADO_API_KEY: 'k' }), day, 'kado', 'q');
+    say = [200, '{"choices":[{"message":{"content":"plain words, 10% off"}}]}']; const loose = await D.evalOne(e, day, 'kado', 'q');
+    say = [400, '{}']; await D.evalOne(e, day, 'kado', 'q');
+    say = [429, '{"error":{"code":"daily_users"}}']; const full = await D.evalOne(e, day, 'kado', 'q');
+    say = [200, '{"choices":[{"message":{"content":"{\\"answer\\":\\"تمام\\"}"}}]}']; const again = await D.evalOne(e, day, 'kado', 'q'), other = await D.evalOne(env({ KADO_API_KEY: 'k', WHO: 'u2' }), day, 'kado', 'q');
+    return all({ a: a.a === 'تمام', night: night.err === 'nokey', loose: !loose.a, full: full.err === 'error', again: again.err === 'nokey', other: other.a === 'تمام', first: ['', 'hard', true].every((s) => { const l = D.kadoFirst(D.orderOf(s)).map((m) => m.id); return l[0] === 'kado' && l[1] === D.orderOf(s)[0].id && l.length === D.orderOf().length && new Set(l).size === l.length; }),  n: sent.length, schema: sent.every((b) => b.response_format.json_schema.strict === true && /^u[12]$/.test(b.safety_identifier)),
+      last: D.orderOf().map((m) => m.id).indexOf('kado') > D.orderOf().map((m) => m.id).indexOf('helium'), open: /kado: \{[^}]*open: true/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')) });
+  } finally { globalThis.fetch = g0; }
+});
+
+await item(263, 'Kado writes a risky and a hard question and Groq reads it; a card and a file do not go to it (owner, 2026-12-30)', async () => {
+  const g0 = globalThis.fetch, ids = near(/nitrofurantoin/i).slice(0, 3), A = 'الـ nitrofurantoin ممنوع مع نقص G6PD [1].', out = {};
+  let n = 0;
+  globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return g0(u, o); n++; return json({ choices: [{ message: { content: JSON.stringify({ answer: A }) } }] }); };
+  try {
+    const go = async (b) => { n = 0; const r = await ask({ ids, ...b }, { main: 'OTHER [1].' }, { KADO_API_KEY: 'k' }); return { n, by: r.by, read: seen.some((c) => /مراجع علمي/.test(c.sys) && c.p === 'groq') }; };
+    out.risky = await go({ q: 'مريض عنده نقص G6PD، بينفع nitrofurantoin؟' }); out.hard = await go({ q: 'ليش nitrofurantoin بيعمل hemolysis؟', hard: 1 });
+    out.card = await go({ q: 'nitrofurantoin', mode: 'sum' }); out.file = await go({ q: 'شو مكتوب عن nitrofurantoin؟', doc: 'nitrofurantoin is an antibiotic', docName: 'a.pdf' });
+  } finally { globalThis.fetch = g0; }
+  return all({ risky: out.risky.by === 'kado' && out.risky.read, hard: out.hard.by === 'kado', card: !out.card.n, file: !out.file.n }) === true || JSON.stringify(out);
 });
 
 // «امتحن Quack» as a student (owner, 2026-12-23)
@@ -1671,6 +1699,22 @@ const sqlite = async (sql0 = '') => {
   return { L, D: { prepare: (sql) => st(sql, []), batch: async (l) => l.map((x) => (/^\s*SELECT/i.test(x.sql) ? { results: L.prepare(x.sql).all(...x.a) } : L.prepare(x.sql).run(...x.a) && { results: [] })) } };
 };
 const DU = await from(path.join(SRC, 'duckUse.js')), DS = await from(path.join(SRC, 'duckSame.js'));
+await item(260, 'a new worker reads the sections\' vectors in a few rows, finds the same sections, and a changed section is found before and after the pack is written again (owner, 2026-12-29)', async () => {
+  const { L, D } = await sqlite('CREATE TABLE duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL); CREATE TABLE duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+  let rows = 0, n = 0; const count = (st) => ({ ...st, bind: (...a) => count(st.bind(...a)), all: async () => { const r = await st.all(); rows += r.results.length; return r; } });
+  const vec = (t) => { let h = 7; return Array.from({ length: 1024 }, (_, k) => { h = Math.imul(h ^ (t.charCodeAt(k % t.length) + k), 16777619); return (h >>> 0) / 4294967296; }); };
+  const E = { DB: { prepare: (q) => count(D.prepare(q)), batch: D.batch }, AI: { run: async (m, o) => ({ data: o.text.map(vec) }) } };
+  // a query string is a module of its own: another worker, with nothing in its memory
+  const fresh = () => import(pathToFileURL(path.join(SRC, 'duckTrust.js')) + '?w=' + ++n), of = async (fn) => { rows = 0; return [await fn(await fresh()), rows]; }, look = (q) => of((M) => M.semantic(E, 'https://x', q, 4));
+  const T = await fresh(); let e; do e = await T.embedMissing(E, 'https://x', 50); while (e.left > 0);
+  const [a, ra] = await look('digoxin toxicity'), [again, rm] = await of((M) => M.embedMissing(E, 'https://x', 50));
+  const keep = L.prepare('SELECT k, v FROM duck_meta').all(); L.exec('DELETE FROM duck_meta'); const [b, rb] = await look('digoxin toxicity');   // as before the pack
+  // one section is new: its vector is stored, the pack does not have it yet
+  keep.forEach((x, k) => L.prepare('INSERT INTO duck_meta VALUES (?, ?)').run(x.k, k ? x.v : x.v.slice(x.v.indexOf('\n') + 1)));
+  const [c] = await look('digoxin toxicity'); await of((M) => M.embedMissing(E, 'https://x', 50)); const [d, rd] = await look('digoxin toxicity');
+  const same = (x) => x.length === 4 && JSON.stringify(x) === JSON.stringify(b);
+  return all({ few: ra < 10 && rm < 10 && rd < 10, before: rb > 1000, done: again.left === 0, same: same(a), changed: same(c), packed: same(d) }) === true || JSON.stringify([ra, rm, rb, rd, a, b, c, d]);
+});
 await item(105, 'the last quarter of a model\'s day is for the risky questions, what can wait stops at half, and what is refused is not counted', async () => {
   const { L, D } = await sqlite(), m = { id: 'groq2' }, day = '2027-02-01';
   const many = async (U, k, more = {}) => { let n = 0; for (let i = 0; i < k; i++) if (await DU.take({ DB: D, U: { m: 0, s: 0, ...U }, ...more }, m, day, 40)) n++; return n; };
@@ -1789,9 +1833,10 @@ await item(115, "Quack's tools: the owner alone where DUCK_TOOLS is admin (or mi
 });
 
 await item(116, 'a right option with one wrong word is still the answer, and the wrong word is said to be wrong; the notes give methadone for pain every 8–12 hours, never once a day', async () => {
-  let sys = ''; const e = env({ GEMINI_API_KEY: 'x' }), g0 = globalThis.fetch;
+  let sys = ''; const e = env({ GEMINI_API_KEY: 'x' }), g0 = globalThis.fetch, now0 = Date.now;
+  Date.now = () => now0() - 3600000;   // every model fails here: an hour ago, so none is left resting for the checks after it (221)
   globalThis.fetch = async (u, o = {}) => { if (/generativelanguage/.test(String(u)) && o.body) sys += o.body; return new Response('{}', { status: 503 }); };
-  try { await duck('/duck/ask', { id: 'dev116', q: 'Ipratropium works by: A) Blockade of Nn and M3 receptors B) Blockade of leukotriene receptors', ids: near(/ipratropium/i).slice(0, 2) }, e, Date.now(), '1.1.1.6', 'https://x'); } finally { globalThis.fetch = g0; }
+  try { await duck('/duck/ask', { id: 'dev116', q: 'Ipratropium works by: A) Blockade of Nn and M3 receptors B) Blockade of leukotriene receptors', ids: near(/ipratropium/i).slice(0, 2) }, e, Date.now(), '1.1.1.6', 'https://x'); } finally { globalThis.fetch = g0; Date.now = now0; }
   const said = docs.filter((d) => /methadone/i.test(d.t)).map((d) => d.t).join('\n');
   return all({ rule: /بالخيار جزء مش دقيق/.test(sys), pain: /كل 8–12 ساعة/.test(said), once: !/methadone[^؛.\n]{0,30}مرة باليوم/i.test(said) });
 });
@@ -2455,7 +2500,7 @@ await item(172, 'slow answers: 3.1 Flash-Lite reads right after Groq\'s models, 
   const D = await import(path.join(SRC, 'duck.js')), P = await import(path.join(SRC, 'duckParts.js')), o = D.orderOf('check'), ids = (after) => D.afterOwn(o, { after, strong: 'check' }).map((m) => m.id);
   const g = ids('gemini'), q = ids('groq'), plain = D.afterOwn(o, { after: 'gemini', strong: 'hard' }).map((m) => m.id);
   const A = 'الـ caking بنمنعه.\nعشان نمنع الـ caking فيه، بنتحكم بالـ flocculation بإضافة electrolytes [2].\nالأعراض الجانبية للـ Spironolactone بتشمل:\n- ارتفاع البوتاسيوم بالدم Hyperkalemia [1].';
-  return all({ first: g.slice(0, 4).join() === 'groq2,vgoss,groq,gemini31', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
+  return all({ first: g.slice(0, 5).join() === 'groq2,vgoss,groq,solar,gemini31' && o[4].id === 'solar' && D.orderOf().at(-1).id === 'solar', same: new Set(g).size === o.length && new Set(q).size === o.length, groq: q[0] === 'gemini31', others: plain.indexOf('gemini31') > plain.indexOf('zai'),
     said: P.covered('كيف بنمنع الـ caking فيه', A) && P.covered('شو أعراضه الجانبية', A), not: !P.covered('كيف بنمنع الـ cracking فيه', A) && !P.covered('شو أعراضه الجانبية', 'الأعراض الجانبية مش موجودة بشرح الموقع بهالمقاطع أبداً [1].') && !P.covered('شو جرعته', A) });
 });
 
@@ -3261,6 +3306,27 @@ await item(252, 'a question on a dosage form shows the form\'s picture and 3D mo
     ar: f('ورجيني صورة اللصقة') === 'transdermal_patch' && f('شو الفرق بين المعلق والمستحلب؟') === 'suspension_bottle,emulsion_bottle', en: f('what does a lozenge look like?') === 'lozenge' && f('Explain chewable tablets') === 'chewable_tablet', answer: f('الأشكال الصيدلانية للـ naproxen', 'Tablets, suppositories and gel [1]') === 'tablet,suppository,gel',
     follow: f('ورجيني شكله', '', { before: 'المرهم أساسه دهني' }) === 'ointment' && f('ورجيني شكله', '', { before: 'amoxicillin capsule', mol: true }) === '', none: ['كم مل شراب لطفل؟', 'dose of amoxicillin suspension', 'مريض بياخد حبوب ضغط', 'شو هو حجم الحبيبات؟', 'شو هو الـ digoxin؟'].every((q) => !f(q, 'tablet')),
     server: !('structures' in M.withMols({ a: 'x', chk: { v: 'site' }, structures: ['gelatin'] }, { q: 'ورجيني شكل الكبسولة' })) && M.isForm('شكل التحميلة') && !M.isChem('شكل التحميلة') && !M.isForm('شكل الـ naproxen') && M.noCant('طوربيد مدبب. ما بقدر أعرض صورة.', 'شكل التحميلة') === 'طوربيد مدبب.' });
+});
+
+await item(262, 'a guest has no questions and nothing is spent on him, his own key still opens it; one account a device, two new ones a day from one network, and a phone\'s accounts share 60 (owner, 2026-12-29)', async () => {
+  const M = await from(path.join(SRC, 'duck.js')), A = await from(path.join(SRC, 'account.js')), schema = fs.readFileSync(path.join(SRC, '../schema.sql'), 'utf8'), now = Date.now();
+  const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'); L.exec(schema);
+  const st = (sql, a) => ({ bind: (...x) => st(sql, x), run: async () => L.prepare(sql).run(...a), all: async () => ({ results: L.prepare(sql).all(...a) }), first: async () => L.prepare(sql).get(...a) || null });
+  const D = { prepare: (sql) => st(sql, []), batch: async () => [] }, e = env({ DB: D, DUCK_DEVICE_DAY: '0', DUCK_DEVICE_MAX: '60' });
+  const go = async (p, b = {}, env1 = e) => { const n = seen.length, r = await M.duck('/duck/' + p, { id: 'dev262', q: 'شو آلية الـ furosemide؟', ids: near(/furosemide/i).slice(0, 2), ...b }, env1, now, '9.9.9.9', 'https://x'); return { s: r[0], ...r[1], asked: seen.length - n }; };
+  const no = (r) => r.s === 429 && r.error === 'guest' && r.asked === 0;
+  const up = async (name, id, ip = '5.5.5.5', at = now) => { const r = await A.account('/acct/signup', { name, password: 'secret12', id }, e, at, ip); return r[1].error || r[1]; };
+  const dev = (x) => x.padEnd(20, '0');
+  S = { main: 'الـ furosemide بيثبط Na-K-2Cl [1].' }; cache.clear();
+  const guest = [await go('ask'), await go('route'), await go('verify'), await go('ask', { token: 'not-a-real-token-123456' }), await go('ask', { tk: 1 }, { ...e, DUCK_TOOLS: 'admin' })], meter = await go('use');
+  const one = await up('first', dev('a')), same = await up('second', dev('a')), taken = await up('first', dev('b')), two = await up('third', dev('b')), net = await up('fourth', dev('c')), else1 = await up('fifth', dev('c'), '6.6.6.6'), later = await up('sixth', dev('d'), '5.5.5.5', now + 864e5 + 1);
+  L.prepare("INSERT INTO lb_names (id, account, name) VALUES (?, 'x', 'x')").run(dev('e')); const plays = await up('seventh', dev('e'), '7.7.7.7');
+  const v6 = [await up('v6a', dev('f'), '2a01:4f8:1:2:3:4:5:6'), await up('v6b', dev('g'), '2a01:4f8:1:2::9'), await up('v6c', dev('h'), '2a01:4f8:1:2:9::1')];
+  cache.clear(); const inn = await go('ask', { token: one.token }), mine = await go('use', { token: one.token });
+  L.prepare("UPDATE duck_use SET n = 60 WHERE who = 'dt:dev262'").run(); const other = await go('ask', { token: two.token, q: 'ليش furosemide بيعمل hypokalemia؟' });
+  await A.account('/acct/delete', { token: one.token, password: 'secret12' }, e, now, '5.5.5.5'); const again = await up('first again', dev('a'), '8.8.8.8');
+  return all({ guest: guest.every(no), meter: meter.use.max === 0 && meter.use.up === 60, one: !!one.token, same: same === 'device', taken: taken === 'taken', two: !!two.token, net: net === 'netDay', else1: !!else1.token, later: !!later.token, plays: plays === 'device',
+    v6: !!v6[0].token && !!v6[1].token && v6[2] === 'netDay', inn: inn.s === 200, mine: mine.use.used === 1 && mine.use.max === 60, other: other.error === 'limit', again: !!again.token });
 });
 
 const bad = rows.filter((r) => !r[2]);

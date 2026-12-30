@@ -99,11 +99,12 @@ export async function nightStep(env, K) {
   const hs = await hashes(K.origin);
   if (!hs.length) return null;
   const say = (did) => store.put(LAST, new Response(JSON.stringify(did), { headers: { 'Cache-Control': 'max-age=172800' } }));
-  // everything is prepared: looked at again every half hour only, for sections that changed
-  const l = await store.match(LAST), last = l ? await l.json() : null;
-  if (last && last.done && Math.floor(K.now / 60000) % 30) {
+  // everything is prepared: looked at again when a section changed (sig), and every 6 hours for rows somebody dropped, since it
+  // reads a row a section (owner, 2026-12-29)
+  const l = await store.match(LAST), last = l ? await l.json() : null, sig = hs.join().split('').reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  if (last && last.done && last.sig === sig && K.now - last.at < 6 * 3600000) {
     if (!K.hard || (last.hard && last.hard.till > K.now)) return last;
-    const did = { ...last, at: K.now, hard: await hardStep(env, K, hs) };
+    const did = { ...last, hard: await hardStep(env, K, hs) };
     await say(did);
     return did;
   }
@@ -113,7 +114,7 @@ export async function nightStep(env, K) {
   if (old.length) await env.DB.batch(old.map((h) => env.DB.prepare('DELETE FROM duck_ready WHERE h = ?').bind(h)));
   // in the order of the hashes, so every subject gets some from the start
   const got = new Set(have), next = Array.from(live).filter((h) => !got.has(h)).sort();
-  const did = { at: K.now, left: next.length, made: 0, kept: 0, no: [] };
+  const did = { at: K.now, sig, left: next.length, made: 0, kept: 0, no: [] };
   const secs = await K.sections(next.slice(0, SECS).map((h) => hs.indexOf(h)));
   await Promise.all(secs.map(async (d, n) => {
     const w = await K.write(passage(d, 1), ASK, n);

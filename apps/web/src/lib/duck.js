@@ -125,17 +125,21 @@ export async function broad(topic, n = 12) {
    of «حسابي» and «نقل تقدمي» (SKIP in progressTransfer.js). The worker uses it for the request it comes with and stores nothing. */
 const GKEY = 'pd_duck_gkey_token';
 const WITH_KEY = /^\/duck\/(ask|see|use|verify|route|pfind|pget|review)$/;
+const FOR_ACCT = /^\/duck\/(ask|see|review|route|mem|verify)$/;
 export const myKey = () => { try { return localStorage.getItem(GKEY) || ''; } catch { return ''; } };
 export const setKey = (k) => {
   try { if (k) localStorage.setItem(GKEY, k); else localStorage.removeItem(GKEY); } catch { /* storage blocked */ }
   // the meter: a new key's own count is asked for; without one it is the site's again, at once
-  if (k) loadUse(); else if (use) put({ ...use, own: undefined, still: 1 });
+  if (k) { if (use) put({ ...use, still: 1 }); loadUse(); } else if (use) put({ ...use, own: undefined, still: 1 });
 };
 /* Where the student's day stands, for the meter (components/DuckMeter.jsx): the worker's useOf(), which comes with every answer; null = not
    known, so no number is shown. still: it was only read again, nothing was asked just now. */
 let use = null;
 export const dayUse = () => use;
 const put = (u, more = {}) => { use = u; window.dispatchEvent(new CustomEvent('pd:duck-use', { detail: more })); };
+/* no account and no key: Quack asks for an account first (owner, 2026-12-29). The server decides, by its own limit for guests (`max`);
+   before its answer comes he is taken for one */
+export const isGuest = () => !(currentAccount() || {}).token && !myKey() && !(use && (use.free || use.max));
 let reads = 0;
 export async function loadUse() {
   const n = ++reads;
@@ -167,6 +171,7 @@ async function readLive(r, onText) {
 }
 export async function post(path, body, onText = () => {}) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
+  if (use && FOR_ACCT.test(path) && !body.exam && isGuest()) { const e = new Error('guest'); e.code = 'guest'; throw e; }   // the server would say the same
   let r;
   const gkey = WITH_KEY.test(path) && !body.exam ? myKey() : '';
   try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gkey ? { ...body, gkey } : body) }); }
@@ -183,7 +188,7 @@ export async function post(path, body, onText = () => {}) {
   if (j.own === 'bad') setKey('');   // Google refuses it now (deleted, or stopped)
   // not one asked before he signed in or linked a key: it is another count
   if (j.use && ((currentAccount() || {}).token || '') === (body.token || '') && (j.use.free || j.own === 'bad' || !!j.use.own === !!myKey())) {
-    put(path === '/duck/use' ? { ...j.use, still: 1 } : j.use, { bad: j.own === 'bad', full: !ok && ['limit', 'guest', 'ownout'].includes(j.error) && j.use.used >= j.use.max });
+    put(path === '/duck/use' ? { ...j.use, still: 1 } : j.use, { bad: j.own === 'bad', full: !ok && j.use.max > 0 && ['limit', 'guest', 'ownout'].includes(j.error) && j.use.used >= j.use.max });
   } else if (j.own === 'bad') put(use, { bad: true });   // the router's step says it too, with no count
   if (!ok) { const e = new Error(j.error || 'busy'); e.code = j.error || 'busy'; e.ran = j.ran; e.all = j.all; throw e; }
   return j;

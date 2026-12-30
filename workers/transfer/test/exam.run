@@ -1,1 +1,1 @@
-test/fixed-ci.mjs fixed100.json:94-95 fixed100.json:98-98 fresh30.json:1-10 fresh30.json:11-20
+test/model.mjs kado KADO_API_KEY 4
