@@ -80,7 +80,7 @@ const NO = /(?:^|\s)(?:(?:مش|مو)(?: عند\S*)?|ما (?:عند|مع|في)\S*
 const AFTER = /(?:حساسي\p{L}*|(?:ت|ب?ت?ت|ب?ي?ت|م)?تحسس\p{L}*|(?:allerg(?:y|ies|ic)|hypersensitiv\p{L}*|anaphyla\p{L}*)(?:\s+reactions?)?\s+(?:to|from|with|من(?!\s*قبل)|عال?|علي|ل(?=ل)))/giu;
 const BEFORE = /((?:[\w/-]+\s+(?:and|or)\s+)?[\w/-]+(?:\s+(?:drugs?|antibiotics?|class))?)[\s-]+(?:allerg|hypersensitiv|anaphyla|induced asthma|sensitive asthma|exacerbated)/giu;
 const AR_BEFORE = /(\S+(?:\s+و\s*\S+)?)\s+(?:ب(?:ي|ت)?(?:عمل|سبب)\S*\s+(?:ل\S+\s+)?|عند\S*\s+(?:منه\S*\s+)?|(?:صار|بيصير|بصير)\S*\s+(?:مع\S+\s+)?)(?:حساسي|تحسس|anaphyla)/giu;
-const STOP = /[،,.؟?\n؛:()]|\s(?:و|ف)?(?:شو|هل|ممكن|بينفع|بتنفع|بد\S*|مع|معها|معه|عند\S*|حامل|بقدر|بيقدر|بتقدر|(?:ب)?نعطي\S*|قديش|ايش|what|can|which|who|with|for|but|has|needs?|is|asks?|suitable|safe|treatment)(?=\s|$)/iu;
+const STOP = /[،,.؟?\n؛:()]|\s(?:و|ف)?(?:شو|هل|ممكن|بينفع|بتنفع|بد\S*|مع|معها|معه|عند\S*|حامل|بقدر|بيقدر|بتقدر|(?:ب)?نعطي\S*|ا?عطي\S*|قديش|ايش|what|can|which|who|with|for|but|has|needs?|is|asks?|suitable|safe|treatment)(?=\s|$)/iu;
 // how bad it was: an adjective in the allergy's own words («التهاب شديد وحساسية خفيفة» is not one), or what it did to him, right after it
 const SEVERE = /(?<!(?:مش|مو|غير|ليست|not|non)[\s-]*)(?:شديد|قوي[هة]?(?!\p{L})|خطير|severe|serious|life.?threat)/iu;
 // What a severe reaction looks like, by the body it touches (owner, 2026-12-24: «rash and wheeze» after a penicillin was offered a
@@ -148,40 +148,62 @@ export const asksDrug = (q) => ASK.test(ar(q));
    too (readAllergy in duck.js), and the worse of the two readings counts. Kept by the question's words */
 const told = new Map();
 // a brand is in no list either: a thing that came after something he took is worth the reading
-const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})[وف]?(?:بعد|لما|من ورا|صار|صارت|بسبب|اخد|اخدت|اخذ|شرب|شربت|بلع|ا?عطيت\S*|ا?عطينا\S*)(?!\p{L})/iu;
+// «بقدر آخد paracetamol؟» is «may I take», not «he took» (2026-12-30: a pregnant woman was told she is allergic to it)
+const STORY = /allerg|(?<!\p{L})(?:ال)?(?:حساس|تحسس|يتحسس|بيتحسس|بتتحسس)|\b(?:after|when|once|got|gave|sent)\b|(?<!\p{L})[وف]?(?:بعد|لما|من ورا|صار|صارت|بسبب|(?<!(?:قدر|ممكن|بصير|يصير|بزبط|نفع|فيني|في|لازم|بد\S{1,3}|شو|ايش|اني|هل|عادي|مسموح|اذا|لو|بلاش|امن|احسن|ما)\s+)اخد|اخدت|اخذ|شرب|شربت|بلع|ا?عطيت\S*|ا?عطينا\S*)(?!\p{L})/iu;
 export const mayBeAllergic = (q) => { const s = ar(q); return Object.values(FAMS).some((f) => f[0].test(s)) || found(s).some((d) => famsOf(d.w).length) || STORY.test(s); };
-export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","word":"<the word of the question that names that drug or family, copied exactly, or empty when no word of it does>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
+export const ALLERGY_SYS = `You read a pharmacy question, in English or in Arabic of any dialect, and say whether the patient in it had a bad reaction to a drug before (or is recorded as allergic to one, or was told to keep away from one or cannot take it, even when nobody knows why). A drug that treats the illness now, or that is only asked about, is not one. So "to" is empty when: the reaction came from a sting, a bite, a food or latex (never name the medicine that treats it); the question does not name the drug; he took too much of a drug, was poisoned by it or bleeds on it (an overdose is no allergy); the drug is an antidote or an emergency medicine whose dose is asked for. Reply with JSON only: {"to":"<the generic name in English of that drug, or its family (for a brand, what is in it), or empty when there is none>","word":"<the word of the question that names that drug or family, copied exactly, or empty when no word of it does>","quote":"<the words of the question that tell what happened to him, copied exactly, or empty when they do not say>","how":"severe | mild | unknown"}
 severe: anything of the breathing, the throat, swelling of the face, lips, tongue or eyes, hives or welts, low blood pressure, dizziness, collapse, fainting or shock, epinephrine given, a blistering or peeling skin, fever with organs involved, in whatever words, slang included. mild: he says what happened and it was only a small rash, itching or an upset stomach. unknown: allergic, or told to avoid it, but not what happened.`;
+/* The model's reading is believed only when the question itself ties that drug to what happened (owner, 2026-12-30: a boy in anaphylaxis was «allergic to
+   epinephrine», the drug that saves him, and one bleeding on heparin «allergic» to it). Each place that names the drug is read by the words around it:
+   taken before («اخد», «بعد», «after»), said to have caused it, or forbidden to him. A drug asked for («كم جرعة», «بنعطيه», «X ولا Y أول») is none of these */
+const TAKEN = /(?<!\p{L})(?:[وف]?(?:بعد|لما|كل ما|من|بسبب|علي|عال|مع|(?<!(?:قدر|ممكن|بصير|يصير|بزبط|نفع|فيني|في|لازم|بد\S{1,3}|شو|ايش|اني|انا|هل|عادي|مسموح|لو|بلاش|امن|احسن|ما|قديش|كم)\s+)ا?[خ]د|اخدت|اخدنا|اخذ|اخذت|شرب\S*|بلع\S*|ا?عطيت\S*|ا?عطينا\S*|ا?عطو\S*|ا?نعطي(?:ت|لها|له|لو)?|ضربو\S*|ا?نضرب\S*|حقنو\S*|ا?نحقن\S*|كتبول\S*|وصفول\S*|ا?بره|جرب\S*))(?!\p{L})|\b(?:after|when|once|every time|each time|whenever|got|gets|gave|given|received|injected|took|taken|had|has|from|to|with|on|by|of)\b/giu;
+const WANTED = /(?<!\p{L})(?:(?:ال)?جرع\S*|كم|قديش|[بنتي]{1,2}ا?عطي\S*|اعطي(?:ه|ها|هم|له|لها)?|علاج\S*|[بن]*عالج\S*|بد[ينهك]\S*|[بن]*ستخدم\S*|[بن]*ستعمل\S*|[بن]*(?:بد|بلش)ا|بي?نفع|بت?[يا]?قدر|ممكن|بصير|امن|احسن|افضل|انسب|شو|ايش|اول|ولا|لازم(?:ه|ها)?|مكتوب\S*|انوصف\S*|بديل|الترياق|عادي)(?!\p{L})|\b(?:dos(?:e|es|age|ing)|how much|give|giving|start|treat\w*|use|using|can|may|should|could|safe|what|which|first|or|prescribed|need\w*|antidote|instead|alternative)\b/giu;
+const DID = /^[^،,.؟?\n]{0,14}?(?:(?<!\p{L})(?:ب(?:ي|ت)?|ي|ت)?(?:عمل|سبب|خلا)\p{L}*|\b(?:made|gave|gives|makes|caused?s?|sent|put)\b|[\s-](?:induced|reaction)|(?:حساسي|تحسس|allerg))|^\s*[-–:]\s|^[^؟?\n]{0,40}?(?<!\p{L})و?(?:صار|طلع|نفخ|ورم|وقع|دار|تخربط|انخنق|راح)\p{L}*/iu;
+const FORBID = /ممنوع|منع|[يت]قرب|(?:مش|ما) لازم|حذر\p{L}*|بلاش|\b(?:avoid|cannot|can't|never|forbid\w*|not allowed|told (?:not|never)|stay away|keep away)\b/iu;
+// too much of a drug, or bleeding on it, is no allergy to it; and a sting, a nut or a snake is a cause of its own
+const TOXIC = /overdos|too much|too many|toxic|poison|antidote|intoxicat|جرع\S* (?:زايد|زياد|عالي|كبير)\S*|كميه كبير\S*|تسمم|ترياق|\d+\s*(?:حبه|حبات|pills|tablets)|بالغلط/iu, BLEED = /bleed\w*|h(?:a)?emorrhag\w*|نزيف|بينزف|نزف/iu;
+const CAUSE = /(?:لسع|لدغ|قرص)\S*|نحل[هة]|دبور|افع[يا]|عقرب|فستق|مكسرات|(?<!\p{L})بيض(?!\p{L})|سمك|جمبري|حليب|لاتكس|\b(?:latex|bee|wasp|stings?|stung|snakes?|scorpion|peanuts?|nuts?|eggs?|shellfish|shrimp|fish|seafood|milk|food)\b/iu;
+// → how the question speaks of the drug at `at`..`end`: 'did' (it did it, or is forbidden to him), 'took', 'ask' or ''
+export function roleAt(s, at, end) {
+  let from = 0; for (const m of s.slice(0, at).matchAll(/[،,؛;:.؟?!\n]/g)) from = m.index + 1;
+  const pre = s.slice(Math.max(from, at - 60), at), post = s.slice(end, end + 60).split(/[،,؛;.؟?!\n]/)[0], last = (re) => { const m = Array.from(pre.matchAll(re)).pop(); return m && pre.slice(m.index + m[0].length).trim().split(/\s+/).filter(Boolean).length <= 5 ? m.index : -1; };
+  if (DID.test(post) || FORBID.test(pre)) return 'did';
+  const t = last(TAKEN), w = last(WANTED);
+  // «dose of X», «alternative to X»: «of» and «to» are of the asking word before them
+  if (w >= 0 && (w > t || /^(?:of|to|with|on|from|من|علي|مع)$/i.test((pre.slice(t).match(/^\S+/) || [''])[0]) && pre.slice(w, t).trim().split(/\s+/).length <= 3)) return 'ask';
+  if (/^\s*(?:ولا|او|or|first|اول|dos\w*|جرع\S*)(?!\p{L})/iu.test(post)) return 'ask';
+  return t >= 0 ? 'took' : '';
+}
 // stem: the question without its options, where a gentamicin is no drug he took (2026-12-25)
 export function tellAllergy(q, j, stem = q) {
-  const s = ar(stem).trim(); let to = ar((j && j.to) || '').trim();
+  const s = ar(stem).trim(), to = ar((j && j.to) || '').trim(), word = ar((j && j.word) || '').trim();
   if (!s || !to || /^(?:none|empty|no)$/.test(to)) return;
-  // nothing here that the code knows as a drug or an allergy: a brand has its word in the question, or it was made up (2026-12-25: a
-  // question on bloody diarrhea was read as an NSAID allergy)
-  const word = ar(j.word || '').trim();
-  if (!mayBeAllergic(stem) && !(word.length > 2 && s.includes(word))) return;
-  // «what is the dose of levofloxacin?», «can he take ibuprofen?»: the one drug it asks about, and nothing that happened (2026-12-27: read as
-  // an allergy to it, and the right dose was taken out); «بعطيه aspirin؟» too (2026-12-30: «paracetamol for his aspirin allergy», for a boy with a fever)
-  if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /جرع|\bdos(?:e|es|age|ing)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بصير|ممكن|امن|(?:[بنتي]{1,2}ا?|ا)عطي(?:ه|ها|هم|له|لها)?)(?!\p{L})|\b(?:can|may|is|safe|should|do i give)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
-  // «why does amoxicillin treat influenza?»: one drug, asked about as a subject, and nobody who took it (2026-12-28: «no alternative for the penicillin allergy»)
-  if (new Set(found(s).map((d) => d.id)).size === 1 && !STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /^(?:طيب |و)?(?:ليش|ليه|لماذا|كيف|شو يعني|ما هو|ما هي|why|how|what is|what does|does)(?!\p{L})/iu.test(s) && !/اخد|اخذ|شرب|بلع|انعط|عطو|مريض|عمر|ممنوع|منع|\b(?:patient|took|taken|taking|given|gave|he|she|his|her|my|avoid|cannot|told)\b/i.test(s)) return;
-  // «K 6.2 وبياخد lisinopril، شو نعمل؟»: a drug he is on, with nothing told of a reaction (2026-12-27: «no alternative for his ACE inhibitor allergy»)
-  if (!STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && /(?<!\p{L})(?:و?(?:بي|بت|ي|ت)اخد\S*|ماشي\S* علي?|علي)(?!\p{L})|\b(?:on|takes?|taking|receiv\w+|using)\b/iu.test(s) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s)) return;
-  // «prescribed clarithromycin», «can he take cefazolin?»: the drug he is to take is not the one that harmed him (2026-12-27)
-  const next = new Set(found(s).filter((d) => { const m = s.slice(Math.max(0, d.at - 45), d.at).match(/(?:\b(?:can|may|should|could|is|prescribed|started on)\b|(?<!\p{L})(?:بي?نفع|بت?[يا]?قدر|بنعطي|انوصف\S*|انكتب\S*|وصفوله|كتبوله))((?:\s+\S+){0,3})\s*$/iu); return m && !STORY.test(m[1]) && !bad(m[1]); }).map((d) => d.id));
-  if (next.size && !/ممنوع|cannot|can't|not allowed/i.test(s)) { const l = found(to); const kin = new Set(found(s).filter((d) => next.has(d.id)).flatMap((d) => famsOf(d.w))), all = found(s).filter((d) => !next.has(d.id)).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w)));
-    const his = (d) => next.has(d.id) || (d.cls && kin.has(d.id.slice(6)) && !all.includes(d.id.slice(6)));
-    if (l.length && l.every(his)) return; to = l.filter(his).reduce((t, d) => t.replace(d.cls || d.w, ' '), to); }
-  // «clarithromycin ولا moxifloxacin؟»: the drugs he chooses between, and nothing told of a reaction (2026-12-30: «he is allergic to the macrolides»)
-  if (!STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s) && found(s).length > 1 && new RegExp('(?<!\\p{L})(?:ولا|او|or)(?!\\p{L})', 'iu').test(s.slice(found(s)[0].at, found(s)[found(s).length - 1].at))) return;
-  const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
-  found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
+  const famIn = Object.keys(FAMS).flatMap((k) => { const m = s.match(FAMS[k][0]); return m ? [{ id: 'class ' + k, at: m.index, end: m.index + m[0].length, f: [k] }] : []; });
+  const all = [...found(s).map((d) => ({ id: d.id, at: d.at, end: d.end, w: d.w, f: d.cls ? [d.id.slice(6)] : famsOf(d.w) })), ...famIn];
+  const ds = found(to), fams0 = new Set([...Object.keys(FAMS).filter((k) => FAMS[k][0].test(to)), ...ds.flatMap((d) => famsOf(d.w))]), ids0 = new Map(ds.filter((d) => !d.cls).map((d) => [d.id, d.w]));
+  if (!fams0.size && !ids0.size) return;
+  let mine = all.filter((d) => ids0.has(d.id) || d.f.some((k) => fams0.has(k)));
   // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question
-  const inQ = new Set([...found(s).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w))), ...Object.keys(FAMS).filter((k) => FAMS[k][0].test(s))].filter((k) => FAMS[k]));
-  if (fams.size && inQ.size && !Array.from(fams).some((k) => inQ.has(k))) { if (inQ.size > 1) return; fams.clear(); ids.clear(); inQ.forEach((k) => fams.add(k)); }
+  if (!mine.length && fams0.size) { const k = new Set(all.flatMap((d) => d.f)); if (k.size === 1) { mine = all.filter((d) => d.f.length); fams0.clear(); ids0.clear(); k.forEach((x) => fams0.add(x)); } else if (k.size) return; }
+  // a brand no list has: the word of the question that names it, and never the nut or the wasp
+  if (!mine.length && word.length > 2 && s.includes(word) && !CAUSE.test(word) && !ALLERGIC.test(word) && !all.some((d) => d.w && s.indexOf(word) < d.end && s.indexOf(word) + word.length > d.at)) mine = [{ at: s.indexOf(word), end: s.indexOf(word) + word.length, f: [...fams0] }];
+  if (!mine.length) return;
+  const risk = (d) => d.f.some((k) => ['pen', 'ceph', 'sulfa'].includes(k)), x = yes(s), told1 = ALLERGIC.test(x.replace(/anaphyla\w*/gi, ' ')), skin = RASH.test(x) || SWELL.test(x) || /\bhives?\b|urticari|شري/i.test(x), sign = told1 || skin || bad(s), quote = ar(j.quote || '').trim(), said = quote.length > 3 && s.includes(quote) && s.replace(quote, '').length > 8;
+  // «penicillin upset her stomach»: what the model copied stands right after the drug, in words no list has
+  const hurt = mine.map((d) => { const r = roleAt(s, d.at, d.end); return { ...d, r: r || (said && !/did(?:n't| not) (?:work|help)|no better|ما (?:تحسن|نفع|ساعد|استفاد)/iu.test(quote) && s.slice(d.end).trim().startsWith(quote) ? 'did' : risk(d) && (sign || said) ? 'took' : '') }; }).filter((d) => d.r && d.r !== 'ask');
+  if (!hurt.length) return;
+  const did = hurt.some((d) => d.r === 'did'), risky = hurt.some(risk);
+  if (!told1 && !skin && (TOXIC.test(s) || BLEED.test(s))) return;
+  if (CAUSE.test(s) && !did && !(risky && sign)) return;
+  // only taken: something has to have come of it, in the words the code knows, or in those the model copied from beside it
+  if (!did && !sign && !said && !risky) return;
+  // a drug he is given for the sign comes after it, with nothing that says «from it»: «وجهه نفخ واعطيناه epinephrine»
+  if (!did && !risky) { const at = sign ? (x.match(SIGNS) || x.match(SWELL) || x.match(RASH) || [''])[0] : '', p = at ? s.indexOf(at) : -1; if (p >= 0 && hurt.every((d) => d.at > p && !/(?<!\p{L})(?:بعد|لما|كل ما|من|بسبب|علي|عال)(?!\p{L})|\b(?:after|when|once|time|from|to|with|on|by)\b/iu.test(s.slice(p, d.at)))) return; }
+  // of a list («penicillin and other beta-lactams (cephalosporins)») only what he had
+  const kept = new Set(hurt.flatMap((d) => d.f)), fams = new Set([...fams0].filter((k) => kept.has(k))), ids = new Map([...ids0].filter(([id]) => hurt.some((d) => d.id === id) || !all.some((d) => d.id === id)));
   if (!fams.size && !ids.size) return;
   // «mild» opens the neighbouring family, so it needs his own words, with no sign in them
-  const quote = ar(j.quote || '').trim(), mild = j.how === 'mild' && quote.length > 5 && s.includes(quote) && !bad(quote);
+  const mild = j.how === 'mild' && quote.length > 5 && s.includes(quote) && !bad(quote);
   if (told.size > 200) told.delete(told.keys().next().value);
   told.set(ar(q).trim(), { fams, ids, grade: j.how === 'severe' ? 'severe' : mild ? 'mild' : '' });
 }
@@ -211,6 +233,7 @@ export function ifParts(a) {
   ls.forEach((l) => { const x = ar(l).replace(/(?:culture|مزرع|زراع|بكتيريا|susceptib)[^.\n]{0,60}?حساس\S*|حساس\S*(?=[^.\n]{0,30}(?:culture|مزرع|زراع|بكتيريا))/giu, ' '); if (ALLERGIC.test(x)) on = !/(?<!\p{L})و?(?:ما (?:عنده|معه|في|عندها|معها)|بدون|بلا|no|not|without|isn't)\s+(?:\S+\s+){0,2}?(?:ال)?(?:حساسي|متحسس|allerg)/iu.test(x); (on ? two : one).push(l); });
   return one.join('').trim() && two.length ? [one.join('\n').trim(), two.join('\n').trim()] : null;
 }
+const HIT = /\bHIT\b|heparin[- ]induced thrombocytop|(?:نقص|هبوط)\S* (?:ال)?صفائح[^.\n]{0,30}(?:heparin|هيبارين)/i, HAD_HIT = /(?:صار|طلع|عنده|عندها|معه|معها|مريض|اخد)(?!\p{L})|\b(?:patient|he|she|has|had|got|developed|history)\b/iu;
 export function allergyOf(q) {
   const s = ar(q), ids = new Set(), fams = new Set(), names = [];
   let grade = '';
@@ -244,9 +267,12 @@ export function allergyOf(q) {
     if (x.unread && grade === 'mild' && !/خفيف|بسيط|\bmild\b|\bminor\b/iu.test(s)) grade = '';
     grade = grade === 'severe' || x.grade === 'severe' ? 'severe' : x.grade || (had ? grade : '');
   });
+  // HIT keeps every heparin from him, and is told by its own name: it is no «heparin allergy» (owner, 2026-12-30)
+  const hit = HIT.test(q) && HAD_HIT.test(s);
+  if (hit) { ['heparin', 'enoxaparin', 'dalteparin', 'tinzaparin'].forEach((w) => ids.add(idOf(w))); names.splice(0, names.length, ...names.filter((n) => !/heparin|parin$/i.test(n))); }
   const severe = grade === 'severe';
   // near: the family next to it is no option, since the reaction was severe or nobody said what it was
-  return { ids, fams, severe, near: grade !== 'mild', any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
+  return { ids, fams, severe, hit, near: grade !== 'mild', any: ids.size + fams.size > 0, name: (en) => [...Array.from(fams).map((k) => (en ? `${FAMS[k][3]} allergy` : `لحساسية ${FAMS[k][2]}`)), ...(hit ? [en ? 'HIT (heparin-induced thrombocytopenia)' : 'لمريض صار معه HIT من الـ heparin'] : []), ...(fams.size ? [] : names.map((n) => (en ? `${n} allergy` : `لحساسية الـ ${n}`)))] };
 }
 // the drug itself or one of its family; a member of another family is not («penicillin» and a cephalosporin)
 export const isAllergen = (al, d) => al.ids.has(d.id) || Array.from(al.fams).some((k) => inFam(k, d.w));

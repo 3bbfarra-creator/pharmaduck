@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { inFamily, ar, folkOf, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
+import { inFamily, ar, folkOf, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, roleAt, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 import { notForHer, nearTerm } from './duckKeep.js';
@@ -456,7 +456,7 @@ export const isBanLine = (l) => /^⛔ /.test(l);
 export function banFirst(q, a) {
   const s = ar(q), al = allergyOf(q), en = !/[\u0600-\u06FF]/.test(q);
   if (!al.any || optionsLike(q)) return a;
-  const asked = found(s).filter((d) => { if (d.cls) return false; const cut = Math.max(0, d.at - 50), cue = Array.from(s.slice(cut, d.at).matchAll(WANTS)).pop(); return cue && !/حساس|تحسس|allerg/i.test(s.slice(cut + cue.index, d.at)); });
+  const asked = found(s).filter((d) => { if (d.cls) return false; const cut = Math.max(0, d.at - 50), cue = Array.from(s.slice(cut, d.at).matchAll(WANTS)).pop(); return cue && !(/^و?[اأ]?خد|took|taken/i.test(cue[0]) && roleAt(s, d.at, d.end) !== 'ask') && !/حساس|تحسس|allerg/i.test(s.slice(cut + cue.index, d.at)); });
   const d = asked.find((x) => isAllergen(al, x)) || (al.severe ? asked.find((x) => crossOf(al, x.w).length) : null);
   if (!d) return a;
   // a reader's «beta-lactams» brings the families beside it in too: cephalexin is not «of the same family» as penicillin
@@ -467,7 +467,7 @@ export function banFirst(q, a) {
   const at = ls.findIndex((l) => l.trim() && !/^(?:من الإنترنت:|From the web:)/.test(l)), its = ls.findIndex((l) => isBanLine(l) || (roles(l).some(([me, r]) => me && r === 'ban') && (/\[\d/.test(l) || /^(?:انتبه|Note): /.test(l)) && l.length < 320));
   // a line that offers it, and nothing else, goes
   const offers = (l) => { const r = roles(l); return !/^(?:انتبه|Note): /.test(l) && r.some(([me, x]) => me && x !== 'ban') && !r.some(([me, x, c]) => !me && !c && x !== 'ban') && (/\d\s*(?:mg|g|ملغ|غم)\b/i.test(l) || r.some(([me, x]) => me && x === 'offer') || /مقترح|suggested|العلاج\s*:/i.test(l)); };
-  const top = its >= 0 ? ls[its].replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '') : same
+  const top = its >= 0 ? ls[its].replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '') : al.hit && /parin$/i.test(w) ? (en ? `⛔ ${w} is not given: he had HIT (heparin-induced thrombocytopenia).` : `⛔ ما بنعطيه ${w}: صار معه HIT من الـ heparin.`) : same
     ? (en ? `⛔ ${w} is not given: the patient has ${al.severe ? 'a severe ' : 'a '}${al.name(true)[0]}, and it is ${al.ids.has(d.id) ? 'the drug itself' : 'of the same family'}.` : `⛔ ما بنعطيه ${w}: عنده ${al.name(false)[0].replace(/^ل/, '')}${al.severe ? ' (شديدة)' : ''}، وهو ${al.ids.has(d.id) ? 'نفس الدوا' : 'من نفس العيلة'}.`)
     : en ? `⛔ ${w} is not given in a severe ${al.name(true)[0]} unless the doctor decides so: the two families are close.` : `⛔ ما بنعطيه ${w} مع ${al.name(false)[0].replace(/^ل/, '')} الشديدة إلا بقرار الطبيب: العيلتين قراب من بعض.`;
   ls = ls.filter((l, i) => i !== its && (i < at || !offers(l)));

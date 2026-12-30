@@ -182,7 +182,8 @@ export function newIn(a, add, q = '', plain = false) {
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
     const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
     // «no, he cannot take it» a second time, from the same source, with no number of its own (owner, 2026-12-30)
-    if (saysYN(l) && saysYN(l) === saysYN(a) && [...subsOf(t)].every((x) => drugs.has(x)) && refs(l).every((x) => a.includes(x)) && !(t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x))) return false;
+    const yn = saysYN(l) || (BAN.test(ar(t)) ? 'n' : '');
+    if (yn && yn === saysYN(a) && refs(l).length && [...subsOf(t)].every((x) => drugs.has(x)) && refs(l).every((x) => a.includes(x)) && !(t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x))) return false;
     if (q && words(t).length && ((BAN.test(ar(t)) && !BAN.test(ar(a))) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
     // for a dose or a patient too: the same drugs from the same source, and no new number or ban (2026-12-27)
     if (plain && refs(l).length && refs(l).every((x) => a.includes(x)) && [...subsOf(t)].every((x) => drugs.has(x)) && !(BAN.test(ar(t)) && !BAN.test(ar(a))) && words(t).filter((x) => has.has(x)).length >= Math.max(4, words(t).length * 0.4)) return false;   // the whole answer came twice (2026-12-28)

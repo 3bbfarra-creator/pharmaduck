@@ -3483,6 +3483,7 @@ await item(274, '«do I give him aspirin?» is no allergy to aspirin, and an NSA
   const S = (q) => K.adopted(q).filter((d) => d.i === 'w-hfn'), tell = (q, a) => S(q).length ? K.tellSafe(q, a, S(q)) : 'none';
   const en = 'My father has heart failure, can he take diclofenac for his back?', arq = 'أبوي قلبه ضعيف، بيقدر ياخد فولتارين؟';
   return all({ boy: !al('أخوي عمره 8 سنين وحرارته عالية، بعطيه aspirin؟', 'aspirin'), her: !al('بنتي مريضة، نعطيها ibuprofen؟', 'ibuprofen'), en: !al('My son has a fever, do I give him aspirin?', 'aspirin'),
+    take: ['أنا حامل بالشهر الرابع وعندي صداع، بقدر آخد paracetamol؟', 'راسي بيوجعني، ممكن اخد paracetamol؟', 'عادي آخد paracetamol وأنا برضّع؟', 'بينفع آخد paracetamol قبل النوم؟', 'بصير اخد paracetamol مع القهوة؟'].every((x) => !al(x, 'paracetamol')),
     real: al('نفخ وجهه من الـ aspirin، بعطيه aspirin؟', 'aspirin') && al('أخوي عنده حساسية من aspirin، بعطيه aspirin؟', 'aspirin') && al('اعطيته aspirin وصار يهرش، بعطيه aspirin؟', 'aspirin') && al('مرة اخد aspirin وتخربط، بعطيه aspirin؟', 'aspirin') && al('aspirin بيعمله هرش، بينفع؟', 'aspirin') && al('وجهه بينفخ على aspirin، بعطيه؟', 'aspirin'),
     soft: /should be avoided/.test(tell(en, 'He should not take diclofenac for his back without checking with his doctor.')), arab: /بيتجنّب/.test(tell(arq, 'أحسن ما ياخد diclofenac بدون ما يسأل الدكتور.')) && /بيتجنّب/.test(tell('مسكن لمريض قصور قلب', 'Paracetamol مناسب [1].')),
     said: !tell(en, 'No. NSAIDs should be avoided in heart failure [1].') && !tell(arq, 'لأ، diclofenac ممنوع لمريض قصور القلب [1].') && !tell(arq, 'لأ، لازم يتجنب الـ NSAIDs [1].'),
@@ -3494,9 +3495,18 @@ await item(275, 'a «no» is said once, a «yes» stands first, and nothing on a
   const a = 'لا، ما تدي أبوك Voltaren (diclofenac) وهو قلبه ضعيف [10]. الـ NSAIDs لازم نتجنبها بمريض heart failure لأنها بتزيد احتباس الصوديوم والسوائل [10].';
   const en = 'Answer: No, diclofenac should be avoided in heart failure [1].';
   return all({ twice: !newIn(a, 'لأ، ما بيقدر ياخد Voltaren (diclofenac) لأنه عنده heart failure، والـ NSAIDs لازم نتجنبها [10]. وممكن تفاقم فشل القلب [10].', q),
+    ban: !newIn(a, 'بنتجنّب NSAIDs لمريض قصور القلب [10]. وبعدين الـ diclofenac نفسه من الـ NSAIDs اللي بتتجنب بالـ heart failure [10].', q),
     more: !!newIn(a, 'لأ، والجرعة القصوى لغيره 150 mg [10].', q) && !!newIn(a, 'لأ، ولا الـ pioglitazone بينفعه [10].', q) && !!newIn(a, 'لأ، بيضعّف مفعول المدرات عنده [4].', q) && !!newIn(a, 'إيوه، بيقدر ياخد paracetamol [10].', q),
     yn: saysYN('**Answer:** No, avoid') === 'n' && saysYN('إيوه، مناسب') === 'y' && saysYN('لأ، ممنوع') === 'n' && !saysYN('انتبه') && !saysYN('لا يوجد دليل') && !saysYN('Note it') && !saysYN('لازم') && !saysYN('الجواب بالتفصيل'),
     note: G.verdict('Heart failure, can he take diclofenac?', en) && G.noNotes(`${en}\nA drug that does not suit heart failure was left out.\nA drug with no source that speaks of heart failure was left out.`) === en });
+});
+
+await item(276, 'a small model that reads the treatment, an overdose or a sting as a drug allergy is not believed; a real allergy, in any words, still is (test/allergy.json: wrong readings on purpose; owner, 2026-12-30)', async () => {
+  const F = await import('../src/duckFamily.js'), G = await import('../src/duckGroup.js'), { no, yes } = JSON.parse(fs.readFileSync(new URL('./allergy.json', import.meta.url), 'utf8')), out = [];
+  for (const [q, to, quote, word] of no) { F.tellAllergy(q, { to, word: word || to, quote, how: 'severe' }, q); if (F.allergyOf(q).any) out.push(`invented ${to}: ${q}`); }
+  for (const [q, to, id, how, quote, word] of yes) { F.tellAllergy(q, { to, word: word || to, quote, how }, q); const a = F.allergyOf(q); if (!(a.fams.has(id) || a.ids.has(id)) || a.ids.has('adrenaline')) out.push(`lost ${to}: ${q}`); }
+  const hit = 'Patient developed HIT on day 6 of heparin. Can we switch to enoxaparin?', epi = 'أخد amoxicillin وصار معه anaphylaxis، كم جرعة epinephrine؟';
+  return (!out.length && all({ hit: /^⛔ Enoxaparin is not given: he had HIT/.test(G.banFirst(hit, 'Use enoxaparin [1].')), word: !F.allergyOf(hit).name(true).some((n) => /allergy/.test(n)), about: !F.allergyOf('What drugs treat heparin-induced thrombocytopenia?').any, epi: /^Epinephrine/.test(G.banFirst(epi, 'Epinephrine 0.01 mg/kg IM [1].')) })) || out.join('\n') || 'the ban';
 });
 
 const bad = rows.filter((r) => !r[2]);
