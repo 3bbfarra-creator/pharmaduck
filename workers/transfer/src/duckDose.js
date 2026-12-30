@@ -119,7 +119,10 @@ export const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim 
 
 /* ---------- the sources ---------- */
 // texts: [{ h, t, own }]; own: the student's words, where the drug may be written any way («أموكسيسيلين»)
-function readSources(texts) {
+// a dose that a source gives only to prevent the illness («daily prophylaxis: cephalexin 250-500 mg nightly», told to a woman who has it, 2026-12-30)
+export const PREVENTS = /prophyla|prevent|suppressi|وقاي/i;
+const TREATS = /\btreat|therap|علاج/i;
+function readSources(texts, treat = false) {
   return texts.map((x) => {
     // a page's text comes in pieces: «200 mg to 700 [...] mg once daily»
     const rows = (x.own ? String(x.t || '') : unitize(x.t)).replace(/(\d)\s*\[\.\.\.\]\s*(?=(?:mg|mcg|g)\b)/gi, '$1 ').split(/\n|؛|;/), title = drugsOf(String(x.h || '')).map((d) => d.w);
@@ -128,7 +131,7 @@ function readSources(texts) {
       const dr = drugsOf(r).map((d) => d.w);
       // a web page's table, all in one line: whose column an amount is in is not known, and «24 hours |» is how often
       const grid = /-{3}\s*\|/.test(r), sr = digits(r), every = grid && /interval|frequency/i.test(sr);
-      const ds = dosesOf(r).map((d, i, l) => {
+      const ds = dosesOf(r).filter((d) => { if (!treat || x.own) return true; const s = digits(r).split(/(?<=\.)\s/).reduce((o, y) => (o.at > d.at ? o : { at: o.at + y.length + 1, y }), { at: 0, y: '' }).y; return !PREVENTS.test(s) || TREATS.test(s); }).map((d, i, l) => {
         const h = every && !d.keys.length ? sr.slice(d.end, i + 1 < l.length ? l[i + 1].at : d.end + 60).match(/\|\s*(\d{1,2})\s*(?:h(?:ou)?rs?|h)\s*\|/i) : null;
         return { ...d, ...(h ? { keys: [h[1]] } : {}), ...(grid ? { form: null } : {}), drugs: grid && dr.length > 1 ? dr : d.drugs.length ? d.drugs : [...last, ...title] };
       });
@@ -261,10 +264,10 @@ function workedOut(line, have) {
   return out;
 }
 // texts: every source of the answer ({ h, t }), and the student's own words ({ t, own: 1 }) · en: an English answer
-export function doseGuard(a, texts, { web = false, whole = false, bare = false } = {}) {
+export function doseGuard(a, texts, { web = false, whole = false, bare = false, treat = false } = {}) {
   const lines0 = String(a).split('\n').filter((l) => !isDoseNote(l));
   const had = String(a).split('\n').find(isCutNote) || '';
-  const src = readSources(texts), qDrugs = texts.filter((x) => x.own).flatMap((x) => drugsOf(String(x.t)).map((d) => d.w));
+  const src = readSources(texts, treat), qDrugs = texts.filter((x) => x.own).flatMap((x) => drugsOf(String(x.t)).map((d) => d.w));
   const have = new Set(texts.flatMap((x) => (digits(`${x.h || ''} ${x.t || ''}`).match(/\d+(?:,\d{3})*(?:\.\d+)?/g) || []).map(plain)));
   // the student's file may be about a drug no list knows («Zelvorane», owner, 2026-12-23): its 40 mg was taken for the next line's
   // clarithromycin and cut. A name of his question that is in his file is that drug

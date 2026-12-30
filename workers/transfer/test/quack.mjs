@@ -1017,6 +1017,15 @@ await item(263, 'Kado writes a risky and a hard question and Groq reads it; a ca
   return all({ risky: out.risky.by === 'kado' && out.risky.read, hard: out.hard.by === 'kado', card: !out.card.n, file: !out.file.n }) === true || JSON.stringify(out);
 });
 
+await item(267, 'a dose told only for prevention is no dose for one who has the infection; a long reply of Kado with no source number goes to the next model (2026-12-30)', async () => {
+  const P = 'Regimens for daily prophylaxis includes trimethoprim 100 mg at night, or cephalexin 250-500 mg nightly.', A = 'Cephalexin 250-500 mg nightly [1].';
+  const g = (q, t, treat) => Ds.doseGuard(A, [{ h: 'UTI', t }, { t: q, own: 1 }], { web: true, treat }).cut;
+  const g0 = globalThis.fetch, ids = near(/nitrofurantoin/i).slice(0, 3), long = 'الـ nitrofurantoin ممنوع مع نقص G6PD لأنه بيكسّر الدم. '.repeat(6);
+  globalThis.fetch = async (u, o = {}) => (/kado\.so/.test(String(u)) ? json({ choices: [{ message: { content: JSON.stringify({ answer: long }) } }] }) : g0(u, o));
+  let r; try { r = await ask({ q: 'مريض عنده نقص G6PD، بينفع nitrofurantoin؟', ids }, { main: 'الـ nitrofurantoin ممنوع مع نقص G6PD [1].' }, { KADO_API_KEY: 'k' }); } finally { globalThis.fetch = g0; }
+  return all({ cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
+});
+
 // «امتحن Quack» as a student (owner, 2026-12-23)
 await item(52, 'the exam goes the student\'s way, says what each model did, uses nobody\'s allowance and keeps nothing; a student cannot ask for it', async () => {
   const q = 'كيف بيشتغل omeprazole؟', ids = near(/omeprazole/i).slice(0, 3), EXAM = [];

@@ -41,7 +41,7 @@ import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
-import { noHeads, doseGuard, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
+import { noHeads, doseGuard, PREVENTS, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
 import { ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
@@ -623,12 +623,14 @@ async function askKado(P, key, who, prompt, sys, max, wait) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, 'x-kado-web-search': 'off' },
     body: JSON.stringify({ model: 'kado', safety_identifier: who, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }], temperature: 0.2, max_tokens: max + 200,
-      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: { type: 'object', properties: { answer: { type: 'string', description: 'the whole reply, as the rules ask for it' } }, required: ['answer'], additionalProperties: false } } } }),
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: { type: 'object', properties: { answer: { type: 'string', description: 'the whole reply, as the rules ask for it. Every sentence that comes from a numbered passage ends with the number of that passage in square brackets, like [2]' } }, required: ['answer'], additionalProperties: false } } } }),
     signal: AbortSignal.timeout(wait),
   });
   if (r.status === 429) { kadoOut.set(who, Date.now() + Math.min(24 * 3600, Math.max(60, +r.headers.get('retry-after') || 0)) * 1000); throw new Error(`kado full for this person ${(await r.text()).slice(0, 80)}`); }
   const t = String((((((await jsonOf(r, P.name)).choices || [])[0] || {}).message || {}).content || ''));
-  try { return String(JSON.parse(t).answer || '').trim(); } catch (e) { return ''; }   // cut short, or not in the schema: no answer
+  let a = ''; try { a = String(JSON.parse(t).answer || '').trim(); } catch (e) { /* cut short, or not in the schema: no answer */ }
+  // a question of several parts came back right and with no source's number: its doses were cut as unsourced (2026-12-30). The next model writes it
+  return /^\[1\] /m.test(prompt) && a.length > 200 && !/\[\d/.test(a) && !/^(?:مش موجود|not in the|\[)/i.test(a) ? '' : a;
 }
 // a 429 of Kado is mostly this person's (his own day, or a new person once the day's places are taken), so it rests for him alone: whoever has a place goes on
 const kadoOut = new Map();   // person → until when
@@ -1143,6 +1145,8 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     if (!(await take(env, m, dayOf(m, day), capOf(env, m)))) return no(m, 'day used', 'day');
     heft(env, m.id, sys || SYSTEM, prompt);
     const at = Date.now(), live = opt.draft && opt.draft.of(m.id);
+    // each request with what it was for, when it began and what came of it: goes back with `tk`, for measuring
+    const row = { id: m.id, job: String(sys || prompt).slice(0, 40), at }; if (env.U) (env.U.log ||= []).push(row);
     try {
       let a;
       // this model is down, not the provider: its next stand-ins (one, or `tries`)
@@ -1158,9 +1162,11 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
           if (!model || (img && !SEES.test(model)) || (big && !LONG.test(model))) break;
         }
       }
+      Object.assign(row, { ms: Date.now() - at, r: a ? (won ? 'late' : 'ok') : 'empty' });
       if (a) return { a, by: m.id, p: kinOf(m) };
       no(m, 'empty', 'empty');
     } catch (e) {
+      Object.assign(row, { ms: Date.now() - at, r: ranOf(e) });
       no(m, `${Date.now() - at} ms: ${String((e && e.message) || e).slice(0, 120)}`, ranOf(e), String((e && e.message) || e).slice(0, 120));
       // no answer in 30 s: the next questions don't wait for it too
       if (e && e.name === 'TimeoutError' && max <= DECK_MAX && model) sick.set(m.p + ':' + model, Date.now() + SICK);
@@ -1454,7 +1460,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   a = String(a).split('\n').filter((l) => !isWeightLine(l)).join('\n');
   a = a.replace(/[ \t]*(?:كل|every)\s*0+\s*(?:ساع\S*|hours?|h)(?![\p{L}])/giu, '');   // a label's empty cell
   if (!mcq && !page) a = matchRow(a, secs, full);
-  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked), bare: !mcq && !page && !web && doseAsked(asked) });
+  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked), bare: !mcq && !page && !web && doseAsked(asked), treat: !page && illsOf(asked).length > 0 && !PREVENTS.test(asked) && !/متكرر|بترجع|recurr/i.test(asked) });
   if (!mcq && !page && !own) { const h = hisOwn(g.a, full); if (h.cut) g.a = h.a; }
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
@@ -1732,7 +1738,7 @@ export async function duck(path, body, env1, now, ip, origin) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
-    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
+    if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
     if (!inner) { saveNeurons(env, now, !!r && r[0] === 200 && !!(env.U.how || (path === '/duck/ask' && env.U.kind === 'ask' && !(body.batch > 0)))); await saveUse(env, r, now); }
