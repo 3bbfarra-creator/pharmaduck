@@ -5,7 +5,7 @@ import { ar, allergyOf, isAllergen, found, roleAt } from './duckFamily.js';
 import { groupsOf, illsOf } from './duckGroup.js';
 import { weightOf } from './duckWeight.js';
 import { subsOf } from './duckNames.js';
-import { ageDays } from './duckKeep.js';
+import { ageDays, SNAKE } from './duckKeep.js';
 import { digits } from './duckTrust.js';
 import { optionsOf } from './duckParts.js';
 
@@ -28,6 +28,17 @@ const T = {
         w ? `**لوزن ${n2(w)} kg:** 0.01 mg/kg × ${n2(w)} kg = ${n2(0.01 * w)} mg${0.01 * w > 0.5 ? '، يعني 0.5 mg (الحد الأقصى)' : ''} = ${n2(d)} mL من تركيز 1 mg/mL (1:1000) [${n}].${kid && w > 30 ? ` ونشرة الـ FDA بتكتبها 0.3–0.5 mg من وزن 30 kg [${n + 1}].` : ''}` : kid ? `- إذا الوزن مش معروف، بالعمر: 0.15 mg لعمر 1–5 سنين، و0.3 mg لعمر 6–12 سنة [${n}].` : `- البالغ والمراهق: 0.5 mg = 0.5 mL من تركيز 1 mg/mL (1:1000) [${n}]. ونشرة الـ FDA بتكتبها 0.3–0.5 mg [${n + 1}].`,
         `- وين: بعضلة الفخذ من برّا بالنص (anterolateral thigh) [${n}].`, `- بتتكرر كل 5–15 دقيقة إذا ما تحسن [${n}].`,
         `- مضادات الهستامين والكورتيزون خط تاني، وما بيحلّوا محله [${n}].`, ...(had ? [`- الـ ${had} وعيلته ما بينعطوا إله مرة تانية.`] : []), 'اطلبوا الإسعاف فوراً.'];
+  } },
+  'w-mtx': { drugs: ['methotrexate'], when: (q) => /rheumat|\bRA\b|روماتو|رماتو|psoria|صدفي/i.test(ar(q)) && !KID.test(ar(q)) && !weightOf(q) && !TOX.test(ar(q)), say(q, n, en) {
+    const ps = /psoria|صدفي/i.test(ar(q)), d = ps ? '10–25 mg' : '7.5 mg';
+    return en ? [`**Methotrexate in ${ps ? 'psoriasis' : 'rheumatoid arthritis'}: ${d} by mouth once a WEEK**${ps ? '' : ' to start, then adjusted to the response'} [${n}].`, `- Never once a day: daily use by mistake has caused deaths [${n}].`, `- Over 20 mg a week the risk of serious harm rises, such as myelosuppression [${n}].`, `- Contraindicated in pregnancy [${n}].`]
+      : [`**الـ methotrexate للـ ${ps ? 'psoriasis' : 'rheumatoid arthritis'}: ${d} بالفم مرة بالأسبوع**${ps ? '' : ' كبداية، وبعدها بتتعدل حسب الاستجابة'} [${n}].`, `- مش كل يوم أبداً: أخذه يومياً بالغلط سبّب وفيات [${n}].`, `- فوق 20 mg بالأسبوع بيزيد خطر الأضرار الشديدة، زي الـ myelosuppression [${n}].`, `- ممنوع بالحمل [${n}].`];
+  } },
+  // «snakebite and short of breath: adrenaline?»: it was «no» one time and «maybe» the next
+  'w-snake': { drugs: ['epinephrine'], say(q, n, en, at) {
+    const a = at('w-ana');
+    return en ? [`**Yes, if the shortness of breath is part of anaphylaxis** (with hives, swelling, wheeze or low blood pressure): epinephrine (adrenaline) at once, 0.01 mg/kg IM into the outer thigh, 0.5 mg at most, repeated every 5–15 minutes if needed [${a}].`, `- Antivenom itself can cause anaphylaxis: it is stopped for a time and adrenaline is given IM [${n}].`, `- Without signs of anaphylaxis, epinephrine is not the treatment of the venom: that is antivenom, in hospital [${n}].`, 'Short of breath after a snakebite is an emergency: call the emergency services at once.']
+      : [`**أه، إذا ضيق النفس جزء من anaphylaxis** (معه شرى أو تورم أو صفير أو هبوط ضغط): epinephrine (adrenaline) فوراً، 0.01 mg/kg بالعضل (IM) بالفخذ من برّا، وأقصى جرعة 0.5 mg، وبتتكرر كل 5–15 دقيقة عند اللزوم [${a}].`, `- الـ antivenom نفسه ممكن يعمل anaphylaxis: بيتوقف مؤقتاً وبينعطى adrenaline بالعضل [${n}].`, `- إذا ما في علامات anaphylaxis، الـ epinephrine مش علاج السم. علاج السم هو الـ antivenom بالمستشفى [${n}].`, 'ضيق النفس بعد لدغة أفعى حالة طوارئ: اطلبوا الإسعاف فوراً.'];
   } },
   'w-prot': { drugs: ['heparin', 'protamine'], say(q, n, en) {
     const u = digits(q).replace(/(\d),(?=\d{3})/g, '$1').match(/(\d{3,6})\s*(?:units?|iu\b|u\b|وحد)/i), mg = u ? Math.min(50, +u[1] / 100) : 0;
@@ -79,8 +90,8 @@ const T = {
 const pastOf = (q, al) => { const s = ar(q); return found(s).filter((d) => !d.cls && !/epine|adren/i.test(d.w) && (isAllergen(al, d) || ['took', 'did'].includes(roleAt(s, d.at, d.end)))); };
 // → the lines of the answer, or null when the question is not a plain one on such a dose
 export function toldDose(q, secs) {
-  const s = ar(q), k = secs.findIndex((d) => T[d.i]), t = k >= 0 && T[secs[k].i];
-  if (!t || secs.filter((d) => T[d.i]).some((d) => d.i !== secs[k].i) || q.length > 260 || MORE.test(s) || optionsOf(q).length || (t.when && !t.when(q))) return null;
+  const s = ar(q), sn = secs.findIndex((d) => d.i === 'w-snake'), k = sn >= 0 ? sn : secs.findIndex((d) => T[d.i]), t = k >= 0 && T[secs[k].i];
+  if (!t || (sn < 0 && secs.filter((d) => T[d.i]).some((d) => d.i !== secs[k].i)) || (sn >= 0 && !secs.some((d) => d.i === 'w-ana')) || q.length > 260 || MORE.test(s) || optionsOf(q).length || (t.when && !t.when(q))) return null;
   if (['w-aom', 'w-fevd'].includes(secs[k].i) && (TOX.test(s) || (ageDays(q) > 0 && ageDays(q) <= 90))) return null;
   const al = allergyOf(q), en = !/[\u0600-\u06FF]/.test(q);
   if (groupsOf(q).some((g) => g !== 'child') || (al.any && secs[k].i !== 'w-ana')) return null;
@@ -88,5 +99,7 @@ export function toldDose(q, secs) {
   const mine = t.drugs.map((d) => [...subsOf(d)][0]);
   const had = pastOf(q, al);
   if ([...subsOf(q)].some((x) => !mine.includes(x) && !had.some((d) => subsOf(d.w).has(x))) || (secs[k].i !== 'w-aom' && illsOf(q).length)) return null;
-  return t.say(q, k + 1, en).join('\n');
+  return t.say(q, k + 1, en, (i) => secs.findIndex((d) => d.i === i) + 1).join('\n');
 }
+// a question it answers though no dose is asked for
+export const toldAlso = (q) => SNAKE.test(ar(q)) && /adrenalin|epinephrin|درينالين|بينفرين/i.test(ar(q));

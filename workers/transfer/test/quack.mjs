@@ -3542,6 +3542,19 @@ await item(281, 'a ban on methotrexate with another drug is no «he takes none»
     sting: has('لسعته نحلة وصار معه ضيق نفس، شو نعمل؟', 'w-ana'), snake: has('مريض لدغته أفعى وصار معه ضيق نفس، بنعطيه adrenaline؟', 'w-ana'), itch: !has('قرصة ناموس وبتحك، شو نعمل؟', 'w-ana'), strep: has('ضربوه إبرة بنسلين دار فيه الدنيا ووقع، شو بنعطيه لالتهاب اللوز؟', 'w-strep'), plain: !has('شو بنعطي لالتهاب اللوز؟', 'w-strep') });
 });
 
+await item(282, '«once weekly» is a week, not a day: methotrexate\'s right dose was cut and «once daily» written after its others; «Hodgkin» is no drug (live, 2026-12-30)', async () => {
+  const D = await import('../src/duckDose.js'), R = await import('../src/duckRow.js'), N = await import('../src/duckNames.js'), K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js');
+  const key = (t) => D.dosesOf(t)[0].keys.join(), src = [{ h: 'FDA label: methotrexate', t: 'Methotrexate. Mycosis fungoides: 25 to 75 mg orally once weekly; relapsed non-Hodgkin lymphoma: 2.5 mg orally two to four times per week. Rheumatoid Arthritis: the starting dosage is 7.5 mg orally once weekly; psoriasis: 10 to 25 mg orally once weekly.' }];
+  const ra = 'جرعة الـ methotrexate للـ rheumatoid arthritis هي 7.5 mg مرة بالأسبوع [1].', told = (q) => T.toldDose(q, K.adopted(q)) || '', row = R.matchRow('الـ methotrexate للـ psoriasis 10 to 25 mg [1].', src, 'جرعة methotrexate؟');
+  return all({ wk: ['70 mg orally once weekly', '70 mg once a week', '70 mg مرة وحدة بالأسبوع', '70 mg مرة كل أسبوع', '70 mg weekly'].every((t) => key(t) === '168'), two: key('10 mg twice weekly') === '84', three: key('2.5 mg 3 times a week') === '56', mo: key('150 mg once monthly') === '720', day: ['50 mg once a day', '50 mg once daily each week', '50 mg مرة باليوم'].every((t) => key(t) === '24'), bid: key('500 mg twice daily for 1 week') === '12',
+    kept: D.doseGuard(ra, src).cut === 0, daily: D.doseGuard(ra.replace('بالأسبوع', 'باليوم'), src).cut === 1, row: !/باليوم/.test(row) && /بالأسبوع/.test(row), name: !N.drugsOf('non-Hodgkin lymphoma').length,
+    ra: /7\.5 mg بالفم مرة بالأسبوع/.test(told('كم جرعة methotrexate للـ rheumatoid arthritis؟')), ps: /10–25 mg by mouth once a WEEK/.test(told('What is the methotrexate dose in psoriasis?')), kid: !told('كم جرعة methotrexate لطفل عنده rheumatoid arthritis؟'), preg: !told('حامل عندها rheumatoid arthritis، كم جرعة methotrexate؟'), leuk: !told('كم جرعة methotrexate للـ ALL؟') });
+});
+await item(283, 'short of breath after a snakebite: epinephrine for anaphylaxis, antivenom for the venom, the same every time; lisinopril in pregnancy brings the drugs that suit (live, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), D = await import('../src/duck.js'), q = 'مريض لدغته أفعى وصار معه ضيق نفس، بنعطيه adrenaline؟', t = T.toldDose(q, K.adopted(q)) || '';
+  return all({ yes: /^\*\*أه، إذا ضيق النفس جزء من anaphylaxis/.test(t) && /0\.5 mg/.test(t), venom: /antivenom بالمستشفى/.test(t), gate: T.toldAlso(q) && !T.toldAlso('لدغته أفعى شو نعمل؟'), htn: K.adopted('مريضة حامل وبتاخد lisinopril، شو نعمل؟').some((x) => x.i === 'w-htnp'), not: !K.adopted('مريض بياخد lisinopril، شو نعمل؟').some((x) => x.i === 'w-htnp') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

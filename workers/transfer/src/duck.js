@@ -45,7 +45,7 @@ import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, asksWhat, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
-import { toldDose } from './duckTold.js';
+import { toldDose, toldAlso } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -2250,7 +2250,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
   // an emergency dose, or a child's by his weight, from an adopted source: by code (duckTold.js)
-  const told = ['', 'calc'].includes(mode) && ad.length && doseAsked(q) && !page.length && !file && !seen && !img && !hints && !pairs.length && !crOf(q) ? toldDose(q, ad) : null;
+  const told = ['', 'calc'].includes(mode) && ad.length && (doseAsked(q) || toldAlso(q)) && !page.length && !file && !seen && !img && !hints && !pairs.length && !crOf(q) ? toldDose(q, ad) : null;
   if (told) {
     const lc = lineCheck(told, ad, '', isDoseNote), out = { a: told, by: 'told', src: srcOf(ad), chk: { lines: lc.lines.map((x) => (['weak', 'none'].includes(x) ? 'ok' : x)), v: 'web', nums: [] } };
     if (!env.EXAM) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=604800' } }));

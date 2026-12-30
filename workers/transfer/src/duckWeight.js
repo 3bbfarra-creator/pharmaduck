@@ -2,7 +2,7 @@
 // back with «14 kg × = 210 mg» or with no dose at all; from the web it had no daily limit. The mg/kg, how often and the limit are read from the source;
 // the sum is made here, in code, and a limit the source does not give is said to be missing.
 import { digits } from './duckTrust.js';
-import { dosesOf } from './duckDose.js';
+import { dosesOf, sayLong } from './duckDose.js';
 import { subsOf, meet } from './duckNames.js';
 import { isMissNote } from './duckRow.js';
 
@@ -21,7 +21,7 @@ const DOSES = new RegExp(`(?<![\\d.])${W}(?![\\d.])(?!\\s*(?:[–-]\\s*\\d+\\s*)
 const KIDS = /child|infant|p(?:a)?ediatric|\bkg\b|\b(?:years?|months?)\b|طفل|اطفال|أطفال|سنين|سنوات/i;
 const SUM = /×|\bx\b\s*\d|=/;
 export const isWeightLine = (l) => /^(?:\*\*(?:لوزن|For) [\d.]+ kg:\*\*|(?:أقصى باليوم|Daily maximum)|المصدر ما ذكر أقصى كمية باليوم|The source gives no daily maximum|- (?:[\p{L}\d/-]+: )?[\d.–]+ (?:mg|units)\/kg(?:\/day)? × )/u.test(String(l).trim());
-const say = (k, en) => (k.length > 1 ? (en ? `every ${k.join('–')} hours` : `كل ${k.join('–')} ساعات`) : +k[0] === 24 ? (en ? 'once daily' : 'مرة باليوم') : en ? `every ${k[0]} hours` : `كل ${k[0]} ${+k[0] > 10 ? 'ساعة' : 'ساعات'}`);
+const say = (k, en) => (k.length > 1 ? (en ? `every ${k.join('–')} hours` : `كل ${k.join('–')} ساعات`) : +k[0] === 24 ? (en ? 'once daily' : 'مرة باليوم') : sayLong(k[0], en) ? sayLong(k[0], en) : en ? `every ${k[0]} hours` : `كل ${k[0]} ${+k[0] > 10 ? 'ساعة' : 'ساعات'}`);
 
 // «12 kg (8 to 11 kg): 62.5 mg», with «12 kg to 19 kg, 125 mg» in the source (2026-12-30): a sentence on another weight's row goes, and the source's own row comes
 const KG = '(?:kgs?|كغم?|كيلو\\S*|كجم)', BAND = new RegExp(`(?<![\\d.])(\\d{1,3}(?:\\.\\d+)?)\\s*${KG}?\\s*(?:to|-|–|لـ?|إلى|الى|حتى)\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*${KG}(?![a-z/])`, 'gi');

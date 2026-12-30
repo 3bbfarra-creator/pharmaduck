@@ -35,7 +35,13 @@ const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم
 const WORDN = { 'مرتين': 2, twice: 2, two: 2, 'تلات': 3, 'ثلاث': 3, three: 3, thrice: 3, 'اربع': 4, 'أربع': 4, four: 4, 'خمس': 5, five: 5, 'ست': 6, six: 6 };
 const HOUR = '(?:h(?:ou)?rs?|hrs?|h|ساعات|ساعة|ساعه)';
 const DAYLY = '(?:\\s*(?:/|a|per|in|ب|في|كل)?\\s*(?:ال)?(?:day|daily|d|يوم(?:ياً|يًا|يا)?|نهار)(?![\\p{L}]))';
+// a week or a month comes before the day: «once weekly» was read as «once» (a day), so methotrexate's right 7.5 mg a week was cut and «once daily» was written
+// after its other doses (live, 2026-12-30). «بالأسبوع 39» of a pregnancy is no «once a week»
+const WEEKLY = '(?:\\s*(?:/|a|per|each|every|in|ب|في|كل)?\\s*(?:ال)?(?:week(?:ly)?|(?:أ|ا)سبوع(?:يا?ً?|ياً)?)(?!\\s*(?:\\d|ال))(?![\\p{L}]))';
 const FREQ = new RegExp([
+  `(?<wn>مرتين|twice|(?:two|three|four|five|six|\\d)\\s*(?:times|x|×)|(?:تلات|ثلاث|(?:أ|ا)ربع|خمس|\\d)\\s*مرات)${WEEKLY}`,
+  `(?<wk>(?:\\bonce|مرة(?:\\s*(?:وحدة|واحدة))?)${WEEKLY}|weekly|(?:بال(?:أ|ا)سبوع(?!\\s*(?:\\d|ال))|(?:أ|ا)سبوعيا?ً?|كل (?:أ|ا)سبوع))(?![\\p{L}])`,
+  '(?<mo>\\bonce\\s*(?:a|per|each|every)?\\s*month(?:ly)?|مرة\\s*(?:وحدة\\s*|واحدة\\s*)?(?:بالشهر|كل شهر|شهريا?ً?)|monthly)(?![\\p{L}])',
   `(?<ev>(?:كل|every|each|q)\\s*(?<h1>\\d{1,2})(?:\\s*(?:-|–|to|إلى|لـ?)\\s*(?<h2>\\d{1,2}))?\\s*(?<hu>${HOUR}|min(?:utes?)?|دقيقة|دقايق|دقائق)?(?![\\p{L}\\d]))`,
   '(?<alt>every (?:other|second) day|(?:on )?alternate days|يوم بعد يوم|يوم (?:آه|اه|أه) ويوم لأ?|كل يومين)(?![\\p{L}])',
   `(?<n12>\\d{1,2})(?:\\s*(?:-|–|to)\\s*(?<n13>\\d{1,2}))?\\s*(?:مرات|مرة|times|x|×)${DAYLY}`,
@@ -43,11 +49,11 @@ const FREQ = new RegExp([
   `(?<w>مرتين|تلات مرات|ثلاث مرات|(?:أ|ا)ربع مرات|خمس مرات|twice|thrice|(?:two|three|four|five|six) times)${DAYLY}?`,
   `in(?:to)?\\s*(?<d1>\\d|two|three|four)(?:\\s*(?:-|–|to)\\s*(?<d2>\\d|two|three|four))?\\s*(?:(?:equally\\s*)?divided\\s*|equal\\s*)?doses`,
   '(?<bid>\\bb\\.?i\\.?d\\b\\.?|\\bbd\\b)', '(?<tid>\\bt\\.?i\\.?d\\b\\.?|\\btds\\b)', '(?<qid>\\bq\\.?i\\.?d\\b\\.?|\\bqds\\b)',
-  `(?<od>\\bq\\.?d\\b\\.?|\\bod\\b|\\bhs\\b|\\bonce(?:\\s*(?:a|per)?\\s*(?:day|daily))?|مرة(?:\\s*(?:وحدة|واحدة))?${DAYLY}|كل يوم|every day|single dose|جرعة (?:وحدة|واحدة)|مرة (?:وحدة|واحدة))(?![\\p{L}])`,
+  `(?<od>\\bq\\.?d\\b\\.?|\\bod\\b|\\bhs\\b|\\bonce(?!\\s*every)(?:\\s*(?:a|per)?\\s*(?:day|daily))?|مرة(?:\\s*(?:وحدة|واحدة))?${DAYLY}|كل يوم|every day|single dose|جرعة (?:وحدة|واحدة)|مرة (?:وحدة|واحدة))(?![\\p{L}])`,
   `(?<day>(?:in|per|within|over|/|خلال|بـ?ال?ـ?)\\s*(?:any\\s*|a\\s*)?24[- ]?(?:h(?:ou)?rs?|h|ساعة)|daily|يومياً|يوميا|يوميًا|باليوم|في اليوم|(?:per|a) day)(?![\\p{L}])`,
-  // «بالأسبوع 39» of a pregnancy is no «once a week»: it took the dose before it out of the answer (2026-12-30)
-  '(?<wk>once (?:a )?week(?:ly)?|weekly|(?:مرة )?(?:بال(?:أ|ا)سبوع(?!\\s*(?:\\d|ال))|(?:أ|ا)سبوعيا?ً?|كل (?:أ|ا)سبوع))(?![\\p{L}])',
 ].join('|'), 'giu');
+// a key of a week or a month in words; '' for the hours of a day
+export const sayLong = (k, en) => ({ 168: ['مرة بالأسبوع', 'once weekly'], 84: ['مرتين بالأسبوع', 'twice weekly'], 56: ['3 مرات بالأسبوع', '3 times a week'], 42: ['4 مرات بالأسبوع', '4 times a week'], 720: ['مرة بالشهر', 'once monthly'] }[k] || ['', ''])[en ? 1 : 0];
 // → keys: hours between doses («qid» and «كل 6 ساعات» are both 6), minutes as «20m»
 function freqsOf(s) {
   const out = [];
@@ -55,13 +61,15 @@ function freqsOf(s) {
     const g = m.groups, at = m.index, end = at + m[0].length;
     let k = [];
     if (g.ev) { const u = /^(min|دق)/i.test(g.hu || '') ? 'm' : ''; if (!g.hu && !/^q/i.test(m[0])) continue; k = [g.h1, g.h2].filter(Boolean).map((x) => +x + u); }
+    else if (g.wn) k = [168 / (WORDN[(g.wn.match(/\p{L}+/u) || [''])[0].toLowerCase()] || +(g.wn.match(/\d/) || [2])[0])];
+    else if (g.mo) k = [720];
     else if (g.alt) k = [48];
     else if (g.n12) k = [g.n12, g.n13].filter(Boolean).map((x) => 24 / +x);
     else if (g.two) k = [12, 24 / WORDN[g.w2.toLowerCase()]];
     else if (g.w) k = [24 / (WORDN[g.w.split(' ')[0].toLowerCase()] || 2)];
     else if (g.d1) k = [...[g.d1, g.d2].filter(Boolean).map((x) => 24 / (+x || WORDN[x.toLowerCase()])), 'D'];   // D: the amount is the whole day's
     else k = [g.bid ? 12 : g.tid ? 8 : g.qid ? 6 : g.wk ? 168 : 24];
-    out.push({ at, end, k: k.map(String), soft: !!g.day || /^(once|hs)$/i.test(m[0].trim()),
+    out.push({ at, end, k: k.map((x) => String(typeof x === 'number' ? +x.toFixed(1) : x)), soft: !!g.day || /^(once|hs)$/i.test(m[0].trim()),
       // «15 mg/kg per administration, maximum daily dose 60 mg/kg»: that «daily» is the limit's (2026-12-30)
       lim: !!g.day && /max\w*\s*$/i.test(s.slice(0, at)) && /^\s*dos/i.test(s.slice(end)) });
   }

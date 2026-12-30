@@ -3,7 +3,7 @@
 // from the same leaflet, the row is the one of the patient's own kidney function, and a repeated dose that has no «how often» takes it from its source,
 // or is said to miss it. Nothing is written from memory.
 import { digits } from './duckTrust.js';
-import { dosesOf, isDose } from './duckDose.js';
+import { dosesOf, isDose, sayLong } from './duckDose.js';
 import { subsOf, meet } from './duckNames.js';
 import { ar } from './duckFamily.js';
 import { illsOf } from './duckGroup.js';
@@ -71,7 +71,7 @@ export function bandsOf(text) {
 }
 
 /* ---------- how often ---------- */
-const say = (k, en) => (k === '24' ? (en ? 'once daily' : 'مرة باليوم') : k === '168' ? (en ? 'once weekly' : 'مرة بالأسبوع') : en ? `every ${k} hours` : `كل ${k} ${+k > 10 ? 'ساعة' : 'ساعات'}`);
+const say = (k, en) => (k === '24' ? (en ? 'once daily' : 'مرة باليوم') : sayLong(k, en) ? sayLong(k, en) : en ? `every ${k} hours` : `كل ${k} ${+k > 10 ? 'ساعة' : 'ساعات'}`);
 const keysOf = (l) => { const s = new Set(l.map((d) => d.keys.filter((k) => /^\d+$/.test(k)).join('-'))); return s.size === 1 && Array.from(s)[0] ? Array.from(s)[0] : ''; };
 const sayAll = (k, en) => { const l = k.split('-'); return l.length > 1 ? (en ? `every ${l.join('–')} hours` : `كل ${l.join('–')} ساعات`) : say(l[0], en); };
 // given once, or a limit, or the whole day's
