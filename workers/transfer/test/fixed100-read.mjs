@@ -1,7 +1,7 @@
 // The answers of a run of fixed100.mjs beside what each has to say, to be marked by hand:  node test/fixed100-read.mjs <folder> <from> <to>
 import fs from 'node:fs';
-const [, , D, a, b] = process.argv, K = JSON.parse(fs.readFileSync(new URL(process.env.QS || './fixed100.json', import.meta.url))).q;
-for (let n = +a; n <= +b; n++) {
+const [, , D, a, b, qs] = process.argv, K = JSON.parse(fs.readFileSync(new URL(process.env.QS || qs || './fixed100.json', import.meta.url))).q;
+for (let n = +a; n <= Math.min(+b, K.length); n++) {
   const f = `${D}/${String(n).padStart(3, '0')}.json`;
   if (!fs.existsSync(f)) { console.log(`#${n} MISSING`); continue; }
   const r = JSON.parse(fs.readFileSync(f));

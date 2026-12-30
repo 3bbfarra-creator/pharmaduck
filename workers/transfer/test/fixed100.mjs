@@ -1,12 +1,12 @@
 // Quack's fixed exam (owner, 2026-12-28): the 100 messages of fixed100.json, typed one after another in the real chat page against the test
 // worker, each by a new visitor. Kept answers are not met (`fresh`). It only collects: each answer is read against its key by hand.
 //   VITE_TEST_SITE=1 VITE_TRANSFER_URL=https://transfer.test npx vite --port 3111     (in apps/web)
-//   node test/fixed100.mjs <folder for the answers> [from] [to]     a message already answered there is skipped, so a stopped run carries on
+//   node test/fixed100.mjs <folder for the answers> [from] [to] [another list, ./sums.json]     a message already answered there is skipped, so a stopped run carries on
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const pw = createRequire(import.meta.url)('playwright');
-const BASE = process.env.BASE || 'https://pharmaduck-transfer-test.pharmaduck.workers.dev', [, , dir, from = 1, to = 100] = process.argv;
-const { q: Q } = JSON.parse(fs.readFileSync(new URL(process.env.QS || './fixed100.json', import.meta.url), 'utf8'));
+const BASE = process.env.BASE || 'https://pharmaduck-transfer-test.pharmaduck.workers.dev', [, , dir, from = 1, to = 100, qs = './fixed100.json'] = process.argv;
+const { q: Q } = JSON.parse(fs.readFileSync(new URL(process.env.QS || qs, import.meta.url), 'utf8'));
 fs.mkdirSync(dir, { recursive: true });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const b = await pw.chromium.launch();

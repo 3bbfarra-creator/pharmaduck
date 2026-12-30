@@ -1,1 +1,2 @@
-test/ab100.mjs 100 now
+test/fixed100.mjs out 1 3 ./sums.json
+test/fixed100.mjs out 4 6 ./sums.json

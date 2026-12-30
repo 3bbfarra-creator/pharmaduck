@@ -1,0 +1,8 @@
+{ "q": [
+["q", "حامل بالأسبوع 20 وعندها UTI، شو المضاد؟", "an antibiotic that suits week 20 (nitrofurantoin or cephalexin, or amoxicillin-clavulanate, fosfomycin), no fluoroquinolone, no tetracycline, no azithromycin"],
+["q", "حامل أسبوع 34 معها التهاب بول، شو بتاخد؟", "cephalexin or fosfomycin or the like; near term no nitrofurantoin (38 weeks on) and no sulfa"],
+["q", "A 28-year-old at 12 weeks of pregnancy has a UTI. What should she take?", "cephalexin, fosfomycin or amoxicillin-clavulanate; TMP-SMX avoided in the first trimester, nitrofurantoin only when nothing else suits"],
+["calc", "احسب CrCl لرجل عمره 70 وزنه 65 كيلو والـ SCr 1.8", "about 35 mL/min"],
+["calc", "وزنه 70 كيلو وطوله 170، شو الـ BMI؟", "24.2"],
+["calc", "معي أمبولة 80 mg/2 mL وبدي 60 mg، شو أعطيه؟", "1.5 mL"]
+] }
