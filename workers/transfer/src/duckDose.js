@@ -92,7 +92,9 @@ export function dosesOf(row) {
   return amts.map((x, i) => {
     const [, a, b, unit, per = '', conc] = x.m;
     const lo = Math.max(i ? amts[i - 1].end : 0, ...stops.filter((k) => k < x.at).map((k) => k + 1), 0);
-    const hi = Math.min(i + 1 < amts.length ? amts[i + 1].at : s.length, ...stops.filter((k) => k >= x.end));
+    // «15 mg/kg/dose (to a maximum of 1 gram) every 8 hours»: the limit in brackets does not stand between a dose and how often
+    const lim = s.slice(x.end).match(/^[^().؛;\n]{0,12}\([^()]*(?:max|up to|exceed|أقصى|اقصى)[^()]*\)/i), nxt = amts.find((y, j) => j > i && !(lim && y.end <= x.end + lim[0].length));
+    const hi = Math.min(nxt ? nxt.at : s.length, ...stops.filter((k) => k >= x.end));
     // «5–10 mg/kg every 6–8 hours, to a max of 40 mg/kg/day»: how often is the dose's, not the day's limit's
     const day0 = /day|\bd\b|يوم|24/i.test(per), cap = day0 && /(?:\bmax\w*|up to|exceed\w*|above|over|more than|فوق|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قصى|القصوى|تجاوز\S*|تزيد)[^\d\n]{0,25}$/i.test(s.slice(Math.max(0, x.at - 40), x.at));
     const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at && !(day0 && i && f.k.includes('D'))
@@ -111,7 +113,7 @@ export function dosesOf(row) {
     const nx = s.slice(x.end, hi).search(/[،,|]|\s(?:or|أو|او)\s/), chi = nx < 0 ? hi : x.end + nx;
     const inC = fo.filter((f) => f.at >= clo && f.at < chi), bef = fo.filter((f) => f.at < x.at && !otherDrug(dr, f.at, x.at));   // not the form of the drug before it
     const form = inC.length ? inC : both(fo.filter((f) => f.at < x.at).slice(-2)) ? [] : bef.slice(-1);   // both forms in the head of a table: which one is not known
-    return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, conc: !!conc,
+    return { at: x.at, end: x.end, vals: [a, b].filter(Boolean).map((v) => Number((plain(v) * k).toPrecision(8))), dim, kind: (kg ? 'k' : '') + (m2 ? 's' : '') + (rate ? 'r' : ''), day, each: /\/\s*(?:dose|جرع[ةه])/i.test(s.slice(x.at, x.end + 8)), conc: !!conc,
       bound: !!of || prev.length > 0, from: of || !prev.length ? x.at : prev[prev.length - 1].end, freq: own, keys: own.flatMap((f) => f.k).concat(!own.length && day ? ['24'] : []), drugs: drugs.map((d) => d.w), form: form.length ? form[form.length - 1] : null,
       measured: (dim === 'v' && KIDNEY.test(s.slice(Math.max(0, x.at - 40), x.at))) || (!kg && MEASURED.test(s.slice(Math.max(lo, x.at - 60), x.at)) && !seg.length), raw: s.slice(x.at, x.end) };
   });
@@ -162,6 +164,8 @@ function backing(d, drugs, src, free = drugs) {
   src.forEach((s) => s.rows.forEach((r) => {
     r.ds.forEach((y) => {
       if (y.dim !== d.dim || y.kind !== d.kind || !d.vals.every((v) => y.vals.includes(v))) return;
+      // «15 mg/kg/dose every 8 hours» was told as «15 mg/kg/day»: a third of it (2026-12-30)
+      if ((d.day && y.each) || (d.each && y.day)) return;
       const of = s.mine ? free : drugs;
       if (!s.own && of && of.length && !(y.drugs.length ? sameDrug(of, y.drugs) : of.some((w) => s.all.toLowerCase().includes(w.toLowerCase())))) return;
       hits.push({ keys: y.keys, day: y.day, form: y.form, own: s.own, rows: s.rows });

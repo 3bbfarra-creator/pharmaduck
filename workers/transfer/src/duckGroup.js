@@ -508,7 +508,8 @@ export function silent(a, groups, secs, asked) {
   const told = (d) => secs.some((x) => { const ss = String(x.t || '').replace(/\s*\n\s*/g, ' ').split(/(?<=[.؛;•])\s+/); return ss.some((u, i) => u.length < 260 && SPEAKS.test(ar(u)) && partsOf(d).some((w) => !TIME[w.toLowerCase()] && spots(u, w).length) && inGroup(['preg'], x, `${ss[i - 1] || ''} ${u}`)); });
   const rolls = lines.map((x) => { const ds = found(x); return [ds, rolesOf(x, ds)]; }), no = (d) => rolls.some(([ds, r]) => ds.some((y, i) => y.id === d.id && r[i] === 'ban'));   // «not recommended», the answer says itself
   if (l.every((d) => told(d) || no(d))) return '';
-  const names = l.filter((d) => !told(d) && !no(d)).map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
+  const names = l.filter((d) => !told(d) && !no(d) && !/lactam/i.test(d.w)).map((d) => d.w[0].toUpperCase() + d.w.slice(1)).join(/[\u0600-\u06FF]/.test(asked) ? '، ' : ', ').replace('Trimoxazole', 'TMP-SMX');
+  if (!names) return '';
   return /[\u0600-\u06FF]/.test(asked) ? `المصدر ما ذكر تحذيرات الحمل (${names}).` : `The source gives no pregnancy warnings (${names}).`;
 }
 

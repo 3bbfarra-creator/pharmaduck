@@ -23,6 +23,27 @@ const SUM = /×|\bx\b\s*\d|=/;
 export const isWeightLine = (l) => /^(?:\*\*(?:لوزن|For) [\d.]+ kg:\*\*|(?:أقصى باليوم|Daily maximum)|المصدر ما ذكر أقصى كمية باليوم|The source gives no daily maximum|- [\d.–]+ (?:mg|units)\/kg(?:\/day)? × )/.test(String(l).trim());
 const say = (k, en) => (k.length > 1 ? (en ? `every ${k.join('–')} hours` : `كل ${k.join('–')} ساعات`) : +k[0] === 24 ? (en ? 'once daily' : 'مرة باليوم') : en ? `every ${k[0]} hours` : `كل ${k[0]} ${+k[0] > 10 ? 'ساعة' : 'ساعات'}`);
 
+// «12 kg (8 to 11 kg): 62.5 mg», with «12 kg to 19 kg, 125 mg» in the source (2026-12-30): a sentence on another weight's row goes, and the source's own row comes
+const KG = '(?:kgs?|كغم?|كيلو\\S*|كجم)', BAND = new RegExp(`(?<![\\d.])(\\d{1,3}(?:\\.\\d+)?)\\s*${KG}?\\s*(?:to|-|–|لـ?|إلى|الى|حتى)\\s*(\\d{1,3}(?:\\.\\d+)?)\\s*${KG}(?![a-z/])`, 'gi');
+export function bandGuard(a, secs, q) {
+  const w = weightOf(q);
+  if (!w) return a;
+  const bands = (s) => Array.from(digits(s).matchAll(BAND)).map((m) => ({ at: m.index, end: m.index + m[0].length, in: w >= +m[1] && w < +m[2] + 1 })), mg = /\d\s*(?:mg|ملغ|مغ)/i;
+  return String(a).split('\n').map((l) => {
+    let row = '';
+    const out = l.split(/(?<=[.؛;](?:\s*\[\d+\])*)\s+/).filter((c) => {
+      const b = bands(c);
+      if (b.length !== 1 || b[0].in || !mg.test(c)) return true;
+      const subs = subsOf(l).size ? subsOf(l) : subsOf(a);
+      for (const r of c.match(/\[\d{1,2}\]/g) || l.match(/\[\d{1,2}\]/g) || []) {
+        const t = String((secs[+r.slice(1, -1) - 1] || {}).t || ''), ok = bands(t).find((y) => y.in && meet(subs, subsOf(t.slice(Math.max(0, y.at - 260), y.at))) && mg.test(t.slice(y.end, y.end + 30)));
+        if (ok) { row = `«${t.slice(ok.at).split(/[|\n;]|\.\s/)[0].trim().slice(0, 110)}» ${r}`; break; }
+      }
+      return false;
+    });
+    return [...out, row].filter(Boolean).join(' ');
+  }).join('\n').replace(/\n{3,}/g, '\n\n');
+}
 export const perKilo = (a) => String(a).split('\n').some((l) => dosesOf(digits(l)).some((d) => d.kind === 'k'));
 export function byWeight(a, secs, q) {
   // a sum with a number missing goes whole («14 kg × = 210 mg»)
@@ -34,7 +55,7 @@ export function byWeight(a, secs, q) {
   let day = false, top = 0, most = 0;
   ls.forEach((l) => {
     const refs = Array.from(new Set(l.match(/\[\d{1,2}\]/g) || []));
-    if (!refs.length) return;
+    if (!refs.length || /^(?:انتبه|Note): /.test(l)) return;   // a warning's quote gave amoxicillin's 30 mg/kg to the one allergic to it (2026-12-30)
     const s = digits(l);
     dosesOf(s).forEach((d) => {
       if (d.kind !== 'k' || !['m', 'u'].includes(d.dim) || d.measured || MAX.test(s.slice(Math.max(0, d.at - 30), d.at)) || OVER.test(s.slice(0, d.at).trimEnd())) return;
