@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { inFamily, ar, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
+import { inFamily, ar, folkOf, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 import { notForHer, nearTerm } from './duckKeep.js';
@@ -29,7 +29,7 @@ const NEVER = { g6pd: (w) => /nitrofur|dapsone|primaquine|tafenoquine|rasburicas
 const INFECTED = /التهاب\S* (?:ب?ال)?كلي\S*|kidney infections?/gi;   // an infection there is not a kidney disease
 export function groupsOf(q) {
   // «مرضع وبدها مانع حمل»: she wants no pregnancy (2026-12-27: her answer was held to what suits a pregnant woman)
-  const s = ar(q).replace(/(?:مانع|موانع|منع|يمنع|تمنع|لمنع)\s+(?:ال|لل)?حمل|contracepti\w*|birth control|(?:prevent|avoid)\w*\s+pregnancy/gi, ' ');
+  const s = ar(q).replace(/(?:مانع|موانع|منع|يمنع|تمنع|لمنع)\s+(?:ال|لل)?حمل|contracepti\w*|birth control|(?:prevent|avoid)\w*\s+pregnancy/gi, ' ') + folkOf(q);
   const l = Object.keys(GROUPS).filter((k) => GROUPS[k][0].test(k === 'renal' ? s.replace(INFECTED, ' ') : s) && (!['renal', 'liver'].includes(k) || ILL.test(s)) && (k !== 'hf' || HAS.test(s)));
   // «safe in breastfeeding, for the infant»: her own baby is no second patient (2026-12-27)
   return l.includes('child') && (l.includes('lact') || l.includes('preg')) && !/(?<!\p{L})(?:طفله?|اطفال|\d+ (?:years?|سن\S+))(?!\p{L})|child(?!hood|birth|bearing)|p(?:a)?ediatric/iu.test(s) ? l.filter((k) => k !== 'child') : l;

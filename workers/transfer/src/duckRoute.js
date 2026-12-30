@@ -229,8 +229,11 @@ const offSay = (q) => (/[\u0600-\u06FF]/.test(q) ? OFF[Array.from(q).reduce((s, 
 const MORE = /(^|\s)و[^\s\d]{3,}|بعدين|كمان|\b(and|then|also)\b/i;
 // a second thing asked to be made, joined to the first: the small model dropped it («explain warfarin and write me questions on it», 2026-12-30)
 const JOINED = /(?:^|\s)و\s?(?:ا?عمل|سو|[اأ]?عطي|حضر|جهز|لخص|اختبر|[اأ]?متحن|ارسم|[اأ]?كتب|اشرح|بدي|كمان)|(?:بعدين|بعدها)\s|\b(?:and|then|also)\s+(?:then\s+|also\s+)?(?:make|quiz|test|give|draw|write|summari[sz]e|prepare|create|explain)\b/iu;
+// the same with no verb, after something to be made («a table of statins, and flashcards»); two such things in a question are only its words
+const JOINED_N = /(?:^|\s)و\s?(?:ال)?(?:بطاق|فلاش|كروت|بوستر|ملصق|جدول|كويز|امتحان|اختبار|[اأ]سئل|ملخص|تلخيص|برزنت|سلايد|بحث|تقرير|مخطط|خريط)|\s(?:and|then|plus|&)\s+(?:a |an |some )?(?:quiz|exam|test|flash ?cards?|cards|poster|table|summary|slides|presentation|report|diagram|questions)\b/iu;
+const joinAt = (steps, q) => { const k = q.search(JOINED); return k >= 0 ? k : ['answer', 'talk'].includes(steps[0].do) ? -1 : q.search(JOINED_N); };
 function aloneOf(steps, hint, q) {
-  if (steps.length === 1 && JOINED.test(q)) return true;
+  if (steps.length === 1 && joinAt(steps, q) >= 0) return true;
   if (steps.some((x) => x.do !== 'answer')) return !steps.some((x) => x.do === hint) || (steps.length === 1 && MORE.test(q));
   return !!hint || !/[a-z]{3}/i.test(q);
 }
@@ -262,7 +265,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
   const refs = cards.map((x) => x.ref);
   const mem = str(body.mem, 1500), how = str(body.how, 160), hint = str(body.hint, 20), file = str(body.file, 5).replace(/[^a-z]/g, '');
   const a0 = body.att && typeof body.att === 'object' ? body.att : null, att = a0 ? { k: a0.k === 'img' ? 'picture' : 'file', n: str(a0.n, 120), head: str(a0.head, 300), hits: (Array.isArray(a0.hits) ? a0.hits : []).slice(0, 8).map((x) => str(x, 40)).join(', ') } : null;
-  const key = new Request('https://duck.cache/route/' + (await sha('v24|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
+  const key = new Request('https://duck.cache/route/' + (await sha('v25|' + (att ? `${att.k} ${att.n} ${att.head} ${att.hits}|` : '') + mem + '|' + file + '|' + how + '|' + hint + '|' + q.toLowerCase() + '|' + h.map((x) => x.q + '>' + x.a).join('|') + '|' + cards.map((x) => x.ref + x.say).join('|'))));
   const hit = opt.exam ? null : await store.match(key);
   if (hit) return [200, await hit.json()];
   const day = new Date(now).toISOString().slice(0, 10);
@@ -306,7 +309,7 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     }
   }
   // nobody free to confirm, and one of two joined requests went missing: each half is read alone, the second with the first before it
-  const at = !sure && out && out.steps && out.steps.length === 1 && !file ? q.search(JOINED) : -1;
+  const at = !sure && out && out.steps && out.steps.length === 1 && !file ? joinAt(out.steps, q) : -1;
   if (at > 3) {
     const a = q.slice(0, at), b = q.slice(at).trim(), one = (t) => think(env, t, refs, !!att).then((r) => (r.out.steps || [])[0], () => null);
     const [x, y] = await Promise.all([one(text.slice(0, text.length - q.length) + a), one(`Conversation so far:\nStudent: ${a}\nAssistant: Done.\n\nNew message: ${b}`)]);

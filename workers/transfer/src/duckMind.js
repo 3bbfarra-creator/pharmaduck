@@ -23,9 +23,11 @@ export const MEM_MAX = 1500;
 const TOLD = 'قال الطالب: ', TOLD_MAX = 6;
 // about somebody, not a question on a whole group («which drugs in pregnancy?»)
 const SOMEONE = /(?:^|[^\p{L}])[وفل]?(?:انا|اني|عندي|معي|حامل[ةه]?\s+ب|(?:ال)?(?:مريض|حال[هة]|ست|مر[اأ]?[ةه]|زلم[ةه]|مدام|رجل|وحد[ةه]|واحد)[ةه]?|(?:ام|اب|ابو|اخ|اخو|اخت|ابن|بنت|زوج|زوجت|مرت|مرات|ست|سيد|جد|جدت|خال|خالت|عم|عمت|طفل|صاحب|صاحبت|جار|جارت|رفيق|رفيقت)(?:ي|تي|نا|ه|ها)|عند(?:ه|ها)|مع(?:ه|ها)|هي|هو)(?![\p{L}])|\b(?:i|i'm|im|my|me|he|she|his|her|patient|a (?:wo)?man)\b/iu;
-const FACT = /حساسي|تحسس|allerg/iu;
+const FACT = /حساسي|تحسس|allerg/iu, BORN = /(?<!\p{L})(?:ولدت|خلفت|جابت (?:ال)?(?:ولد|بنت|بيبي))(?!\p{L})|gave birth|had (?:the|her|my) baby/iu;
+const NOT = "(?:ما (?:في |عند\\p{L}* |مع\\p{L}* )?(?:اي )?|مش |مو |مش عند\\p{L}* |بدون |no |not |n't (?:have |an? |any )*|isn't )";
+const NO_AL = new RegExp(`(?<!\\p{L})${NOT}(?:\\p{L}+ )?(?:حساسي|[مب]?ت?تحسس|allerg)|not allergic|راحت (?:ال)?حساسي`, 'iu'), NO_PREG = new RegExp(`(?<!\\p{L})${NOT}(?:حامل|حبل|pregnan)`, 'iu');
 export function toldIn(q) {
-  const s = anon(q, 500), fact = (x) => allergyOf(x).any || ((FACT.test(ar(x)) || groupsOf(x).length > 0) && SOMEONE.test(ar(x)));
+  const s = anon(q, 500), fact = (x) => allergyOf(x).any || NO_AL.test(ar(x)) || NO_PREG.test(ar(x)) || ((FACT.test(ar(x)) || BORN.test(ar(x)) || groupsOf(x).length > 0) && SOMEONE.test(ar(x)));
   if (!fact(s)) return '';
   if (s.length <= 200) return s;
   // a long message: the sentence that says it, with the one before it, which says of whom
@@ -37,7 +39,7 @@ export function toldIn(q) {
 const AS = 'سأل: ', ANS = ' ← الجواب: ';
 const cut = (x, n) => { if (x.length <= n) return x; const p = x.slice(0, n), k = Math.max(...['. ', '؟ ', '? ', '! ', '؛ '].map((c) => p.lastIndexOf(c))); return k > 40 ? p.slice(0, k + 1) : p.slice(0, Math.max(p.lastIndexOf(' '), 1)) + ' …'; };
 export function memory(old, turns) {
-  const lines = String(old || '').split('\n').filter((l) => l.trim()), told = Array.from(new Set([...lines.filter((l) => l.startsWith(TOLD)), ...turns.map((x) => toldIn(x.q)).filter(Boolean).map((x) => TOLD + x)]));
+  const lines = String(old || '').split('\n').filter((l) => l.trim()), told = [...lines.filter((l) => l.startsWith(TOLD)), ...turns.map((x) => toldIn(x.q)).filter(Boolean).map((x) => TOLD + x)].filter((l, k, all) => all.lastIndexOf(l) === k);   // said again after a correction: the last time counts
   // too many: first the ones that are only a question's patient go, the oldest first
   while (told.length > TOLD_MAX) told.splice(Math.max(0, told.findIndex((l) => /[?؟]/.test(l))), 1);
   const said = [...lines.filter((l) => l.startsWith(AS)), ...turns.map((x) => AS + cut(anon(x.q, 500), 160) + ANS + cut(norm(String(x.a).replace(/\s*\[\d{1,2}\]|\*\*|^#+ /gm, '')), 180))];
@@ -53,10 +55,31 @@ const mineOf = (ar1, en) => new RegExp(`(?:^|[^\\p{L}])[وفلب]?(?:${ar1})(?![
 const WHO = [['انا|عندي|معي|اخد|اخذ|باخد|باخذ|بقدر اخد', "i|i'm|me|my"], ['امي|والدتي|ماما', 'mother|mom|mum'], ['ابوي|ابي|والدي|بابا', 'father|dad'], ['مرتي|زوجتي|المدام', 'wife'], ['زوجي|جوزي', 'husband'], ['اختي', 'sister'], ['اخوي|اخي', 'brother'],
   ['ابني', 'son'], ['بنتي|ابنتي', 'daughter'], ['طفلي|طفلتي|البيبي', 'baby|child'], ['ستي|جدتي|تيتا', 'grandmother|grandma'], ['سيدي|جدي', 'grandfather|grandpa'], ['خالتي|عمتي', 'aunt'], ['خالي|عمي', 'uncle'], ['صاحبي|رفيقي|صديقي|صاحبتي|رفيقتي|صديقتي', 'friend']].map(([a, e]) => mineOf(a, e));
 const whoIn = (s) => { const x = ar(s), of = WHO.map((re, k) => (re.test(x) ? k : -1)).filter((k) => k >= 0); return of.length > 1 ? of.filter((k) => k) : of; };   // «my mother»: she, not he
+/* He takes it back («طلعت ما عندها حساسية», «مش حامل», «ولدت»; owner, 2026-12-30): said plainly, never a doubt or a question */
+const DOUBT = /[?؟]|(?<!\p{L})(?:هل|اذا|لو|يمكن|ممكن|بظن|اظن|اعتقد|بفكر|شكلها?|احتمال|ما بعرف|مش عارف\S*|مش متاكد\S*)(?!\p{L})|\b(?:if|maybe|might|think|probably|not sure|don't know)\b/iu;
+const clauses = (s) => ar(s).split(/(?<=[؟?])|[،,.\n]/).filter((c) => c.trim() && !DOUBT.test(c));
+const same = (a, b) => [...a].some((x) => b.has(x));
 export function toldOf(q, mem, hist = []) {
-  const who = whoIn(q);
+  const who = whoIn(q), kept = [];
   if (!who.length) return '';
-  return Array.from(new Set([...String(mem || '').split('\n').filter((l) => l.startsWith(TOLD)).map((l) => l.slice(TOLD.length)), ...hist.map((x) => toldIn(x.q))])).filter((x) => x && whoIn(x).some((k) => who.includes(k))).slice(-3).join(' · ');
+  let last = [];
+  for (const x of [...String(mem || '').split('\n').filter((l) => l.startsWith(TOLD)).map((l) => l.slice(TOLD.length)), ...hist.map((h) => toldIn(h.q)), q]) {
+    if (!x) continue;
+    const cs = clauses(x), noAl = cs.filter((c) => NO_AL.test(c)).join(' '), noPreg = cs.some((c) => NO_PREG.test(c) || BORN.test(c)), named = whoIn(x);
+    // «لا، طلعت ما عندها حساسية» with nobody named is on the last person spoken of
+    const of = named.length || !(noAl || noPreg) || /مريض|patient|(?<!\p{L})(?:حاله|واحد|وحده)(?!\p{L})/iu.test(ar(x)) ? named : last;
+    if (named.length) last = named;
+    if (!of.some((k) => who.includes(k))) continue;
+    if (noAl) {
+      const no = allergyOf(noAl.replace(new RegExp(NOT, 'giu'), ' ')), all = !no.any;
+      // a line that also tells something else, or another allergy, stays
+      for (let k = kept.length - 1; k >= 0; k--) { const al = allergyOf(kept[k]); if (al.any && !groupsOf(kept[k]).length && (all || (al.fams.size + al.ids.size === 1 || same(al.fams, no.fams) && al.fams.size === 1) && (same(al.fams, no.fams) || same(al.ids, no.ids)))) kept.splice(k, 1); }
+    }
+    if (noPreg) for (let k = kept.length - 1; k >= 0; k--) if (groupsOf(kept[k]).join() === 'preg' && !allergyOf(kept[k]).any) kept.splice(k, 1);
+    // «مش حامل» still holds the word, so it is not handed on
+    if (x !== q && !noPreg && !(noAl && allergyOf(noAl).any) && !kept.includes(x)) kept.push(x);
+  }
+  return kept.slice(-3).join(' · ');
 }
 
 /* ---------- 5 and 7. the passages that answer ---------- */

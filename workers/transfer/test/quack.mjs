@@ -1095,6 +1095,21 @@ await item(271, 'the chat\'s memory never loses an allergy or a pregnancy he tol
     alone: alone === 'sum,cards', joined: j[0].do === 'answer,exam' && j[1].do === 'answer,cards', plain: j[2].n === 0 && j[2].do === 'answer', dose: /10 mg\/kg/.test(g.a), noMiss: !/ما لقيت الجرعة/.test(g.a) });
 });
 
+await item(272, 'kidneys, a liver or a heart told of in dialect are a disease of his, an allergy he takes back is dropped and a doubt drops nothing, and «a table and flashcards» is two requests (owner, 2026-12-30)', async () => {
+  const M = await from(path.join(SRC, 'duckMind.js')), R = await from(path.join(SRC, 'duckRoute.js')), G = await from(path.join(SRC, 'duckGroup.js')), T = await from(path.join(SRC, 'duckTrust.js')), Fm = await from(path.join(SRC, 'duckFamily.js'));
+  const folk = { 'جدتي كلاها تعبانة': 'renal', 'ابوي كلاويه ضعيفة وبده مسكن': 'renal', 'ابوي بيغسل كلى': 'renal', 'كبدها تعبان شوي': 'liver', 'ابوي قلبه ضعيف': 'hf', 'مرتي حبلى': 'preg', 'ابوي معه فوال': 'g6pd' };
+  const not = ['ليش الكلى بتشتغل أكتر بالليل', 'شو علاج التهاب الكلى', 'قلبي بيدق', 'عنده حساسية فول سوداني', 'انا تعبان من مادة الكلى'].every((q) => !G.groupsOf(q).length);
+  const A = 'امي عندها حساسية بنسلين', Q = 'امي معها التهاب حلق، بينفع amoxicillin؟', told = (...a) => { const q = a.pop(); return M.toldOf(q, M.memory('', a.map((x) => ({ q: x, a: 'تمام.' })))); }, has = (s) => s.includes(A);
+  const gone = ['طلعت امي ما عندها حساسية بنسلين', 'لا طلعت ما عندها حساسية', 'امي مش متحسسة من البنسلين', 'my mother is not allergic to penicillin', 'فحصوها وطلع ما في حساسية بنسلين عند امي'].filter((c) => has(told(A, c, Q)) || Fm.allergyOf(told(A, c, Q)).any);
+  const stay = ['ما بعرف اذا امي عندها حساسية بنسلين', 'امي ما عندها حساسية سلفا', 'يمكن امي ما عندها حساسية', 'ابوي ما عنده حساسية بنسلين', 'هل امي ما عندها حساسية؟', 'المريض ما عنده حساسية', 'امي ما بتاخد بنسلين لانه عندها حساسية'].filter((c) => !has(told(A, c, Q)));
+  const more = !has(told(A, 'طلعت امي ما عندها حساسية بنسلين، بينفع amoxicillin؟')) && has(told(A, 'طلعت امي ما عندها حساسية بنسلين', A, Q)) && /حامل/.test(told('امي حامل وعندها حساسية بنسلين', 'امي ما عندها حساسية بنسلين', Q));
+  const born = [told('مرتي حامل', 'مرتي ولدت', 'مرتي بدها ibuprofen'), told('مرتي حامل', 'طلعت مش حامل', 'مرتي بدها ibuprofen')].every((x) => x === '') && told('مرتي حامل', 'يمكن مرتي مش حامل', 'مرتي بدها ibuprofen') !== '';
+  const st = (x) => JSON.stringify({ steps: [{ do: x, topic: 'statins', asks: 'x' }], sure: true });
+  const go = async (q, a, b, re) => ((await R.route({ q, id: 'd272' }, { AI: { run: async (m, o) => ({ response: re.test(JSON.stringify(o)) ? st(b) : st(a) }) } }, Date.now(), async () => 1, async () => null))[1].steps || []).map((x) => x.do).join();
+  const two = [await go('اعملي جدول للـ statins وبطاقات', 'table', 'cards', /New message: وبطاقات/), await go('make a table of statins and flashcards', 'table', 'cards', /New message: and flashcards/), await go('شو الفرق بين الـ review وبحث أصلي؟', 'answer', 'report', /New message: وبحث/)];
+  return all({ folk: Object.entries(folk).every(([q, g]) => G.groupsOf(q).join() === g && T.riskyOf('', q)), not, gone: !gone.length, stay: !stay.length, more, born, two: two.join(' ') === 'table,cards table,cards answer' }) === true || JSON.stringify({ gone, stay, two, folk: Object.keys(folk).map((q) => [q, G.groupsOf(q).join(), T.riskyOf('', q)]) , more, born });
+});
+
 await item(268, '«…, and what if he is allergic?» is two patients: the first keeps his dose, the second gets none of the family, in one writing (owner, 2026-12-30)', async () => {
   const F = await import('../src/duckFamily.js'), q = 'كم جرعة الأموكسيسيلين لطفل وزنه 12 كيلو عنده التهاب أذن وسطى؟ وإذا عنده حساسية بنسلين؟';
   const two = [q, 'Dose of amoxicillin for a child with otitis media, and what if he is allergic to penicillin?', 'شو علاج strep throat ولو المريض متحسس من البنسلين شو البديل؟'].every(F.beforeIf);

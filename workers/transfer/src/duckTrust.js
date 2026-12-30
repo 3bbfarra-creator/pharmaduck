@@ -11,7 +11,7 @@
 import { counted } from './duckNeurons.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
 import { words } from './duckText.js';
-import { NO_FUS } from './duckFamily.js';
+import { NO_FUS, folkOf } from './duckFamily.js';
 import { noMol } from './duckMol.js';
 
 export async function sha(s) {
@@ -333,7 +333,7 @@ export const caseOf = (q) => /\b\d{1,3}\s*-?\s*(?:years?|yrs?|months?)\s*-?\s*ol
 export const pickOf = (a) => ((String(a).match(/(?:^|\n)[\s*]*(?:answer|الجواب)[\s*:]*\(?([A-Ea-e])[).\]]/i) || [])[1] || '').toUpperCase();
 // a multiple-choice question on doses as a subject («increasing dosing frequency»): no drug, no amount, no patient in it, so nothing risky (2026-12-24)
 export const doseTalk = (q) => !/\d/.test(q) && !caseOf(q) && !subsOf(q).size && !RISKY_RE.test(ar(q).replace(/جرع\p{L}*|\bdos(?:e|es|ing|age)\b|\bclearance\b|\bmaximum\b|(?:ال)?(?:ا?قصي|قصوي)/giu, ' '));
-export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q)));
+export const riskyOf = (mode, q) => RISKY_MODES.has(mode) || (!mode && RISKY_RE.test(ar(q) + folkOf(q)));
 
 /* ---------- 8. a second model reads the answer against the sources ---------- */
 const VERIFY = [

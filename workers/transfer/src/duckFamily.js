@@ -4,6 +4,14 @@ import { drugsOf, one, SAME, subsOf } from './duckNames.js';
 
 export const ar = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 
+// «كلاها تعبانة», «قلبه ضعيف»: how people say it (owner, 2026-12-30). Only of a patient in a question, so the sources are read as before
+const SICK = '(?:تعبان|ضعيف|ضعاف|مضروب|خربان|عاطل|معطل|واقف|موقف|بطيئ|قصرت|مقصر|(?:مش|مو|ما) (?:ب?تشتغل|ب?يشتغل|شغال|منيح|سليم))\\p{L}*';
+const saidOf = (organ, sick = SICK) => new RegExp(`(?<!\\p{L})[وب]?(?:${organ})(?: \\p{L}+)? ${sick}|${sick} (?:\\p{L}+ )?(?:ب|من )?(?:${organ})(?!\\p{L})`, 'iu');
+const FOLK = [[new RegExp(`${saidOf('(?:ال)?كلي|كلاه|كلاها|كلاوي|كلاويه|كلاويها|كليته|كليتها|كليتي').source}|(?<!\\p{L})(?:ب?[يت]?غسل|غسيل) (?:ال)?(?:كلي|كلاوي)`, 'iu'), 'مريض كلي'],
+  [saidOf('(?:ال)?كبد|كبده|كبدها|كبدي'), 'مريض كبد'], [saidOf('(?:عضله )?(?:ال)?قلب(?:ه|ها|ي)?', '(?:ضعيف|ضعاف|تعبان)\\p{L}*'), 'مريض قصور القلب'], [/(?<!\p{L})حبل(?:ي|ه|انه)(?!\p{L})/iu, 'حامل'],
+  [/(?<!\p{L})(?:فوال|مرض (?:ال)?فول|حساسي\S* (?:من )?(?:ال)?فول(?! (?:ال)?(?:سوداني|صويا)))(?!\p{L})/iu, 'مريض تفول']];
+export const folkOf = (q) => FOLK.filter(([re]) => re.test(ar(q))).map(([, w]) => ' ' + w).join('');
+
 // «not for him» in standard Arabic, after ar(): GPT-OSS writes it since 2026-12-26, and «Metformin لا يُفضَّل» was read as an offer. «يمنع» alone is
 // also how a drug works, so it needs the use after it
 export const NO_FUS = 'لا [يتن](?:فضل|نصح|وصي|جوز|ستخدم|ستعمل|عطي|نبغي|ناسب|صلح|مكن (?:استخدام|استعمال|اعطاء))|لا [يت]ع(?:تبر|د) (?:امن|مناسب|خيار)|(?<!لا )[يت]منع (?:تماما |منعا باتا )?(?:استخدام|استعمال|اعطاء|تناول|وصف)|[يت]منع (?:تماما|نهائيا|منعا باتا)|محظور|غير (?:مفضل|مناسب|موصي|مسموح|مذكور كخيار)|(?:ب|يجب |ال)?عدم (?:استخدام|استعمال|اعطاء|تناول)|ليست? (?:من )?(?:ال)?(?:مناسب|امن)|(?:بي|بت|ب|ي|ت)نمنع|ما بنفع|(?<!\\p{L})(?:ما )?ب?[ين]?نفعش';
@@ -68,7 +76,7 @@ export const partsOf = (d) => (/trimoxazole/i.test(d.w) ? ['trimethoprim', 'sulf
 
 /* ---------- allergies ---------- */
 export const ALLERGIC = /حساسي|تحسس|متحسس|allerg|hypersensitiv|anaphyla/i;
-const NO = /(?:^|\s)(?:ما (?:عند|مع|في)\S*|ما\s*ب\S*|بدون|بلا|no|not|without|denies|non)(?:\s+(?:known|اي|any|drug|history of))*\s*$/i;
+const NO = /(?:^|\s)(?:(?:مش|مو)(?: عند\S*)?|ما (?:عند|مع|في)\S*|ما\s*ب\S*|بدون|بلا|no|not|without|denies|non)(?:\s+(?:known|اي|any|drug|history of))*\s*$/i;
 const AFTER = /(?:حساسي\p{L}*|(?:ت|ب?ت?ت|ب?ي?ت|م)?تحسس\p{L}*|(?:allerg(?:y|ies|ic)|hypersensitiv\p{L}*|anaphyla\p{L}*)(?:\s+reactions?)?\s+(?:to|from|with|من(?!\s*قبل)|عال?|علي|ل(?=ل)))/giu;
 const BEFORE = /((?:[\w/-]+\s+(?:and|or)\s+)?[\w/-]+(?:\s+(?:drugs?|antibiotics?|class))?)[\s-]+(?:allerg|hypersensitiv|anaphyla|induced asthma|sensitive asthma|exacerbated)/giu;
 const AR_BEFORE = /(\S+(?:\s+و\s*\S+)?)\s+(?:ب(?:ي|ت)?(?:عمل|سبب)\S*\s+(?:ل\S+\s+)?|عند\S*\s+(?:منه\S*\s+)?|(?:صار|بيصير|بصير)\S*\s+(?:مع\S+\s+)?)(?:حساسي|تحسس|anaphyla)/giu;
