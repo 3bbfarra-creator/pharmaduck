@@ -34,7 +34,11 @@ const T = [
 export const cmpAsk = (q) => (/(شو|ما|ايش|إيش) (ال)?فرق|فرق بين|differences? between|\bvs\.?\b|\bversus\b/i.test(q) ? String(q).replace(/^.*?((ال)?فرق( بين)?|differences? between)\s+/i, '').replace(/[؟?.\s]+$/, '') : '');
 // a sum to work out, or a question that needs a source first: «كم جرعة … لطفل 14 كيلو؟» has no mg/kg to multiply, and one with an allergy is
 // about whether he takes it at all (owner, 2026-12-27). Those go the usual way, where the dose and the ban are looked up
-export const isSum = (q) => !/حساسي|تحسس|allerg/i.test(q) && !(/جرع|\bdos(?:e|es|age|ing)\b/i.test(q) && !/[0-9٠-٩]\s*(?:mg|mcg|µg|μg|g|ml|units?|iu|%|mmol|meq|l|ملغ\S*|ملجم|مجم|غرام|مل|وحدة)(?![\p{L}])/iu.test(q));
+// «pregnant, week 20, UTI: which antibiotic?» was read as a sum for its 20, and no drug came (2026-12-30): asked which drug, or whether one
+// suits him, the numbers are of the patient, unless he says to work it out
+const asksWhich = (q) => !/احسب|calculat/i.test(q) && (/(?<!\p{L})(?:شو|[أا]ي|[أإا]يش|وش)\s+(?:هو\s+|هي\s+)?(?:ال)?(?:[أآا]{0,2}(?:نسب|فضل|من|حسن)(?!\p{L})|دوا|[أا]دوي|مضاد|علاج|بديل|مسكن|منوم|خيار|ب?نعطي)|\b(?:which|what)\s+(?:(?:is|are|would be)\s+)?(?:the\s+)?(?:(?:best|safest|safe|right|appropriate|suitable|preferred|first|first-line|recommended|alternative)\s+)*(?:antibiotics?|drugs?|medicines?|medications?|treatments?|analgesics?|agents?|options?|choice)\b/iu.test(q)
+  || (/(?<!\p{L})(?:ب?[يت]?نفع|[أآا]من|مسموح|ممنوع|ب?[يت]ناسب)(?!\p{L})|\b(?:safe|suitable|contraindicated|allowed)\b/iu.test(q) && !/(?<!\p{L})(?:كم|قد ?[أا]?يش|معدل)(?!\p{L})|جرع|\bdos(?:e|es|age)\b|how (?:much|many|long)|\brate\b/iu.test(q)));
+export const isSum = (q) => !asksWhich(q) && !/حساسي|تحسس|allerg/i.test(q) && !(/جرع|\bdos(?:e|es|age|ing)\b/i.test(q) && !/[0-9٠-٩]\s*(?:mg|mcg|µg|μg|g|ml|units?|iu|%|mmol|meq|l|ملغ\S*|ملجم|مجم|غرام|مل|وحدة)(?![\p{L}])/iu.test(q));
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 // stopped for now (owner, 2026-12-29): the tools with a medium mistake in that day's exam. Cards already made keep working; empty it to bring them back
 export const OFF = new Set(['exam', 'sum', 'table', 'soap']);

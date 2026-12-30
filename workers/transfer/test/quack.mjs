@@ -3566,6 +3566,13 @@ await item(285, 'the most ibuprofen without a prescription (3200 mg was told), d
   return all({ ibu: /1200 mg بالـ 24 ساعة/.test(t('كم جرعة ibuprofen القصوى باليوم للبالغ بدون وصفة؟')) && /1200 mg in 24 hours/.test(t('Maximum OTC dose of ibuprofen for an adult?')), rx: !K.adopted('كم جرعة ibuprofen للـ rheumatoid arthritis؟').some((x) => x.i === 'w-ibuotc'), dig: T.toldAlso(dig) && /^\*\*لأ، مش الجرعة العادية مع CrCl 20/.test(t(dig)), tox: !t('مريض CrCl 20 صار معه digoxin toxicity، كم الجرعة؟'), cold: secs.some((x) => x.i === 'w-glcold') && /مزيل احتقان/.test(K.tellSafe(cold, 'ياخد paracetamol [1].', secs)), alt: !/بديل/.test(G.noAlt('الـ digoxin لمريض CrCl 20، بنضل على نفس الجرعة؟')) });
 });
 
+await item(286, '«pregnant, week 20, UTI: which antibiotic?» was read as a sum for its 20, and no drug came, three times of three; a real sum stays one (owner, 2026-12-30)', async () => {
+  const { isSum } = await toolsLib();
+  const no = ['حامل بالأسبوع 20 عندها UTI، شو المضاد المناسب؟', 'طفل عمره 5 سنين عنده otitis media، شو نعطيه؟', 'ختيار عمره 82 عنده أرق، شو أأمن منوم؟', 'بينفع ibuprofen لمريض CrCl 25؟', 'Which antibiotic for a pregnant woman at 30 weeks with pyelonephritis?', 'Is metformin safe with an eGFR of 25?', 'مريض عمره 60 وضغطه 160/100، أي دوا أفضل؟', 'شو المضاد لطفل وزنه 12 kg وكم جرعته؟'];
+  const yes = ['احسب CrCl لرجل عمره 70 وزنه 65 كيلو والـ SCr 1.8', 'وزنه 70 كيلو وطوله 170، شو الـ BMI؟', 'كم مل نعطيه من دوا تركيزه 250 mg/5 mL والجرعة 500 mg؟', 'مريض وزنه 80 بده dopamine 5 mcg/kg/min، شو معدل الـ drip؟', 'What infusion rate for 400 mg in 250 mL at 5 mcg/kg/min?', 'CrCl لمريض عمره 70 وزنه 60 وكرياتينين 1.4', 'احسبلي جرعة amoxicillin لطفل 12 كيلو 45 mg/kg/day', 'What is the half-life if k = 0.1 per hour?', 'طيب لو وزنه 80؟'];
+  return all({ no: no.filter(isSum).join() === '', yes: yes.filter((q) => !isSum(q)).join() === '' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
