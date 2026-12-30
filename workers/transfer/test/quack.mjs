@@ -3348,6 +3348,12 @@ await item(265, 'a slide that comes back as another slide of the plan is not tak
   return all({ wrong: !f('What statins are', 1).b, own: !!f('Adverse Effects').b, other: !!f('Adverse Effects of Statins').b });
 });
 
+await item(266, 'a patient who has a long QT is offered no drug that lengthens it, whichever of two he asks about (2026-12-30)', async () => {
+  const { qtFirst } = await import('../src/duckKeep.js'), S = [{ h: 'x' }, { h: 'QT طويل من الأدوية' }];
+  const a = qtFirst('ختيار عنده QT طويل، erythromycin ولا moxifloxacin؟', 'الاتنين بيطوّلوا الـ QT.\nبالحالة هاي erythromycin هو الأأمن، فاختار erythromycin.', S), e = qtFirst('She has a prolonged QT, can she take clarithromycin?', 'Clarithromycin is safer than others. Doxycycline is an alternative.', S);
+  return all({ ar: /^⛔/.test(a) && a.includes('[2]') && !/الأأمن/.test(a) && a.includes('الاتنين بيطوّلوا'), en: /^⛔ This patient/.test(e) && !/safer/.test(e) && e.includes('Doxycycline'), other: qtFirst('شو الأدوية اللي بتطوّل الـ QT؟', 'azithromycin', S) === null && qtFirst('مريض ضغط بدو azithromycin', 'x', S) === null && qtFirst('ليش azithromycin بيطوّل QT عند المريض؟', 'x', S) === null });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
