@@ -45,7 +45,8 @@ const FREQ = new RegExp([
   '(?<bid>\\bb\\.?i\\.?d\\b\\.?|\\bbd\\b)', '(?<tid>\\bt\\.?i\\.?d\\b\\.?|\\btds\\b)', '(?<qid>\\bq\\.?i\\.?d\\b\\.?|\\bqds\\b)',
   `(?<od>\\bq\\.?d\\b\\.?|\\bod\\b|\\bhs\\b|\\bonce(?:\\s*(?:a|per)?\\s*(?:day|daily))?|مرة(?:\\s*(?:وحدة|واحدة))?${DAYLY}|كل يوم|every day|single dose|جرعة (?:وحدة|واحدة)|مرة (?:وحدة|واحدة))(?![\\p{L}])`,
   `(?<day>(?:in|per|within|over|/|خلال|بـ?ال?ـ?)\\s*(?:any\\s*|a\\s*)?24[- ]?(?:h(?:ou)?rs?|h|ساعة)|daily|يومياً|يوميا|يوميًا|باليوم|في اليوم|(?:per|a) day)(?![\\p{L}])`,
-  '(?<wk>once (?:a )?week(?:ly)?|weekly|(?:مرة )?(?:بالأسبوع|بالاسبوع|(?:أ|ا)سبوعيا?ً?|كل (?:أ|ا)سبوع))(?![\\p{L}])',
+  // «بالأسبوع 39» of a pregnancy is no «once a week»: it took the dose before it out of the answer (2026-12-30)
+  '(?<wk>once (?:a )?week(?:ly)?|weekly|(?:مرة )?(?:بال(?:أ|ا)سبوع(?!\\s*(?:\\d|ال))|(?:أ|ا)سبوعيا?ً?|كل (?:أ|ا)سبوع))(?![\\p{L}])',
 ].join('|'), 'giu');
 // → keys: hours between doses («qid» and «كل 6 ساعات» are both 6), minutes as «20m»
 function freqsOf(s) {

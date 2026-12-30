@@ -1024,7 +1024,10 @@ await item(267, 'a dose told only for prevention is no dose for one who has the 
   globalThis.fetch = async (u, o = {}) => (/kado\.so/.test(String(u)) ? json({ choices: [{ message: { content: JSON.stringify({ answer: long }) } }] }) : g0(u, o));
   let r; try { r = await ask({ q: 'مريض عنده نقص G6PD، بينفع nitrofurantoin؟', ids }, { main: 'الـ nitrofurantoin ممنوع مع نقص G6PD [1].' }, { KADO_API_KEY: 'k' }); } finally { globalThis.fetch = g0; }
   const bite = ['Which antibiotic for a cat bite?', 'عضة قطة شو الجرعة؟', 'prophylaxis of UTI'].every(Ds.toPrevent) && !['UTI at 39 weeks, dose?', 'حامل وعندها UTI، شو الجرعة؟', 'bitter taste with otitis'].some(Ds.toPrevent);
-  return all({ bite, cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
+  const wk = Ds.doseGuard('نعطي Folic acid 0.5 mg/day، وما بنستخدم trimethoprim بالأسبوع 39 [1].', [{ h: 'x', t: 'folic acid (0.5mg/day) is recommended' }, { t: 'حامل', own: 1 }]).cut === 0 && Ds.dosesOf('methotrexate 15 mg مرة بالأسبوع')[0].keys.includes('168') && Ds.dosesOf('methotrexate 15 mg بالأسبوع')[0].keys.includes('168');
+  const L = 'For doses, the notes give amoxicillin 250–500 mg three times a day, co-amoxiclav 375–425 mg three times a day, and cefalexin 250–500 mg four times a day [1].', av = (was, fix) => T.applyVer(was, [{ k: 0, fix, quote: '' }], 'x');
+  const less = av(L, L.replace(' co-amoxiclav 375–425 mg three times a day,', '')).fixed.length === 1 && av('Give amoxicillin [1], but not in penicillin allergy, for 7 days in all.', 'Give amoxicillin [1], for 7 days in all.').fixed.length === 0 && av(L, L.replace('375–425', '500')).fixed.length === 0;
+  return all({ bite, wk, less, cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
 });
 
 // «امتحن Quack» as a student (owner, 2026-12-23)
