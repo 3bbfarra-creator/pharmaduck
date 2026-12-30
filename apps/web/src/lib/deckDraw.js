@@ -124,7 +124,8 @@ function words(ctx, text, maxW) {
     }
     return c;
   };
-  String(text || '').split(/\s+/).filter(Boolean).forEach((w) => {
+  // a number stays with its unit: «1» was left at one line's end and «mg/mL» began the next
+  String(text || '').split(/(?<!\d)\s+|(?<=\d)\s+(?!(?:mg|mcg|µg|g|kg|mL|L|units?|mmol|mEq|IU)(?![A-Za-z]))/).filter(Boolean).forEach((w) => {
     const t = line ? line + ' ' + w : w;
     if (ctx.measureText(t).width <= maxW) { line = t; return; }
     if (line) out.push(line);

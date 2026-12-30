@@ -3531,6 +3531,17 @@ await item(279, 'an equation or a number with its unit in an Arabic line reads l
   return all({ sum: f('**لوزن 18 kg:** 0.01 mg/kg × 18 kg = 0.18 mg بالعضل [1]') === '**لوزن <18 kg>:** <0.01 mg/kg × 18 kg = 0.18 mg> بالعضل [1]', range: f('كل 5–15 دقيقة [2].') === 'كل <5–15> دقيقة [2].', bra: f('أقل من 0.5 mg (يعني 5 mL)') === 'أقل من <0.5 mg> (يعني <5 mL>)', eq: f('CrCl = (140 − 70) × 65 ÷ (72 × 1.8) = 35.1 mL/min، يعني ضعيف') === '<CrCl = (140 − 70) × 65 ÷ (72 × 1.8) = 35.1 mL/min>، يعني ضعيف', list: f('1. نحدد الجرعة') === '1. نحدد الجرعة', en: f('5–15 minutes') === '5–15 minutes' });
 });
 
+await item(280, 'a local brand that does not tell its family is known: Merbactadin and Dinar are cefdinir, Ogmin is a penicillin (live, 2026-12-30)', async () => {
+  const F = await import('../src/duckFamily.js'), f = (t) => F.found(t).map((d) => `${d.id}:${F.famsOf(d.w).join() || F.famsOf(d.id).join()}`).join(' '), al = F.allergyOf('عنده حساسية من البنسلين');
+  return all({ mer: /cefdinir/.test(f('الـ Merbactadin من الخيارات')), dinar: /cefdinir/.test(f('Adcef, Dinar')), money: !/cefdinir/.test(f('سعره 5 dinar')), ogmin: F.found('Ogmin 625').some((d) => F.isAllergen(al, d)), rafa: F.found('Pen-Rafa VK').some((d) => F.isAllergen(al, d)), azi: !F.found('Azicare').some((d) => F.isAllergen(al, d)) });
+});
+
+await item(281, 'a ban on methotrexate with another drug is no «he takes none» for its dose; a definition is not lost with the line on treatment beside it; short of breath after a sting has the anaphylaxis source (live, 2026-12-30)', async () => {
+  const P = await import('../src/duckParts.js'), G = await import('../src/duckGroup.js'), K = await import('../src/duckKeep.js'), has = (q, i) => K.adopted(q).some((x) => x.i === i);
+  return all({ pair: !P.refused('كم جرعة methotrexate للـ rheumatoid arthritis؟', 'ما بقدر أطلعلك الجرعة. ومع الـ co-trimoxazole ممنوع [4].'), own: P.refused('كم جرعة metformin لمريض GFR 20؟', 'الـ metformin ممنوع إذا الـ GFR أقل من 30 [2].'), what: G.asksWhat('أمي عندها حساسية من البنسلين. شو هو الـ cellulitis؟'), which: !G.asksWhat('عندها حساسية من البنسلين، شو بنعطيها للـ cellulitis؟'),
+    sting: has('لسعته نحلة وصار معه ضيق نفس، شو نعمل؟', 'w-ana'), snake: has('مريض لدغته أفعى وصار معه ضيق نفس، بنعطيه adrenaline؟', 'w-ana'), itch: !has('قرصة ناموس وبتحك، شو نعمل؟', 'w-ana'), strep: has('ضربوه إبرة بنسلين دار فيه الدنيا ووقع، شو بنعطيه لالتهاب اللوز؟', 'w-strep'), plain: !has('شو بنعطي لالتهاب اللوز؟', 'w-strep') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -42,7 +42,7 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
-import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
+import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, asksWhat, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
 import { toldDose } from './duckTold.js';
@@ -1504,7 +1504,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   if (no) b += '\n' + no;
   if (!mcq && !page) b = bandGuard(b, secs, asked);
   if (!mcq && !page && doseAsked(asked)) b = byWeight(b, secs, asked);
-  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, miss, group: r.cut, noDrug: !fact && !some && !ownPair(asked, b) && !verdict(asked, b) && !(doseAsked(asked) && !r.cut && subsOf(asked).size && /\[\d/.test(b) && givesDose(b)) && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
+  return { lc: b === lc.a ? lc : lineCheck(b, secs, own, isDoseNote), dose: g.cut, miss, group: r.cut, noDrug: !fact && !some && !(asksWhat(asked) && !doseAsked(asked) && !asksSafe(asked)) && !ownPair(asked, b) && !verdict(asked, b) && !(doseAsked(asked) && !r.cut && subsOf(asked).size && /\[\d/.test(b) && givesDose(b)) && ((r.cut > 0 && !r.left) || wants || (isSpecial(about) && b !== a && (r.crossed.length > 0 || offersAny(a, about)))) };
 }
 const EXPLAIN = /^\s*(?:[اأ]?شرح|فه?ّ?مني|وضّ?ح|explain|describe)/i;
 // dose: a risky question, so a dose no source has is taken out (duckDose.js); 'web' when the sources are web results

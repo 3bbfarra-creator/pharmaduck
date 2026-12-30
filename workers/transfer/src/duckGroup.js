@@ -83,6 +83,8 @@ const NOT_WHICH = /(?<!\p{L})(?:شو|ما|ايش|وش)\s+(?:هو|هي|يعني|�
 // one line of search on the illness itself, in the slides' words
 const ILL_EN = ['urinary tract infection', 'pneumonia', 'pharyngitis otitis sinusitis', 'cellulitis', 'sexually transmitted infection', 'gastrointestinal infection', 'meningitis', 'dental infection'];
 export const illLine = (q) => { const l = illsOf(q); return l.length && !NOT_WHICH.test(ar(q)) ? `${ILL_EN[l[0]]} penicillin allergy` : ''; };
+// «what is it?», «why?» with no drug asked for: a line on treatment that was taken out took nothing from its answer
+export const asksWhat = (q) => NOT_WHICH.test(ar(q)) && !asksDrug(q);
 // «which antibiotics do we keep away from in…?»: what is forbidden is the answer, and no drug is asked for (2026-12-28: «no alternative for…»)
 export const asksAvoid = (q) => { const x = ar(q); return /(?<!\p{L})(?:شو|اي|ايش|انو|وش|مين)(?!\p{L})[^؟?.\n]{0,60}(?:نتجنب|بتجنب|تجنب|نبعد|ممنوع|بنمنع|ما (?:لازم )?(?:ب?[نيت]?عطي|ب?[نيت]?نفع|ياخد|تاخد)|ما بصير|بضر|بسوء)|(?:نتجنب|ممنوع\p{L}*|نبعد عن)\s*(?:شو|اي|ايش|\?|؟|$)|\b(?:which|what)\b[^?.\n]{0,70}\b(?:avoid\w*|contraindicated|not be (?:given|used|taken)|worsen|unsafe|forbidden|harmful)|\bto avoid\b/iu.test(x) && !/بدال|بديل|instead|alternative/i.test(x); };
 export const asksDrug = (q) => !asksAvoid(q) && (drugAsked(q) || (illsOf(q).length > 0 && !NOT_WHICH.test(ar(q)) && allergyOf(q).any));

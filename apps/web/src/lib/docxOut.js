@@ -26,8 +26,8 @@ export async function docxBlob({ title, cover = [], text, blocks, auto = false, 
   const fontOf = () => rtl ? { ascii: W.font, cs: W.ar, hAnsi: W.font } : W.font;
   const run = (t, o = {}) => new TextRun({ text: t, font: fontOf(), size: o.size || 24, bold: o.bold, rightToLeft: o.rtl ?? rtl, color: o.color });
   // an isolated name (coverLines) is a run of its own, in its own direction
-  // …and so is an equation or a number with its unit in an Arabic line (lib/ltr.js)
-  const runs = (t, o) => (String(t).includes('\u2068') ? String(t) : ltrBits(t)).split(/([\u2066\u2068][^\u2069]*\u2069)/).filter(Boolean).map((x) => (/^[\u2066\u2068]/.test(x) ? run(x.slice(1, -1), { ...o, rtl: isAr(x) }) : run(x, o)));
+  // …and so is an equation or a number with its unit in an Arabic line (lib/ltr.js); U+200E keeps a range that starts with a digit from turning around
+  const runs = (t, o) => (String(t).includes('\u2068') ? String(t) : ltrBits(t)).split(/([\u2066\u2068][^\u2069]*\u2069)/).filter(Boolean).map((x) => (/^[\u2066\u2068]/.test(x) ? run(isAr(x) ? x.slice(1, -1) : `\u200E${x.slice(1, -1)}\u200E`, { ...o, rtl: isAr(x) }) : run(x, o)));
   const para = (t, o = {}) => new Paragraph({ children: runs(t, o), bidirectional: rtl, alignment: o.align || (rtl ? AlignmentType.RIGHT : AlignmentType.JUSTIFIED), spacing: { after: 120, line: 360 }, ...(o.extra || {}) });
   const side = !W.left ? AlignmentType.CENTER : rtl ? AlignmentType.RIGHT : AlignmentType.LEFT;
   const pic = (b, max) => { const w = Math.min(max, b.w); return new Paragraph({ children: [new ImageRun({ type: 'jpg', data: b.bytes, transformation: { width: Math.round(w), height: Math.round((w * b.h) / b.w) } })], alignment: AlignmentType.CENTER, spacing: { after: auto ? 160 : 0 } }); };

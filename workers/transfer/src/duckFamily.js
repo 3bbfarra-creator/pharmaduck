@@ -55,6 +55,11 @@ const ALIAS = [
   ['Zithromax|[اأ]زيثروم[اي]*سين', 'azithromycin'], [`Klacid|كلاريثروم[اي]*سين`, 'clarithromycin'], [`[اإ]ريثروم[اي]*سين`, 'erythromycin'],
   ['Macrobid|Macrodantin|نيتروفورانتوين', 'nitrofurantoin'], ['Gantrisin', 'sulfisoxazole'], ['Monurol|فوسفوم[اي]*سين', 'fosfomycin'],
   [`${A}سبرين|ASA|acetylsalicylic acid`, 'aspirin'], [`Brufen|Advil|Motrin|Nurofen|${A}يبوبروفين|بروفين`, 'ibuprofen'], ['Voltaren|ديكلوفيناك|فولتارين', 'diclofenac'], ['نابروكسين', 'naproxen'],
+  // the local brands of the site's drug guide whose name does not tell the family (a cefdinir brand was offered in a penicillin allergy; owner, 2026-12-30)
+  ['Adcef|(?<!\\d\\s?)Dinar|Merbactadin|Omnicef|Maxdinir|Cefimed|Cefathird|Cefdin', 'cefdinir'], ['Rizacef|Ozacef|Doraceph|Flavicef|Cefix|Suprax', 'cefixime'], ['Velosef', 'cefradine'], ['Fortum', 'ceftazidime'], ['Claforani?|Clafoxim|Cefotax', 'cefotaxime'], ['Metoxim|Cefpo', 'cefpodoxime'],
+  ['Biodroxil|Duricef|Cefadrox', 'cefadroxil'], ['Bacticlor|Ceklar', 'cefaclor'], ['Zinacef|Zinaxim|Zinex', 'cefuroxime'], ['Keftriaxon|Kempoxone|Tixon|Cefaxone|Cefixon', 'ceftriaxone'], ['Ceporex|Ceprex|Jeflex|Keflexim|Cefalex|Cefovit|Cefacare', 'cephalexin'],
+  ['Moxypen|Moxypharm|Moxyvit|Moxepharm|Amoxicare|Amoxim|Amoxitid|E[- ]?Mox', 'amoxicillin'], ['Augram|Clamoxin|Clavimox|Deltaclav|E-?moxclav|Hibiotic|Megamox|Moclav|New-?clav|Ogmin|Amoxiclav', 'amoxiclav'], ['Pen-?Rafa|Bepen', 'phenoxymethylpenicillin'], ['Pencitard|Benzetacil', 'penicillin'], ['Magnacillin|Megacare|Ampipharm', 'ampicillin'], ['Flumox|Cloxabal', 'flucloxacillin'], ['Meronem', 'meropenem'],
+  ['Diseptyl|Megaprime?|Resprim|Septazole|Sulfaprim|Sulprim', 'trimoxazole'],
   // Arabic spellings nobody can list one by one: by the ending of the family
   ['تر[اي]*ميث[اوي]*بريم[-–\\s]*(?:و\\s*)?(?:ال)?سلفا\\p{L}+', 'trimoxazole'], ['تر[اي]*ميث[اوي]*بريم', 'trimethoprim'], ['سلفا\\p{L}{5,}', 'sulfamethoxazole'],
   ['سيف(?!الوسبور)\\p{L}{2,}(?:ين|يم|ون|ام)', 'cefuroxime'], ['\\p{L}{2,}سيل+ين', 'amoxicillin'], ['\\p{L}{2,}فلوكساسين', 'ciprofloxacin'], ['(?!\\p{L}*بروستا)\\p{L}{2,}س[اي]+كلين', 'doxycycline'], ['\\p{L}{3,}بروفين', 'ibuprofen'],
