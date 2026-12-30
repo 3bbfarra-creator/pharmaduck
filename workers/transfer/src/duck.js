@@ -47,7 +47,7 @@ import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } fro
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
-import { ALLERGY_SYS, allergyOf, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
+import { ALLERGY_SYS, allergyOf, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { noMark, noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered, eitherOf } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson, gapsOf } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
@@ -513,6 +513,7 @@ const SOLO = (l) => `بالمرفق سؤال واحد، والطالب اختا�
 // no model that sees answered in time: the answer stands on what was read of the drawing only
 const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
 
+const IF_ASK = '\n\nهدول مريضين: أول فقرة للمريض اللي ما معه حساسية، وما تذكر فيها الحساسية. الفقرة التانية بتبدأ بـ«إذا معه حساسية» (بالإنجليزي «If allergic»): شو ممنوع، وشو البديل من المقاطع وجرعته، وإذا مش مذكور فيها احكي هيك.';
 export function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
@@ -543,7 +544,7 @@ export function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const own = asksOf(q), told = own.length && allergyOf(q).any ? own.filter((x) => !inStory(q, x)) : own;   // «ليش ما حدا بيعرف» is his story
   const asks = isJson(mode) ? [] : own.length ? told : (att.parts || []).every((x) => x.split(' ').length > 3) ? att.parts || [] : [];
   if (att.talk) return `${past}${way}رسالة الطالب:\n${q}${att.mean ? `\n\nالمقصود بالرسالة: ${att.mean}` : ''}${last}`;
-  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}${asks.length > 1 ? `\n\nالسؤال فيه أكتر من جزء. جاوب كل جزء منهم، كل واحد بسطر لحاله على الأقل، وما تنسى ولا واحد. جزء مش بالمقاطع: احكي إنه مش موجود فيها.\n${asks.map((x) => '- ' + x).join('\n')}` : ''}${att.more ? `\n\n${att.more}` : ''}${att.check ? `\n\n${CHECK_ASK}` : ''}${last}`;
+  return `${how}${past}${way}مقاطع الشرح:\n${ctx || '(ما في مقاطع)'}\n\n${mine ? mine + '\n\n' : ''}${isDeck(mode) ? 'طلب الطالب' : 'سؤال الطالب'}:\n${q}${att.mean ? `\n\nالمقصود بالسؤال: ${att.mean}` : ''}${asks.length > 1 ? `\n\nالسؤال فيه أكتر من جزء. جاوب كل جزء منهم، كل واحد بسطر لحاله على الأقل، وما تنسى ولا واحد. جزء مش بالمقاطع: احكي إنه مش موجود فيها.\n${asks.map((x) => '- ' + x).join('\n')}` : ''}${!mode || mode === 'web' ? (beforeIf(q) ? IF_ASK : '') : ''}${att.more ? `\n\n${att.more}` : ''}${att.check ? `\n\n${CHECK_ASK}` : ''}${last}`;
 }
 
 // Who writes the answer (owner, 2026-12-20: «ضيف موديلات كمان جنب جيميني»): the first provider in CHAIN that has its key,
@@ -1456,6 +1457,13 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
     });
     return { lc: lineCheck(l.map((x) => x.lc.a).join('\n'), secs, own, isDoseNote), dose: l.reduce((n, x) => n + +x.dose, 0), group: l.reduce((n, x) => n + +x.group, 0), noDrug: false };
   }
+  // «and what if he is allergic?»: each half by its own patient (duckFamily.js)
+  const base = page || optionsOf(asked).length ? '' : beforeIf(asked), two = base && ifParts(a);
+  if (two) {
+    const f2 = ifParts(first) || two, o = { secs, hist, own, web }, x = guarded(two[0], { ...o, asked: base, first: f2[0] }), y = guarded(two[1], { ...o, asked, full, first: f2[1] });
+    const b = banFirst(asked, y.lc.a).replace(/^⛔ (?!If allergic|إذا معه)/, isEn(asked) ? '⛔ If allergic: ' : '⛔ إذا معه حساسية: '), t = [x.lc.a, y.noDrug && !b.includes(noAlt(full)) ? `${b}\n${noAlt(full)}` : b].filter((l) => l.trim()).join('\n\n');
+    return { ...x, lc: lineCheck(t, secs, own, isDoseNote), group: x.group + y.group };
+  }
   const mcq = stemOf(asked) !== String(asked || '');   // a choice is not told again
   a = String(a).split('\n').filter((l) => !isWeightLine(l)).join('\n');
   a = a.replace(/[ \t]*(?:كل|every)\s*0+\s*(?:ساع\S*|hours?|h)(?![\p{L}])/giu, '');   // a label's empty cell
@@ -2195,7 +2203,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v102|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v103|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2416,7 +2424,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => (g === 'renal' && crOf(q) ? `${drugs.join(' ') || what} dosage in renal impairment creatinine clearance table prescribing information` : g === 'child' ? `${drugs.join(' ') || what} dose in children mg/kg every hours maximum daily dose` : `${what} maximum daily dose in ${groupEn(g)}`)) : [];
       // the drug's own leaflet is asked beside the search (duckLabel.js)
       const lab = drugs.length && drugs.length < 3 && (asksDose || asksSafe(q)) ? labelOf(cache, drugs, q, mean).catch(() => ({ hits: [] })) : { hits: [] };
-      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...(!asksDose && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2).map((x) => (x.trim().split(/\s+/).length < 3 ? `${bareQ(mean) || q} ${x}` : x)) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
+      const fs = await lap('web', Promise.all([bareQ(mean) || q, ...forGroup, ...groupsOf(qx).filter((g) => !asksDose && ['g6pd', 'hf'].includes(g)).map((g) => `safe drugs and drugs to avoid in ${groupEn(g)}`), ...(!asksDose && isOld(q) && what ? [`${what} in older adults Beers criteria`] : []), ...((!asksDose || beforeIf(q)) && allergyOf(qx).any && illsOf(qx).length ? [`recommended alternative antibiotic ${bareQ(mean) || q} guideline`] : []), ...(!forGroup.length && parts.length > 1 ? parts.slice(0, 2).map((x) => (x.trim().split(/\s+/).length < 3 ? `${bareQ(mean) || q} ${x}` : x)) : [])].map((x) => cachedWeb(cache, x, () => webFind(env, x)).catch(() => ({ hits: [] })))));
       // nothing came back at all, which is a busy search more often than an empty web: the question itself, once more
       if (!fs.some((f) => f.hits.length)) fs[0] = await lap('web', cachedWeb(cache, `${q} treatment`, () => webFind(env, `${q} treatment`)).catch(() => ({ hits: [] })));
       const lh = (await lab).hits;
@@ -2616,7 +2624,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noMark(q, noYes(onceSaid(notDirect(tr.a, src2 || secs)))) };
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
-    if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
+    if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(beforeIf(q) && ifParts(tr.a) ? tr.a : banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, tr.a))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }

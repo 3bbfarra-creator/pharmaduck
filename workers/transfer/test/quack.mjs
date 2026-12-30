@@ -1034,6 +1034,19 @@ await item(267, 'a dose told only for prevention is no dose for one who has the 
   return all({ bite, wk, less, lift, dose1, cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
 });
 
+await item(268, '«…, and what if he is allergic?» is two patients: the first keeps his dose, the second gets none of the family, in one writing (owner, 2026-12-30)', async () => {
+  const F = await import('../src/duckFamily.js'), q = 'كم جرعة الأموكسيسيلين لطفل وزنه 12 كيلو عنده التهاب أذن وسطى؟ وإذا عنده حساسية بنسلين؟';
+  const two = [q, 'Dose of amoxicillin for a child with otitis media, and what if he is allergic to penicillin?', 'شو علاج strep throat ولو المريض متحسس من البنسلين شو البديل؟'].every(F.beforeIf);
+  const no = ['شو نعطي طفل عنده التهاب أذن إذا عنده حساسية بنسلين؟', 'مريض عنده حساسية بنسلين والتهاب أذن، شو ياخد؟ وإذا الحساسية شديدة؟', 'If a patient is allergic to penicillin, what antibiotic for otitis?', 'علاج UTI شو هو؟ وإذا ما عنده حساسية سلفا؟'].some(F.beforeIf);
+  const site = [{ url: 'https://www.cdc.gov/a', title: 'Otitis media in children', content: 'Children with acute otitis media: amoxicillin 80-90 mg/kg/day in 2 divided doses. In penicillin allergy: azithromycin 10 mg/kg once daily.' }];
+  const W1 = 'من الإنترنت:\nالطفل بياخد amoxicillin 80-90 mg/kg/day على جرعتين باليوم [1].\nإذا معه حساسية بنسلين: ممنوع amoxicillin، والبديل azithromycin 10 mg/kg مرة باليوم [1].';
+  const go = (w) => ask({ q, ids: near(/otitis/i).slice(0, 2), tk: 1 }, web(site, w, { first: 'مش موجود بشرح الموقع.' }), TV);
+  const g = await go(W1), one = String(g.a).split(/إذا معه حساسية/);
+  const bad = await go(W1.replace('ممنوع amoxicillin، والبديل azithromycin 10 mg/kg مرة باليوم', 'amoxicillin 80 mg/kg/day بينفع'));
+  if (process.env.SHOW) console.log(g.a, '\n---\n', bad.a, '\n', JSON.stringify(g.tk));
+  return all({ two, no: !no, first: /80[-–]90/.test(one[0]), alt: /azithromycin 10/i.test(g.a), cutBad: !/amoxicillin 80/i.test(String(bad.a).split('⛔')[1]) && /⛔ إذا معه حساسية: /.test(bad.a), once: g.tk.groq2[0] + ((g.tk.groq || [0])[0]) <= 3 });
+});
+
 // «امتحن Quack» as a student (owner, 2026-12-23)
 await item(52, 'the exam goes the student\'s way, says what each model did, uses nobody\'s allowance and keeps nothing; a student cannot ask for it', async () => {
   const q = 'كيف بيشتغل omeprazole؟', ids = near(/omeprazole/i).slice(0, 3), EXAM = [];

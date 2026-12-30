@@ -186,6 +186,22 @@ export function unreadAllergy(q) {
   if (had.any || (k && s.length > 55 && HIS.test(s))) told.set(s, { fams: had.any ? had.fams : new Set([k]), ids: new Map(), grade: '', unread: true });
 }
 // → [{ id, w }] drugs and [{ fam }] families the patient of the question is allergic to
+/* «…the dose for a child with otitis, and what if he is allergic to penicillin?» is two patients: read as one, the right dose of the first was cut and the
+   answer written three times (2026-12-30). → what is asked before the «what if», or ''. Only with a joining word («and if», «وإذا»): «شو نعطيه إذا
+   عنده حساسية؟» is one question, on an allergic patient */
+const WHAT_IF = /(?:[\s،,.؟?؛;]+(?:طيب\s+)?(?:و\s*(?:شو\s+)?(?:إذا|اذا|لو)|شو\s+(?:إذا|اذا|لو))|[\s,.?;]+(?:and\s+|but\s+)?what (?:about )?if|[\s,.?;]+(?:and|but) if)(?=\s)([^.؟?\n]{0,60}?)(?:حساسي|تحسس|متحسس|allerg)/iu;
+export function beforeIf(q) {
+  const s = String(q || ''), m = s.match(WHAT_IF), base = m ? s.slice(0, m.index).trim() : '';
+  if (!m || base.split(/\s+/).length < 4 || /(?<!\p{L})(?:ما|مش|بدون|no|not|without)(?!\p{L})/iu.test(m[1]) || ALLERGIC.test(ar(base)) || !allergyOf(s).any || !/[؟?]|كم|قديش|شو|ايش|جرع|dose|what|which|how/i.test(base)) return '';
+  return base;
+}
+// the answer's lines on the one who has no allergy, and those from the allergy on; null when it never comes to the allergy
+export function ifParts(a) {
+  const ls = String(a).replace(/([.؛;](?:\s*\[\d+\])*)[ \t]+(?=(?:[أا]ما\s+|و)?(?:إذا|اذا|لو|if|for|in)(?=\s)[^.\n]{0,70}(?:حساسي|allerg))/giu, '$1\n').split('\n'), one = [], two = [];
+  let on = false;
+  ls.forEach((l) => { const x = ar(l); if (ALLERGIC.test(x)) on = !/(?<!\p{L})(?:ما (?:عنده|معه|في|عندها|معها)|بدون|بلا|no|not|without|isn't)\s+(?:\S+\s+){0,2}?(?:ال)?(?:حساسي|متحسس|allerg)/iu.test(x); (on ? two : one).push(l); });
+  return one.join('').trim() && two.length ? [one.join('\n').trim(), two.join('\n').trim()] : null;
+}
 export function allergyOf(q) {
   const s = ar(q), ids = new Set(), fams = new Set(), names = [];
   let grade = '';
