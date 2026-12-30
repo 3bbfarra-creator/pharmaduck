@@ -1064,6 +1064,13 @@ await item(269, 'nobody free to write from the web: Kado writes in place of «bu
   } finally { globalThis.fetch = g0; }
 });
 
+await item(270, 'the two texts adopted on 2026-12-30: otitis media and a UTI in pregnancy, with a penicillin allergy', async () => {
+  const K = await import('../src/duckKeep.js'), ids = (q) => K.adopted(q).map((x) => x.i).join();
+  const kid = ['طفل عنده التهاب أذن وسطى وعنده حساسية شديدة من البنسلين، شو نعطيه وكم الجرعة؟', 'Otitis media in a child with penicillin anaphylaxis: which antibiotic?'].every((q) => /w-aompen/.test(ids(q)));
+  const preg = ['حامل عندها UTI شو تاخد وكم الجرعة؟ وإذا معها حساسية بنسلين شديدة؟', 'Pregnant with cystitis and severe penicillin allergy: which antibiotic and dose?'].every((q) => /w-utip/.test(ids(q)));
+  return all({ kid, preg, no: !/w-aompen|w-utip/.test(ids('Dose of amoxicillin in otitis media?') + ids('Pregnant, UTI, which antibiotic?') + ids('UTI with penicillin allergy, which antibiotic?')) });
+});
+
 await item(268, '«…, and what if he is allergic?» is two patients: the first keeps his dose, the second gets none of the family, in one writing (owner, 2026-12-30)', async () => {
   const F = await import('../src/duckFamily.js'), q = 'كم جرعة الأموكسيسيلين لطفل وزنه 12 كيلو عنده التهاب أذن وسطى؟ وإذا عنده حساسية بنسلين؟';
   const two = [q, 'Dose of amoxicillin for a child with otitis media, and what if he is allergic to penicillin?', 'شو علاج strep throat ولو المريض متحسس من البنسلين شو البديل؟'].every(F.beforeIf);
