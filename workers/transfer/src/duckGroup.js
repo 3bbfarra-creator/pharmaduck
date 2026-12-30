@@ -431,6 +431,9 @@ export function verdict(q, a) {
 }
 // the reviewer turned the answer round: a drug it forbade is no more forbidden, the drug it chose gave way to another, or the one asked about is
 // not in it any more («PTU» in the first trimester became methimazole, 2026-12-27)
+/* the reviewer's correction may not lift what is never this patient's (notForHer): «no nitrofurantoin at 39 weeks» came back from it as «it can be
+   used when the others fail», with a true quote on pregnancy as a whole (2026-12-30) */
+export const lifts = (asked, was, fix) => { const ban = (t) => { const f = found(t), r = rolesOf(t, f); return new Set(f.filter((d, i) => r[i] === 'ban').map((d) => d.id)); }; const now = ban(String(fix || '')); const mine = ban(was); return found(was).some((d) => mine.has(d.id) && notForHer(asked, d.w) && !now.has(d.id)); };
 export function turned(q, was, now) {
   const read = (t) => { const o = { ban: new Set(), offer: new Set(), all: new Set() }; String(t).split('\n').forEach((l) => { if (isGroupNote(l)) return; const f = found(l), r = rolesOf(l, f); f.forEach((d, i) => { o.all.add(d.id); if (r[i]) o[r[i]].add(d.id); }); }); return o; };
   const a = read(was), b = read(now), only = (o) => [...o.offer].filter((d) => !o.ban.has(d)), x = only(a), y = only(b);

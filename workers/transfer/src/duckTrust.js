@@ -510,6 +510,12 @@ const asSaid = (was, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)
 const stepSaid = (was, a, src) => { const n = digits(noRefs(was)).match(/\d+(?:\.\d+)?/g) || []; return n.length === 2 && MG.test(digits(was)) && (a.match(/[A-Za-z][A-Za-z-]{4,}/g) || []).filter((w) => subsOf(w).size).some((w) => new RegExp(`${w}[^]{0,600}?(?<![\\d.])${n.map((x) => x.replace('.', '\\.')).join('(?![\\d.])\\D{1,40}?')}(?!\\.?\\d)`, 'i').test(digits(src))); };
 const STEPS = /(?:\d|ثلاث|تلات|جرعتين|two|three|four)\S*\s*(?:دفعات|جرعات|دوزات|[أا]كياس|مراحل|doses|bags|infusions|steps|stages)/i;
 const MG = /\d\s*(?:mg|mcg|ml|g|units?|ملغ\S*|مل)(?![\p{L}])/iu;
+const onlyDose = (was, fix) => {
+  const w = flat(noRefs(was)).split(/\s+/), f = flat(noRefs(String(fix || '').replace(/^\s*\d+\s*:\s*/, ''))).split(/\s+/), off = w.filter((x, i) => x !== f[i]);
+  if (w.length !== f.length || !off.length || !off.every((x) => /^\d/.test(x))) return '';
+  const parts = was.split(/(?<=[,،؛;]|(?<!\d)\.)\s+/), left = parts.filter((c) => !(MG.test(digits(c)) && off.some((n) => flat(c).split(/\s+/).includes(n))));
+  return left.length < parts.length && left.some((c) => MG.test(digits(c)) && subsOf(c).size) ? left.join(' ') : '';
+};
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
@@ -556,6 +562,8 @@ export function applyVer(a, bad, srcText, own = '') {
       if (lab && subsOf(lab).size && !meet(subsOf(b.fix), subsOf(lab))) b.fix = `${lab.trim()}: ${b.fix.trim()}`;
       lines[b.k] = (lead && !/^\s*[-•*]\s+/.test(b.fix) ? lead + b.fix : b.fix) + (mineQ.includes(q) ? ' ' + MINE : '');
       fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) });
+    // …only a number of it is doubted: that drug's dose goes, and the others of the line stay (2026-12-30)
+    } else if (onlyDose(was, b.fix)) { lines[b.k] = onlyDose(was, b.fix); fixed.push({ k: b.k, was: was.slice(0, 400) });
     // a sourced «forbidden» is never lost on a doubt nobody proved: «not in the third trimester» of ibuprofen was (2026-12-27)
     } else if (!(hasRefs(was) && BANS.test(ar(was)))) doubt.push({ k: b.k });
   });

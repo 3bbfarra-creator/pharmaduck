@@ -42,7 +42,7 @@ import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
 import { noHeads, doseGuard, toPrevent, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
-import { ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
+import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
 import { byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
@@ -1514,11 +1514,12 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
   if (verify) {
     const light = verify === 'light';
     const got = await answer(env, day, verifyPrompt(q, lc.a, secs, [seen ? `نص صورة الطالب:\n${seen}` : '', file ? `ملف الطالب:\n${partOf(file.t, asked, 6000)}` : '', dose && doseAsked(asked) && groupsOf(asked).includes('child') ? AGE_ROW : ''].filter(Boolean).join('\n\n'), how, light), null, light ? VERIFY_LIGHT : VERIFY_SYS, false, 1200, { strong: light ? 'light' : 'check', after: light ? '' : p, not: id, mine: !!(file || seen), within: env.NIGHT ? 40000 : WITHIN_VER, hedge: env.NIGHT ? 0 : HEDGE_SEE });
-    const bad = got ? verifyOf(got.a, lc.a) : null;
+    let bad = got ? verifyOf(got.a, lc.a) : null;
     unread = !bad;
     if (env.U && env.U.saw && env.U.saw.length) env.U.saw[env.U.saw.length - 1].bad = { by: got && got.by, bad, off: bad && bad.off };
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
     if (bad && bad.off) return { off: bad.off };
+    if (bad) { const la = tidyRefs(a).split('\n'); bad = bad.filter((b) => !lifts(q, la[b.k] || '', b.fix)); }
     if (bad) { const v = applyVer(tidyRefs(a), bad, srcText, own), k0 = optionsOf(asked).length > 2 && !offOptions(asked, a) && offOptions(asked, v.a);
       // «Answer: A) Fehling's reagent»: the correction is none of the options, so the writer's own line stays (2026-12-28)
       if (k0) { const ls = v.a.split('\n'), i = ls.findIndex((l) => l.trim()), w = tidyRefs(a).split('\n').find((l) => l.trim()); ls[i] = w; v.a = ls.join('\n'); }
@@ -1940,7 +1941,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const a1 = from.size ? a.split('\n').map((l, k) => (from.has(k) ? `${l} ${MINE}` : l)).join('\n') : a;
     const p = (CHAIN.find((m) => m.id === body.by) || {}).p || '';
     const got = await answer(env, day, verifyPrompt(q, a, secs, own ? `نص صورة الطالب:\n${own}` : ''), null, VERIFY_SYS, false, 1200, { skip: new Set([p]), strong: true, mine: true });
-    const bad = got ? verifyOf(got.a, a) : null;
+    let bad = got ? verifyOf(got.a, a) : null;
     if (!bad) return [503, { error: 'busy' }];
     if (bad.off && !own) {
       const r = await redo(env, day, origin, { q, off: bad.off, mine: true });
@@ -1951,6 +1952,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
     // the same rule as a risky answer: the corrected answer comes back whole, with its checks done again
     const srcText = [q, ...secs.map((d) => `${d.h} ${d.en || ''} ${d.t}`), own].join('\n');
+    bad = bad.filter((b) => !lifts(q, a.split('\n')[b.k] || '', b.fix));
     const v = applyVer(a1, bad, srcText, own);
     const g = note || riskyOf('', q) ? guarded(note ? `${v.a}\n${note}` : v.a, { secs, asked: q, hist: [], own }) : null;
     const lc = g ? g.lc : lineCheck(v.a, secs, own, isDoseNote);
@@ -2193,7 +2195,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v101|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v102|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
