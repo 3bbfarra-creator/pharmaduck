@@ -1023,7 +1023,8 @@ await item(267, 'a dose told only for prevention is no dose for one who has the 
   const g0 = globalThis.fetch, ids = near(/nitrofurantoin/i).slice(0, 3), long = 'الـ nitrofurantoin ممنوع مع نقص G6PD لأنه بيكسّر الدم. '.repeat(6);
   globalThis.fetch = async (u, o = {}) => (/kado\.so/.test(String(u)) ? json({ choices: [{ message: { content: JSON.stringify({ answer: long }) } }] }) : g0(u, o));
   let r; try { r = await ask({ q: 'مريض عنده نقص G6PD، بينفع nitrofurantoin؟', ids }, { main: 'الـ nitrofurantoin ممنوع مع نقص G6PD [1].' }, { KADO_API_KEY: 'k' }); } finally { globalThis.fetch = g0; }
-  return all({ cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
+  const bite = ['Which antibiotic for a cat bite?', 'عضة قطة شو الجرعة؟', 'prophylaxis of UTI'].every(Ds.toPrevent) && !['UTI at 39 weeks, dose?', 'حامل وعندها UTI، شو الجرعة؟', 'bitter taste with otitis'].some(Ds.toPrevent);
+  return all({ bite, cut: g('UTI, dose?', P, true) === 1, asked: g('prophylaxis of UTI, dose?', P, false) === 0, both: g('UTI, dose?', 'Treatment and prophylaxis: cephalexin 250-500 mg nightly.', true) === 0, other: g('UTI, dose?', P + ' For treatment cephalexin 250-500 mg nightly.', true) === 0, next: r.by === 'groq2' && /\[1\]/.test(r.a) });
 });
 
 // «امتحن Quack» as a student (owner, 2026-12-23)

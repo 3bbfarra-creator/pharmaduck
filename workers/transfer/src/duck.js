@@ -41,7 +41,7 @@ import { ranOut, wholeOf, draftOf, isStream, readStream } from './duckDraft.js';
 import { brief as sumUp, BRIEF_MAX } from './duckBrief.js';
 import { digits, applyVer, lineCheck, numCheck, riskyOf, doseTalk, caseOf, pickOf, VERIFY_LIGHT, VERIFY_SYS, verifyPrompt, verifyOf, semantic, embedMissing, flat, hashes, ensureTrust, fixKey, fixOf, tidyRefs, onceSaid, noYes, restarted, notDirect, tidyText, strayWords, dropWords, MINE, noRefs, hasRefs, plainSay, manyAsked, tagged, noTag, hollow, dropWeak, recount } from './duckTrust.js';
 import { spell } from './duckSay.js';
-import { noHeads, doseGuard, PREVENTS, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
+import { noHeads, doseGuard, toPrevent, kidDose, isDoseNote as isDose1, isCutNote, hasAmount, hisOwn } from './duckDose.js';
 import { ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
@@ -1460,7 +1460,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   a = String(a).split('\n').filter((l) => !isWeightLine(l)).join('\n');
   a = a.replace(/[ \t]*(?:كل|every)\s*0+\s*(?:ساع\S*|hours?|h)(?![\p{L}])/giu, '');   // a label's empty cell
   if (!mcq && !page) a = matchRow(a, secs, full);
-  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked), bare: !mcq && !page && !web && doseAsked(asked), treat: !page && illsOf(asked).length > 0 && !PREVENTS.test(asked) && !/متكرر|بترجع|recurr/i.test(asked) });
+  const g = doseGuard(a, doseSrc(secs, asked, hist, own), { web, whole: !mcq && !page && doseAsked(asked), bare: !mcq && !page && !web && doseAsked(asked), treat: !page && illsOf(asked).length > 0 && !toPrevent(asked) });
   if (!mcq && !page && !own) { const h = hisOwn(g.a, full); if (h.cut) g.a = h.a; }
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English

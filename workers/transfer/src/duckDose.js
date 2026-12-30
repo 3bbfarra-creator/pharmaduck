@@ -120,7 +120,9 @@ export const isDose = (d) => !d.measured && !((d.dim === 'v' || d.conc || d.dim 
 /* ---------- the sources ---------- */
 // texts: [{ h, t, own }]; own: the student's words, where the drug may be written any way («أموكسيسيلين»)
 // a dose that a source gives only to prevent the illness («daily prophylaxis: cephalexin 250-500 mg nightly», told to a woman who has it, 2026-12-30)
-export const PREVENTS = /prophyla|prevent|suppressi|وقاي/i;
+const PREVENTS = /prophyla|prevent|suppressi|وقاي/i;
+// …but there prevention is what is asked: a bite's antibiotic is one (a cat bite lost its dose the same day), so is a contact's or an operation's
+export const toPrevent = (q) => PREVENTS.test(q) || /recurr|\bbit(?:es?|ten)\b|scratch|contact|expos|surg|operation|متكرر|بترجع|عض|خدش|خربش|مخالط|تعرض|جراح|عملي[ةه]/i.test(q);
 const TREATS = /\btreat|therap|علاج/i;
 function readSources(texts, treat = false) {
   return texts.map((x) => {
