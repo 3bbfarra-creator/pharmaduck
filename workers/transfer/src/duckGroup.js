@@ -520,6 +520,7 @@ const ASPIRIN = /(?:aspirin|nsaid|salicylate|اسبرين|مضادات الال�
 const TOLERATED = /tolerat|(?:is|are|be|considered) (?:generally )?(?:safe|used|given)|بينفع|بيتحمل|امن/i;
 const nsaidOk = (d, secs) => !/aspirin/i.test(d.w) && !d.cls && secs.some((x) => unitsOf(x.t).some((u) => ASPIRIN.test(ar(`${x.h || ''} ${u}`)) && TOLERATED.test(ar(u)) && !HARD.test(ar(u)) && spots(u, d.w).length));
 
+const GIVEN = /^[\s*]*(?:(?:may|can|could|might) (?:still |also )?be (?:given|used|prescribed|considered|tried)|(?:و?(?:ممكن|يمكن|بيقدر|قد))\s+(?:ان\s+)?(?:[يبنت]\S*(?:عط|ستخدم|ستعمل|وخذ|وصف)|استخدام|اعطا))/i;
 const ENDS = /[.؛;]\s*(?:\[\d+\]\s*)*$/;
 const FOLLOWS = /^\s*(?:[-•*]\s+)?\**(?:و)?(?:ال)?(?:جرعه|مده|لان|ليش|السبب|بياخد|بتاخد|لمده|dose|duration|because|for \d)/i;
 // → { a, cut, left: how many suggested drugs stay }
@@ -641,13 +642,15 @@ export function groupGuard(a, groups, secs, own, asked) {
       const x = ar(c), dosed = hasAmount(c);
       // «حساسية الأسبرين» in the answer names the allergy, and so does the family of it
       // «who has anaphylaxis to penicillin»: his allergy by name, not a drug offered (2026-12-27)
-      const named = (d) => (allergen(d) && /(?:allerg\w*|anaphyla\w*|hypersensitiv\w*|reactions?|حساسي\S*|تحسس\S*)[\s*]+(?:(?:to|من|ل|لل|ضد|تجاه)[\s*]+)?(?:the |ال(?:ـ)?\s*)?\**$/i.test(x.slice(Math.max(0, d.at - 45), d.at))) || (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14)));
+      // «amoxicillin may be given in low-risk allergy, with immunology», under «it is not given» and with the kind of reaction unknown (2026-12-30)
+      const given = (d) => al.near && allergen(d) && GIVEN.test(x.slice(d.end, d.end + 45));
+      const named = (d) => !given(d) && ((allergen(d) && /(?:allerg\w*|anaphyla\w*|hypersensitiv\w*|reactions?|حساسي\S*|تحسس\S*)[\s*]+(?:(?:to|من|ل|لل|ضد|تجاه)[\s*]+)?(?:the |ال(?:ـ)?\s*)?\**$/i.test(x.slice(Math.max(0, d.at - 45), d.at))) || (al.ids.has(d.id) || d.cls || isMine(d)) && !dosed && (role(d) !== 'offer' || ALLERGIC.test(x.slice(Math.max(0, d.at - 25), d.end + 14))));
       // «لكنه بيضل خطر على اللي عندهم حساسية NSAIDs»: the rest of what was said of the drug that went
       if (was && /^(?:لكن|بس |كون|لان|حيث|but |because )/i.test(x.trim()) && ds.every((d) => named(d) && role(d) !== 'ban')) { open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
       // the family itself, offered after a severe allergy or said to have no cross-reactivity, goes as its drugs do
       const near = al.near && NOX.test(x) ? ds.filter((d) => crossOf(al, d.w).length && !allergen(d)) : [];
       if (near.length) { near.forEach((d) => crossed.add(d.w)); lost = true; open = !/\.\s*(?:\[\d+\]\s*)*$/.test(c); return null; }
-      const sick = ds.filter((d) => role(d) !== 'ban' && !notOne(d, c) && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) || !(XTALK.test(x) || ALLERGIC.test(x) || bans(c)) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
+      const sick = ds.filter((d) => given(d) || role(d) !== 'ban' && !notOne(d, c) && (d.cls && cross(d, c) && !allergen(d) ? role(d) === 'offer' || NOX.test(x) || !(XTALK.test(x) || ALLERGIC.test(x) || bans(c)) : (allergen(d) || (!d.cls && cross(d, l))) && !named(d)));
       if (!sick.length && bans(c) && !ds.some((d) => role(d) === 'offer')) return c;
       const safe = SAFE.test(ar(c).replace(NOSAFE, ' ')) || (!askHarm && groups.length > 0 && GROUPS[groups[0]][0].test(ar(c)));
       // «تأكد من حساسية السيفالوسبورين» offers nothing

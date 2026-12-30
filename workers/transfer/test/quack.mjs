@@ -810,7 +810,7 @@ await item(41, 'a wrong exam answer gets its cause, and «it was there» needs t
 });
 await item(42, 'Google\'s 20-a-day models: first for a drawing, after GPT-OSS and Flash-Lite for a risky question (owner, 2026-12-25), last for the others (but the weak and unmeasured ones)', async () => {
   const { orderOf } = await from(path.join(SRC, 'duck.js')), few = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'], ids = (x) => orderOf(x).map((m) => m.id), easy = ids(false);
-  return all({ easyLast: easy.slice(-11, -6).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-11, -6).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-10, -5).every((x) => few.includes(x)) });
+  return all({ easyLast: easy.slice(-11, -6).every((x) => few.includes(x)), all: new Set(easy).size === ids(true).length, hard: ids('hard').slice(-11, -6).every((x) => few.includes(x)), draw: few.includes(ids('look')[0]), risky: ids(true)[0] === 'groq2' && ids(true).indexOf('gemini2') === 4, check: ids('check').slice(-9, -4).every((x) => few.includes(x)) });
 });
 await item(43, 'a hard question is prepared from several sections only when another provider read it, and goes when one of them changes', async () => {
   const { DatabaseSync } = await import('node:sqlite'), L = new DatabaseSync(':memory:'), R = await import(pathToFileURL(path.join(SRC, 'duckReady.js')) + '?43'), St = await from(path.join(SRC, 'duckStore.js'));
@@ -1043,7 +1043,9 @@ await item(269, 'nobody free to write from the web: Kado writes in place of «bu
   globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return hang && /نتائج بحث بالإنترنت/.test(String(o.body)) && /chat/.test(String(u)) && web1++ ? new Promise(() => {}) : g0(u, o); const w = /نتائج بحث بالإنترنت/.test(String(o.body)); if (w) n++; return json({ choices: [{ message: { content: JSON.stringify({ answer: w ? 'البالغ: 4 g/day [1].\nمريض الكبد: 3 g/day [1].' : 'الـ paracetamol للبالغ 7 g باليوم [1].' }) } }] }); };
   try {
     const go = async (free) => { n = 0; web1 = 0; hang = !free; const r = await ask({ q: PQ, ids: PIDS, study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'x' : free ? 'البالغ: 4 g/day [1].\nمريض الكبد: 3 g/day [1].' : 'شكلك نسيت تكتب السؤال، ابعته وجاهز أساعدك!') }, { ...TV, KADO_API_KEY: 'k' }); return { ...r, n }; };
-    const out = await go(false), free = await go(true);
+    const D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?69'), out = await go(false), free = await go(true);
+    const order = D.kadoWeb(D.orderOf(true)).map((m) => m.id), reads = D.orderOf('check').map((m) => m.id);
+    if (order[order.indexOf('gemini') + 1] !== 'kado' || reads.includes('kado')) return 'order: ' + order + ' / ' + reads;
     return all({ kado: out.status === 200 && out.by === 'kado' && /3 g/.test(out.a) && out.n > 0, free: free.by !== 'kado' && /3 g/.test(free.a) && !free.n });
   } finally { globalThis.fetch = g0; }
 });
@@ -1062,7 +1064,9 @@ await item(268, '«…, and what if he is allergic?» is two patients: the first
   const nameless = Gg.groupGuard('The recommended antibiotic is flucloxacillin [1]. The dosage is 500 mg to 1 g four times a day [1]. If he cannot take it, clindamycin 300 mg four times a day [1].', [], AS, '', AQ).a;
   const cult = F.ifParts('الحامل بتاخد amoxicillin بس لو طلعت الـ culture إنه حساس إله [6].\nللي وما معها حساسية: cephalexin [3].\nإذا معها حساسية بنسلين: ممنوع amoxicillin.');
   const colon = ['إذا معه حساسية من البنسلين: بنتجنب الـ cephalexin [1]، والبدائل Azithromycin [1].', 'If allergic: avoid cephalexin [1], and the alternatives are azithromycin [1].'].every((l) => Gg.groupGuard(l, [], [{ k: 'web', h: 'Strep throat', t: 'Strep throat with penicillin allergy: azithromycin, cephalexin. Avoid cephalexin in immediate hypersensitivity.' }], '', 'strep throat, and if he is allergic to penicillin?').a === l);
-  return all({ colon, cult: !!cult && cult[0].split('\n').length === 2 && /^إذا معها/.test(cult[1]), nameless: !/1 g/.test(nameless) && /clindamycin/i.test(nameless), two, no: !no, first: /80[-–]90/.test(one[0]), alt: /azithromycin 10/i.test(g.a), cutBad: !/amoxicillin 80/i.test(String(bad.a).split('⛔')[1]) && /⛔ إذا معه حساسية: /.test(bad.a), once: g.tk.groq2[0] + ((g.tk.groq || [0])[0]) <= 3 });
+  const LOW = [{ k: 'web', h: 'AOM', t: 'Otitis media in children with penicillin allergy: azithromycin. Amoxicillin may be prescribed in low risk reaction in discussion with immunology.' }], low = (l, more = '') => Gg.groupGuard(l, ['child'], LOW, '', 'Dose of amoxicillin in otitis media for a child, and what if he is allergic to penicillin?' + more).a;
+  const lowRisk = ['If allergic to penicillin: Amoxicillin may be given in low-risk allergy with immunology [1]. Azithromycin is an alternative [1].', 'إذا معه حساسية من الـ Penicillin، فالأموكسيسيلين ممكن يُعطى في الحساسية منخفضة الخطورة [1]. البديل هو Azithromycin [1].'].every((l) => !/amoxi|أموكسي/i.test(low(l)) && /azithromycin/i.test(low(l))) && /should not/.test(low('Amoxicillin should not be given [1].'));
+  return all({ lowRisk, colon, cult: !!cult && cult[0].split('\n').length === 2 && /^إذا معها/.test(cult[1]), nameless: !/1 g/.test(nameless) && /clindamycin/i.test(nameless), two, no: !no, first: /80[-–]90/.test(one[0]), alt: /azithromycin 10/i.test(g.a), cutBad: !/amoxicillin 80/i.test(String(bad.a).split('⛔')[1]) && /⛔ إذا معه حساسية: /.test(bad.a), once: g.tk.groq2[0] + ((g.tk.groq || [0])[0]) <= 3 });
 });
 
 // «امتحن Quack» as a student (owner, 2026-12-23)

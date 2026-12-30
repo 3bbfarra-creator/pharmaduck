@@ -996,6 +996,8 @@ const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m
 // Kado first, for a question's own answer (owner, 2026-12-29), risky and hard ones too (2026-12-30: 72 of them, none dangerous, 1.3 s): GPT-OSS is then
 // their reader. Not cards: it answers inside a JSON of its own
 export const kadoFirst = (order) => [CHAIN.find((m) => m.id === 'kado'), ...order.filter((m) => m.id !== 'kado')];
+// writing from the web: Kado right after Flash-Lite, before the ones that are mostly busy (owner, 2026-12-30: some 8 s of waiting for them)
+export const kadoWeb = (order) => { const [k, ...l] = kadoFirst(order), i = l.findIndex((m) => m.id === 'gemini'); return [...l.slice(0, i + 1), k, ...l.slice(i + 1)]; };
 export const orderOf = (strong) => {
   if (!strong) return EASY;
   // copying what is written needs no thinking
@@ -1003,7 +1005,7 @@ export const orderOf = (strong) => {
   // only the readers the exam above measured (owner, 2026-12-26: 23 of 28 requests for these reviews came to nothing, on GLM and Kilo's models one
   // after the other, up to 10 s); none of them free → «ما انراجع», as before
   if (strong === 'light') return [{ ...CHAIN.find((m) => m.id === 'gemma'), think: false }, ...CHECKERS.filter((id) => id !== 'solar').map((id) => CHAIN.find((m) => m.id === id))];
-  if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id))];
+  if (strong === 'check') return [...CHECKERS.map((id) => CHAIN.find((m) => m.id === id)).filter(Boolean), ...EASY.filter((m) => !CHECKERS.includes(m.id) && m.id !== 'kado')];   // Kado is no reader: 0 of 40 reviews came back
   const top = EYES[strong] || (strong === 'hard' ? HARD : STRONG);
   return [...top.map((id) => ({ ...CHAIN.find((m) => m.id === id), ...(/^gemma/.test(id) ? {} : { think: 'low' }) })).filter((m) => m.p), ...(top === STRONG || top === LOOK ? CHAIN : EASY).filter((m) => !top.includes(m.id))];
 };
@@ -1127,6 +1129,9 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   const ran = (id, r, msg) => { if (env.EXAM && !won) env.EXAM.push({ id, r, ...(msg ? { msg } : {}) }); };
   const no = (m, x, r, msg) => { if (opt.why && x) opt.why.push(`${m.id}: ${x}`); ran(m.id, r, msg); return null; };   // why nobody answered
   const soon = [];   // full for this minute only, or overloaded at Google a moment (503): asked again after the others, 3 times at most
+  // one that came back empty, or stayed silent until another answered, is not asked again at every step of the question (owner, 2026-12-30). Only those
+  // with others behind them, and only where a short answer was wanted
+  const asked = new Map(), rest = (m, model) => { if (['zai', 'particle', 'kilo', 'clod', 'requesty'].includes(m.p) && max <= 1800 && !img) sick.set(m.p + ':' + model, Date.now() + 3 * 60000); };
   const one = async (m) => {
     if ((opt.skip && opt.skip.has(kinOf(m))) || opt.not === m.id || (opt.not && TWIN[opt.not] === m.id)) return null;
     if (m.p === 'vercel' && (img || (hasKey(env, m) && !(await writeOpen(env, env[m.v] || m.want))))) return no(m, 'resting', 'rest');
@@ -1147,7 +1152,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     heft(env, m.id, sys || SYSTEM, prompt);
     const at = Date.now(), live = opt.draft && opt.draft.of(m.id);
     // each request with what it was for, when it began and what came of it: goes back with `tk`, for measuring
-    const row = { id: m.id, job: String(sys || prompt).slice(0, 40), at }; if (env.U) (env.U.log ||= []).push(row);
+    const row = { id: m.id, job: String(sys || prompt).slice(0, 40), at }; asked.set(m.id, { m, model, at }); if (env.U) (env.U.log ||= []).push(row);
     try {
       let a;
       // this model is down, not the provider: its next stand-ins (one, or `tries`)
@@ -1166,6 +1171,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
       Object.assign(row, { ms: Date.now() - at, r: a ? (won ? 'late' : 'ok') : 'empty' });
       if (a) return { a, by: m.id, p: kinOf(m) };
       no(m, 'empty', 'empty');
+      rest(m, model);
     } catch (e) {
       Object.assign(row, { ms: Date.now() - at, r: ranOf(e) });
       no(m, `${Date.now() - at} ms: ${String((e && e.message) || e).slice(0, 120)}`, ranOf(e), String((e && e.message) || e).slice(0, 120));
@@ -1190,7 +1196,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
     return null;
   };
   const on = new Map(), SLOW = {};   // on: asked and not back yet
-  const still = (r, by) => { for (const k of on.keys()) if (!k.endsWith('+') && k !== by) ran(k, r); };
+  const still = (r, by) => { for (const k of on.keys()) if (!k.endsWith('+') && k !== by) { ran(k, r); const x = asked.get(k); if (x && Date.now() - x.at > 5000) rest(x.m, x.model); } };
   // «+» is a busy model's second turn: it sleeps until its time, so it takes nobody's place among the 3
   const busy = () => Array.from(on.keys()).filter((k) => !k.endsWith('+')).length;
   // one whose turn comes after the time is up is not waited for: a review sat 10 s with nobody free (owner, 2026-12-27)
@@ -1203,7 +1209,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   // `after`: the writer's own provider comes last. Its other models used to be left out, and once the other providers' day was over nobody
   // reviewed what Gemini wrote (17 of 20 answers on an allergy, 2026-12-24)
   // but 3.1 Flash-Lite comes right after Groq's: with Groq's day over, the others were waited for up to 7 s and mostly had nothing (owner, 2026-12-25)
-  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : opt.kado ? kadoFirst(orderOf(opt.strong)) : orderOf(opt.strong);
+  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : opt.kado ? (opt.kado === 'web' ? kadoWeb : kadoFirst)(orderOf(opt.strong)) : orderOf(opt.strong);
   for (const m of [...(opt.after ? afterOwn(order, opt) : order), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
@@ -2206,7 +2212,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v106|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v107|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2438,9 +2444,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
       if (gs.length) ws.push(...secs.filter((d) => speaksOf(`${d.h} ${d.en || ''} ${d.t}`, gs) && subsOf(d.t).size).slice(0, 2));
-      const write1 = (skip, within, kado) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + (lh.length && asksDose ? '\nالمقطع اللي عنوانه «FDA label» هو النشرة الرسمية: خد الجرعة منه أول، من السطر اللي بيطابق فئة المريض ومرضه، مع كل كم ساعة. إذا الجرعة بتختلف حسب المرض والسؤال ما ذكر مرض، اكتب كل وحدة مع مرضها.' : '') + (asksDose && weightOf(q) ? '\nاكتب الجرعة لكل كيلو (mg/kg) زي ما هي بالمصدر، مع كل كم ساعة، وأقصى عدد مرات وأقصى كمية باليوم إذا المصدر ذكرهم. ما تحسب الناتج لوزن المريض: الموقع بيحسبه تحت جوابك.' : '') + (pick ? '\nالسؤال شو بنعطي: سمّي الدوا المناسب من النتائج مع رقم مصدره بأول جملة، مش بس شو نتجنب.' : '') + (asksDose && groupsOf(qx).includes('child') ? '\n' + AGE_ROW : '') + (asksDose && isSpecial(qx) ? '\nإذا نتيجة رسمية بتقول إن الدوا ممنوع بحالته (مثلاً eGFR أقل من 30)، فهاد هو الجواب لحاله، وما تكتب معه جرعة من تجربة أو لدرجة تانية.' : '') + (allergyOf(qx).any && !asksDose ? '\nمعه حساسية من دوا: ولا دوا من نفس عيلته بينفع بديل (amoxicillin بنسلين)، حتى لو جدول مقصوص بالنتائج بيبيّن هيك. خد الدوا المكتوب لحالة الحساسية ولعمره.' : '') + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { kado: kado || !!(body.tk && body.kw), strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
-      // Kado writes from the web only when nobody else is free, in place of «busy» (owner, 2026-12-30)
-      const write = async (skip, within) => (await write1(skip, within)) || (skip && skip.has('kado') ? null : write1(skip, 6000, true));
+      const write = (skip, within) => answer(env, day, promptOf(q, ws, hist, 'web', { how: hway, mean, mem, parts, more: CLEAR + (lh.length && asksDose ? '\nالمقطع اللي عنوانه «FDA label» هو النشرة الرسمية: خد الجرعة منه أول، من السطر اللي بيطابق فئة المريض ومرضه، مع كل كم ساعة. إذا الجرعة بتختلف حسب المرض والسؤال ما ذكر مرض، اكتب كل وحدة مع مرضها.' : '') + (asksDose && weightOf(q) ? '\nاكتب الجرعة لكل كيلو (mg/kg) زي ما هي بالمصدر، مع كل كم ساعة، وأقصى عدد مرات وأقصى كمية باليوم إذا المصدر ذكرهم. ما تحسب الناتج لوزن المريض: الموقع بيحسبه تحت جوابك.' : '') + (pick ? '\nالسؤال شو بنعطي: سمّي الدوا المناسب من النتائج مع رقم مصدره بأول جملة، مش بس شو نتجنب.' : '') + (asksDose && groupsOf(qx).includes('child') ? '\n' + AGE_ROW : '') + (asksDose && isSpecial(qx) ? '\nإذا نتيجة رسمية بتقول إن الدوا ممنوع بحالته (مثلاً eGFR أقل من 30)، فهاد هو الجواب لحاله، وما تكتب معه جرعة من تجربة أو لدرجة تانية.' : '') + (allergyOf(qx).any && !asksDose ? '\nمعه حساسية من دوا: ولا دوا من نفس عيلته بينفع بديل (amoxicillin بنسلين)، حتى لو جدول مقصوص بالنتائج بيبيّن هيك. خد الدوا المكتوب لحالة الحساسية ولعمره.' : '') + '\nجاوب عن كل حالة أو فئة بالسؤال بسطر لحالها، والجرعة مع وحدتها زي ما هي بالنتيجة، وعدد المرات بلغة الجواب («4 مرات باليوم»)، وما تكتب كلام إنجليزي بحروف عربية. النتيجة قطع بينها [...]: جدول جرعات قبله [...] وما مكتوب لأي مرض هو، ما تاخد منه جرعة إذا في نتيجة تانية بتعطي جرعة غيرها لنفس الحالة، وجرعة مكتوبة لمرض معين (زي مرضى السرطان) احكي إنها إله بس. اللي مش بالنتائج احكي إنه مش موجود فيها. نتيجة جنبها سنة هي قديمة: اعتمد على الأحدث إذا فيه الجواب.' }), null, undefined, false, 1800, { kado: !!(body.tk && body.kw) || 'web', strong: true, skip, within, hedge: HEDGE_HARD, until: Date.now() + 20000 });
       const check1 = async (g) => {
         if (!g || asksBack(clean(g))) return null;
         let r2 = clean(g);
@@ -2504,7 +2508,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       // «not in a reliable source» would not be true: paracetamol for a child, with NICE's row in hand (2026-12-27)
       if (mine()) return null;
       if (mute) { await back(); return [503, { error: 'busy' }]; }
-      const n = none(q); return [200, { ...n, a: asksDose ? NO_DOSE(q) : n.a, left: await back() }];
+      // «what do we give him?» of an allergic patient: that no drug was found is what he is told, not that a dose is missing
+      const n = none(q); return [200, { ...n, a: asksDrug(q) && allergyOf(qx).any ? banFirst(q, noAlt(qx)) : asksDose ? NO_DOSE(q) : n.a, left: await back() }];
     };
     // a patient with two diseases: what was found for the question speaks of one of them («furosemide» in his heart failure), so each drug
     // is looked up with each of his diseases before it is judged to have no source (2026-12-25)
