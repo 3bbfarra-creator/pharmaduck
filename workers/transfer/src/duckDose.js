@@ -95,7 +95,9 @@ export function dosesOf(row) {
     const hi = Math.min(i + 1 < amts.length ? amts[i + 1].at : s.length, ...stops.filter((k) => k >= x.end));
     // «5–10 mg/kg every 6–8 hours, to a max of 40 mg/kg/day»: how often is the dose's, not the day's limit's
     const day0 = /day|\bd\b|يوم|24/i.test(per), cap = day0 && /(?:\bmax\w*|up to|exceed\w*|above|over|more than|فوق|(?:أ|ا)ك[تث]ر من|(?:أ|ا)قصى|القصوى|تجاوز\S*|تزيد)[^\d\n]{0,25}$/i.test(s.slice(Math.max(0, x.at - 40), x.at));
-    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at && !(day0 && i && f.k.includes('D')));   // «30–40 mg/kg/day in 3 doses, milder 20 mg/kg/day»
+    const after = fr.filter((f) => f.at >= x.end && f.at < hi), before = cap ? [] : fr.filter((f) => f.at >= lo && f.end <= x.at && !(day0 && i && f.k.includes('D'))
+      // «A 500 mg twice a day or B 600 mg»: the first drug's; read as B's, B's name was cut and its dose was left to A (2026-12-30)
+      && !(i && f.at >= amts[i - 1].end && dr.some((d) => d.at >= f.end && d.end <= x.at)));   // «30–40 mg/kg/day in 3 doses, milder 20 mg/kg/day»
     // «50 mg qid، ونفحص الكلى مرتين باليوم»: the first one is the dose's own
     const own = after.length ? [after[0]] : before.slice(-1);
     const [dim, k] = UNITS[unit.toLowerCase()] || UNITS[unit];
