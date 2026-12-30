@@ -814,7 +814,7 @@ const CHAIN = [
   { id: 'clod', p: 'clod', v: 'CLOD_MODEL', want: 'clod/gemma-4-31b-it', unlisted: true, day: 45, extra: { reasoning_effort: 'none' } },
   // it always thinks (no setting turns it off), so some 16 s an answer; in LAST for the same reason (2026-12-26)
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
-  // first for an ordinary question's answer (orderOf('kado')), last everywhere else until it is measured there
+  // first to write a question's answer (kadoFirst), last everywhere else: a card it was not measured on, and as a reader it gave nothing (2026-12-30)
   { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 8000 },
   // Solar Pro 4: a reader in reserve (CHECKERS), the last of all to write; `day` spreads the $10 given once (some 18,000 requests) over 6 months
   { id: 'solar', p: 'upstage', v: 'UPSTAGE_MODEL', want: 'solar-pro4', unlisted: true, day: 100 },
@@ -990,10 +990,11 @@ const FEW = ['gemini2', 'gemini36', 'gemini3p', 'hydrogen', 'helium'];
 // Solar is the last of them: right on 18 of 18, but in weak Arabic (2026-12-29)
 const LAST = ['kado', 'requesty', 'clod', 'beam', 'glmv', 'solar'];
 const EASY = [...['gemini', 'gemini31', 'vggem'].map((id) => CHAIN.find((m) => m.id === id)), ...CHAIN.filter((m) => ![...FEW, ...LAST, 'qwen', 'gemini', 'gemini31', 'vggem'].includes(m.id)), ...['qwen', ...FEW, ...LAST].map((id) => CHAIN.find((m) => m.id === id))];
+// Kado first, for a question's own answer (owner, 2026-12-29), risky and hard ones too (2026-12-30: 72 of them, none dangerous, 1.3 s): GPT-OSS is then
+// their reader. Not cards: it answers inside a JSON of its own
+export const kadoFirst = (order) => [CHAIN.find((m) => m.id === 'kado'), ...order.filter((m) => m.id !== 'kado')];
 export const orderOf = (strong) => {
   if (!strong) return EASY;
-  // an ordinary question's own answer: Kado first (owner, 2026-12-29: «ارفعه فوق عشان نستعمله اكتر من الباقي»). Not cards: it answers inside a JSON of its own
-  if (strong === 'kado') return [CHAIN.find((m) => m.id === 'kado'), ...EASY.filter((m) => m.id !== 'kado')];
   // copying what is written needs no thinking
   if (strong === 'read') return [...READ.map((id) => ({ ...CHAIN.find((m) => m.id === id), think: false })).filter((m) => m.p), ...EASY.filter((m) => !READ.includes(m.id))];
   // only the readers the exam above measured (owner, 2026-12-26: 23 of 28 requests for these reviews came to nothing, on GLM and Kilo's models one
@@ -1195,7 +1196,7 @@ async function answer(env, day, prompt, img, sys, big, max = 1800, opt = {}) {
   // `after`: the writer's own provider comes last. Its other models used to be left out, and once the other providers' day was over nobody
   // reviewed what Gemini wrote (17 of 20 answers on an allergy, 2026-12-24)
   // but 3.1 Flash-Lite comes right after Groq's: with Groq's day over, the others were waited for up to 7 s and mostly had nothing (owner, 2026-12-25)
-  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : orderOf(opt.strong);
+  const order = env.NIGHT ? env.NIGHT.map((id) => CHAIN.find((x) => x.id === id)) : opt.kado ? kadoFirst(orderOf(opt.strong)) : orderOf(opt.strong);
   for (const m of [...(opt.after ? afterOwn(order, opt) : order), null]) {
     if (m) {
       if ((opt.until && Date.now() > opt.until) || Date.now() >= end) break;
@@ -2243,13 +2244,13 @@ async function duckOf(path, body, env, now, ip, origin) {
   const drawn = !!img && (!seen || /\[رسمة\]/.test(seen)), dk = 'dr:' + dev;
   const few = drawn && ((await boss(env, body, now)) || (await bump(env, dk, day, +env.DUCK_DRAW_DAY || 5)) >= 0);
   const eyes = !drawn ? 'scan' : few ? 'look' : 'look2';
-  const lead = () => (pic ? eyes : strong || (!mode && 'kado'));
+  const lead = () => (pic ? eyes : strong), kado = !pic && (!mode || mode === 'ddi');
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
   const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : '', mode === 'soap' ? soapAsk(q) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
   const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
   // calm: an ordinary question has one more model beside a silent one, a third only 9 s later (owner, 2026-12-26: 15 of 37 were asked for nothing)
-  let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
+  let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), kado, mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : pairs.length && mode === 'ddi' ? { within: 20000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
@@ -2308,7 +2309,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const wrongLang = (a) => (en && !['report', 'patient'].includes(mode) && mostlyAr(a)) || (arAsked && mostlyEn(a));
     const glued = !mode && /[ء-ي]{4,}[a-z]{3,}/i.test(raw);   // «التابينتadol»
     if (((odd.length && !mode) || glued || wrongLang(raw)) && !deck && !big) {
-      const g2 = await ask({ check: false }, false, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
+      const g2 = await ask({ check: false }, false, max, { strong: lead(), kado, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_PIC, within: 12000 });
       const r2 = g2 ? tidyText(cutCheck(g2.a).a.slice(0, 4000)).split(PICKED).join('') : '';
       if (r2 && !strayWords(r2, given).length && !wrongLang(r2)) { got = g2; raw = r2; odd = []; }
     }
@@ -2380,7 +2381,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const said = hist.map((x) => `${x.q}\n${x.a}`).join('\n');
     // a hint that gives the answer away is written again before it is reviewed (reviewing it first took a minute); twice: the site's own hint
     if (hints && await gaveAway(env, q, raw, said)) {
-      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
+      const g = await ask({ check: false, more: 'جوابك السابق كشف الجواب النهائي. اكتب تلميح ما فيه اسم المطلوب.' }, big, max, { strong: lead(), kado, mine: !!(file || seen), skip: new Set([got.p]), hedge: HEDGE_SEE, until: Date.now() + 15000 });
       const r2 = g ? clean(g) : '';
       if (!r2 || await gaveAway(env, q, r2, said)) return [200, { src: [], a: safeHint(q, secs), by: got.by, cached: false, left }];
       got = g; raw = r2;
@@ -2499,7 +2500,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       tr = await trust(env, day, { q, a: r ? tidyRefs(clean(r.got)) : tidyRefs(raw), secs: r ? r.secs : secs, file, seen, hist, p: got.p, id: got.by, verify: false, dose, page: page.length ? pg : null });
     }
     // another provider writes it again
-    const rewrite = (say2 = '') => lap('again', ask({ check: false, more: say2 + 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' + (file || seen ? ' المرفق وصل ونصه موجود فوق: جاوب منه، وما تطلبه.' : '') }, big, max, { strong: lead(), mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 }));
+    const rewrite = (say2 = '') => lap('again', ask({ check: false, more: say2 + 'جاوب عن السؤال مباشرة، وما ترد بسؤال. جرعة أو رقم مش بالمقاطع ما تكتبه: احكي الجواب بدونه (مثلاً اسم الدواء وليش).' + (file || seen ? ' المرفق وصل ونصه موجود فوق: جاوب منه، وما تطلبه.' : '') }, big, max, { strong: lead(), kado, mine: !!(file || seen), skip: new Set([got.p]), hedge: big ? 0 : HEDGE_HARD, until: Date.now() + 25000 }));
     const again = async (say2 = '') => {
       const g = await rewrite(say2);
       if (!g) return null;
@@ -2579,7 +2580,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         && !(asksOf(q).length < 2 && pickAsked(x, isSpecial(qx)) && offersAny(b, qx))) : [];
       if (left.length) {
         quoted = false;
-        const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), mine: false, hedge: HEDGE_HARD, within: 14000 }));
+        const g = await lap('left out', answer(env, day, promptOf(q, at, hist, web || web2 ? 'web' : '', { how: hway, mean, mem, parts, more: `جاوب عن هالجزء بس: ${left.map((x) => `«${x}»`).join(' و')}. باقي السؤال انجاوب قبل، فما تعيده ولا تقدّم له. سطر أو سطرين مع رقم المصدر، واللي مش بالمقاطع ما تكتبه من عندك إذا كان جرعة أو رقم.` }), null, undefined, false, 900, { strong: lead(), kado, mine: false, hedge: HEDGE_HARD, within: 14000 }));
         const c = g ? wholeEnd(clean(g)) : '', add = c && !asksBack(c) ? (await trust(env, day, { q, a: tidyRefs(c), secs: at, hist, p: g.p, id: g.by, verify: false, dose, asked: q, how: hway })).a.trim() : '';
         // the part had its answer above, in other words: only what the second one adds is put under it, never the answer twice (2026-12-24)
         const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add, q, !risky && !story) : null;

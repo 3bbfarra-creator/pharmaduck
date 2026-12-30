@@ -1000,9 +1000,21 @@ await item(261, 'Kado is asked in the strict schema only, for one person, never 
     say = [400, '{}']; await D.evalOne(e, day, 'kado', 'q');
     say = [429, '{"error":{"code":"daily_users"}}']; const full = await D.evalOne(e, day, 'kado', 'q');
     say = [200, '{"choices":[{"message":{"content":"{\\"answer\\":\\"تمام\\"}"}}]}']; const again = await D.evalOne(e, day, 'kado', 'q'), other = await D.evalOne(env({ KADO_API_KEY: 'k', WHO: 'u2' }), day, 'kado', 'q');
-    return all({ a: a.a === 'تمام', night: night.err === 'nokey', loose: !loose.a, full: full.err === 'error', again: again.err === 'nokey', other: other.a === 'تمام', first: D.orderOf('kado')[0].id === 'kado' && D.orderOf('kado').length === D.orderOf().length, n: sent.length, schema: sent.every((b) => b.response_format.json_schema.strict === true && /^u[12]$/.test(b.safety_identifier)),
+    return all({ a: a.a === 'تمام', night: night.err === 'nokey', loose: !loose.a, full: full.err === 'error', again: again.err === 'nokey', other: other.a === 'تمام', first: ['', 'hard', true].every((s) => { const l = D.kadoFirst(D.orderOf(s)).map((m) => m.id); return l[0] === 'kado' && l[1] === D.orderOf(s)[0].id && l.length === D.orderOf().length && new Set(l).size === l.length; }),  n: sent.length, schema: sent.every((b) => b.response_format.json_schema.strict === true && /^u[12]$/.test(b.safety_identifier)),
       last: D.orderOf().map((m) => m.id).indexOf('kado') > D.orderOf().map((m) => m.id).indexOf('helium'), open: /kado: \{[^}]*open: true/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')) });
   } finally { globalThis.fetch = g0; }
+});
+
+await item(262, 'Kado writes a risky and a hard question and Groq reads it; a card and a file do not go to it (owner, 2026-12-30)', async () => {
+  const g0 = globalThis.fetch, ids = near(/nitrofurantoin/i).slice(0, 3), A = 'الـ nitrofurantoin ممنوع مع نقص G6PD [1].', out = {};
+  let n = 0;
+  globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return g0(u, o); n++; return json({ choices: [{ message: { content: JSON.stringify({ answer: A }) } }] }); };
+  try {
+    const go = async (b) => { n = 0; const r = await ask({ ids, ...b }, { main: 'OTHER [1].' }, { KADO_API_KEY: 'k' }); return { n, by: r.by, read: seen.some((c) => /مراجع علمي/.test(c.sys) && c.p === 'groq') }; };
+    out.risky = await go({ q: 'مريض عنده نقص G6PD، بينفع nitrofurantoin؟' }); out.hard = await go({ q: 'ليش nitrofurantoin بيعمل hemolysis؟', hard: 1 });
+    out.card = await go({ q: 'nitrofurantoin', mode: 'sum' }); out.file = await go({ q: 'شو مكتوب عن nitrofurantoin؟', doc: 'nitrofurantoin is an antibiotic', docName: 'a.pdf' });
+  } finally { globalThis.fetch = g0; }
+  return all({ risky: out.risky.by === 'kado' && out.risky.read, hard: out.hard.by === 'kado', card: !out.card.n, file: !out.file.n }) === true || JSON.stringify(out);
 });
 
 // «امتحن Quack» as a student (owner, 2026-12-23)
