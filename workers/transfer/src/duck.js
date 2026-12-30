@@ -2187,7 +2187,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v99|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v100|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2577,7 +2577,8 @@ async function duckOf(path, body, env, now, ip, origin) {
         const of = (x) => { const was = blockOf(page, b, x), now = blockOf(gone, t2, x); return !gone.includes(x) ? was : told(x, now) ? now : answered(x, was, isGroupNote, true) ? was : noItem(x, en || isEn(q)); };
         b = [...blocksOf(page, b).filter((y) => !y[0]).map((y) => y[1].trim()), ...page.map(of)].filter(Boolean).join('\n');
       }
-      const left = !page.length && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && !refused(x, b) && (risky || !covered(x, b))
+      // the part added for a long QT picked one of the two drugs each time (2026-12-30): qtFirst says it
+      const left = !page.length && !qtFirst(q, '', at) && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && !refused(x, b) && (risky || !covered(x, b))
         // «which drug suits her?» has its answer when one is offered: asked again, it named another as «the most suitable» under the first (2026-12-27)
         && !(asksOf(q).length < 2 && pickAsked(x, isSpecial(qx)) && offersAny(b, qx))) : [];
       if (left.length) {
