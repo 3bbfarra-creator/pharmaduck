@@ -270,4 +270,4 @@ export function markedLine(q, a, lines, mine, en) {
 }
 
 // «A or B?» asks which one, unless the words say together
-export const eitherOf = (q) => /[a-z]{5,}\)?\s+(?:or|ولا|أو|او)\s+(?:الـ?\s*)?[a-z]{5,}/i.test(String(q)) && !/(?:^|\s)(?:with|together|interact\S*|و?مع(?:ه|ها)?|سوا|تداخل\S*|\+)(?=[\s?؟,،.]|$)/i.test(String(q));
+export const eitherOf = (q) => /[a-z]{5,}\)?\s+(?:or|ولا|أو|او)\s+(?:الـ?\s*)?[a-z]{5,}/i.test(String(q)) && !/(?:^|\s)(?:(?<!\b(?:patients?|man|woman|child|boy|girl|adult|infant|people|someone|old|female|male)\s)with|together|interact\S*|و?مع(?:ه|ها)?|سوا|تداخل\S*|\+)(?=[\s?؟,،.]|$)/i.test(String(q));

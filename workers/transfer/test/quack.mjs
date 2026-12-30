@@ -3339,7 +3339,7 @@ await item(264, 'a rapid drug gets no «every 12 hours» from code, a choice of 
     op: op.some((d) => d.i === 'w-op') && !K.adopted('atropine for bradycardia').some((d) => d.i === 'w-op'), wait: !/30/.test(K.opWait('تسمم organophosphate', 'atropine 2 mg، وبتتكرر كل 30 دقيقة [1].')) && /5/.test(K.opWait('organophosphate', '2 mg every 5 minutes')) && /30/.test(K.opWait('bradycardia', 'x every 30 min')),
     tell: /5 دقائق/.test(tell('جرعة atropine بتسمم organophosphate', 'atropine 2 mg [1].')) && !tell('جرعة atropine بتسمم organophosphate', 'وبتتضاعف كل 5 دقائق'), cold: !tell('طفل فاقد وعيه وعنده هبوط سكر', 'glucagon 0.5 mg') && !!tell('مريض عنده هبوط سكر شو ياخد؟', 'بياكل إشي حلو'),
     kidney: !K.adopted('جرعة valacyclovir لو المريض كلاه تعبانة').some((d) => d.i === 'w-beers2') && K.adopted('كلاه تعبانة وعنده الم بالظهر').some((d) => d.i === 'w-beers2'),
-    allergy: !F.allergyOf('عنده long QT، azithromycin ولا ciprofloxacin؟').any && F.allergyOf('البنسلين عمله حساسية، cefalexin ولا azithromycin؟').any, either: P.eitherOf('Is erythromycin or moxifloxacin OK?') && !P.eitherOf('warfarin with aspirin or ibuprofen') });
+    allergy: !F.allergyOf('عنده long QT، azithromycin ولا ciprofloxacin؟').any && F.allergyOf('البنسلين عمله حساسية، cefalexin ولا azithromycin؟').any, either: P.eitherOf('Is erythromycin or moxifloxacin OK?') && P.eitherOf('A patient with long QT: erythromycin or moxifloxacin?') && !P.eitherOf('warfarin with aspirin or ibuprofen') });
 });
 
 await item(265, 'a slide that comes back as another slide of the plan is not taken in its place (2026-12-30)', async () => {
