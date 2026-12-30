@@ -184,15 +184,17 @@ export const wholeEnd = (a) => { const t = String(a).trimEnd(); if (t.length < 6
 
 /* A patient who already has a long QT is offered none of the drugs that lengthen it («azithromycin is the safer of the two, choose it», 2026-12-30).
    The families are those of the site's own section on a drug's long QT; the patient has it, or the question is on the drugs only */
-const LONGQT = /(?:long|prolonged)[- ]?qt|qtc?\s*(?:is\s*)?(?:prolonged|طويل|مطول)|\blqts\b|طول\S* (?:ال)?qt/i, HASQT = /\b(?:patient|man|woman|child|boy|girl|he|she|has|with)\b|مريض|مريضه|عند(?:ه|ها|ي)|معه|معها|طفل|ختيار|حامل/i;
+const LONGQT = /(?:long|prolonged)[- ]?qt|qtc?(?:\s+(?:is|عنده|عندها|عندي|تبعه|تبعها|الها|اله))?\s*(?:prolonged|طويل|مطول)|\blqts\b|طول\S* (?:ال)?qt/i, HASQT = /\b(?:patient|man|woman|child|boy|girl|he|she|has|with)\b|مريض|مريضه|عند(?:ه|ها|ي)|معه|معها|طفل|ختيار|حامل/i;
 const QTDRUG = /(?:azithro|clarithro|erythro)mycin|(?:levo|moxi|cipro|o|gati)floxacin|[اأ]?زيثروما?[يى]س[يى]ن|كلاريثروما?[يى]س[يى]ن|[اإ]ريثروما?[يى]س[يى]ن|ليفوفلوكساسين|موكسيفلوكساسين|سيبروفلوكساسين|amiodarone|sotalol|ondansetron|methadone|haloperidol/gi;
 export function qtFirst(q, a, secs) {
   if (!LONGQT.test(ar(q)) || !HASQT.test(ar(q))) return null;
   const l = Array.from(new Set((String(q).match(QTDRUG) || []).map((x) => x.toLowerCase())));
   if (!l.length || /^(?:ليش|ليه|كيف|why|how)/i.test(String(q).trim())) return null;
   const n = secs.findIndex((d) => /^QT طويل من الأدوية/.test(d.h || '')) + 1, r = n ? ` [${n}]` : '', en = !/[\u0600-\u06FF]/.test(q);
-  // a sentence that picks one of them, or calls one the lighter
-  const PICK = /(?:الا?أ?أمن|أأمن|آمن أكتر|أخف|(?:ف|و)?(?:اختار|بنختار|بنعطي|نعطي|بنفضل|الأفضل نعطي))|\b(?:safer|safest|preferred|choose|milder|less risk\w*|lower risk)\b/i, NOT = /(?<!\p{L})(?:ما|مش|لا|ولا|بدل|غير)(?!\p{L})|بديل|تاني|\b(?:not|neither|non|avoid|instead|alternative|other)\b/iu;
-  const body = String(a).split('\n').map((x) => x.split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).filter((y) => !(PICK.test(y) && (y.match(QTDRUG) || []).length && !NOT.test(y))).join(' ')).filter((x, i, t) => x.trim() || !String(a).split('\n')[i].trim()).join('\n');
+  // a sentence that picks one of them, or calls one the lighter; «not safe» beside the drug is no pick, wherever else the sentence says «not»
+  const D = `(?:${QTDRUG.source})`, PICKS = [new RegExp(`${D}(?:(?!${D})[^.\\n]){0,25}?(?:الا?أ?أمن|[أا]أمن|آمن أكتر|أخف|safer|safest|preferred|milder|lower risk)`, 'giu'), new RegExp(`(?:\\p{L}*[خ]تار[ي]?|\\p{L}*عطي(?:ه|ها)?|بنفضل|choose|prefer|(?:safer|safest|preferred|أأمن)[^.\\n]{0,20}(?: is|هو|هي))[^.\\n]{0,12}?${D}`, 'giu')];
+  const NOT = /(?<!\p{L})(?:ما|مش|لا|ولا|بدل|غير|not|neither|non|avoid|instead|other)(?!\p{L})/iu;
+  const picks = (y) => PICKS.some((re) => Array.from(y.matchAll(re)).some((m) => !NOT.test(y.slice(Math.max(0, m.index - 8), m.index) + m[0])));
+  const body = String(a).split('\n').map((x) => x.split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).filter((y) => !picks(y)).join(' ')).filter((x, i, t) => x.trim() || !String(a).split('\n')[i].trim()).join('\n');
   return `${en ? `⛔ This patient already has a long QT: ${l.join(' and ')} lengthen${l.length > 1 ? '' : 's'} it further, so an antibiotic or drug that does not is chosen with the doctor` : `⛔ المريض أصلاً عنده QT طويل، و${l.join(' و')} ${l.length > 1 ? 'بيطوّلوه' : 'بيطوّله'} زيادة: بنختار مع الطبيب دوا ما بيطوّل الـ QT`}${r}.\n${body}`;
 }

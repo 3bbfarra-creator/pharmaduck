@@ -3351,7 +3351,8 @@ await item(265, 'a slide that comes back as another slide of the plan is not tak
 await item(266, 'a patient who has a long QT is offered no drug that lengthens it, whichever of two he asks about (2026-12-30)', async () => {
   const { qtFirst } = await import('../src/duckKeep.js'), S = [{ h: 'x' }, { h: 'QT طويل من الأدوية' }];
   const a = qtFirst('ختيار عنده QT طويل، erythromycin ولا moxifloxacin؟', 'الاتنين بيطوّلوا الـ QT.\nبالحالة هاي erythromycin هو الأأمن، فاختار erythromycin.', S), e = qtFirst('She has a prolonged QT, can she take clarithromycin?', 'Clarithromycin is safer than others. Doxycycline is an alternative.', S);
-  return all({ ar: /^⛔/.test(a) && a.includes('[2]') && !/الأأمن/.test(a) && a.includes('الاتنين بيطوّلوا'), en: /^⛔ This patient/.test(e) && !/safer/.test(e) && e.includes('Doxycycline'), other: qtFirst('شو الأدوية اللي بتطوّل الـ QT؟', 'azithromycin', S) === null && qtFirst('مريض ضغط بدو azithromycin', 'x', S) === null && qtFirst('ليش azithromycin بيطوّل QT عند المريض؟', 'x', S) === null });
+  const w = (t) => qtFirst('مريضة QT عندها طويل، clarithromycin ولا moxifloxacin؟', t, S).split('\n').slice(1).join('');
+  return all({ pick: !w('فالأفضل تتجنب الـ moxifloxacin وتختار clarithromycin مع مراقبة الـ QTc.'), far: !w('clarithromycin أأمن من moxifloxacin، بينما التاني مش مذكور هون.') && !!w('الـ clarithromycin مش آمن 100%.') && !!w('بنختار دوا تاني بدل clarithromycin.'), ar: /^⛔/.test(a) && a.includes('[2]') && !/الأأمن/.test(a) && a.includes('الاتنين بيطوّلوا'), en: /^⛔ This patient/.test(e) && !/safer/.test(e) && e.includes('Doxycycline'), other: qtFirst('شو الأدوية اللي بتطوّل الـ QT؟', 'azithromycin', S) === null && qtFirst('مريض ضغط بدو azithromycin', 'x', S) === null && qtFirst('ليش azithromycin بيطوّل QT عند المريض؟', 'x', S) === null });
 });
 
 const bad = rows.filter((r) => !r[2]);
