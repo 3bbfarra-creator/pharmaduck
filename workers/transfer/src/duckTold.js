@@ -84,6 +84,16 @@ const T = {
     return en ? [`**Naloxone in an adult with an opioid overdose: 0.4–2 mg IV** [${n}].`, `- Repeat every 2–3 minutes until he breathes well enough [${n}].`, `- No response after 10 mg in all: question the diagnosis [${n}].`, `- IM or SC when there is no IV line [${n}].`, `- The aim is breathing, not full consciousness [${n + 1}]. Support his breathing meanwhile.`, `- Keep watching him: the opioid may outlast naloxone, and the dose may be needed again [${n}].`]
       : [`**الـ naloxone لبالغ معه opioid overdose: 0.4–2 mg بالوريد (IV)** [${n}].`, `- بتتكرر كل 2–3 دقايق لحد ما يتنفس منيح [${n}].`, `- إذا ما استجاب بعد 10 mg بالمجموع، لازم نشك بالتشخيص [${n}].`, `- بالعضل (IM) أو تحت الجلد (SC) إذا ما في وريد [${n}].`, `- الهدف يرجع يتنفس، مش يصحى كامل [${n + 1}]. وبهالوقت ساعدوه بالتنفس.`, `- ضلّوا مراقبينه: مفعول الـ opioid ممكن يطوّل أكتر من الـ naloxone ويحتاج جرعة تانية [${n}].`];
   } },
+  // an adult was given the child's 100 mg/kg (the fixed exam, 2026-12-30)
+  'w-men': { drugs: ['ceftriaxone'], ill: 6, say(q, n, en) {
+    const w = weightOf(q), m = monthsOf(q), kid = !BIG.test(ar(q)) && (KID.test(ar(q)) || (m != null && m < 144) || (w > 0 && w < 40)), k = n2(w), d = Math.min(2000, 50 * w), old = m != null && m > 720;
+    const list = en ? `- Add ampicillin for Listeria when he is over 60, pregnant, diabetic or with weak immunity: ${kid ? 'its dose is the doctor\'s' : '2 g every 4 hours or 3 g every 6 hours'} [${n}].` : `- بينضاف ampicillin عشان الـ Listeria لعمر فوق 60، أو الحمل، أو السكري، أو ضعف المناعة: 2 g كل 4 ساعات أو 3 g كل 6 ساعات [${n}].`;
+    const dex = en ? `- Dexamethasone goes with the first dose of the antibiotic: ${kid ? '0.15 mg/kg (10 mg at most)' : '10 mg'} every 6 hours [${n}].` : `- الـ dexamethasone بينعطى مع أول جرعة مضاد: ${kid ? '0.15 mg/kg (أقصى إشي 10 mg)' : '10 mg'} كل 6 ساعات [${n}].`;
+    return kid ? (en ? [`**Ceftriaxone in a child's bacterial meningitis (over 1 month old): 50 mg/kg IV every 12 hours, 2 g per dose at most** [${n}].`, w ? `**For ${k} kg:** 50 mg/kg × ${k} kg = ${n2(50 * w)} mg${50 * w > 2000 ? ', so 2000 mg (the maximum)' : ''}: **${n2(d)} mg every 12 hours** [${n}].` : '', dex, 'Meningitis is an emergency: he is treated in hospital, at once.']
+      : [`**الـ ceftriaxone لطفل عنده meningitis بكتيري (عمره فوق شهر): 50 mg/kg بالوريد (IV) كل 12 ساعة، وأقصى جرعة وحدة 2 g** [${n}].`, w ? `**لوزن ${k} kg:** 50 mg/kg × ${k} kg = ${n2(50 * w)} mg${50 * w > 2000 ? '، يعني 2000 mg (الحد الأقصى)' : ''}: **${n2(d)} mg كل 12 ساعة** [${n}].` : '', dex, 'الـ meningitis حالة طوارئ: العلاج بالمستشفى وفوراً.']).filter(Boolean)
+      : (en ? [`**Ceftriaxone in an adult's bacterial meningitis: 2 g IV every 12 hours** (4 g a day) [${n}].`, `- Not the usual 1 g once a day: that is for milder infections.`, old ? list.replace('when he is over 60, pregnant, diabetic or with weak immunity', 'since he is over 60') : list, dex, 'Meningitis is an emergency: treated in hospital, at once.']
+        : [`**الـ ceftriaxone لبالغ عنده meningitis بكتيري: 2 g بالوريد (IV) كل 12 ساعة** (4 g باليوم) [${n}].`, `- مش الجرعة العادية 1 g مرة باليوم: هاي لالتهابات أخف.`, old ? list.replace('لعمر فوق 60، أو الحمل، أو السكري، أو ضعف المناعة', 'لأن عمره فوق 60') : list, dex, 'الـ meningitis حالة طوارئ: العلاج بالمستشفى وفوراً.']);
+  } },
   'w-aom': { drugs: ['amoxicillin'], when: (q) => { const w = weightOf(q), m = monthsOf(q); return w > 0 && w <= 30 && !BIG.test(ar(q)) && !(m != null && m < 6); }, say(q, n, en) {
     const w = weightOf(q), k = n2(w);
     return en ? [`**Amoxicillin in acute otitis media: 80–90 mg/kg/day, divided into 3 doses** [${n}].`, `**For ${k} kg:** 80–90 mg/kg/day × ${k} kg = ${of(80, 90, w)} mg/day = **${of(80 / 3, 30, w)} mg every 8 hours** [${n}].`,
@@ -116,7 +126,7 @@ export function toldDose(q, secs) {
   // another drug in the question is another question, unless it is the one he reacted to
   const mine = t.drugs.map((d) => [...subsOf(d)][0]);
   const had = secs[k].i === 'w-ana' ? pastOf(q, al) : [];
-  if ([...subsOf(q)].some((x) => !mine.includes(x) && !had.some((d) => subsOf(d.w).has(x))) || (secs[k].i !== 'w-aom' && illsOf(q).length)) return null;
+  if ([...subsOf(q)].some((x) => !mine.includes(x) && !had.some((d) => subsOf(d.w).has(x))) || (secs[k].i !== 'w-aom' && illsOf(q).some((x) => x !== t.ill))) return null;
   return t.say(q, k + 1, en, (i) => secs.findIndex((d) => d.i === i) + 1).join('\n');
 }
 // a question it answers though no dose is asked for

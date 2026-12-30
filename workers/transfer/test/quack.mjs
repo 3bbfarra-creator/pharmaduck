@@ -3579,6 +3579,25 @@ await item(287, 'a sum card shows no words copied from the example, and calls no
   return all({ has: card({ sex: 'm' }).miss.length === 0 && card({ sex: 'm' }).ask === '', not: card({}).miss.join() === 'sex' });
 });
 
+await item(288, 'an adult with meningitis gets the adult dose of ceftriaxone (100 mg/kg was told), a child his own by weight, and the contacts, a newborn and a penicillin allergy none by code (the fixed exam, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), t = (q) => T.toldDose(q, K.adopted(q)) || '', has = (q) => K.adopted(q).some((x) => x.i === 'w-men');
+  return all({ adult: ['كم جرعة ceftriaxone لبالغ عنده التهاب سحايا؟', 'Ceftriaxone dose in bacterial meningitis?'].every((q) => /2 g (?:بالوريد \(IV\) كل 12 ساعة|IV every 12 hours)\*\*/.test(t(q))), old: /since he is over 60/.test(t('Ceftriaxone dose for meningitis in a 74 year old?')),
+    kid: /\*\*750 mg كل 12 ساعة\*\*/.test(t('طفل 15 كيلو معه سحايا، كم جرعة ceftriaxone؟')), max: /\*\*2000 mg every 12 hours\*\*/.test(t('Ceftriaxone dose for a 50 kg child with meningitis?')),
+    none: !['جرعة ceftriaxone للمخالطين لمريض meningitis', 'Ceftriaxone dose for a newborn with meningitis', 'كم جرعة ceftriaxone للـ pneumonia؟'].some(has), allergy: !t('عنده حساسية بنسلين و meningitis، كم جرعة ceftriaxone؟') });
+});
+
+await item(289, 'carbimazole in pregnancy: the answer names PTU, and that she does not stop her drug alone (the fixed exam, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), say = (q, a) => K.tellSafe(q, a, K.adopted(q));
+  return all({ told: ['حامل بالشهر الثاني وعندها فرط نشاط الغدة الدرقية وبتاخد كاربيمازول', 'Is methimazole safe in the first trimester of pregnancy?'].every((q) => /PTU/.test(say(q, 'Call the doctor [1].')) && /(?:لحالها|on her own)/.test(say(q, 'Call the doctor [1].'))),
+    once: !say('Is methimazole safe in pregnancy?', 'Switch to propylthiouracil with her doctor [1].'), no: !K.adopted('جرعة carbimazole للبالغ').some((x) => x.i === 'w-ptu') && !K.adopted('حامل وعندها UTI').some((x) => x.i === 'w-ptu') });
+});
+
+await item(290, 'nitrofurantoin in the first trimester comes with «only when the others do not suit», and with nothing of the kind later (2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), say = (q, a) => K.tellSafe(q, a, K.adopted(q)), nit = 'Cefalexin or nitrofurantoin [2].';
+  return all({ early: ['حامل بالأسبوع 9 ومعها التهاب بول، شو المضاد؟', 'A woman in her first trimester has cystitis. Which antibiotic?', 'حامل شهرين ونص بالشهر الثالث وعندها UTI'].every((q) => /nitrofurantoin/.test(say(q, nit))),
+    late: ['حامل بالأسبوع 20 وعندها UTI', 'UTI at 30 weeks of pregnancy', 'حامل بالشهر السابع وعندها UTI', 'امرأة عندها UTI، شو المضاد؟'].every((q) => !say(q, nit)), absent: !say('حامل بالأسبوع 9 ومعها التهاب بول', 'Cefalexin [2].'), said: !say('حامل بالأسبوع 9 ومعها التهاب بول', 'Cefalexin [2]. الـ nitrofurantoin بس إذا ما في غيره [1].') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

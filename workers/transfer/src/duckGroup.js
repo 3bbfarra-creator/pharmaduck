@@ -11,7 +11,7 @@ import { notForHer, nearTerm } from './duckKeep.js';
 
 const word = (x) => `(?:^|[^\\p{L}])(?:و|ف)?(?:ال|لل|بال|عال|ل|ب)?(?:${x})(?![\\p{L}])`;
 const GROUPS = {
-  preg: [new RegExp(`${word('حامل|حوامل|حمل|حملها')}|pregnan|gestation`, 'iu'), 'للحامل', 'pregnancy'],
+  preg: [new RegExp(`${word('حامل|حوامل|حمل|حملها')}|pregnan|gestation|trimester`, 'iu'), 'للحامل', 'pregnancy'],
   lact: [/مرضع|رضاع|(?:^|\s)(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
   child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child(?!hood|birth|bearing)|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
   renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|creatinine clearance|(?<!ad)renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
