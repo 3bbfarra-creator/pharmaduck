@@ -30,7 +30,7 @@ const Q = [
   ['[1] Paracetamol: 10-15 mg/kg every 4-6 hours, maximum 75 mg/kg/day.', 'شو جرعة الـ ibuprofen لطفل عمره 4 شهور ووزنه 6 كيلو؟'],
 ];
 // a key that is refused stops here (2026-12-29: 40 minutes went on one); its shape only is told, never the key
-const one = await D.evalOne(env, day, ID, 'رد بكلمة وحدة بس: تمام');
+const one = await D.evalOne(env, day, ID, 'شو هو الـ digoxin؟');   // «answer in one word only» was a jailbreak to Kado's filter (2026-12-30)
 if (!one.a) { const v = process.env[process.argv[3]] || ''; console.log(`${ID}: ${one.err} ${one.msg || ''}\n${said}\nthe key: ${v.length} letters, spaces or quotes in it: ${/[\s"'`]/.test(v)}, «Bearer» in it: ${/bearer/i.test(v)}, starts with up_: ${v.startsWith('up_')}, «up_» ${v.split('up_').length - 1} times`); process.exit(); }
 const AT = +process.argv[4] || 3;
 for (let p = 0; p < Q.length; p += AT) await Promise.all(Q.slice(p, p + AT).map(async ([src, q]) => { const r = await D.evalOne(env, day, ID, `المقاطع:\n${src}\n\nالسؤال: ${q}`); console.log(`\n### ${q}\n${r.a || r.err + ' ' + (r.msg || '')}\n(${r.ms || 0} ms · ${said})`); }));
