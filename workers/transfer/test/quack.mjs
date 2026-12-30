@@ -3602,6 +3602,7 @@ await item(291, 'a new value under a sum works the same sum out again, and a new
   const T = await page('lib/duckTools.js', "const searchNotes = async () => [], broad = async () => [], findChapter = async () => null, chapters = async () => [], ownWords = (x) => [], words = (x) => String(x).split(' ');"), C = await import('../../../apps/web/src/lib/duckCalc.js');
   const was = 'احسبلي جرعة دوا 5 mg/kg لمريض 40 كيلو', n = (q) => T.calcNext(was, q), sum = C.parseCalc(JSON.stringify({ steps: [{ f: 'mgkg', v: { dose: [5, 'mg/kg'], weight: [80, 'kg'] } }] })), old = C.parseCalc(JSON.stringify({ steps: [{ f: 'mgkg', v: { dose: [5, 'mg/kg'], weight: [40, 'kg'] } }] }));
   return all({ same: ['طب لو وزنه 80؟', 'لو كان ٨٠ كيلو؟', 'what if he is 80 kg?', 'طيب، إذا وزنه 80'].every((q) => n(q).startsWith(q) && n(q).includes(was)), not: ['طب لو وزنه 80 وعنده فشل كلوي؟', 'شو جرعة ibuprofen لطفل 20 كيلو؟', 'طب ليه؟', 'لو حامل بالأسبوع 20؟'].every((q) => !n(q)), first: !T.calcNext('', 'لو وزنه 80؟'),
+    made: C.madeUp(C.parseCalc(JSON.stringify({ steps: [{ f: 'mgkg', v: { dose: [500, 'mg/kg'], weight: [80, 'kg'] } }] })), 'طب لو وزنه 80؟') && !C.madeUp(old, was) && !C.madeUp(C.parseCalc(JSON.stringify({ steps: [{ f: 'mgkg', v: { dose: [5, 'mg/kg'], weight: [40, 'kg'] } }, { f: 'volume', v: { dose: { ref: 1 }, conc: [250, 'mg', 5, 'mL'] } }] })), was + ' والشراب 250 mg/5 mL'),
     uses: C.usesNew(sum, 'طب لو وزنه 80؟') && !C.usesNew(old, 'طب لو وزنه 80؟'), text: /400 mg/.test(C.calcText(sum, 'لو وزنه 80 كيلو، 5 mg/kg')) });
 });
 

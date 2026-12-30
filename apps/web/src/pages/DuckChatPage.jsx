@@ -21,7 +21,7 @@ import { propAsk, newProp, assemble } from '@/lib/duckProp';
 import { toolAsk, isSum, calcNext, briefAsk, hasText, TEXT, OFF, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
-import { parseCalc, calcText, usesNew } from '@/lib/duckCalc';
+import { parseCalc, calcText, usesNew, madeUp } from '@/lib/duckCalc';
 import DuckPaper, { PaperBtn, InfoFields, DesignChips } from '@/components/DuckPaper.jsx';
 import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
@@ -369,7 +369,7 @@ export default function DuckChatPage() {
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
-        if (c && !c.none && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
+        if (c && !c.none && !madeUp(c, text) && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
         // no number in the message: it was a plain question, answered as one
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
@@ -603,7 +603,7 @@ export default function DuckChatPage() {
     if (pk >= 0) { answerCheck(msgs.length - 1, pk, typed); return; }
     if (!a && typed.length < 2) { setMsgs((m) => m.slice(0, -1)); setQ(typed); return; }
     // «طب لو وزنه 80؟» under a sum: the same sum with that value
-    const sumQ = !a && lm && lm.calc ? calcNext(lm.q, typed) : '';
+    const sumQ = !a && lm && (lm.calc || (lm.err && lm.opt && lm.opt.mode === 'calcx')) ? calcNext(lm.q, typed) : '';
     if (sumQ) { await ask(sumQ, msgs, { mode: 'calcx', said: typed }); return; }
     // a message that only names a format: converted at once
     const cv = typed.length >= 2 ? convAsk(typed) : null;
