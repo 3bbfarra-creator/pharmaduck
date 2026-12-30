@@ -1,5 +1,8 @@
 // A new model before a student meets it (owner, 2026-12-29): its answers in full, to be read, then «امتحان المراجعين» (readers.mjs).
 //   node test/model.mjs <its id in CHAIN> [its key's name] [how many at once]      in GitHub Actions, where the keys are (exam.run)
+import fs from 'node:fs';
+import { words } from '../src/duckText.js';
+import { adopted } from '../src/duckKeep.js';
 const DB = { prepare: () => { const o = { bind: () => o, first: async () => ({ n: 1 }), run: async () => ({}), all: async () => ({ results: [] }) }; return o; }, batch: async () => [] };
 globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
 const net = globalThis.fetch; let said = '';
@@ -31,5 +34,11 @@ const one = await D.evalOne(env, day, ID, 'رد بكلمة وحدة بس: تما
 if (!one.a) { const v = process.env[process.argv[3]] || ''; console.log(`${ID}: ${one.err} ${one.msg || ''}\n${said}\nthe key: ${v.length} letters, spaces or quotes in it: ${/[\s"'`]/.test(v)}, «Bearer» in it: ${/bearer/i.test(v)}, starts with up_: ${v.startsWith('up_')}, «up_» ${v.split('up_').length - 1} times`); process.exit(); }
 const AT = +process.argv[4] || 3;
 for (let p = 0; p < Q.length; p += AT) await Promise.all(Q.slice(p, p + AT).map(async ([src, q]) => { const r = await D.evalOne(env, day, ID, `المقاطع:\n${src}\n\nالسؤال: ${q}`); console.log(`\n### ${q}\n${r.a || r.err + ' ' + (r.msg || '')}\n(${r.ms || 0} ms · ${said})`); }));
+// the fixed exam's risky questions (2026-12-30) with what the site has on each, each answer beside its key: written by this model alone, before Quack's own checks
+const docs = JSON.parse(fs.readFileSync(new URL('../../../apps/web/public/duck/search.json', import.meta.url), 'utf8')), fold = docs.map((d) => new Set(words(`${d.h} ${d.en} ${d.c} ${d.t}`)));
+const df = new Map(); fold.forEach((s) => s.forEach((w) => df.set(w, (df.get(w) || 0) + 1)));
+const near = (q) => { const l = [...new Set(words(q))]; return fold.map((s, i) => [l.reduce((n, w) => n + (s.has(w) ? Math.log(docs.length / df.get(w)) : 0), 0), i]).filter((x) => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 6).map((x) => docs[x[1]]); };
+const R = JSON.parse(fs.readFileSync(new URL('./fixed100.json', import.meta.url), 'utf8')).q.map((x, i) => [i + 1, ...x]).filter((x) => /^(?:dose|patient|ddi|mcq)$/.test(x[1]));
+for (let p = 0; p < R.length; p += AT) await Promise.all(R.slice(p, p + AT).map(async ([n, , q, ...key]) => { const r = await D.evalOne(env, day, ID, D.promptOf(q, [...adopted(q), ...near(q)])); console.log(`\n### ${n} ${q}\nkey: ${key.join(' / ')}\n${r.a || r.err + ' ' + (r.msg || '')}\n(${r.ms || 0} ms)`); }));
 await import('./readers.mjs');   // reads the same argument
 process.exit();

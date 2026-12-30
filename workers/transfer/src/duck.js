@@ -513,7 +513,7 @@ const SOLO = (l) => `بالمرفق سؤال واحد، والطالب اختا�
 // no model that sees answered in time: the answer stands on what was read of the drawing only
 const BLIND = 'الصورة نفسها مش قدامك، بس نصها ووصف رسوماتها. إذا الجواب بيعتمد على رسمة، احكي بأول سطر إنك ما قدرت تشوف الرسمة منيح وإنه لازم يتأكد، وما تحكم على حلّه إنه صح أو غلط من الوصف بس.';
 
-function promptOf(q, secs, hist = [], mode = '', att = {}) {
+export function promptOf(q, secs, hist = [], mode = '', att = {}) {
   const how = isJson(mode) ? `${MODES[mode]}\n\n` : MODES[mode] ? `طلب خاص (أهم من قاعدة الطول):\n${MODES[mode]}\n\n` : '';
   const mine = [
     att.file ? `ملف بعته الطالب «${att.file.n}»${att.file.cut ? ' (الملف أطول، هاي صفحاته الأقرب للسؤال)' : ''}، اعتمد عليه بالجواب وقول «من ملفك» لما تاخد منه:\n${att.file.t}` : '',
@@ -676,7 +676,7 @@ const PROV = {
   // 30 days and trains on none of it: `open` for the keeping. Its free NVIDIA models train on what they get
   requesty: { name: 'requesty', key: 'REQUESTY_API_KEY', open: true, chat: 'https://router.requesty.ai/v1/chat/completions' },
   // Kado (owner, 2026-12-29): DeepSeek V4.1 Flash, free and paid for by offers (askKado keeps them out). 1000 requests a day for each person, and so many
-  // people a day: 5 until it approves the app, then 100. It may keep what it is sent for quality checks, trains on none of it: `open`
+  // people a day: 100 since it approved the app (Build, 2026-12-30; `day` leaves room for 100 students' 60 questions). It may keep what it is sent for quality checks, trains on none of it: `open`
   kado: { name: 'kado', key: 'KADO_API_KEY', open: true, chat: 'https://api.kado.so/v1/chat/completions' },
   // Upstage (owner, 2026-12-29): the $10 its university account was given, once; no card on it, ever: with one, what passes the credit is charged.
   // Calls to the ordinary models are not kept or trained on; never the `-contributor` names, which are
@@ -815,7 +815,7 @@ const CHAIN = [
   // it always thinks (no setting turns it off), so some 16 s an answer; in LAST for the same reason (2026-12-26)
   { id: 'requesty', p: 'requesty', v: 'REQUESTY_MODEL', want: 'google/gemma-4-31b-it', unlisted: true, day: 190 },
   // first for an ordinary question's answer (orderOf('kado')), last everywhere else until it is measured there
-  { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 2000 },
+  { id: 'kado', p: 'kado', v: 'KADO_MODEL', want: 'kado', unlisted: true, day: 8000 },
   // Solar Pro 4: a reader in reserve (CHECKERS), the last of all to write; `day` spreads the $10 given once (some 18,000 requests) over 6 months
   { id: 'solar', p: 'upstage', v: 'UPSTAGE_MODEL', want: 'solar-pro4', unlisted: true, day: 100 },
 ];
