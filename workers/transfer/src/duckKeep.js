@@ -3,6 +3,7 @@
 import { groupsOf, illsOf, isOld, speaksOf } from './duckGroup.js';
 import { ar, inFam, allergyOf } from './duckFamily.js';
 import { criticalOf } from './duckSoap.js';
+import { subsOf } from './duckNames.js';
 
 // library pages with a wrong fact on metformin: an exam's option read as one («incorrect: A. Weight gain is a common side effect») and
 // a page that lists weight gain and «glycosis». [the file's id on Drive, the page as the library names it]
@@ -178,6 +179,20 @@ export const leftovers = (a, en, first) => {
   if (en) t = t.replace(/^في جرعة مش موجودة بشرح الموقع، فما كتبناها\.$/m, 'A dose that is not in the notes was left out.').replace(/^في جرعة مش موجودة بنتائج البحث، فما كتبناها\.$/m, 'A dose that is not in the search results was left out.');
   t = t.replace(/\n\s*\**(?:هاد بيعد[ّ]?ل الجواب اللي قبله|من برّ?ا شرح الموقع|Outside the site'?s? notes)\**\s*:?\**\s*$/i, '');
   return first ? t.replace(/^\s*\**هاد بيعد[ّ]?ل الجواب اللي قبله:?\**:?[ \t]*\n?/m, '') : t;
+};
+// Quack's own instructions written to the student («تنويه: … تذكّر إنك للدراسة بس وانصح الطالب يسأل صيدلي»; owner, 2026-12-30): the sentence goes, with its
+// heading when nothing is left under it. One that names a drug, an amount or a ban stays
+const ASIDE = /(?:[اأإ]نصح|ذك[ّ]?ر|خب[ّ]?ر|نب[ّ]?ه|وج[ّ]?ه)\s+(?:هال|ال)طالب|[اأإ]نك\s+(?:هون\s+)?للدراس[ةه]\s+(?:و?بس|فقط)|\b(?:advise|remind|tell|refer)\s+the\s+student\b|\byou(?:'re|\s+are)\s+(?:only\s+)?(?:here\s+)?for\s+study(?:ing)?\s+(?:purposes\s+)?only\b/iu;
+const OUT_HEAD = /^\s*\**(?:من برّ?ا شرح الموقع|Outside the site'?s? notes)\**\s*:?\**\s*$/i;
+export const noAside = (a, lines) => {
+  const L = String(a).split('\n').map((l, i) => {
+    const t = l.replace(/\s*(?:،\s*)?للدراس[ةه]\s+وبس(?=\s*[.،]|\s*$)/u, '');
+    if (!ASIDE.test(t)) return { t, k: lines && lines[i] };
+    const left = t.split(/(?<=[.!؟?])\s+/).filter((s) => !ASIDE.test(s) || /\d|ممنوع|forbidden|contraindicated/i.test(s) || [...subsOf(s)].length).join(' ');
+    return { t: left, k: lines && lines[i], gone: !left.replace(/[^\p{L}\d]/gu, '') };
+  }).filter((x) => !x.gone);
+  const K = L.filter((x, i) => !(OUT_HEAD.test(x.t) && !L.slice(i + 1).some((y) => y.t.trim())));
+  return { a: K.map((x) => x.t).join('\n').trimEnd(), lines: lines && K.map((x) => x.k) };
 };
 // a word that says the opposite or another thing: an enzyme inhibited is not «broken», unimolecular is not «one step» (exam, 2026-12-29)
 export const wordFix = (a) => String(a).replace(/(?<!\p{L})(بي|بت|ي|ت)كس[ّ]?ر(?=\s+(?:ال)?[اأإ]نزيم)/gu, '$1ثبّط').replace(/(ال)?([اأ]حادي|ثنائي)[- ]?(?:ال)?خطو[ةه](?=[^.\n]{0,6}(?:uni|bi)molecular)/g, (m, x, w) => `${x || ''}${w} ${x || ''}جزيئية`);

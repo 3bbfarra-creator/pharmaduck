@@ -3467,6 +3467,16 @@ await item(266, 'a patient who has a long QT is offered no drug that lengthens i
   return all({ go: !w('الأفضل نتجنب الـ moxifloxacin ونروح على clarithromycin.'), pick: !w('فالأفضل تتجنب الـ moxifloxacin وتختار clarithromycin مع مراقبة الـ QTc.'), far: !w('clarithromycin أأمن من moxifloxacin، بينما التاني مش مذكور هون.') && !!w('الـ clarithromycin مش آمن 100%.') && !!w('بنختار دوا تاني بدل clarithromycin.'), ar: /^⛔/.test(a) && a.includes('[2]') && !/الأأمن/.test(a) && a.includes('الاتنين بيطوّلوا'), en: /^⛔ This patient/.test(e) && !/safer/.test(e) && e.includes('Doxycycline'), other: qtFirst('شو الأدوية اللي بتطوّل الـ QT؟', 'azithromycin', S) === null && qtFirst('مريض ضغط بدو azithromycin', 'x', S) === null && qtFirst('ليش azithromycin بيطوّل QT عند المريض؟', 'x', S) === null });
 });
 
+await item(273, 'an instruction written for Quack never reaches the student: the notice goes with its empty heading, the advice said to him stays (owner, 2026-12-30)', async () => {
+  const { noAside } = await import('../src/duckKeep.js'), n = (a, l) => noAside(a, l || a.split('\n').map((_, i) => i));
+  const one = n('لأ، الـ ibuprofen ممنوع [1].\n\nمن برّا شرح الموقع:\nتنويه: هاد السؤال عن حالة صحية لمريض حقيقي، تذكّر إنك للدراسة بس وانصح الطالب يسأل صيدلي أو دكتور.');
+  const mid = n('Paracetamol هو الأنسب [1].\nذكّر الطالب يراجع الدكتور.\nوراقب الكلى [2].');
+  const same = (t) => n(t).a === t;
+  return all({ one: one.a === 'لأ، الـ ibuprofen ممنوع [1].' && one.lines[0] === 0, mid: mid.a === 'Paracetamol هو الأنسب [1].\nوراقب الكلى [2].' && mid.lines.join() === '0,2', en: n('Avoid it [1]. Remind the student to ask a doctor.').a === 'Avoid it [1].',
+    tail: n('خده بعد ما تستشير الطبيب أو الصيدلي للدراسة وبس.').a === 'خده بعد ما تستشير الطبيب أو الصيدلي.', kept: same('اسأل الصيدلي أو الدكتور قبل ما تاخده.') && same('أنا للدراسة بس، ابعتلي سؤال من موادك.') && same('انصح الطالب ما ياخد ibuprofen.') && same('من برّا شرح الموقع:\nالـ naproxen زيّه.') && same('الطالب بيحفظ الجدول.'),
+    asked: !/انصحه يسأل|ذكّر إنك للدراسة/.test((await import('node:fs')).readFileSync(new URL('../src/duck.js', import.meta.url), 'utf8')) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

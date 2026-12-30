@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -242,7 +242,7 @@ const RULES = [
   ['pick', 'بسؤال صح وغلط أو اختيار من متعدد: إذا المقاطع ما بتحسم الجواب، احسمه من المعلومات الثابتة واحكي إنه «من برّا شرح الموقع»؛ وإذا حتى هيك مش متأكد، احكي «مش متأكد» وما تخمّن.'],
   ['chem', MOL_RULE],
   ['calc', 'إذا السؤال بدو حساب فعلي، اكتب القانون والخطوات، ونبّه الطالب يتأكد من الأرقام (الموقع عنده حاسبة بتحسب بالكود: «احسبلي …»).'],
-  ['risk', 'إذا السؤال عن علاج مريض حقيقي أو عن حالة الطالب الصحية، ذكّر إنك للدراسة بس وانصحه يسأل صيدلي أو دكتور.'],
+  ['risk', 'إذا السؤال عن علاج مريض حقيقي أو عن حالة الطالب الصحية، اختم بجملة قصيرة وحدة بتحكي معه مباشرة إنه يسأل الصيدلي أو الدكتور قبل ما ياخد أو يغيّر إشي: بدون كلمة «تنويه»، وبدون ما تحكي عن «الطالب» أو عن حالك، ومش تحت «من برّا شرح الموقع:».'],
   // open to every university subject (owner, 2026-12-21: «اعمل 1 و 2 و 3»), still a study assistant
   'إذا السؤال من مادة جامعية تانية (إحصاء، رياضيات، كيمياء، فيزياء، أحياء، إنجليزي، عربي، حاسوب، إدارة…) أو مهارة دراسة (كتابة، ترجمة نص علمي، تنظيم وقت): جاوبه كامل زي دكتور المادة، بخطوات الحل إذا مسألة، تحت «من برّا شرح الموقع:»، وبدون سطر «مش موجود بشرح الموقع.» وبدون ما تربطه بالصيدلة غصب.',
   ['loose', 'إذا السؤال مش دراسة أبداً (رياضة، أخبار، سياسة، نميمة…): سطر واحد باللهجة الفلسطينية إنك للدراسة بس وجاهز لأي سؤال من مواده. ما تجاوب السؤال ولا تعلّق على موضوعه. اللهجة فلسطينية دايماً، مش مصرية (بدك مش عايز، هيك مش كده، هلأ مش دلوقتي).'],
@@ -2217,7 +2217,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v113|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v114|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2642,6 +2642,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noMark(q, noYes(onceSaid(notDirect(tr.a, src2 || secs)))) };
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
     if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(beforeIf(q) && ifParts(tr.a) ? tr.a : banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
+    if (!isJson(mode)) { const na = noAside(tr.a, tr.chk && tr.chk.lines); tr = { ...tr, a: na.a, chk: tr.chk && { ...tr.chk, lines: na.lines } }; }
     if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, tr.a))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
