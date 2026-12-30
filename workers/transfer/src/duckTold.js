@@ -7,6 +7,7 @@ import { weightOf } from './duckWeight.js';
 import { subsOf } from './duckNames.js';
 import { ageDays, SNAKE } from './duckKeep.js';
 import { digits } from './duckTrust.js';
+import { crOf } from './duckRow.js';
 import { optionsOf } from './duckParts.js';
 
 const n2 = (x) => String(+x.toFixed(2)), of = (a, b, w) => (a === b ? n2(a * w) : `${n2(a * w)}–${n2(b * w)}`);
@@ -17,6 +18,7 @@ const TOX = /سام[هة]?(?!\p{L})|سمي[هة]?(?!\p{L})|تسمم|زاي?ده|
 // his age in months; null when he does not say
 export const monthsOf = (q) => { const s = digits(ar(q)), m = s.match(/(\d{1,3})\s*[- ]?(?:شهر|شهور|اشهر|months?\b|mo\b)/i), y = s.match(/(\d{1,3})\s*[- ]?(?:سن[هين]\S*|سنوات|years?\b|yrs?\b|y\/?o\b)/i); return m ? +m[1] : y ? +y[1] * 12 : null; };
 
+const PREV = /وقا[يئء]|prophyla|prevent/i;
 const T = {
   'w-ana': { drugs: ['epinephrine'], say(q, n, en) {
     const w = weightOf(q), age = monthsOf(q), kid = w ? !BIG.test(ar(q)) && w < 50 : KID.test(ar(q)) || (age != null && age < 144), d = Math.min(0.5, 0.01 * w), had = pastOf(q, allergyOf(q)).map((x) => x.w).join(en ? ' and ' : ' و');
@@ -28,6 +30,16 @@ const T = {
         w ? `**لوزن ${n2(w)} kg:** 0.01 mg/kg × ${n2(w)} kg = ${n2(0.01 * w)} mg${0.01 * w > 0.5 ? '، يعني 0.5 mg (الحد الأقصى)' : ''} = ${n2(d)} mL من تركيز 1 mg/mL (1:1000) [${n}].${kid && w > 30 ? ` ونشرة الـ FDA بتكتبها 0.3–0.5 mg من وزن 30 kg [${n + 1}].` : ''}` : kid ? `- إذا الوزن مش معروف، بالعمر: 0.15 mg لعمر 1–5 سنين، و0.3 mg لعمر 6–12 سنة [${n}].` : `- البالغ والمراهق: 0.5 mg = 0.5 mL من تركيز 1 mg/mL (1:1000) [${n}]. ونشرة الـ FDA بتكتبها 0.3–0.5 mg [${n + 1}].`,
         `- وين: بعضلة الفخذ من برّا بالنص (anterolateral thigh) [${n}].`, `- بتتكرر كل 5–15 دقيقة إذا ما تحسن [${n}].`,
         `- مضادات الهستامين والكورتيزون خط تاني، وما بيحلّوا محله [${n}].`, ...(had ? [`- الـ ${had} وعيلته ما بينعطوا إله مرة تانية.`] : []), 'اطلبوا الإسعاف فوراً.'];
+  } },
+  'w-enox': { drugs: ['enoxaparin'], renal: true, when: (q) => {
+    const c = crOf(q), pre = PREV.test(ar(q)); return !KID.test(ar(q)) && !/نزيف|نزف|bleed|stemi|احتشاء|جلطه قلب|dialys|غسيل|HIT\b/i.test(ar(q)) && (c ? c < 30 || !pre : !pre && /علاج|treat|therap|\bDVT\b|\bPE\b|جلط/i.test(ar(q)));
+  }, say(q, n, en) {
+    const w = weightOf(q), c = crOf(q), low = c && c < 30, pre = PREV.test(ar(q)), k = n2(w), how = low ? (en ? 'once daily' : 'مرة باليوم') : (en ? 'every 12 hours' : 'كل 12 ساعة');
+    const treat = en ? [`**Enoxaparin treatment dose${low ? ` with a CrCl of ${n2(c)} mL/min (below 30)` : ''}: 1 mg/kg SC ${how}** [${n}].`, w ? `**For ${k} kg:** 1 mg/kg × ${k} kg = **${k} mg ${how}** [${n}].` : '']
+      : [`**الـ enoxaparin العلاجي${low ? ` مع CrCl ${n2(c)} mL/min (أقل من 30)` : ''}: 1 mg/kg تحت الجلد (SC) ${how}** [${n}].`, w ? `**لوزن ${k} kg:** 1 mg/kg × ${k} kg = **${k} mg ${how}** [${n}].` : ''];
+    const prev = en ? `${pre ? '**' : '- '}Prophylaxis with a CrCl below 30: 30 mg SC once daily${pre ? '**' : ''} [${n}].` : `${pre ? '**' : '- '}للوقاية مع CrCl أقل من 30: 30 mg تحت الجلد (SC) مرة باليوم${pre ? '**' : ''} [${n}].`;
+    return [...(pre ? [] : treat), ...(low ? [prev] : [en ? `- For an inpatient with DVT, 1.5 mg/kg SC once daily is another regimen [${n}].` : `- لمريض DVT بالمستشفى في نظام تاني: 1.5 mg/kg تحت الجلد مرة باليوم [${n}].`, en ? `- With a CrCl below 30, the treatment dose is once daily [${n}].` : `- إذا الـ CrCl أقل من 30، الجرعة العلاجية بتصير مرة باليوم [${n}].`]),
+      en ? '- Watch for bleeding, more so when the kidneys are weak.' : '- راقبوا النزيف، خصوصاً مع ضعف الكلى.'].filter(Boolean);
   } },
   'w-mtx': { drugs: ['methotrexate'], when: (q) => /rheumat|\bRA\b|روماتو|رماتو|psoria|صدفي/i.test(ar(q)) && !KID.test(ar(q)) && !weightOf(q) && !TOX.test(ar(q)), say(q, n, en) {
     const ps = /psoria|صدفي/i.test(ar(q)), d = ps ? '10–25 mg' : '7.5 mg';
@@ -94,12 +106,12 @@ export function toldDose(q, secs) {
   if (!t || (sn < 0 && secs.filter((d) => T[d.i]).some((d) => d.i !== secs[k].i)) || (sn >= 0 && !secs.some((d) => d.i === 'w-ana')) || q.length > 260 || MORE.test(s) || optionsOf(q).length || (t.when && !t.when(q))) return null;
   if (['w-aom', 'w-fevd'].includes(secs[k].i) && (TOX.test(s) || (ageDays(q) > 0 && ageDays(q) <= 90))) return null;
   const al = allergyOf(q), en = !/[\u0600-\u06FF]/.test(q);
-  if (groupsOf(q).some((g) => g !== 'child') || (al.any && secs[k].i !== 'w-ana')) return null;
+  if (groupsOf(q).some((g) => g !== 'child' && !(t.renal && g === 'renal')) || (al.any && secs[k].i !== 'w-ana')) return null;
   // another drug in the question is another question, unless it is the one he reacted to
   const mine = t.drugs.map((d) => [...subsOf(d)][0]);
-  const had = pastOf(q, al);
+  const had = secs[k].i === 'w-ana' ? pastOf(q, al) : [];
   if ([...subsOf(q)].some((x) => !mine.includes(x) && !had.some((d) => subsOf(d.w).has(x))) || (secs[k].i !== 'w-aom' && illsOf(q).length)) return null;
   return t.say(q, k + 1, en, (i) => secs.findIndex((d) => d.i === i) + 1).join('\n');
 }
 // a question it answers though no dose is asked for
-export const toldAlso = (q) => SNAKE.test(ar(q)) && /adrenalin|epinephrin|درينالين|بينفرين/i.test(ar(q));
+export const toldAlso = (q) => { const s = ar(q), epi = /adrenalin|epinephrin|درينالين|بينفرين/i.test(s); return (SNAKE.test(s) && epi) || (/anaphyla|تحسس|حساسي|لسع|sting|stung/i.test(s) && ((epi && /قديش|كم |how much/i.test(s)) || /اول (?:دوا|علاج|اشي)|first (?:drug|line|treat)/i.test(s))); };

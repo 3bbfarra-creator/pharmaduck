@@ -3555,6 +3555,12 @@ await item(283, 'short of breath after a snakebite: epinephrine for anaphylaxis,
   return all({ yes: /^\*\*أه، إذا ضيق النفس جزء من anaphylaxis/.test(t) && /0\.5 mg/.test(t), venom: /antivenom بالمستشفى/.test(t), gate: T.toldAlso(q) && !T.toldAlso('لدغته أفعى شو نعمل؟'), htn: K.adopted('مريضة حامل وبتاخد lisinopril، شو نعمل؟').some((x) => x.i === 'w-htnp'), not: !K.adopted('مريض بياخد lisinopril، شو نعمل؟').some((x) => x.i === 'w-htnp') });
 });
 
+await item(284, 'enoxaparin by weight and CrCl from its label, the same every time (one run of three had it); «which drug first?» of a sting (live, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), t = (q) => T.toldDose(q, K.adopted(q)) || '', bee = 'لسعته نحلة وصار معه ضيق نفس وتورم بالوجه، شو أول دوا؟', peanut = 'ابني عمره 5 سنين ووزنه 19 كيلو عنده صدمة تحسسية من الفستق، قديش أعطيه أدرينالين؟';
+  return all({ low: /\*\*80 mg مرة باليوم\*\*/.test(t('enoxaparin علاجي لمريض وزنه 80 كيلو و CrCl 22، كم الجرعة؟')), full: /\*\*70 mg every 12 hours\*\*/.test(t('What is the enoxaparin dose for DVT in a 70 kg man?')), prev: /^\*\*للوقاية[^\n]*30 mg/.test(t('كم جرعة enoxaparin الوقائية لمريض CrCl 20؟')), not: !['كم جرعة enoxaparin الوقائية بعد عملية ركبة؟', 'حامل عندها DVT، كم جرعة enoxaparin؟', 'مريض على غسيل كلى كم جرعة enoxaparin علاجية؟', 'enoxaparin with warfarin for DVT, dose?', 'كم جرعة enoxaparin بالـ STEMI؟'].some(t),
+    bee: T.toldAlso(bee) && /anterolateral/.test(t(bee)), nut: T.toldAlso(peanut) && /0\.19 mg/.test(t(peanut)), pneu: !t('عنده حساسية من البنسلين، شو أول دوا للـ pneumonia؟') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
