@@ -1005,7 +1005,7 @@ await item(261, 'Kado is asked in the strict schema only, for one person, never 
   } finally { globalThis.fetch = g0; }
 });
 
-await item(262, 'Kado writes a risky and a hard question and Groq reads it; a card and a file do not go to it (owner, 2026-12-30)', async () => {
+await item(263, 'Kado writes a risky and a hard question and Groq reads it; a card and a file do not go to it (owner, 2026-12-30)', async () => {
   const g0 = globalThis.fetch, ids = near(/nitrofurantoin/i).slice(0, 3), A = 'الـ nitrofurantoin ممنوع مع نقص G6PD [1].', out = {};
   let n = 0;
   globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return g0(u, o); n++; return json({ choices: [{ message: { content: JSON.stringify({ answer: A }) } }] }); };
