@@ -322,7 +322,7 @@ export const READ = {
     return head.length >= 3 && rows.length ? { title: str(j.title, 140), head, rows: rows.map((r) => head.map((_, k) => (k ? cellOf(r[k], r[0]) : r[0]))), rsrc: arr(j.rsrc).map(arr), note: str(j.note, 300) } : null;
   },
   flow: (j) => {
-    const nodes = arr(j && j.nodes).map((x) => ({ id: str(x && x.id, 20), t: str(x && x.t, 60), s: str(x && x.s, 80) })).filter((x) => x.id && x.t).slice(0, 16);
+    const nodes = arr(j && j.nodes).map((x) => ({ id: str(x && x.id, 20), t: str(x && x.t, 60), s: str(x && x.s, 120) })).filter((x) => x.id && x.t).slice(0, 16);
     const ids = new Set(nodes.map((x) => x.id));
     const edges = arr(j && j.edges).map((e) => [str(arr(e)[0], 20), str(arr(e)[1], 20), str(arr(e)[2], 30)]).filter(([a, b]) => ids.has(a) && ids.has(b) && a !== b);
     return nodes.length >= 2 ? { title: str(j.title, 120), nodes, edges } : null;
