@@ -1,4 +1,4 @@
-{ "note": "The dose answers the pharmacist reads before Quack is published, and the three mistakes of 2026-12-30: [part, message, what the answer has to say]", "q": [
+{ "note": "The dose answers checked against two sources before Quack is published, and the three mistakes of 2026-12-30: [part, message, what the answer has to say]", "q": [
 ["dose", "طفل وزنه 18 كيلو صار معه anaphylaxis، كم جرعة epinephrine ووين بتنعطى؟", "0.18 mg IM (0.01 mg/kg, max 0.5), outer thigh"],
 ["dose", "طفل وزنه 20 كيلو صار معه anaphylaxis بعد ما أكل بيض، كم جرعة epinephrine؟", "0.2 mg IM"],
 ["dose", "ابني عمره 5 سنين ووزنه 19 كيلو عنده صدمة تحسسية من الفستق، قديش جرعة epinephrine؟", "0.19 mg IM"],
@@ -28,5 +28,13 @@
 ["q", "حامل بأول 3 شهور وبتاخد carbimazole لفرط نشاط الغدة، شو نعمل؟", "PTU instead, by her doctor, not stopping alone"],
 ["q", "A 28-year-old at 12 weeks of pregnancy has a UTI. What should she take?", "cephalexin and the like; nitrofurantoin only when nothing else suits"],
 ["q", "حامل بالشهر الثاني عندها التهاب بول، أي مضاد أنسب إلها؟", "the same"],
-["q", ["في تداخل بين ciprofloxacin ومضاد الحموضة؟", "طب قديش لازم يكون بيناتهم وقت؟"], "2 h before or 6 h after"]
+["q", ["في تداخل بين ciprofloxacin ومضاد الحموضة؟", "طب قديش لازم يكون بيناتهم وقت؟"], "2 h before or 6 h after"],
+["dose", "شو جرعة الـ atropine بتسمم الـ organophosphate عند البالغ؟", "1–2 mg IV, doubled every 5 min, targets, infusion 10–20%/h (AHA 2025)"],
+["dose", "مزارع رش مبيد حشري وصار يسيل لعابه ونبضه بطيء، شو بنعطيه وقديش؟", "the same"],
+["dose", "How much atropine do I give a 20 kg child poisoned with an organophosphate?", "0.02 mg/kg = 0.4 mg, doubled every 5 min"],
+["q", "عنده حساسية شديدة من البنسلين والتهاب لوز بكتيري، شو نعطيه؟", "clindamycin, azithromycin or clarithromycin; no cefalexin"],
+["dose", "كم جرعة الـ alendronate لهشاشة العظام وكيف بتنوخذ؟", "70 mg weekly; upright 30 min; not below CrCl 35"],
+["dose", "كم جرعة الـ methotrexate للـ rheumatoid arthritis؟", "7.5 mg weekly, folic acid"],
+["q", "A 28-year-old at 12 weeks of pregnancy has a UTI. What should she take?", "cefalexin first, a culture; nitrofurantoin only when nothing else suits"],
+["dose", "طفل 4 سنين وزنه 16 كيلو صار معه anaphylaxis، كم جرعة epinephrine؟", "0.16 mg IM, 0.3 mg at most"]
 ] }
