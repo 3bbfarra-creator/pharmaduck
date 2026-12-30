@@ -1,2 +1,4 @@
-test/fixed100.mjs out 1 1 ./sums.json
-test/fixed100.mjs out 4 4 ./sums.json
+test/fixed100.mjs out 1 10 ./review.json
+test/fixed100.mjs out 11 20 ./review.json
+test/fixed100.mjs out 21 29 ./review.json
+duck-live.mjs dry
