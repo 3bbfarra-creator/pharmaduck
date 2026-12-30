@@ -20,7 +20,7 @@ const W = '(\\d{1,2}|one|two|three|four|five|six|مرتين|تلات|ثلاث|(?
 const DOSES = new RegExp(`(?<![\\d.])${W}(?![\\d.])(?!\\s*(?:[–-]\\s*\\d+\\s*)?(?:m?c?g|µg|mL|kg|units?|hours?|hrs?|h|(?:ملغ|مغ|ملي|غم|غرام|جم|جرام|مل|كغ|كيلو|وحد|ساع)\\S*)(?![a-z]))\\s*(?:\\([a-z\\d]+\\)\\s*)?(?:doses|times|مرات|جرعات)?\\s*(?:\\S+\\s+){0,2}?(?:in|per|within|a|/|خلال|كل|في|ب)\\s*(?:ال)?(?:any\\s*|a\\s*)?(?:24|day|يوم)`, 'i');
 const KIDS = /child|infant|p(?:a)?ediatric|\bkg\b|\b(?:years?|months?)\b|طفل|اطفال|أطفال|سنين|سنوات/i;
 const SUM = /×|\bx\b\s*\d|=/;
-export const isWeightLine = (l) => /^(?:\*\*(?:لوزن|For) [\d.]+ kg:\*\*|(?:أقصى باليوم|Daily maximum)|المصدر ما ذكر أقصى كمية باليوم|The source gives no daily maximum|- [\d.–]+ (?:mg|units)\/kg(?:\/day)? × )/.test(String(l).trim());
+export const isWeightLine = (l) => /^(?:\*\*(?:لوزن|For) [\d.]+ kg:\*\*|(?:أقصى باليوم|Daily maximum)|المصدر ما ذكر أقصى كمية باليوم|The source gives no daily maximum|- (?:[\p{L}\d/-]+: )?[\d.–]+ (?:mg|units)\/kg(?:\/day)? × )/u.test(String(l).trim());
 const say = (k, en) => (k.length > 1 ? (en ? `every ${k.join('–')} hours` : `كل ${k.join('–')} ساعات`) : +k[0] === 24 ? (en ? 'once daily' : 'مرة باليوم') : en ? `every ${k[0]} hours` : `كل ${k[0]} ${+k[0] > 10 ? 'ساعة' : 'ساعات'}`);
 
 // «12 kg (8 to 11 kg): 62.5 mg», with «12 kg to 19 kg, 125 mg» in the source (2026-12-30): a sentence on another weight's row goes, and the source's own row comes
@@ -67,7 +67,10 @@ export function byWeight(a, secs, q) {
       // «every 8 to 12 hours»: each has its own dose; one dose for both gave a third of the day twice a day (owner's list, 2026-12-27)
       const each = (split ? Array.from(new Set([ks[0], ks[ks.length - 1]])) : []).map((k) => `${r(k / 24)} ${u} ${say([String(k)], en)}`).join(en ? ', or ' : '، أو ');
       if (whole) day = true; else { top = Math.max(top, d.vals[d.vals.length - 1]); most = Math.max(most, 24 / ks[0]); }
-      out.push(`- ${d.vals.map(n1).join('–')} ${u}/kg${whole ? '/day' : ''} × ${n1(w)} kg = ${r(1)} ${u}${whole ? (en ? '/day' : ' باليوم') : ''}${split ? ` = ${each}` : ks.length && !(whole && d.freq.every((f) => f.soft)) ? ' ' + say(ks.map(String), en) : ''} ${refs.join('')}`);
+      // «6 mg/kg × 20 kg» of clindamycin stood nameless under an answer on cephalexin (2026-12-30)
+      const near = s.slice(0, d.at).split(/[.؛;]\s/).pop().toLowerCase(), mine = d.drugs.length > 1 ? d.drugs.filter((x) => near.includes(x.toLowerCase())) : d.drugs;
+      const who = subsOf(a).size > 1 && mine.length ? `${mine.join('/')}: ` : '';
+      out.push(`- ${who}${d.vals.map(n1).join('–')} ${u}/kg${whole ? '/day' : ''} × ${n1(w)} kg = ${r(1)} ${u}${whole ? (en ? '/day' : ' باليوم') : ''}${split ? ` = ${each}` : ks.length && !(whole && d.freq.every((f) => f.soft)) ? ' ' + say(ks.map(String), en) : ''} ${refs.join('')}`);
     });
   });
   if (!out.length) return ls.join('\n');
