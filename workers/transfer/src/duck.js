@@ -2220,7 +2220,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v119|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v120|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2511,7 +2511,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const t = fromNotes(qx, secs), g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null;
         if (g && !g.noDrug) { tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; done = quoted = true; return null; }
       }
-      const noDrug = async () => (mine() ? null : [200, { ...none(q), a: banFirst(q, noAlt(qx)), left: await back() }]);
+      const noDrug = async () => (mine() ? null : [200, { ...none(q), a: named && !asksDrug(q) ? NO_DOSE(q) : banFirst(q, noAlt(qx)), left: await back() }]);
       // near the birth, with nothing for her in the notes: said, and to the doctor, not to a site (owner, 2026-12-24)
       if (!why || tried || (why === 'drug' && nearTerm(qx) && illsOf(qx).includes(0))) return why === 'drug' ? noDrug() : null;
       tried = true;

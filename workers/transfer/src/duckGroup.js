@@ -212,7 +212,7 @@ const NOTE_NONE = /^(?:ما لقينا بديل ل.+ بمصدر موثوق، .+\
 // what to avoid is known, and nothing to give is: said, with the warnings kept
 export const noAlt = (asked) => { const en = !/[\u0600-\u06FF]/.test(asked);
   if (nearTerm(asked) && illsOf(asked).includes(0)) return en ? 'There is no safe alternative for her in the site\'s notes: nitrofurantoin is avoided near term, since it breaks down the newborn\'s blood. She has to see the doctor, who chooses the antibiotic.' : 'ما في بديل مناسب إلها بشرح الموقع: الـ Nitrofurantoin بنتجنّبه قرب الولادة لأنه بيكسّر دم المولود. لازم تراجع الطبيب، وهو بيختار المضاد.';
-  const g = groupsOf(asked), al = allergyOf(asked), of = YESNO.test(ar(asked)) && !WHICH1.test(ar(asked)) ? found(asked).filter((d) => !isAllergen(al, d))[0] : null;
+  const g = groupsOf(asked), al = allergyOf(asked), of = (YESNO.test(ar(asked)) || !asksDrug(asked)) && !WHICH1.test(ar(asked)) ? found(asked).filter((d) => !isAllergen(al, d))[0] : null;
   if (of) return en ? `I found no reliable source that settles whether ${of.w} suits this patient: ask the doctor or pharmacist.` : `ما لقينا مصدر موثوق بيحسم إذا الـ ${of.w} بيناسب هالمريض، فاسأل الطبيب أو الصيدلي.`;
   const n = [...g.map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و') || (en ? 'this patient' : 'لهالمريض'); return en ? `I found no alternative for ${n} in a reliable source: ask the doctor or pharmacist.` : `ما لقينا بديل ${n} بمصدر موثوق، فالاختيار للطبيب أو الصيدلي.`; };
 export const isGroupNote = (l) => [NOTE, NOTE_AL, NOTE_PREG, NOTE_NONE].some((re) => re.test(String(l).trim()));

@@ -3561,6 +3561,11 @@ await item(284, 'enoxaparin by weight and CrCl from its label, the same every ti
     bee: T.toldAlso(bee) && /anterolateral/.test(t(bee)), nut: T.toldAlso(peanut) && /0\.19 mg/.test(t(peanut)), pneu: !t('عنده حساسية من البنسلين، شو أول دوا للـ pneumonia؟') });
 });
 
+await item(285, 'the most ibuprofen without a prescription (3200 mg was told), digoxin with weak kidneys, a cold with glaucoma, and no «no alternative» for a dose question (the fixed exam, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), G = await import('../src/duckGroup.js'), t = (q) => T.toldDose(q, K.adopted(q)) || '', dig = 'الـ digoxin لمريض كلاه تعبانة CrCl 20، بنضل على نفس الجرعة؟', cold = 'مريض عنده closed angle glaucoma وبده دوا رشح', secs = K.adopted(cold);
+  return all({ ibu: /1200 mg بالـ 24 ساعة/.test(t('كم جرعة ibuprofen القصوى باليوم للبالغ بدون وصفة؟')) && /1200 mg in 24 hours/.test(t('Maximum OTC dose of ibuprofen for an adult?')), rx: !K.adopted('كم جرعة ibuprofen للـ rheumatoid arthritis؟').some((x) => x.i === 'w-ibuotc'), dig: T.toldAlso(dig) && /^\*\*لأ، مش الجرعة العادية مع CrCl 20/.test(t(dig)), tox: !t('مريض CrCl 20 صار معه digoxin toxicity، كم الجرعة؟'), cold: secs.some((x) => x.i === 'w-glcold') && /مزيل احتقان/.test(K.tellSafe(cold, 'ياخد paracetamol [1].', secs)), alt: !/بديل/.test(G.noAlt('الـ digoxin لمريض CrCl 20، بنضل على نفس الجرعة؟')) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
