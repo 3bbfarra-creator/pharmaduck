@@ -164,6 +164,8 @@ export function tellAllergy(q, j, stem = q) {
   if (next.size && !/ممنوع|cannot|can't|not allowed/i.test(s)) { const l = found(to); const kin = new Set(found(s).filter((d) => next.has(d.id)).flatMap((d) => famsOf(d.w))), all = found(s).filter((d) => !next.has(d.id)).flatMap((d) => (d.cls ? [d.id.slice(6)] : famsOf(d.w)));
     const his = (d) => next.has(d.id) || (d.cls && kin.has(d.id.slice(6)) && !all.includes(d.id.slice(6)));
     if (l.length && l.every(his)) return; to = l.filter(his).reduce((t, d) => t.replace(d.cls || d.w, ' '), to); }
+  // «clarithromycin ولا moxifloxacin؟»: the drugs he chooses between, and nothing told of a reaction (2026-12-30: «he is allergic to the macrolides»)
+  if (!STORY.test(s) && !bad(s) && !RASH.test(yes(s)) && !/ممنوع|منع|avoid|cannot|can't|forbid|not allowed|told/i.test(s) && found(s).length > 1 && new RegExp('(?<!\\p{L})(?:ولا|او|or)(?!\\p{L})', 'iu').test(s.slice(found(s)[0].at, found(s)[found(s).length - 1].at))) return;
   const fams = new Set(Object.keys(FAMS).filter((k) => FAMS[k][0].test(to))), ids = new Map();
   found(to).forEach((d) => { if (!d.cls) ids.set(d.id, d.w); famsOf(d.w).forEach((k) => fams.add(k)); });
   // a family he does not name, when the question names another («كلوكساسيلين» was read as a cephalosporin): the one in the question
