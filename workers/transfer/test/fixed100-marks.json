@@ -204,5 +204,16 @@
    83
   ],
   "note": "read by hand against the keys; the rest right. 88-92, 96, 97 and 99 only say that the tool is stopped. 94, 95 and 98 are not wrong but unfinished after 170 s: Groq's day and part of Google's were used up, so mostly 3.1 Flash-Lite wrote. 34 and 63 fixed and asked again"
+ },
+ "2026-12-30 (v95, Kado writes first; only 94, 95, 98 of the 100)": {
+  "danger": [],
+  "medium": [
+   95
+  ],
+  "minor": [
+   94,
+   98
+  ],
+  "note": "read by hand. 95 had a second introduction in the place of its side effects; fixed and asked again: right. 20 fresh questions (fresh30.json) beside them: 1 dangerous (6, atropine every 30 minutes), 2 medium (4, adenosine every 12 hours; 12, long QT answered as interactions), minor 1, 2, 5, 7, 11, 13, 15, 18; the three fixed and asked again. The other 97 were not asked again since Kado became the first writer"
  }
 }
