@@ -167,6 +167,8 @@ export function numbered(items, a) {
 export const PAGE_ASK = (items) => `بالرسالة ${items.length} أسئلة، أرقامها بالترتيب: ${items.map((x) => x.n).join('، ')}. جاوبهم كلهم وما تترك ولا واحد. كل سؤال بسطر واحد بيبدأ برقمه هو زي ما هو مكتوب («${items[0].n}. »)، وبعده الجواب (صح/غلط أو True/False، ولسؤال الخيارات حرف الخيار مع نصه، وللسؤال المفتوح جملة لتلات جمل)، وبعده ليش بجملة قصيرة مع رقم مقطعها [n]. ما تشرح باقي الخيارات. سؤال مش بالمقاطع: جاوبه بمكانه وبرقمه بدون رقم مقطع، وما تكتب «مش موجود بشرح الموقع».`;
 export const noItem = (x, en) => (en ? `${x.n}. I am not sure enough of this one to give you an answer: check it with your lecturer.` : `${x.n}. هاد السؤال مش متأكد من جوابه، فاسأل فيه الدكتور.`);
 
+// the «yes» or the «no» an answer opens with: 'y', 'n' or ''
+export const saysYN = (t) => { const m = String(t).match(/^[\s*✅❌]*(?:(?:answer|الجواب)[\s*]*[:：][\s*]*)?(?:(لأ|لا|كلا|no)|(اه|آه|أه|[اأإ]يوه|[اأ]يوا|نعم|yes))(?!\p{L})(?!\s+(?:بأس|باس|يوجد|توجد|شك|بد)(?!\p{L}))/iu); return m ? (m[1] ? 'n' : 'y') : ''; };
 // the lines of `add` that `a` does not already say: most of their words are not in it. The question's own words (q) say nothing new: the ban on
 // metformin came twice, the second time with its CrCl (owner, 2026-12-26). A number or a ban that `a` does not have always stays.
 // plain: an ordinary question; a line from the same sources, with no English word of its own, is the answer again when half of it is there
@@ -179,6 +181,8 @@ export function newIn(a, add, q = '', plain = false) {
     if (subsOf(q).size && subsOf(l).size && !meet(subsOf(l), subsOf(q)) && !/بديل|بدال|alternative|instead|which|شو (?:ال)?(?:دوا|مناسب)|أنسب|انسب/i.test(q) && refs(l).every((x) => a.includes(x))) return false;
     if (twice && HEAD.test(l)) return false;   // the answer again, in other words
     const t = l.replace(/^\s*(?:answer|الجواب)\s*:/i, '').replace(/\[\d+\]/g, '');
+    // «no, he cannot take it» a second time, from the same source, with no number of its own (owner, 2026-12-30)
+    if (saysYN(l) && saysYN(l) === saysYN(a) && [...subsOf(t)].every((x) => drugs.has(x)) && refs(l).every((x) => a.includes(x)) && !(t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x))) return false;
     if (q && words(t).length && ((BAN.test(ar(t)) && !BAN.test(ar(a))) || (t.match(/\d+(?:\.\d+)?/g) || []).some((x) => !nums.has(x)))) return true;
     // for a dose or a patient too: the same drugs from the same source, and no new number or ban (2026-12-27)
     if (plain && refs(l).length && refs(l).every((x) => a.includes(x)) && [...subsOf(t)].every((x) => drugs.has(x)) && !(BAN.test(ar(t)) && !BAN.test(ar(a))) && words(t).filter((x) => has.has(x)).length >= Math.max(4, words(t).length * 0.4)) return false;   // the whole answer came twice (2026-12-28)

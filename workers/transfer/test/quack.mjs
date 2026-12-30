@@ -3489,6 +3489,16 @@ await item(274, '«do I give him aspirin?» is no allergy to aspirin, and an NSA
     other: !S('جرعة carvedilol لمريض قصور قلب').length && !S('بينفع diclofenac لوجع الظهر؟').length });
 });
 
+await item(275, 'a «no» is said once, a «yes» stands first, and nothing on a drug that was left out goes under them (owner, 2026-12-30)', async () => {
+  const { newIn, saysYN } = await import('../src/duckParts.js'), G = await import('../src/duckGroup.js'), q = 'أبوي قلبه ضعيف، بيقدر ياخد فولتارين؟';
+  const a = 'لا، ما تدي أبوك Voltaren (diclofenac) وهو قلبه ضعيف [10]. الـ NSAIDs لازم نتجنبها بمريض heart failure لأنها بتزيد احتباس الصوديوم والسوائل [10].';
+  const en = 'Answer: No, diclofenac should be avoided in heart failure [1].';
+  return all({ twice: !newIn(a, 'لأ، ما بيقدر ياخد Voltaren (diclofenac) لأنه عنده heart failure، والـ NSAIDs لازم نتجنبها [10]. وممكن تفاقم فشل القلب [10].', q),
+    more: !!newIn(a, 'لأ، والجرعة القصوى لغيره 150 mg [10].', q) && !!newIn(a, 'لأ، ولا الـ pioglitazone بينفعه [10].', q) && !!newIn(a, 'لأ، بيضعّف مفعول المدرات عنده [4].', q) && !!newIn(a, 'إيوه، بيقدر ياخد paracetamol [10].', q),
+    yn: saysYN('**Answer:** No, avoid') === 'n' && saysYN('إيوه، مناسب') === 'y' && saysYN('لأ، ممنوع') === 'n' && !saysYN('انتبه') && !saysYN('لا يوجد دليل') && !saysYN('Note it') && !saysYN('لازم') && !saysYN('الجواب بالتفصيل'),
+    note: G.verdict('Heart failure, can he take diclofenac?', en) && G.noNotes(`${en}\nA drug that does not suit heart failure was left out.\nA drug with no source that speaks of heart failure was left out.`) === en });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

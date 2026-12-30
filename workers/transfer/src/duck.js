@@ -48,7 +48,7 @@ import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './d
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
-import { noMark, noTwice, answered, blockOf, covered, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered, eitherOf } from './duckParts.js';
+import { noMark, noTwice, answered, blockOf, covered, saysYN, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered, eitherOf } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson, gapsOf } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
 import { wholeDdi, ddiTable, ddiNames, ddiPairs, ddiSecs, ddiAnswer, ddiAsk, withAdvice, noStop, whichOne, whichAsk, ddiMissing, withOpen, isOpenLine } from './duckDdi.js';
@@ -1493,7 +1493,8 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   // a drug that only «outside the notes» names is no answer for such a patient: the notes' own row or a trusted site is (2026-12-24)
   // …nor is one with no source at all, for an infection or an allergy (2026-12-27)
   const some = (!wants || web || /\[\d/.test(b)) && offersAny(isSpecial(about) && !web ? b.split(/^[\s*]*(?:من برّ?ا شرح الموقع|outside the site)/im)[0] : b, about);
-  if (some) b = noNotes(b);
+  // «no, he does not take it» is the whole answer: «a drug was left out» under it tells him nothing (owner, 2026-12-30)
+  if (some || verdict(asked, b)) b = noNotes(b);
   // …but not from a web page's prose, whose drugs are often of someone else
   if (some && !page && !web && asksDrug(asked) && isSpecial(about) && !hasChoice(asked)) b = drugFirst(b, about);
   const warn = cautions(b, gs, secs, about, r.crossed);
@@ -2217,7 +2218,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v115|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v116|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2625,6 +2626,8 @@ async function duckOf(path, body, env, now, ip, origin) {
         const open = left.filter((x) => !covered(x, b) && !(pickAsked(x, isSpecial(qx)) && offersAny(b, qx)));
         const flip = more && banWins(q, b, more);
         if (flip) b = flip;
+        // the review took the «yes» out and it came back last, under its cautions (owner, 2026-12-30)
+        else if (more && saysYN(more) && !saysYN(b) && asksOf(q).length < 2) b = `${more}\n${b.trim()}`;
         else b += more === null ? open.map((x) => '\n' + noPart(x, isEn(q))).join('') : more && '\n' + more;
       }
       if (b !== tr.a) { const lc = lineCheck(b, at, own, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines, ...(web || web2 ? {} : { v: lc.v }), nums: numsIn(lc.a, [q, ...at.map((d) => `${d.h} ${d.t}`), own].join('\n')) } }; }
