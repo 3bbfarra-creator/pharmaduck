@@ -3622,7 +3622,7 @@ await item(293, 'in the first trimester nitrofurantoin leaves the list of choice
 await item(294, 'ciprofloxacin after an antacid waits 6 hours, the writer does not speak of its own passages, and a guideline is looked for by its kind (his trial, 2026-12-30)', async () => {
   const K = await import('../src/duckKeep.js'), W = await import('../src/duckWeb.js'), say = (q, a) => K.tellSafe(q, a, K.adopted(q));
   return all({ told: /6 ساعات/.test(say('قديش بين الـ ciprofloxacin ومضاد الحموضة؟', 'من ساعتين لـ 3 ساعات قبل أو بعد [1].')) && /6 hours/.test(say('How far apart are ciprofloxacin and an iron tablet?', '2 to 3 hours [1].')), once: !say('ciprofloxacin with antacid?', 'Take it 2 hours before or 6 hours after [1].'), not: !K.adopted('جرعة ciprofloxacin للـ UTI').some((x) => x.i === 'w-cipx'),
-    aside: K.noAside('الربو التهاب مزمن [1].\nالمصدر [12] ما إله علاقة بالربو.\nاسأل دكتورك حسب حالتك الصحية.').a === 'الربو التهاب مزمن [1].', kept: K.noAside('المصدر الأساسي لفيتامين D هو الشمس [2].').a.includes('الشمس'),
+    aside: K.noAside('الربو التهاب مزمن [1].\nالمصدر [12] ما إله علاقة بالربو.\nاسأل دكتورك حسب حالتك الصحية.').a === 'الربو التهاب مزمن [1].', said: K.noAside('Clindamycin [13].\nمن برّا شرح الموقع: المصدر [12] بيقول إن دواء معين ما له cross-reactivity.').a === 'Clindamycin [13].', kept: K.noAside('المصدر الأساسي لفيتامين D هو الشمس [2].').a.includes('الشمس'),
     guide: /TITLE:\(diabetes\)/.test(W.guideQ('ADA (American Diabetes Association) type 2 diabetes treatment recommendations')) && W.guideQ('semaglutide indications') === '' });
 });
 

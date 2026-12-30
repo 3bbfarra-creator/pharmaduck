@@ -253,7 +253,7 @@ export const leftovers = (a, en, first) => {
 const ASIDE = /(?:[اأإ]نصح|ذك[ّ]?ر|خب[ّ]?ر|نب[ّ]?ه|وج[ّ]?ه)\s+(?:هال|ال)طالب|[اأإ]نك\s+(?:هون\s+)?للدراس[ةه]\s+(?:و?بس|فقط)|(?:[اأإ]س[اأ]ل|راجع|[اأإ]?ستشير?)\s+(?:ال)?(?:دكتور|طبيب|صيدلي)\S*[^.\n]{0,70}(?:حالت|وضع)ك(?:م)?\s*(?:ال)?صحي\S*|\b(?:advise|remind|tell|refer)\s+the\s+student\b|\byou(?:'re|\s+are)\s+(?:only\s+)?(?:here\s+)?for\s+study(?:ing)?\s+(?:purposes\s+)?only\b/iu;
 const OUT_HEAD = /^\s*\**(?:من برّ?ا شرح الموقع|Outside the site'?s? notes)\**\s*:?\**\s*$/i;
 // what the writer says of its own passages: «المصدر [12] ما إله علاقة بالموضوع» (a chapter on asthma, 2026-12-30)
-const OF_SRC = /(?:(?:ال)?(?:مصدر|مصدرين|مصادر|مقطع|مقاطع)|\b(?:source|passage|section)s?)(?![\p{L}])[^.\n]{0,70}(?:ما (?:[إا]ل(?:ه|هم|ها)|ب[يت]حك\S*|ب[يت]خص\S*)|مش (?:عن|متعلق\S*|[إا]له|بيحك\S*|[إا]لها)|(?:عن|ب)\s*موضوع (?:ثاني|تاني|آخر|مختلف)|\bnot (?:about|related|relevant)|\bunrelated|\birrelevant)/iu;
+const OF_SRC = /(?:(?:ال)?(?:مصدر|مصدرين|مصادر|مقطع|مقاطع)|\b(?:source|passage|section)s?)(?![\p{L}])[^.\n]{0,70}(?:ما (?:[إا]ل(?:ه|هم|ها)|ب[يت]حك\S*|ب[يت]خص\S*)|مش (?:عن|متعلق\S*|[إا]له|بيحك\S*|[إا]لها)|(?:عن|ب)\s*موضوع (?:ثاني|تاني|آخر|مختلف)|\bnot (?:about|related|relevant)|\bunrelated|\birrelevant)|(?:برّ?ا شرح الموقع|Outside the site'?s? notes)\**\s*:\**\s*(?:المصدر|المقطع|source)\s*\[\d+\]\s*(?:بيقول|ب[ي]?ذكر|بيحكي|says|states)/iu;
 export const noAside = (a, lines) => {
   const L = String(a).split('\n').map((l0, i) => {
     const l = OF_SRC.test(l0) ? l0.split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).filter((s) => !OF_SRC.test(s)).join(' ') : l0;
