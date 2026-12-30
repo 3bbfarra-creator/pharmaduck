@@ -3329,6 +3329,25 @@ await item(262, 'a guest has no questions and nothing is spent on him, his own k
     v6: !!v6[0].token && !!v6[1].token && v6[2] === 'netDay', inn: inn.s === 200, mine: mine.use.used === 1 && mine.use.max === 60, other: other.error === 'limit', again: !!again.token });
 });
 
+await item(264, 'a rapid drug gets no «every 12 hours» from code, a choice of two drugs is no allergy and no interaction, and atropine in organophosphate poisoning is not repeated after half an hour (2026-12-30)', async () => {
+  const R = await import('../src/duckRow.js'), K = await import('../src/duckKeep.js'), F = await import('../src/duckFamily.js'), P = await import('../src/duckParts.js');
+  const S = [{ h: 'Drug', t: 'Adenosine 6 mg, then 12 mg every 12 hours. Naloxone 2 mg every 8 hours. Cefazolin 1 g every 8 hours.' }], fill = (l, q) => R.matchRow(l, S, q);
+  const op = K.adopted('شو علاج تسمم الـ organophosphate؟'), tell = (q, a) => K.tellSafe(q, a, K.adopted(q));
+  F.tellAllergy('عنده long QT، azithromycin ولا ciprofloxacin؟', { to: 'macrolides', word: 'azithromycin', how: 'unknown' });
+  F.tellAllergy('البنسلين عمله حساسية، cefalexin ولا azithromycin؟', { to: 'penicillin', word: 'البنسلين', how: 'unknown' });
+  return all({ fill: !/hours/.test(fill('A second dose of 12 mg may follow [1].', 'adenosine in SVT')) && /every 8 hours/.test(fill('Cefazolin 1 g IV [1].', 'cefazolin dose')), again: /دقيقة/.test(R.afterRow('Naloxone 0.4 mg بالوريد [1].', 'جرعة naloxone', true).a),
+    op: op.some((d) => d.i === 'w-op') && !K.adopted('atropine for bradycardia').some((d) => d.i === 'w-op'), wait: !/30/.test(K.opWait('تسمم organophosphate', 'atropine 2 mg، وبتتكرر كل 30 دقيقة [1].')) && /5/.test(K.opWait('organophosphate', '2 mg every 5 minutes')) && /30/.test(K.opWait('bradycardia', 'x every 30 min')),
+    tell: /5 دقائق/.test(tell('جرعة atropine بتسمم organophosphate', 'atropine 2 mg [1].')) && !tell('جرعة atropine بتسمم organophosphate', 'وبتتضاعف كل 5 دقائق'), cold: !tell('طفل فاقد وعيه وعنده هبوط سكر', 'glucagon 0.5 mg') && !!tell('مريض عنده هبوط سكر شو ياخد؟', 'بياكل إشي حلو'),
+    kidney: !K.adopted('جرعة valacyclovir لو المريض كلاه تعبانة').some((d) => d.i === 'w-beers2') && K.adopted('كلاه تعبانة وعنده الم بالظهر').some((d) => d.i === 'w-beers2'),
+    allergy: !F.allergyOf('عنده long QT، azithromycin ولا ciprofloxacin؟').any && F.allergyOf('البنسلين عمله حساسية، cefalexin ولا azithromycin؟').any, either: P.eitherOf('Is erythromycin or moxifloxacin OK?') && !P.eitherOf('warfarin with aspirin or ibuprofen') });
+});
+
+await item(265, 'a slide that comes back as another slide of the plan is not taken in its place (2026-12-30)', async () => {
+  const D = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => [], searchNotes = async () => [], fold = (x) => x, words = (x) => x.split(' ');");
+  const plan = { slides: [{ i: 'a', t: 'What Statins Are' }, { i: 'b', t: 'Adverse Effects' }] }, pts = [{ h: 'x', t: 'y' }], f = (t, n = 2) => D.fillOf({ slides: [{ n, t, pts }] }, [1], plan, []);
+  return all({ wrong: !f('What statins are', 1).b, own: !!f('Adverse Effects').b, other: !!f('Adverse Effects of Statins').b });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

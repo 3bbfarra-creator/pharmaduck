@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const pw = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'https://pharmaduck-transfer-test.pharmaduck.workers.dev', [, , dir, from = 1, to = 100] = process.argv;
-const { q: Q } = JSON.parse(fs.readFileSync(new URL('./fixed100.json', import.meta.url), 'utf8'));
+const { q: Q } = JSON.parse(fs.readFileSync(new URL(process.env.QS || './fixed100.json', import.meta.url), 'utf8'));
 fs.mkdirSync(dir, { recursive: true });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const b = await pw.chromium.launch();

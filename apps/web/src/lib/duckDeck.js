@@ -210,6 +210,9 @@ export function fillOf(j, pos, plan, src) {
     let n = Math.floor(+s.n) - 1;
     if (!pos.includes(n)) n = pos[k];
     if (n == null || !plan.slides[n] || out[plan.slides[n].i]) return;
+    // another slide's title and points in this one's place: not written («Side Effects» came as a second «Introduction to Penicillins», 2026-12-30)
+    const tt = (x) => str(x, 120).toLowerCase(), own = tt(s.t);
+    if (own && own !== tt(plan.slides[n].t) && plan.slides.some((x) => tt(x.t) === own)) return;
     const pts = (Array.isArray(s.pts) ? s.pts : Array.isArray(s.points) ? s.points : []).map((x) => {
       const o = x && typeof x === 'object' ? x : { t: x };
       const t = str(o.t || o.text || o.d || '', 260).replace(/^[-•*\d.)\s]+/, '');

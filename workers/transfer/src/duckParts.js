@@ -268,3 +268,6 @@ export function markedLine(q, a, lines, mine, en) {
   const say = en ? `The answer written with the question is ${m[0]}) ${w}; by the notes it is ${mine}.` : `الجواب المكتوب مع السؤال: ${m[0]}) ${w}، بس حسب الشرح هو ${mine}.`;
   return { a: [...ls.filter((_, k) => on[k]), say].join('\n'), lines: lines && [...lines.filter((_, k) => on[k] !== false), ''] };
 }
+
+// «A or B?» asks which one, unless the words say together
+export const eitherOf = (q) => /[a-z]{5,}\)?\s+(?:or|ولا|أو|او)\s+(?:الـ?\s*)?[a-z]{5,}/i.test(String(q)) && !/(?:^|\s)(?:with|together|interact\S*|و?مع(?:ه|ها)?|سوا|تداخل\S*|\+)(?=[\s?؟,،.]|$)/i.test(String(q));

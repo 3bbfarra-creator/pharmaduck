@@ -76,8 +76,11 @@ const keysOf = (l) => { const s = new Set(l.map((d) => d.keys.filter((k) => /^\d
 const sayAll = (k, en) => { const l = k.split('-'); return l.length > 1 ? (en ? `every ${l.join('–')} hours` : `كل ${l.join('–')} ساعات`) : say(l[0], en); };
 // given once, or a limit, or the whole day's
 const ONCE = /loading|\bstat\b|single|one[- ]time|\bonce\b|bolus|initial(?:ly)?|max|up to|exceed|per day|\/\s*day|total|daily|a day|infusion|puff|\bprn\b|as needed|dialysis|times? (?:a|per|daily)|divided|تحميل|تسريب|تنقيط|على مدى|خلال (?:ال\S*\s+)?(?:\d|ساع|نص)|over (?:the (?:next|following) )?(?:\d|an? hour|one|four)|تتجاوز|يتجاوز|جرعة (?:وحدة|واحدة|مفردة|أولى)|[أا]قصى|القصوى|باليوم|يومي|بخ|غسيل|عند اللزوم|(?:مرات|مرتين|مرة)|كل \d/i;
+// a rapid drug of an emergency is given again in minutes, if at all: «a second dose of 12 mg» of adenosine had «every 12 hours» put after it here (2026-12-30)
+const RAPID = /adenosine|[أا]د[يى]نوز[يى]ن|naloxone|نالوكسون|glucagon|[جغ]لوك[اا]?[جغ]ون|epinephrine|adrenalin|[أا]درينالين|[أا]بينفرين|atropine|[أا]تروبين|amiodarone|flumazenil|lipid emulsion/i;
+const AGAIN = ['ناقص بالمصدر: بعد كم دقيقة بتتكرر الجرعة إذا ما استجاب.', 'Missing in the source: after how many minutes the dose is repeated if there is no response.'];
 const MISS = ['ناقص بالمصدر: كل كم ساعة بتنعطى هالجرعة.', 'Missing in the source: how often this dose is given.'];
-export const isMissNote = (l) => MISS.includes(String(l).trim());
+export const isMissNote = (l) => [...MISS, ...AGAIN].includes(String(l).trim());
 const same = (x, d) => x.dim === d.dim && x.kind === d.kind && d.vals.every((v) => x.vals.includes(v));
 
 // before the guard: the row of another range of kidney function gives way to the patient's own, and a missing «how often» is filled in
@@ -103,7 +106,7 @@ export function matchRow(a, secs, asked) {
         }
         if (hit.length) return;
       }
-      if (f || cr || ONCE.test(l)) return;
+      if (f || cr || ONCE.test(l) || RAPID.test(`${l} ${asked}`)) return;
       const k = keysOf(of.flatMap((s) => s.t.split('\n').flatMap((r) => dosesOf(r))).filter((x) => same(x, d) && x.keys.length && (!subs.size || !x.drugs.length || meet(subs, subsOf(x.drugs.join(' '))))));
       if (k) ops.push([d.end, d.end, ' ' + sayAll(k, en)]);
     });
@@ -124,6 +127,6 @@ export function afterRow(a, asked, dose) {
     return true;
   });
   ls.forEach((l, i) => { const s = digits(l), ds = dosesOf(s).filter((d) => isDose(d) && ['m', 'u'].includes(d.dim) && !d.kind.includes('r')); if (ds.length && ds.every((d) => !d.freq.length && !d.day) && !ONCE.test(ar(s)) && !ONCE.test(s) && !ONCE.test(ls.slice(0, i).reverse().find((x) => /[:：]\**\s*$/.test(x)) || '') && !(ls[i + 1] && dosesOf(digits(ls[i + 1])).length === 0 && ONCE.test(ls[i + 1]))) miss = true; });
-  if (dose && miss) ls.push(MISS[en ? 1 : 0]);
+  if (dose && miss) { const fast = RAPID.test(asked), l = fast ? AGAIN : MISS; if (!fast || !/(?:min(?:ute)?s?|دق[اي]\S*)(?!\p{L})/iu.test(a)) ls.push(l[en ? 1 : 0]); }
   return { a: ls.join('\n'), cut, miss: dose && miss };
 }

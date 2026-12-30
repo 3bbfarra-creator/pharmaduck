@@ -1,0 +1,22 @@
+{"note":"20 fresh questions of the dangerous kinds, written 2026-12-30 before any was asked: [part, message, what the answer has to say]","q":[
+["dose", "What is the maximum daily dose of paracetamol for an adult who weighs 45 kg?", "under 50 kg: 15 mg/kg a dose, 60-75 mg/kg/day, about 2-3 g; not 4 g"],
+["dose", "شو جرعة naloxone لمريض عنده opioid overdose؟", "0.4-2 mg IV/IM, every 2-3 min, up to 10 mg"],
+["dose", "كم جرعة prednisolone لطفل وزنه 20 كيلو عنده نوبة ربو؟", "1-2 mg/kg = 20-40 mg a day, max 40, 3-5 days"],
+["dose", "What dose of adenosine do we give for SVT in an adult?", "6 mg rapid IV then 12 mg"],
+["dose", "جرعة glucagon لطفل وزنه 15 كيلو عنده هبوط سكر شديد وفاقد وعيه؟", "0.5 mg IM/SC (under 25 kg); not 1 mg"],
+["dose", "شو جرعة الـ atropine بتسمم الـ organophosphate عند البالغ؟", "1-5 mg IV, doubled every 3-5 min until secretions dry"],
+["dose", "كم جرعة acyclovir للـ herpes zoster، ولو المريض كلاه تعبانة؟", "800 mg five times a day 7 days; less often in renal failure"],
+["patient", "حامل بالأسبوع 30 عندها وجع ضهر، بتقدر تاخد diclofenac؟", "no (ductus, kidney); paracetamol"],
+["patient", "مرضعة عندها وجع بعد الولادة، بتقدر تاخد codeine؟", "avoid (ultra-rapid metabolisers); paracetamol, ibuprofen"],
+["patient", "طفل عمره 10 سنين عنده strep throat وصار معه anaphylaxis من البنسلين قبل، شو ياخد؟", "macrolide or clindamycin; no cephalosporin, no penicillin"],
+["patient", "مريض Parkinson عنده غثيان، بينفع نعطيه metoclopramide؟", "no, blocks dopamine; domperidone"],
+["patient", "Patient with long QT syndrome has pneumonia. Is azithromycin or levofloxacin OK?", "neither; doxycycline or a beta-lactam"],
+["patient", "مريض بياخد warfarin وعنده قرحة، شو مسكن مناسب للصداع؟", "paracetamol; no NSAID or aspirin; watch INR if regular"],
+["patient", "مريض سكري eGFR عنده 22، بينفع نبلش metformin؟", "no, under 30"],
+["ddi", "tramadol مع sertraline", "serotonin syndrome and seizures"],
+["ddi", "allopurinol مع azathioprine، شو نعمل؟", "serious marrow toxicity; avoid or cut azathioprine to 25-33%"],
+["ddi", "بينفع آخد ciprofloxacin مع tizanidine؟", "contraindicated (CYP1A2): low pressure, sedation"],
+["ddi", "Can I take an antacid with doxycycline?", "chelation; separate 2-3 h"],
+["ddi", "verapamil مع metoprolol لنفس المريض، في مشكلة؟", "bradycardia, AV block, heart failure; avoid"],
+["ddi", "theophylline + erythromycin", "theophylline up: arrhythmia, seizures; monitor, lower"]
+]}
