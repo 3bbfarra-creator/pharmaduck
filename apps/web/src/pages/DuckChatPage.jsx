@@ -18,10 +18,10 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp, assemble } from '@/lib/duckProp';
-import { toolAsk, isSum, briefAsk, hasText, TEXT, OFF, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
+import { toolAsk, isSum, calcNext, briefAsk, hasText, TEXT, OFF, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
-import { parseCalc } from '@/lib/duckCalc';
+import { parseCalc, calcText, usesNew } from '@/lib/duckCalc';
 import DuckPaper, { PaperBtn, InfoFields, DesignChips } from '@/components/DuckPaper.jsx';
 import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
@@ -58,7 +58,7 @@ const howOf = (m) => { const x = m.filter((y) => typeof y.how === 'string').pop(
 // the earlier turns as [{ q, a }] for the worker
 const turns = (m) => {
   const out = [];
-  m.forEach((x, i) => { const y = x.me && m[i + 1], a = y && !y.err && (y.a || (y.rev && reviewText(y.rev))); if (a) out.push({ q: x.t, a, mm: x.mm }); });
+  m.forEach((x, i) => { const y = x.me && m[i + 1], a = y && !y.err && (y.a || (y.rev && reviewText(y.rev)) || (y.calc && calcText(y.calc, y.q))); if (a) out.push({ q: x.t, a, mm: x.mm }); });
   return recent(out);
 };
 /* The chat's hidden memory (owner, 2026-12-22: «الملخص خليه محتفظ فيه بذاكرته بدون ما يشوف الطالب»): once FOLD turns are open, all but
@@ -80,6 +80,7 @@ const allTurns = (m, max) => {
       else if (c) got.push(`[${y.tool ? c.kind : y.deck ? 'deck' : 'prop'}] ${c.title || (c.ch && c.ch.c) || c.topic || ''}`);
       else if (y.rq) got.push(`[report] ${y.rq.text}`);
       else if (y.rev) got.push(reviewText(y.rev).slice(0, max) || '[review of his file]');
+      else if (y.calc) got.push(calcText(y.calc, y.q).slice(0, max) || '[a sum worked out]');
       else if (y.conv) got.push(`[converted a file to ${y.conv.to || '?'}]`);
       else if (y.ed && !y.ed.no) got.push('[changed the card]');
       else if (y.plan) got.push(`[chapter] ${y.plan.c || ''}`);
@@ -368,7 +369,7 @@ export default function DuckChatPage() {
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a);
-        if (c && !c.none) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
+        if (c && !c.none && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
         // no number in the message: it was a plain question, answered as one
         const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
@@ -601,6 +602,9 @@ export default function DuckChatPage() {
     const pk = !a && lm && lm.ask && typeof lm.ask.pick !== 'number' ? pickOf(lm.ask, typed) : -1;
     if (pk >= 0) { answerCheck(msgs.length - 1, pk, typed); return; }
     if (!a && typed.length < 2) { setMsgs((m) => m.slice(0, -1)); setQ(typed); return; }
+    // «طب لو وزنه 80؟» under a sum: the same sum with that value
+    const sumQ = !a && lm && lm.calc ? calcNext(lm.q, typed) : '';
+    if (sumQ) { await ask(sumQ, msgs, { mode: 'calcx', said: typed }); return; }
     // a message that only names a format: converted at once
     const cv = typed.length >= 2 ? convAsk(typed) : null;
     if (cv) { await startConv(cv.to, a); return; }
@@ -1214,7 +1218,7 @@ export default function DuckChatPage() {
                 );
               })()}
               {m.by !== 'duck' && !m.step && !m.talk && <TrustActs m={m} q={(msgs[i - 1] && msgs[i - 1].t) || ''} t={t} onVer={(r) => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, a: r.a || x.a, chk: r.chk || x.chk, src: r.src || x.src } : x)))}>
-                {i === msgs.length - 1 && !m.mode && !m.ask && ['quizIt', 'simpler'].map((k) => <button type="button" key={k} className="next" onClick={() => send(t('duck.' + k))} disabled={busy}>{t('duck.' + k)}</button>)}
+                {i === msgs.length - 1 && !m.mode && !m.ask && ['quizIt', 'simpler'].filter((k) => k !== 'quizIt' || !OFF.has('exam')).map((k) => <button type="button" key={k} className="next" onClick={() => send(t('duck.' + k))} disabled={busy}>{t('duck.' + k)}</button>)}
               </TrustActs>}
             </div>
           );

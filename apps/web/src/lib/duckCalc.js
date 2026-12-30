@@ -367,6 +367,15 @@ function check(f, v) {
 // what was asked for: every step whose answer no later step takes («how many grams, and how fast?» showed the last one only)
 export const ends = (done) => done.filter((s, k) => s.run && !done.some((x, j) => j > k && Object.values(x.v).some((y) => y && typeof y === 'object' && !Array.isArray(y) && +y.ref === k + 1)));
 // every step in order; {ref: k} takes step k's answer
+// a card's sum in words, for the messages after it: «Dose: 500 mg» and each step (owner's trial, 2026-12-30: the chat forgot what it had just worked out)
+export function calcText(c0, q) {
+  try {
+    const c = settle(c0, q), done = compute(c), steps = done.filter((s) => s.run).flatMap((s) => s.run.steps.map((x) => `${x.f}: ${x.s} = ${x.r}`));
+    return steps.length ? `${c.ask ? c.ask + '\n' : ''}${steps.join('\n')}` : '';
+  } catch { return ''; }
+}
+// does the sum use a value the new message gives? (calcNext: the old weight worked out again is not the answer)
+export const usesNew = (c, msg) => { const l = Array.from(digits(msg).matchAll(/\d+(?:\.\d+)?/g)).map((m) => +m[0]); return !l.length || (c.steps || []).some((s) => Object.values(s.v || {}).some((v) => (Array.isArray(v) ? v : [v]).some((x) => typeof x === 'number' && l.some((y) => Math.abs(x - y) < 1e-9)))); };
 export function compute(c) {
   const done = [];
   c.steps.forEach((s, k) => {

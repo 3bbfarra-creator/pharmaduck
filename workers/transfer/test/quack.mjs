@@ -1721,7 +1721,7 @@ await item(93, 'the place and its country are two lines, a survey is told what i
 });
 await item(94, 'a slide that came out empty, thin or in another language is written once more by itself, with other sections, before it has «no source»', async () => {
   const DD = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => [], searchNotes = async (q, r, k) => Array.from({ length: k }, (_, i) => ({ i: `${q.length}-${i}`, h: '', en: '' })), fold = (x) => x, words = (x) => x.split(' ');");
-  const slides = ['Mechanism', 'Classes', 'Uses', 'Summary'].map((t, k) => ({ i: 's' + k, t, k: 'body', p: [] })), d = { topic: 'beta blockers', lang: 'mix', det: 'm', plan: { title: 'B', slides }, slides: {} };
+  const slides = ['Mechanism', 'Classes', 'Uses', 'Interactions'].map((t, k) => ({ i: 's' + k, t, k: 'body', p: [] })), d = { topic: 'beta blockers', lang: 'mix', det: 'm', plan: { title: 'B', slides }, slides: {} };
   const pt = (n, ar = 1) => Array.from({ length: n }, (_, k) => ({ h: `T${n}${k}`, t: ar ? `جملة رقم ${k}` : `line ${k}` })), sl = (n, pts, src = [1]) => ({ n, t: 'x', lay: 'list', pts, src }), src = [{ n: 1, h: 'β-blockers', s: 'pharma' }], calls = [];
   const ans = (l, cut) => ({ a: JSON.stringify({ slides: l }), src, chk: { nums: [], rev: { n: 9, by: 1, out: 2, cut } } });
   // first: slide 1 has one point, 2 is all English, 3 is empty, 4 is fine
@@ -3596,6 +3596,45 @@ await item(290, 'nitrofurantoin in the first trimester comes with «only when th
   const K = await import('../src/duckKeep.js'), say = (q, a) => K.tellSafe(q, a, K.adopted(q)), nit = 'Cefalexin or nitrofurantoin [2].';
   return all({ early: ['حامل بالأسبوع 9 ومعها التهاب بول، شو المضاد؟', 'A woman in her first trimester has cystitis. Which antibiotic?', 'حامل شهرين ونص بالشهر الثالث وعندها UTI'].every((q) => /nitrofurantoin/.test(say(q, nit))),
     late: ['حامل بالأسبوع 20 وعندها UTI', 'UTI at 30 weeks of pregnancy', 'حامل بالشهر السابع وعندها UTI', 'امرأة عندها UTI، شو المضاد؟'].every((q) => !say(q, nit)), absent: !say('حامل بالأسبوع 9 ومعها التهاب بول', 'Cefalexin [2].'), said: !say('حامل بالأسبوع 9 ومعها التهاب بول', 'Cefalexin [2]. الـ nitrofurantoin بس إذا ما في غيره [1].') });
+});
+
+await item(291, 'a new value under a sum works the same sum out again, and a new thing about the patient is a question of its own (his trial of the tools, 2026-12-30)', async () => {
+  const T = await page('lib/duckTools.js', "const searchNotes = async () => [], broad = async () => [], findChapter = async () => null, chapters = async () => [], ownWords = (x) => [], words = (x) => String(x).split(' ');"), C = await import('../../../apps/web/src/lib/duckCalc.js');
+  const was = 'احسبلي جرعة دوا 5 mg/kg لمريض 40 كيلو', n = (q) => T.calcNext(was, q), sum = C.parseCalc(JSON.stringify({ steps: [{ f: 'mgkg', v: { dose: [5, 'mg/kg'], weight: [80, 'kg'] } }] })), old = C.parseCalc(JSON.stringify({ steps: [{ f: 'mgkg', v: { dose: [5, 'mg/kg'], weight: [40, 'kg'] } }] }));
+  return all({ same: ['طب لو وزنه 80؟', 'لو كان ٨٠ كيلو؟', 'what if he is 80 kg?', 'طيب، إذا وزنه 80'].every((q) => n(q).startsWith(q) && n(q).includes(was)), not: ['طب لو وزنه 80 وعنده فشل كلوي؟', 'شو جرعة ibuprofen لطفل 20 كيلو؟', 'طب ليه؟', 'لو حامل بالأسبوع 20؟'].every((q) => !n(q)), first: !T.calcNext('', 'لو وزنه 80؟'),
+    uses: C.usesNew(sum, 'طب لو وزنه 80؟') && !C.usesNew(old, 'طب لو وزنه 80؟'), text: /400 mg/.test(C.calcText(sum, 'لو وزنه 80 كيلو، 5 mg/kg')) });
+});
+
+await item(292, 'the summary slide is made of the deck\'s own slides (migraine\'s said to decontaminate the patient), and a poster of one line is no poster (his trial, 2026-12-30)', async () => {
+  const DD = await page('lib/duckDeck.js', "const freshDes = () => '', chapters = async () => [], searchNotes = async () => [], fold = (x) => x, words = (x) => x.split(' ');"), T = await page('lib/duckTools.js', "const searchNotes = async () => [], broad = async () => [], findChapter = async () => null, chapters = async () => [], ownWords = (x) => [], words = (x) => String(x).split(' ');");
+  const slides = ['Introduction', 'Drugs', 'Cautions', 'Referral', 'Summary of Migraine Management'].map((t, k) => ({ i: 's' + k, t, k: k === 0 ? 'intro' : k === 4 ? 'sum' : 'body', p: [] })), at = [], src = [{ n: 1, h: 'Migraine', s: 'x' }];
+  const d = { topic: 'migraine', lang: 'en', det: 'm', plan: { title: 'M', slides }, slides: {} }, r = await DD.writeDeck(d, { ask: async (q, o) => { at.push(...o.pos); return { a: JSON.stringify({ slides: o.pos.map((k) => ({ n: k + 1, t: slides[k].t, lay: 'list', pts: [0, 1, 2].map((j) => ({ h: `H${k}${j}`, t: `line ${k}${j}` })), src: [1] })) }), src, chk: { nums: [], rev: { n: 3, by: 1, out: 0 } } }; } });
+  const s = r.slides.s4, po = (n, m) => ({ secs: Array.from({ length: n }, () => ({ h: 'x', pts: Array(m).fill('y') })) });
+  return all({ notAsked: !at.includes(4), own: s.pts.length >= 3 && s.pts.every((x) => /^line [123]/.test(x.t)) && [1, 2, 3].every((k) => s.pts.some((x) => x.t.startsWith(`line ${k}`))), refs: s.refs.length === 1, title: s.t === 'Summary of Migraine Management', thin: T.thinPoster(po(1, 1)) && T.thinPoster(null) && !T.thinPoster(po(4, 3)) }) === true || JSON.stringify([at, s]);
+});
+
+await item(293, 'in the first trimester nitrofurantoin leaves the list of choices under its own warning, and what warns of it stays (live, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), s = [{ i: 'w-nit1' }], n = (a) => K.noNit('', a, s);
+  return all({ en: n('Amoxicillin, cefalexin, or nitrofurantoin — these are the drugs of choice [1]. Nitrofurantoin should be avoided close to delivery.') === 'Amoxicillin, cefalexin — these are the drugs of choice [1]. Nitrofurantoin should be avoided close to delivery.',
+    ar: !/nitro/i.test(n('بالشهر الثاني (ثاني trimester) الأنسب Cefalexin [1]. الـ Nitrofurantoin كمان من أدوية الاختيار بالحمل [1][2]، وممنوع Trimethoprim [1].')) && !/ثاني trimester/.test(n('بالشهر الثاني (ثاني trimester) الأنسب Cefalexin [1].')), kept: /nitro/.test(n('الـ nitrofurantoin بس إذا ما في غيره [1].')) && /nitro/.test(n('Avoid nitrofurantoin, and use cefalexin.')), else: K.noNit('', 'Cefalexin or nitrofurantoin.', []) === 'Cefalexin or nitrofurantoin.' });
+});
+
+await item(294, 'ciprofloxacin after an antacid waits 6 hours, the writer does not speak of its own passages, and a guideline is looked for by its kind (his trial, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), W = await import('../src/duckWeb.js'), say = (q, a) => K.tellSafe(q, a, K.adopted(q));
+  return all({ told: /6 ساعات/.test(say('قديش بين الـ ciprofloxacin ومضاد الحموضة؟', 'من ساعتين لـ 3 ساعات قبل أو بعد [1].')) && /6 hours/.test(say('How far apart are ciprofloxacin and an iron tablet?', '2 to 3 hours [1].')), once: !say('ciprofloxacin with antacid?', 'Take it 2 hours before or 6 hours after [1].'), not: !K.adopted('جرعة ciprofloxacin للـ UTI').some((x) => x.i === 'w-cipx'),
+    aside: K.noAside('الربو التهاب مزمن [1].\nالمصدر [12] ما إله علاقة بالربو.\nاسأل دكتورك حسب حالتك الصحية.').a === 'الربو التهاب مزمن [1].', kept: K.noAside('المصدر الأساسي لفيتامين D هو الشمس [2].').a.includes('الشمس'),
+    guide: /TITLE:\(diabetes\)/.test(W.guideQ('ADA (American Diabetes Association) type 2 diabetes treatment recommendations')) && W.guideQ('semaglutide indications') === '' });
+});
+
+await item(295, 'an emergency dose by code is given with every model out and nothing searched for (one waited 100 seconds, 2026-12-30)', async () => {
+  const r = await ask({ q: 'الـ digoxin لمريض كلاه تعبانة CrCl 20، بنضل على نفس الجرعة؟', ids: [] }, { main: null, busy: 1 });
+  return (r.by === 'told' && /أقل/.test(r.a) && (r.src || []).length === 1) || JSON.stringify(r).slice(0, 400);
+});
+
+await item(296, 'a proposal\'s question is the one of the title he chose, and none under a title he wrote (his trial, 2026-12-30)', async () => {
+  const g = PP.titlesOf({ titles: [{ t: 'Prevalence of antibiotic self-medication among students in Gaza', en: 'Prevalence of antibiotic self-medication among students in Gaza', q: { en: 'How common is it among students?', ar: 'قديش منتشر؟' } }, { t: 'Client requests for antibiotics at pharmacies in Gaza', en: 'Client requests for antibiotics at pharmacies in Gaza', q: { en: 'What do clients ask for?', ar: 'شو بيطلبوا؟' } }], rq: { en: 'How common is it among students?', ar: 'x' } }, { design: 'survey' });
+  const d = { ...g, lang: 'en', design: 'survey' }, r = (o) => PP.rqOf({ ...d, ...o });
+  return all({ asked: /"q"/.test(PP.titleQ(GD())), second: r({ title: g.titles[1].t }) === 'What do clients ask for?', ar: r({ title: g.titles[1].t, lang: 'ar' }) === 'شو بيطلبوا؟', none: r({ title: '' }) === 'How common is it among students?', old: PP.rqOf({ lang: 'en', title: 'T', titles: [{ t: 'T', en: 'T' }], rqs: { en: 'Q?' } }) === 'Q?', own: r({ title: 'Mine', titles: [...g.titles, { t: 'Mine', en: 'Mine', own: 1 }] }) === '' });
 });
 
 const bad = rows.filter((r) => !r[2]);

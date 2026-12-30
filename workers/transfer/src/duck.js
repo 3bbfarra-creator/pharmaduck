@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -449,7 +449,7 @@ const MODES = {
   pwrite: 'اكتب أقسام البروبوزال المطلوبة بصيغة JSON زي ما هو مطلوب تحت، من ملخصات الدراسات المعطاة بس.',
   ptitle: 'اكتب عناوين البروبوزال وكلمات البحث بصيغة JSON زي ما هو مطلوب تحت.',
   hot: 'الطالب بدو أهم النقاط اللي بتنسأل بالامتحان بهالموضوع. رتّبها من الأهم: لكل نقطة سطر فيه المعلومة نفسها (مش بس عنوانها) وليش مهمة. إذا تحت في «أسئلة سابقة من الموقع»، اعتمد عليها أول إشي وما تكتب إنه إشي بيتكرر أو بينسأل كثير إلا إذا تحت في سؤالين «امتحان سابق» أو أكثر عنه. غطّي كل جوانب الموضوع اللي بالمقاطع: التصنيف، الآلية، الاستعمال، الأعراض الجانبية، التداخلات والممنوع، المراقبة والـ antidote. لحد 20 سطر.',
-  mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. القائمة بتنكتب مرة وحدة بس بكل الرد، والطرق بتأشر عليها. إذا الموضوع دوا أو صنف خد كل الأعراض الجانبية وموانع الاستعمال المهمة اللي بالمقاطع، وكل وحدة معها رقم مصدرها. لحد 20 سطر.',
+  mnemo: 'الطالب بدو طريقة يحفظ فيها. اعطيه 2–3 طرق حفظ (mnemonic بالحروف الأولى، قصة أو تشبيه، أو تقسيم لمجموعات)، كل وحدة مع شرحها حرف حرف، والقائمة الأصلية كاملة وصحيحة تحتها. ما تخترع عناصر مش بالقائمة. القائمة بتنكتب مرة وحدة بس بكل الرد، والطرق بتأشر عليها. الـ mnemonic كلمة أو جملة حروفها الأولى هي نفسها حروف العناصر بالترتيب، وكل حرف جنبه عنصره؛ إذا ما زبطت الحروف خليها قصة أو تقسيم وما تسميها mnemonic. الكلام فلسطيني: هاي، هدول، هاد، خليها، مش مصري (ممنوع: دي، ده، دول، إزاي، عشان كده، خليك فاكر). إذا الموضوع دوا أو صنف خد كل الأعراض الجانبية وموانع الاستعمال المهمة اللي بالمقاطع، وكل وحدة معها رقم مصدرها. لحد 20 سطر.',
   // the dose calculation done in code (owner's step 3): the AI only picks the formula and copies the values from the
   // question; apps/web/src/lib/duckCalc.js computes it and shows the steps (FORMULAS there: keep the two lists the same)
   calcx: CALCX,
@@ -460,7 +460,7 @@ const MODES = {
   report: 'الطالب بيسأل كيف يكتب تقرير أو بحث أو عن صيغة المراجع. اعطيه الهيكل بعناوين أقسامه وشو بينكتب بكل قسم بجملة، وصيغة المراجع مع مثال مكتوب جنبه إنه مثال شكل بس، مش مرجع يستعمله. لحد 60 سطر.',
   soap: 'الطالب بدو تحليل حالة بنظام SOAP: اكتب S (subjective) و O (objective) و A (assessment: المشكلة الأساسية والمشاكل الدوائية) و P (plan: العلاج المقترح، monitoring، وتثقيف المريض)، كل قسم بنقاط. للدراسة بس. لحد 25 سطر.',
   patient: 'إنت مريض بالحالة المكتوبة تحت، والطالب صيدلي بيسألك. جاوب بصوت المريض بالعامية، جملة أو جملتين، على اللي سأله بس، من معلومات الحالة؛ اللي مش بالحالة جاوبه بشكل طبيعي ما بيغيّر التشخيص. ما تحكي التشخيص ولا اسم المرض أبداً. إذا سأل عن فحص أو قياس، أعطيه القيمة من الحالة.',
-  pgrade: 'الطالب قدّم تقييمه وخطته للحالة اللي تحت. قيّمه زي مدرّب: الصح، الغلط، والناقص (الأسئلة المهمة اللي ما سألها، مكتوبة بآخر الحالة)، بدون أرقام مقاطع وبدون أسماء حقول الحالة الإنجليزية، والتشخيص والخطة الصحيحين، وعلامة من 10 بسطر لحاله بيبدأ بـ «العلامة:». لحد 20 سطر.',
+  pgrade: 'الطالب قدّم تقييمه وخطته للحالة اللي تحت. قيّمه زي مدرّب: الصح، الغلط، والناقص (الأسئلة المهمة اللي ما سألها، مكتوبة بآخر الحالة)، بدون أرقام مقاطع وبدون أسماء حقول الحالة الإنجليزية، والتشخيص والخطة الصحيحين، وعلامة من 10 بسطر لحاله بيبدأ بـ «العلامة:». الرد أول سطوره بالضبط: «✅ الصح:» وتحته نقطة لكل إشي عمله صح، «❌ الغلط:» وتحته كل غلط وليش (أو «ما في غلط واضح»)، «➕ الناقص:» وتحته اللي نسيه وليش بيهم، بعدين التشخيص والخطة، وآخر إشي العلامة وليش نقصت. لحد 20 سطر.',
   quiz: 'اختبر الطالب على المقاطع اللي تحت بس: اكتب 3 أسئلة اختيار من متعدد مرقّمة، لكل سؤال 4 خيارات (a, b, c, d) بأسطر لحالها، بلغة المصطلحات زي الامتحان. بعدهم سطر «الأجوبة:» وتحته لكل سؤال حرف الجواب الصح وليش بنص سطر. ما تحط أرقام المقاطع.',
 };
 // (owner, 2026-12-22: a deck on cadmium gave it what the notes say of arsenic) checked after by duckProof.js
@@ -2032,7 +2032,7 @@ async function duckOf(path, body, env, now, ip, origin) {
 
   // the day's allowance: an account's or a device's, and the network's; `again` (the check question went wrong) and a deck's own second
   // try of an empty slide are free, 10 a day together; so are the next batches of a long page
-  const freeOne = mode === 'again' || (!!body && body.part > 0) || (!!body && body.mode === 'deckfill' && !!body.redo);
+  const freeOne = mode === 'again' || (!!body && body.part > 0) || (!!body && ['deckfill', 'poster'].includes(body.mode) && !!body.redo);
   const count = async () => {
     await ensure(env);
     if (env.EXAM) return { left: undefined, back: async () => undefined };
@@ -2157,6 +2157,13 @@ async function duckOf(path, body, env, now, ip, origin) {
       pairs.sort((x, y) => y.sev - x.sev);
     }
   }
+  // an emergency dose written by code (duckTold.js) needs no search and no model: one waited 100 seconds for them (live, 2026-12-30)
+  const plainQ = (m) => ['', 'calc'].includes(m) && !page.length && !file && !seen && !img && !hints && !pairs.length;
+  const toldOut = (l, t, left) => { const lc = lineCheck(t, l, '', isDoseNote); return { a: t, by: 'told', src: srcOf(l), chk: { lines: lc.lines.map((x) => (['weak', 'none'].includes(x) ? 'ok' : x)), v: 'web', nums: [] }, ...(left === undefined ? {} : { left }) }; };
+  if (plainQ(mode) && !body.pin && (doseAsked(q) || toldAlso(q))) {
+    const l = adopted(q), t = l.length ? toldDose(q, l) : null;
+    if (t) { const { no, left } = await count(); return no || [200, { ...toldOut(l, t, left), cached: false, ms: { find: Date.now() - now } }]; }
+  }
   const reading = !mode || mode === 'web' ? readAllergy(env, day, q).catch(() => {}) : null;
   const parts = mode || deck || body.pin ? [] : (Array.isArray(body.parts) ? body.parts : []).map((x) => norm(x).slice(0, 160)).filter((x) => x.length > 2).slice(0, 4);
   let found = null;
@@ -2220,7 +2227,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v121|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v122|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2250,9 +2257,9 @@ async function duckOf(path, body, env, now, ip, origin) {
   const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
   // an emergency dose, or a child's by his weight, from an adopted source: by code (duckTold.js)
-  const told = ['', 'calc'].includes(mode) && ad.length && (doseAsked(q) || toldAlso(q)) && !page.length && !file && !seen && !img && !hints && !pairs.length ? toldDose(q, ad) : null;
+  const told = plainQ(mode) && ad.length && (doseAsked(q) || toldAlso(q)) ? toldDose(q, ad) : null;
   if (told) {
-    const lc = lineCheck(told, ad, '', isDoseNote), out = { a: told, by: 'told', src: srcOf(ad), chk: { lines: lc.lines.map((x) => (['weak', 'none'].includes(x) ? 'ok' : x)), v: 'web', nums: [] } };
+    const out = toldOut(ad, told);
     if (!env.EXAM) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=604800' } }));
     return [200, { ...out, cached: false, left, ms: { find: Date.now() - now } }];
   }
@@ -2655,7 +2662,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
     if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(beforeIf(q) && ifParts(tr.a) ? tr.a : banFirst(about ? `${q}\n${about}` : q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     if (!isJson(mode)) { const na = noAside(tr.a, tr.chk && tr.chk.lines); tr = { ...tr, a: na.a, chk: tr.chk && { ...tr.chk, lines: na.lines } }; }
-    if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, tr.a))), src2 || secs), isEn(q), !hist.length) };
+    if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, noNit(q, tr.a, src2 || secs)))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(q, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(q) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }

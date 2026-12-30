@@ -180,9 +180,17 @@ async function epmc(q, from) {
 // the words a free search needs: Arabic and filler out, English terms kept
 const enWords = (q) => String(q).replace(/[^\x20-\x7E]+/g, ' ').replace(/\b(what|is|are|the|of|a|an|how|why|does|do|about|me|tell|explain|search|web|internet|latest|new)\b/gi, ' ').replace(/\s+/g, ' ').trim();
 const AR_STOP = new Set('دور دورلي ابحث ابحثلي عالنت عالانترنت بالانترنت بالإنترنت النت الانترنت الإنترنت جوجل غوغل عن شو ايش إيش هل في على من اخر آخر احدث أحدث جديد'.split(' '));
+/* A question on a guideline («آخر توصيات ADA») with Google and Tavily out for the day came back with encyclopedia pages (owner's trial, 2026-12-30): the
+   guidelines themselves, of the last four years, are asked of Europe PMC by their kind */
+const GUIDE = /guideline|recommend|standards? of care|consensus|توصي|دليل|ارشاد|إرشاد/i, NOT_TOPIC = /^(?:american|european|international|national|world|global|british|society|association|college|organization|organisation|foundation|initiative|institute|health|guidelines?|recommendations?|recommended|standards?|care|consensus|latest|current|update[ds]?|recent|treatment|management|therapy|pharmacologic(?:al)?|medication|drugs?|adults?|patients?|type|with|from|that|this|for|and|20\d\d)$/i;
+export const guideQ = (q) => {
+  const en = enWords(q); if (!GUIDE.test(q)) return '';
+  const ws = Array.from(new Set((en.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []))).filter((w) => !NOT_TOPIC.test(w)).slice(0, 3);
+  return ws.length ? `TITLE:(${ws.join(' AND ')}) AND (PUB_TYPE:"Practice Guideline" OR PUB_TYPE:"Guideline" OR TITLE:guideline OR TITLE:guidelines OR TITLE:recommendations OR TITLE:"standards of care" OR TITLE:consensus)` : '';
+};
 async function free(q) {
   const en = enWords(q), ar = q.replace(/[^\u0600-\u06FF\s]+/g, ' ').split(/\s+/).filter((w) => w.length > 1 && !AR_STOP.has(w)).join(' ');
-  const got = await Promise.allSettled([en && wiki('en', en), ar && wiki('ar', ar), en && epmc(en)].filter(Boolean));
+  const got = await Promise.allSettled([en && wiki('en', en), ar && wiki('ar', ar), en && epmc(en), guideQ(q) && epmc(guideQ(q), thisYear() - 4)].filter(Boolean));
   // these two return something for any words: a result has to speak of what was asked
   const ws = Array.from(new Set(en.toLowerCase().match(/[a-z]{4,}/g) || [])).filter((w) => !/^(?:student|asking|with|that|have|from|this|used|treatment|patient|patients|alternative|disease|dose)$/.test(w));
   const about = (h) => { const t = `${h.t} ${h.s}`.toLowerCase(); return ws.filter((w) => t.includes(w)).length >= Math.min(2, Math.ceil(ws.length / 3)); };

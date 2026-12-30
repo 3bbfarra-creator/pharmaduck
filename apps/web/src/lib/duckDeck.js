@@ -250,6 +250,17 @@ function better(a, b, lang) {
   const had = new Set(x.pts.map((p) => (p.h || p.t).toLowerCase()));
   return { ...x, pts: [...x.pts, ...y.pts.filter((p) => !had.has((p.h || p.t).toLowerCase()))].slice(0, 5), refs: [...x.refs, ...y.refs.filter((q) => !x.refs.some((z) => z.h === q.h))] };
 }
+// the last slide, when it sums the deck up; and that slide from the others: the first point of each, then the second while there is room
+const isSumUp = (p) => p.k === 'sum' || /^\W*(?:summary|conclusions?|take[- ]?(?:home|away)|key (?:points|messages)|الخلاصة|خلاصة|ملخص|الخاتمة)/i.test(p.t);
+export function sumUp(plan, slides) {
+  const had = plan.slides.slice(0, -1).map((p) => ({ p, s: slides[p.i] })).filter((x) => x.s && x.s.pts.some((y) => y.t)), out = [];
+  const body = had.filter((x) => x.p.k !== 'intro').length >= 3 ? had.filter((x) => x.p.k !== 'intro') : had;
+  for (let k = 0; k < 3 && out.length < (body.length > 5 ? 6 : 5); k++) body.forEach((x) => { const y = x.s.pts.filter((z) => z.t)[k]; if (y && out.length < 6) out.push({ at: body.indexOf(x), y, x }); });
+  if (out.length < MIN_PTS) return null;
+  out.sort((a, b) => a.at - b.at);
+  const refs = out.flatMap((o) => o.x.s.refs || []);
+  return { t: plan.slides[plan.slides.length - 1].t, pts: out.map((o) => ({ h: o.y.h || '', t: o.y.t, c: 0 })), notes: '', refs: refs.filter((r, k) => refs.findIndex((z) => z.h === r.h && z.s === r.s) === k), lay: 'list', ic: 'check' };
+}
 const redoQ = (d) => `\n\nمهم: المحاولة السابقة طلعت ناقصة أو نقاطها ما كانت عن عنوان السلايد. كل نقطة بتجاوب عنوان سلايدها نفسه. كل سلايد من هدول ${MIN_PTS} نقاط على الأقل، كل نقطة إلها سطر بالمقاطع المعطاة، ولغة كل النقاط: ${LANG_SAY[d.lang] || LANG_SAY.en}.`;
 /* All the slides left, FILL_N at a time. A slide that came out empty, with fewer than three points or in another language is written
    once more by itself with other sections of the notes, free, before it is said to have no source (owner, 2026-12-23: three slides
@@ -291,11 +302,15 @@ export async function writeDeck(d, { ask, route = '', on = () => {}, say = () =>
     Object.assign(cur.slides, got);
     on({ ...cur, slides: { ...cur.slides } });
   };
-  const left = chunksOf({ ...d, slides: cur.slides });
+  // the summary is made of the slides themselves: searched for by its title, one on migraine came as «remove the patient from the source and
+  // decontaminate» (owner's trial, 2026-12-30)
+  const end = d.plan.slides[d.plan.slides.length - 1], own = d.plan.slides.length > 3 && !end.note && !cur.slides[end.i] && isSumUp(end);
+  const left = chunksOf({ ...d, plan: own ? { ...d.plan, slides: d.plan.slides.slice(0, -1) } : d.plan, slides: cur.slides });
   let bad = null;
   const line = async () => { while (left.length && !bad) { try { await chunk(left.shift()); } catch (e) { bad = bad || e; } } };
   await Promise.all([line(), line()]);
   if (bad) throw bad;
+  if (own) { const s = sumUp(d.plan, cur.slides); if (s) { cur.slides[end.i] = s; on({ ...cur, slides: { ...cur.slides } }); } else cur.nosrc = [...cur.nosrc, end.i]; }
   return cur;
 }
 // all of it from outside the notes: only when no slide was proven from them

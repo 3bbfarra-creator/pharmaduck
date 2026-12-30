@@ -18,6 +18,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +48,23 @@ jobs:
           test -f dist/apps/web/.htaccess
           test -f dist/apps/web/sw.js
           test ! -e dist/apps/web/recovery-checkpoint.html
+
+      # Quack (docs/quack-publish.md): its kept answers that stand on a section this build changes go, just before the new notes are live, as on
+      # the test site (staging.yml). A failure here never stops the site
+      - name: Quack's answers on changed notes
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        continue-on-error: true
+        working-directory: workers/transfer
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LIVE_SITE: https://pharmaduck.com
+        run: |
+          set -eo pipefail
+          if [ "$(node duck-changed.mjs ids)" = none ]; then echo "No section changed."; exit 0; fi
+          D="npx --yes wrangler@4 d1 execute pharmaduck-transfer --remote"
+          $D --json --command "SELECT 'duck_cache' AS t, k, '' AS h, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs')) END AS v, NULL AS x FROM duck_cache WHERE v LIKE '%\"i\":%'" > kept.json
+          if [ "$(node duck-changed.mjs sql kept.json)" = none ]; then exit 0; fi
+          $D --yes --file=duck-changed.sql
 
       - name: Publish to the deploy branch
         uses: peaceiris/actions-gh-pages@v4
@@ -119,7 +138,10 @@ jobs:
       - name: Deploy worker
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: workers/transfer
-        run: npx --yes wrangler@4 deploy
+        # beside its database (WEUR), as the test site's is beside its own: Quack reads it about 11 times before an answer
+        run: |
+          printf '\n[placement]\nregion = "aws:eu-central-1"\n' >> wrangler.toml
+          npx --yes wrangler@4 deploy
       # Notifications (2026-11-28): copies the GitHub secrets VAPID_PRIVATE_KEY and PUSH_ADMIN_TOKEN onto the worker.
       # Skipped while they are not set; the site then hides nothing, the worker just answers /push/send with "keys".
       - name: Notification secrets
@@ -133,6 +155,65 @@ jobs:
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | npx --yes wrangler@4 secret put VAPID_PRIVATE_KEY; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | npx --yes wrangler@4 secret put PUSH_ADMIN_TOKEN; fi
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; fi
+      # «اسأل كواك»: each AI provider's key, when it is set in GitHub (the same as staging.yml)
+      - name: Quack's keys
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: workers/transfer
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          EXPERIENTIAL_API_KEY: ${{ secrets.EXPERIENTIAL_API_KEY }}
+          CLOD_API_KEY: ${{ secrets.CLOD_API_KEY }}
+          REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
+          KADO_API_KEY: ${{ secrets.KADO_API_KEY }}
+          UPSTAGE_API_KEY: ${{ secrets.UPSTAGE_API_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: |
+          for k in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY GROQ_API_KEY OPENROUTER_API_KEY SAMBANOVA_API_KEY OLLAMA_API_KEY ZAI_API_KEY EXPERIENTIAL_API_KEY CLOD_API_KEY REQUESTY_API_KEY KADO_API_KEY UPSTAGE_API_KEY AI_GATEWAY_API_KEY NCBI_API_KEY OPENALEX_API_KEY TAVILY_API_KEY; do
+            if [ -n "${!k}" ]; then printf %s "${!k}" | npx --yes wrangler@4 secret put "$k"; fi
+          done
       - name: No Cloudflare token
         if: env.CLOUDFLARE_API_TOKEN == ''
         run: echo "CLOUDFLARE_API_TOKEN is not set, worker not deployed (see workers/transfer/README.md)"
+
+  # What Quack knows beside the code (docs/quack-publish.md): the library, the vectors, the prepared answers and the corrections, out of the test
+  # site's database, only the rows that differ; then the notes sections that still have no vector. A failure here never undoes the publishing
+  quack:
+    runs-on: ubuntu-latest
+    needs: [build, worker]
+    continue-on-error: true
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version-file: .nvmrc
+      - name: Quack's library, from the test site
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: workers/transfer
+        run: node duck-live.mjs go | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Quack search by meaning
+        env:
+          WORKER_URL: ${{ vars.VITE_TRANSFER_URL }}
+        run: |
+          [ -n "$WORKER_URL" ] || exit 0
+          for k in $(seq 1 60); do
+            r=$(curl -s -m 60 -X POST "${WORKER_URL%/}/duck/embed" -H 'Content-Type: application/json' -H 'Origin: https://pharmaduck.com' -d '{}' || true)
+            echo "duck embed: $r"
+            echo "$r" | grep -qE '"left":(0|-1)[,}]' && break
+            echo "$r" | grep -qE 'daily row read limit|"error":"rest"' && break
+            echo "$r" | grep -q '"error"' && ! echo "$r" | grep -q '"sim"' && sleep 20
+          done

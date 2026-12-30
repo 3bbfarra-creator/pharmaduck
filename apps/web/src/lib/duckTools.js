@@ -42,6 +42,16 @@ const GIVE = /(?<!\p{L})(?:شو|[أإا]يش|وش|بشو)\s+(?:(?:لازم|مم�
 const asksWhich = (q) => !/احسب|calculat/i.test(q) && ((GIVE.test(q) && !AMOUNT.test(q)) || /(?<!\p{L})(?:شو|[أا]ي|[أإا]يش|وش)\s+(?:هو\s+|هي\s+)?(?:ال)?(?:[أآا]{0,2}(?:نسب|فضل|من|حسن)(?!\p{L})|دوا|[أا]دوي|مضاد|علاج|بديل|مسكن|منوم|خيار|ب?نعطي)|\b(?:which|what)\s+(?:(?:is|are|would be)\s+)?(?:the\s+)?(?:(?:best|safest|safe|right|appropriate|suitable|preferred|first|first-line|recommended|alternative)\s+)*(?:antibiotics?|drugs?|medicines?|medications?|treatments?|analgesics?|agents?|options?|choice)\b/iu.test(q)
   || (/(?<!\p{L})(?:ب?[يت]?نفع|[أآا]من|مسموح|ممنوع|ب?[يت]ناسب)(?!\p{L})|\b(?:safe|suitable|contraindicated|allowed)\b/iu.test(q) && !/(?<!\p{L})(?:كم|قد ?[أا]?يش|معدل)(?!\p{L})|جرع|\bdos(?:e|es|age)\b|how (?:much|many|long)|\brate\b/iu.test(q)));
 export const isSum = (q) => !asksWhich(q) && !/حساسي|تحسس|allerg/i.test(q) && !(/جرع|\bdos(?:e|es|age|ing)\b/i.test(q) && !AMOUNT.test(q));
+/* «طب لو وزنه 80؟» under a sum (owner's trial, 2026-12-30: it was read as a question of its own and answered about the brain's weight):
+   the same sum with that value changed. → the question to work out, the new value first since the first one written is the one taken; '' when
+   the message is not that. A new thing about the patient (pregnant, a kidney) is a question, not a value */
+export function calcNext(was, q) {
+  const s = String(q || '').trim(), n = s.split(/\s+/).length;
+  if (!was || n > 12 || !/[0-9٠-٩]/.test(s)) return '';
+  if (!/^(?:(?:و?طب|و?طيب|اه|أه|اوك|تمام|ok(?:ay)?|and|so|then|now|هلأ)[\s،,]+)*(?:و?(?:لو|ل[وّ]|[إا]ذا|[إا]ن|بدل|خلي\S*|غي[ّ]?ر\S*|مع)|what if|if|with|for|change|make)(?!\p{L})/iu.test(s)) return '';
+  if (/حامل|مرضع|حساسي|تحسس|الكل[ىو]|كلوي|الكبد|كبدي|renal|kidney|liver|hepatic|pregnan|breast|allerg|dialysis/i.test(s)) return '';
+  return `${s}\n(${/[\u0600-\u06FF]/.test(s) ? 'نفس الحساب اللي قبله وباقي قيمه زي ما هي' : 'the same sum as before, its other values unchanged'}: ${String(was).slice(0, 700)})`;
+}
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 // stopped for now (owner, 2026-12-29): the tools with a medium mistake in that day's exam. Cards already made keep working; empty it to bring them back
 export const OFF = new Set(['exam', 'sum', 'table', 'soap']);
@@ -327,6 +337,8 @@ export const READ = {
     key: arr(j.key).map((y) => str(y, 200)).filter(Boolean).slice(0, 4), refs: arr(j.refs).map((y) => str(y, 240)).filter(Boolean).slice(0, 8),
   } : null),
 };
+
+export const thinPoster = (p) => !p || p.secs.length < 3 || p.secs.reduce((n, s) => n + s.pts.length, 0) < 6;
 
 /* ---------- the study plan (made here, no AI) ---------- */
 const DAY = 864e5;

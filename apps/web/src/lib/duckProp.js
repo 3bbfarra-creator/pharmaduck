@@ -86,14 +86,14 @@ export const titleQ = (p) => [
   'People who buy or ask at a pharmacy are customers or clients, never patrons.',
   p.lang === 'ar' ? 'Give each title in Arabic in "t" and in English in "en".' : 'Give each title in English in both "t" and "en".',
   'Also give "keys": 3 or 4 short English search queries for PubMed (2–5 words each, the core concepts, no quotes, no AND/OR), from the broad topic to the specific one, to find previous studies.',
-  'And "rq": the main research question in one sentence, the same question in English and in Arabic.',
+  'Each title has its own "q": the main research question of that very title, in one sentence, in English and in Arabic: about the same people, thing measured and place as the title. And "rq": the same for the first title.',
   'And "core": the topic as 3 groups of lower-case English word stems, to tell a related study from an unrelated one: first the main disease or drug, then the thing studied, then the intervention or measure, each with its synonyms. Example for storing insulin: [["type 2 diabet","type 1 diabet","diabetes mellitus","insulin"],["storage","storing","refrigerat"],["education","counsel","knowledge","practice"]].',
   'And "wide": 6 more PubMed queries for when the first ones find too little: first the same problem under its other names, then the same problem in its setting, then the neighbouring problems. Example for storing insulin: "insulin storage", "medication storage at home", "pharmacist education diabetes", "HbA1c randomized trial education".',
   'And "asp": lower-case English word stems that tell a study of this very problem from one that only shares its medicines, each with its synonyms and spellings: "problem" (what is wrong or asked, never the ordinary act alone: "above recommended temperature", "improper storage"; not "storage" of anything, not the name of the medicine), "setting" (where: "community pharmac", "primary care"), "people" (who, when they are a special group: "older adult", "university student").',
   'And "same": 2 to 6 groups of lower-case English names that papers use for one and the same thing of this topic, each group 2 to 8 names of one to four words: its problem under every name it has in titles, its opposite too when both measure it, the medicines\' class, the people, the setting. Never two different things in one group.',
   p.place ? 'And "area": the place in English word stems, for finding studies done near it: "place" (its own names), "country" (its country, the people\'s adjective, its other parts), "region" (ten or more neighbouring and similar countries, and the names of the region itself: "arab", "middle east"), "ar" (the place, then its country, in Arabic).' : '',
   'JSON only, exactly:',
-  `{"titles":[{"t":"…","en":"…"}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"asp":{"problem":["…"],"setting":["…"],"people":["…"]},"same":[["…","…"]],${p.place ? '"area":{"place":["…"],"country":["…"],"region":["…"],"ar":["…","…"]},' : ''}"rq":{"en":"…","ar":"…"}}`,
+  `{"titles":[{"t":"…","en":"…","q":{"en":"…","ar":"…"}}],"keys":["…"],"wide":["…"],"core":[["…"],["…"],["…"]],"asp":{"problem":["…"],"setting":["…"],"people":["…"]},"same":[["…","…"]],${p.place ? '"area":{"place":["…"],"country":["…"],"region":["…"],"ar":["…","…"]},' : ''}"rq":{"en":"…","ar":"…"}}`,
 ].filter(Boolean).join('\n');
 
 // the AI's JSON, even with words or ``` around it
@@ -109,8 +109,8 @@ const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().sli
 export function titlesOf(j, d = {}) {
   if (!j || !Array.isArray(j.titles)) return null;
   const plain = (x) => x.replace(/\b(p)atron(s?)\b/gi, (_, c, e) => (c === 'P' ? 'Customer' : 'customer') + e);
-  let titles = j.titles.map((x) => (typeof x === 'string' ? { t: str(x, 300), en: str(x, 300) } : { t: str(x && x.t, 300), en: str(x && (x.en || x.t), 300) }))
-    .filter((x) => x.t && x.en).map((x) => ({ t: plain(x.t), en: plain(x.en) })).map((x) => (d.design !== 'retro' && /20\d\d/.test(`${d.topic || ''} ${d.place || ''}`) ? x : { t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') })).slice(0, 6);
+  let titles = j.titles.map((x) => (typeof x === 'string' ? { t: str(x, 300), en: str(x, 300) } : { t: str(x && x.t, 300), en: str(x && (x.en || x.t), 300), ...(x && x.q && typeof x.q === 'object' && x.q.en ? { q: { en: str(x.q.en, 400), ar: str(x.q.ar, 400) } } : {}) }))
+    .filter((x) => x.t && x.en).map((x) => ({ ...x, t: plain(x.t), en: plain(x.en) })).map((x) => (d.design !== 'retro' && /20\d\d/.test(`${d.topic || ''} ${d.place || ''}`) ? x : { ...x, t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') })).slice(0, 6);
   // the same title in other words is not another choice: what is left of each beside the words all of them have
   const own = titles.map((x) => new Set((x.en.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []).map((w) => w.slice(0, 7)))), shared = titles.length > 2 ? new Set([...own[0]].filter((w) => own.every((o) => o.has(w)))) : new Set();
   const twin = (k) => own.slice(0, k).some((o, i) => { if (i === k) return false; const x = [...own[k]].filter((w) => !shared.has(w)), y = [...o].filter((w) => !shared.has(w)); return x.filter((w) => y.includes(w)).length >= 0.75 * Math.max(1, Math.min(x.length, y.length)); });
@@ -126,14 +126,17 @@ export function titlesOf(j, d = {}) {
   return { titles, asp: each(j.asp, ['problem', 'setting', 'people']), area: each(j.area, ['place', 'country', 'region', 'ar']), same: (Array.isArray(j.same) ? j.same : []).map((g) => list(g, 8)).filter((g) => g.length > 1).slice(0, 6), keys: list(j.keys, 4), wide: list(j.wide, 8), core: (Array.isArray(j.core) ? j.core : []).map((g) => list(g, 10)).filter((g) => g.length).slice(0, 4), rq: q ? '' : str(j.rq, 400), rqs: q ? { en: str(q.en, 400), ar: str(q.ar, 400) } : null };
 }
 // the question in the proposal's language, whatever language it was in before
-export const rqOf = (d) => { const q = (d.rqs && d.rqs[d.lang === 'ar' ? 'ar' : 'en']) || d.rq || ''; return d.design === 'retro' ? q.replace(YEARS, '') : q; };
+// the chosen title's own question: one on what clients ask for at the pharmacy got objectives on how many students take antibiotics, the question of
+// another title (owner's trial, 2026-12-30). A title he wrote himself is its own question
+const qOf = (d, k) => { const x = (d.titles || []).find((y) => y.t === d.title); return x && x.own ? '' : (x && x.q && (x.q[k] || x.q.en)) || (d.rqs && d.rqs[k]) || d.rq || ''; };
+export const rqOf = (d) => { const q = qOf(d, d.lang === 'ar' ? 'ar' : 'en'); return d.design === 'retro' ? q.replace(YEARS, '') : q; };
 
 /* ---- the worker's database doors (only for a signed-in student) ---- */
 const tok = () => (currentAccount() || {}).token;
 export const signedIn = () => !!tok();
 export const checkTitles = (titles) => post('/duck/pcheck', { titles, token: tok() });
 // what a study is graded against
-const about = (d) => ({ topic: d.topic, title: d.titleEn || d.title, rq: (d.rqs && d.rqs.en) || d.rq, pop: d.pop, place: d.place, design: d.design, core: d.core, asp: d.asp, area: d.area, same: d.same });
+const about = (d) => ({ topic: d.topic, title: d.titleEn || d.title, rq: qOf(d, 'en'), pop: d.pop, place: d.place, design: d.design, core: d.core, asp: d.asp, area: d.area, same: d.same });
 export const findStudies = (d, keys, page) => post('/duck/pfind', { keys, page, about: about(d), token: tok() });
 export const getStudy = (d, ref) => post('/duck/pget', { ref, about: about(d), token: tok() });
 // 2 direct · 1 near · 0.5 weak (listed, for the student to tick) · 0 far; one saved before the grades counts as near

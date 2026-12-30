@@ -7,7 +7,7 @@ import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
 import { THEME_KEYS } from '@/lib/duckDeck';
 import { layoutFlow, BW, BH } from '@/lib/duckFlow';
-import { Q, noteQ, READ, jsonOf, sectionGroups, inPairs, sameCard, dirOf, siteQuestions, nameOf, makePlan, tooTight, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
+import { Q, noteQ, READ, jsonOf, sectionGroups, inPairs, OFF, thinPoster, sameCard, dirOf, siteQuestions, nameOf, makePlan, tooTight, countQ, downloadCsv, downloadIcs, downloadSvg, safeName } from '@/lib/duckTools';
 
 /* One card for every Quack tool (lib/duckTools.js tells them). `d` is the tool as the chat keeps it ({ tool } message),
    `set(fn)` changes it there. Setup is free; each request to the worker is one question of the day. «لو ما بده تفاصيل
@@ -27,9 +27,13 @@ function Chips({ v, opts, on, dis }) {
 }
 // the usual choices, and the student's own number when he asked for one (lib/duckEdit.js)
 const withV = (a, v) => (typeof v !== 'number' || a.includes(v) ? a : [...a, v].sort((x, y) => x - y));
+// «ساعة باليوم», «ساعتين», «3 ساعات»
+const hoursIn = (h, en) => (en ? `${h} h` : h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h % 1 || h > 10 ? `${h} ساعة` : `${h} ساعات`);
 const Field = ({ label, children }) => <div className="pd-dkd-f"><span>{label}</span>{children}</div>;
 
 /* ---------- the diagram: layers by the longest path, boxes and arrows ---------- */
+// cut at a word, with «…»: half a word under a box read as a mistake (owner's trial, 2026-12-30)
+const cutAt = (s, n) => (s.length <= n ? s : `${s.slice(0, n).replace(/[\s،,]+\S*$/, '')}…`);
 const wrap = (s, n) => { const out = []; let line = ''; String(s).split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out.slice(0, 3); };
 const Flow = React.forwardRef(function Flow({ f }, ref) {
   const { x0, W, H, pos, edges } = useMemo(() => layoutFlow(f), [f]);
@@ -49,7 +53,7 @@ const Flow = React.forwardRef(function Flow({ f }, ref) {
           <g key={n.id}>
             <rect x={p.x} y={p.y} width={BW} height={BH} rx="12" fill="#ecfdf5" stroke="#10b981" strokeWidth="2" />
             {lines.map((l, k) => <text key={k} x={p.x + BW / 2} y={p.y + (n.s ? 24 : 36) + k * 17 - (lines.length - 1) * 8} textAnchor="middle" fontSize="15" fontWeight="700" fill="#064e3b">{l}</text>)}
-            {n.s && <text x={p.x + BW / 2} y={p.y + BH - 8} textAnchor="middle" fontSize="12" fill="#4b5563">{n.s.slice(0, 34)}</text>}
+            {n.s && <text x={p.x + BW / 2} y={p.y + BH - 8} textAnchor="middle" fontSize={n.s.length > 32 ? 10.5 : 12} fill="#4b5563">{cutAt(n.s, 38)}</text>}
           </g>
         );
       })}
@@ -73,9 +77,9 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   const Icon = ICON[d.kind] || FileText;
 
   // one request; JSON tools read it with READ[mode] and are asked once more when it came in the wrong shape
-  const call = async (mode, q, ids) => {
+  const call = async (mode, q, ids, redo) => {
     const doc = docFor(d.topic) || {};
-    const r = await askDuck(q, route, [], { mode, lang: ['table', 'flow'].includes(d.kind) && /[\u0600-\u06FF]/.test(d.topic || '') ? undefined : d.lang, job: mode === 'viva' ? d.aud : undefined, ids, find: d.topic || (d.ch && d.ch.c) || '', ...doc });
+    const r = await askDuck(q, route, [], { mode, lang: ['table', 'flow'].includes(d.kind) && /[\u0600-\u06FF]/.test(d.topic || '') ? undefined : d.lang, job: mode === 'viva' ? d.aud : undefined, ids, find: d.topic || (d.ch && d.ch.c) || '', ...(redo ? { redo: 1 } : {}), ...doc });
     if (typeof r.left === 'number') up({ left: r.left });
     // numbers the sources never say (workers/transfer/src/duckTrust.js numCheck): listed on the card to check
     if (r.chk && r.chk.nums && r.chk.nums.length) up((x) => ({ nums: Array.from(new Set([...(x.nums || []), ...r.chk.nums.map((n) => n.n)])).slice(0, 20) }));
@@ -84,9 +88,9 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   };
   // the review of each point (the worker's duckProof.js): a subject the notes do not have, or no reviewer free just now
   const noteRev = (r) => { const v = r.chk && r.chk.rev; if (v) up((x) => ({ rev: { out: ((x.rev || {}).out || 0) + (v.out || 0), un: ((x.rev || {}).un || 0) + (v.n && (!v.by || v.un) ? 1 : 0) } })); };
-  const json = async (mode, q, ids) => {
+  const json = async (mode, q, ids, redo) => {
     for (let k = 0; k < 2; k++) {
-      const r = await call(mode, q + noteQ(d) + (k ? '\n\nJSON فقط.' : ''), ids);
+      const r = await call(mode, q + noteQ(d) + (k ? '\n\nJSON فقط.' : ''), ids, redo);
       const v = READ[mode](jsonOf(r.a));
       if (v && mode === 'table') v.from = (r.src || []).filter((s) => (v.rsrc || []).some((l) => l.includes(s.n))).map(({ n, h, s: sj, r: rt, url }) => ({ n, h, s: sj, r: rt, url }));
       if (v && (!Array.isArray(v) || v.length)) return v;
@@ -171,7 +175,20 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       const got = await json('viva', Q.viva({ ...d, n: d.n - had.length }) + (had.length ? `\n\nما تكرر هاي الأسئلة:\n${had.map((x) => '- ' + x.q.slice(0, 100)).join('\n')}` : ''), g[0].ids);
       up((x) => ({ st: 'done', vq: [...had, ...got].slice(0, Math.max(d.n, had.length)), short: had.length + got.length < d.n ? d.n : 0, open: [], keep: 0, ...(had.length ? {} : { seen: [], later: [] }), hid: had.length ? x.hid : [] }));
     }),
-    poster: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', po: await json('poster', Q.poster(d), g[0].ids) }); }),
+    poster: () => work(async () => {
+      setSay(T('making'));
+      const g = await sectionGroups(d, route, 6), none = (x) => { if (x.code !== 'nosrc') throw x; return null; };
+      // one line under a big title is no poster (owner's trial, 2026-12-30): written once more from the other sections, free, before it is said
+      // that the notes do not have it
+      let po = await json('poster', Q.poster(d), g[0].ids).catch(none);
+      if (thinPoster(po) && g[1] && g[1].ids.length) {
+        const b = await json('poster', Q.poster(d), g[1].ids, true).catch(none);
+        const had = new Set(((po && po.secs) || []).map((s) => s.h.toLowerCase()));
+        po = !po || !b ? po || b : { ...po, secs: [...po.secs, ...b.secs.filter((s) => !had.has(s.h.toLowerCase()))].slice(0, 8), key: [...po.key, ...b.key].slice(0, 4), refs: Array.from(new Set([...po.refs, ...b.refs])).slice(0, 8) };
+      }
+      if (thinPoster(po)) { const e = new Error('nosrc'); e.code = 'nosrc'; throw e; }
+      up({ st: 'done', po });
+    }),
     patient: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', cs: await json('pcase', Q.pcase(d), g[0].ids), log: [], grade: '' }); }),
     plan: async () => {
       const list = chs.filter((c) => c.s === d.subj && (!d.pick.length || d.pick.includes(c.c)));
@@ -257,7 +274,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
           </Field>
         )}
         <Field label={T('days')}><Chips v={d.days} opts={withV([3, 5, 7, 10, 14, 21, 30], d.days).map((n) => [n, String(n)])} on={(days) => up({ days })} /></Field>
-        <Field label={T('perDay')}><Chips v={d.mins} opts={withV([60, 120, 180, 240], d.mins).map((n) => [n, T('hours').replace('{n}', n / 60)])} on={(mins) => up({ mins })} /></Field>
+        <Field label={T('perDay')}><Chips v={d.mins} opts={withV([60, 120, 180, 240], d.mins).map((n) => [n, hoursIn(n / 60, en)])} on={(mins) => up({ mins })} /></Field>
       </>,
     }[d.kind];
     return (
@@ -293,8 +310,8 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
       setDl('');
     } catch { setDl('bad'); }
   };
-  // a patient's hidden values are not told in the note under him before he is handed in
-  const numsBox = d.nums && d.nums.length > 0 && (d.kind !== 'patient' || d.grade) && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
+  // a patient's age, readings and tests are made up for him, so they are in no source and need no note
+  const numsBox = d.nums && d.nums.length > 0 && d.kind !== 'patient' && <p className="pd-dk-dim pd-dk-numw" dir="auto">{t('duck.trust.numsTool').replace('{x}', d.nums.join('، '))}</p>;
   const revBox = d.st === 'done' && d.rev && <>{d.rev.out > 0 && <><p className="pd-dk-dim">{t('duck.trust.revOut')}</p>{(d.topic || d.ch) && <div className="pd-dkc-acts"><button type="button" onClick={() => onWeb(d.topic || d.ch.c)} disabled={busy}><Globe size={14} />{t('duck.webGo')}</button></div>}</>}{d.rev.un > 0 && <p className="pd-dk-dim pd-dk-numw">{t('duck.trust.revUn')}</p>}</>;
   const wrote = { exam: (d.qs || []).length, cards: (d.cards || []).length, viva: (d.vq || []).length }[d.kind] || 0;
   const fewer = d.st === 'done' && wrote > 0 && d.short > 0 && <p className="pd-dk-dim">{t('duck.trust.fewer').replace('{k}', wrote).replace('{n}', d.short)}</p>;
@@ -416,7 +433,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     const done = d.days.reduce((a, x) => a + x.done.length, 0);
     const tick = (i, j) => up((x) => ({ days: x.days.map((y, k) => (k !== i ? y : { ...y, done: y.done.includes(j) ? y.done.filter((z) => z !== j) : [...y.done, j] })) }));
     return box(<>
-      <p className="pd-dk-dim">{T('planSay').replace('{n}', d.days.length).replace('{h}', d.mins / 60).replace('{d}', done).replace('{a}', all)}</p>
+      <p className="pd-dk-dim">{T('planSay').replace('{n}', d.days.length).replace('{h}', hoursIn(d.mins / 60, en)).replace('{d}', done).replace('{a}', all)}</p>
       {d.tight && <p className="pd-dk-dim pd-dk-numw">{T('tight').replace('{n}', d.tight.need).replace('{h}', d.tight.have)}</p>}
       <div className="pd-dkt-bar"><i style={{ width: `${all ? Math.round((done / all) * 100) : 0}%` }} /></div>
       <ol className="pd-dkt-days">
@@ -428,7 +445,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
                 <label><input type="checkbox" checked={y.done.includes(j)} onChange={() => tick(i, j)} /><span dir="auto">{name(x)}</span></label>
                 {x.k === 'ch' && <span className="pd-dkt-tacts">
                   <button type="button" onClick={() => onOpen(x.r)} title={T('openCh')} aria-label={T('openCh')}><ExternalLink size={13} /></button>
-                  <button type="button" onClick={() => onSend(`اختبرني: امتحان تجريبي على شابتر ${x.c}`)} title={T('testCh')} aria-label={T('testCh')}><ClipboardCheck size={13} /></button>
+                  {!OFF.has('exam') && <button type="button" onClick={() => onSend(`اختبرني: امتحان تجريبي على شابتر ${x.c}`)} title={T('testCh')} aria-label={T('testCh')}><ClipboardCheck size={13} /></button>}
                 </span>}
               </div>
             ))}

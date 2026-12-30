@@ -122,6 +122,12 @@ jobs:
             node duck-read.mjs check held.json
           fi
 
+      # the real site's Quack reads its own database: the same changes go there, once it is published: only from main, and nothing is written before that
+      - name: Into the real site's Quack
+        if: github.ref == 'refs/heads/main' && steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
+        continue-on-error: true
+        run: node duck-live.mjs refresh | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Keep what was read
         if: always() && steps.on.outputs.on
         uses: actions/cache/save@v4
