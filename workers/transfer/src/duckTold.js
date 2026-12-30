@@ -1,0 +1,92 @@
+// Emergency doses, and a child's by his weight, told by code from a source the owner adopted (ADOPTED in duckKeep.js), with no model (owner, 2026-12-30):
+// the writer took the dose from another row, or a check cut the sum it had made right («0.18 mg», «60–90 mg»), so the same question came back with the
+// dose one time and without it the next. Only a plain question on that dose; anything more goes to the model, with the same source beside it.
+import { ar, allergyOf, isAllergen, found, roleAt } from './duckFamily.js';
+import { groupsOf, illsOf } from './duckGroup.js';
+import { weightOf } from './duckWeight.js';
+import { subsOf } from './duckNames.js';
+import { ageDays } from './duckKeep.js';
+import { digits } from './duckTrust.js';
+import { optionsOf } from './duckParts.js';
+
+const n2 = (x) => String(+x.toFixed(2)), of = (a, b, w) => (a === b ? n2(a * w) : `${n2(a * w)}–${n2(b * w)}`);
+const KID = /طفل|طفله|رضيع|ولد(?!ت)|بنت|ابن|child|infant|toddler|\bboy\b|\bgirl\b|\bbaby\b|p(?:a)?ediatric/i, BIG = /بالغ|كبير|رجل|adult|\bman\b|\bwoman\b/i;
+const MORE = /ليش|كيف|اشرح|اليه|اعراض|موانع|بديل|فرق|\b(?:why|how does|explain|mechanism|side effects?|contraindicat\w*|alternative|compare|difference|infusion|drip|cardiac arrest|croup|maintenance)\b|تسريب|تنقيط|توقف (?:ال)?قلب|هستامين|كورتي|ستيرويد|سوائل|antihistamin|steroid|\bfluids?\b/i;
+// taken too much of it: a question on poisoning, never the usual dose
+const TOX = /سام[هة]?(?!\p{L})|سمي[هة]?(?!\p{L})|تسمم|زاي?ده|بلع|ابتلع|toxic|overdos|poison|swallow|ingest/iu;
+// his age in months; null when he does not say
+export const monthsOf = (q) => { const s = digits(ar(q)), m = s.match(/(\d{1,3})\s*[- ]?(?:شهر|شهور|اشهر|months?\b|mo\b)/i), y = s.match(/(\d{1,3})\s*[- ]?(?:سن[هين]\S*|سنوات|years?\b|yrs?\b|y\/?o\b)/i); return m ? +m[1] : y ? +y[1] * 12 : null; };
+
+const T = {
+  'w-ana': { drugs: ['epinephrine'], say(q, n, en) {
+    const w = weightOf(q), age = monthsOf(q), kid = w ? !BIG.test(ar(q)) && w < 50 : KID.test(ar(q)) || (age != null && age < 144), d = Math.min(0.5, 0.01 * w), had = pastOf(q, allergyOf(q)).map((x) => x.w).join(en ? ' and ' : ' و');
+    return en ? [`**Epinephrine (adrenaline) is the first drug in anaphylaxis, given at once: 0.01 mg/kg IM, 0.5 mg at most** [${n}].`,
+      w ? `**For ${n2(w)} kg:** 0.01 mg/kg × ${n2(w)} kg = ${n2(0.01 * w)} mg${0.01 * w > 0.5 ? ', so 0.5 mg (the maximum)' : ''} = ${n2(d)} mL of the 1 mg/mL (1:1000) solution [${n}].${kid && w > 30 ? ` The FDA label gives 0.3–0.5 mg from 30 kg [${n + 1}].` : ''}` : kid ? `- By age when the weight is not known: 0.15 mg at 1–5 years, 0.3 mg at 6–12 years [${n}].` : `- Adults and teenagers: 0.5 mg = 0.5 mL of the 1 mg/mL (1:1000) solution [${n}]. The FDA label writes it as 0.3–0.5 mg [${n + 1}].`,
+      `- Where: into the muscle of the outer middle thigh (anterolateral thigh) [${n}].`, `- Repeat every 5–15 minutes if he does not improve [${n}].`,
+      `- Antihistamines and corticosteroids are second line and never take its place [${n}].`, ...(had ? [`- ${had[0].toUpperCase() + had.slice(1)}, and its family, is not given to him again.`] : []), 'Call the emergency services at once.']
+      : [`**الـ epinephrine (adrenaline) هو أول دوا بالـ anaphylaxis وبينعطى فوراً: 0.01 mg/kg بالعضل (IM)، وأقصى جرعة 0.5 mg** [${n}].`,
+        w ? `**لوزن ${n2(w)} kg:** 0.01 mg/kg × ${n2(w)} kg = ${n2(0.01 * w)} mg${0.01 * w > 0.5 ? '، يعني 0.5 mg (الحد الأقصى)' : ''} = ${n2(d)} mL من تركيز 1 mg/mL (1:1000) [${n}].${kid && w > 30 ? ` ونشرة الـ FDA بتكتبها 0.3–0.5 mg من وزن 30 kg [${n + 1}].` : ''}` : kid ? `- إذا الوزن مش معروف، بالعمر: 0.15 mg لعمر 1–5 سنين، و0.3 mg لعمر 6–12 سنة [${n}].` : `- البالغ والمراهق: 0.5 mg = 0.5 mL من تركيز 1 mg/mL (1:1000) [${n}]. ونشرة الـ FDA بتكتبها 0.3–0.5 mg [${n + 1}].`,
+        `- وين: بعضلة الفخذ من برّا بالنص (anterolateral thigh) [${n}].`, `- بتتكرر كل 5–15 دقيقة إذا ما تحسن [${n}].`,
+        `- مضادات الهستامين والكورتيزون خط تاني، وما بيحلّوا محله [${n}].`, ...(had ? [`- الـ ${had} وعيلته ما بينعطوا إله مرة تانية.`] : []), 'اطلبوا الإسعاف فوراً.'];
+  } },
+  'w-prot': { drugs: ['heparin', 'protamine'], say(q, n, en) {
+    const u = digits(q).replace(/(\d),(?=\d{3})/g, '$1').match(/(\d{3,6})\s*(?:units?|iu\b|u\b|وحد)/i), mg = u ? Math.min(50, +u[1] / 100) : 0;
+    return en ? [`**The antidote is protamine sulfate. For unfractionated heparin: 1 mg of protamine for every 100 units of heparin, 50 mg at most in one dose** [${n}][${n + 1}].`,
+      ...(mg ? [`- For ${u[1]} units given just now: ${u[1]} ÷ 100 = ${n2(+u[1] / 100)} mg${+u[1] / 100 > 50 ? ', so 50 mg (the maximum)' : ''}.`] : []),
+      `- IV and slowly: 5 mg/min, so 50 mg over 10 minutes [${n + 1}].`, `- Count only the heparin of the last 2–2.5 hours: its half-life is 60–90 minutes, so the more time has passed, the less protamine [${n}]. 30 minutes after an IV dose, half of it may be enough [${n + 2}].`,
+      `- Stop the heparin.`, `- For LMWH (enoxaparin) it is another dose: 1 mg for every 100 anti-Xa units (1 mg of enoxaparin) in the first 8 hours, and 0.5 mg after 8 hours [${n + 1}].`]
+      : [`**الـ antidote هو protamine sulfate. للـ heparin العادي (UFH): 1 mg protamine لكل 100 units heparin، وأقصى جرعة وحدة 50 mg** [${n}][${n + 1}].`,
+        ...(mg ? [`- إذا انعطى هلأ ${u[1]} units: ${u[1]} ÷ 100 = ${n2(+u[1] / 100)} mg${+u[1] / 100 > 50 ? '، يعني 50 mg (الحد الأقصى)' : ''}.`] : []),
+        `- بالوريد وببطء: 5 mg/min، يعني 50 mg على 10 دقايق [${n + 1}].`, `- بينحسب بس الـ heparin اللي انعطى بآخر 2–2.5 ساعة، لأنه نص عمره 60–90 دقيقة: كل ما مرق وقت أكتر، الجرعة أقل [${n}]. وبعد 30 دقيقة من جرعة الوريد، نصها ممكن يكفي [${n + 2}].`,
+        `- وبيتوقف الـ heparin.`, `- الـ LMWH (enoxaparin) إله جرعة تانية: 1 mg لكل 100 anti-Xa units (يعني لكل 1 mg enoxaparin) بأول 8 ساعات، و0.5 mg بعد 8 ساعات [${n + 1}].`];
+  } },
+  'w-gluc': { drugs: ['glucagon'], say(q, n, en) {
+    const w = weightOf(q), m = monthsOf(q), kid = !BIG.test(ar(q)) && (KID.test(ar(q)) || (w > 0 && w < 40) || (m != null && m < 216));
+    const d = !kid ? '1 mg' : w ? (w < 25 ? '0.5 mg' : '1 mg') : m != null ? (m < 72 ? '0.5 mg' : '1 mg') : '';
+    return en ? [d ? `**Glucagon ${d} IM or SC (or IV)** [${n}].` : `**Glucagon IM or SC: 0.5 mg under 25 kg (or under 6 years), 1 mg above** [${n}].`, `- The same dose may be repeated after 15 minutes if there is no response, while waiting for the ambulance [${n}].`, `- Or nasal glucagon: 3 mg in one nostril, from the age of 1 year [${n + 1}].`,
+      '- Nothing by mouth while he is unconscious (he may choke), and call the emergency services at once.', '- Once he is awake and can swallow: carbohydrate by mouth.']
+      : [d ? `**الـ glucagon: ${d} بالعضل (IM) أو تحت الجلد (SC)، وممكن بالوريد (IV)** [${n}].` : `**الـ glucagon بالعضل (IM) أو تحت الجلد (SC): 0.5 mg تحت 25 kg (أو عمر تحت 6 سنين)، و1 mg فوقهم** [${n}].`, `- إذا ما استجاب بعد 15 دقيقة، ممكن تتكرر نفس الجرعة لحد ما يوصل الإسعاف [${n}].`, `- أو glucagon بالأنف: 3 mg بفتحة وحدة، من عمر سنة [${n + 1}].`,
+        '- ولا إشي بالفم وهو فاقد الوعي (ممكن يشرق)، واطلبوا الإسعاف فوراً.', '- لما يصحى ويقدر يبلع: كربوهيدرات بالفم.'];
+  } },
+  'w-nalo': { drugs: ['naloxone'], when: (q) => !/newborn|neonat|مولود|حديث الولاده/i.test(ar(q)) && !(KID.test(ar(q)) && !weightOf(q)), say(q, n, en) {
+    const w = weightOf(q), m = monthsOf(q), kid = !BIG.test(ar(q)) && w > 0 && (KID.test(ar(q)) || w < 40 || (m != null && m < 216)), k = n2(w);
+    if (kid) return en ? [`**Naloxone in a child with an opioid overdose: 0.01 mg/kg IV first** [${n}].`, `**For ${k} kg:** 0.01 mg/kg × ${k} kg = ${n2(0.01 * w)} mg [${n}].`, `- If the response is not enough, the next dose is 0.1 mg/kg × ${k} kg = ${n2(0.1 * w)} mg [${n}].`, `- IM or SC when there is no IV line [${n}].`, `- Support his breathing first, and keep watching him: the opioid may outlast naloxone [${n}].`]
+      : [`**الـ naloxone لطفل معه opioid overdose: أول جرعة 0.01 mg/kg بالوريد (IV)** [${n}].`, `**لوزن ${k} kg:** 0.01 mg/kg × ${k} kg = ${n2(0.01 * w)} mg [${n}].`, `- إذا ما كفّت، الجرعة اللي بعدها 0.1 mg/kg × ${k} kg = ${n2(0.1 * w)} mg [${n}].`, `- بالعضل (IM) أو تحت الجلد (SC) إذا ما في وريد [${n}].`, `- ساعدوه بالتنفس أول، وضلّوا مراقبينه: مفعول الـ opioid ممكن يطوّل أكتر من الـ naloxone [${n}].`];
+    return en ? [`**Naloxone in an adult with an opioid overdose: 0.4–2 mg IV** [${n}].`, `- Repeat every 2–3 minutes until he breathes well enough [${n}].`, `- No response after 10 mg in all: question the diagnosis [${n}].`, `- IM or SC when there is no IV line [${n}].`, `- The aim is breathing, not full consciousness [${n + 1}]. Support his breathing meanwhile.`, `- Keep watching him: the opioid may outlast naloxone, and the dose may be needed again [${n}].`]
+      : [`**الـ naloxone لبالغ معه opioid overdose: 0.4–2 mg بالوريد (IV)** [${n}].`, `- بتتكرر كل 2–3 دقايق لحد ما يتنفس منيح [${n}].`, `- إذا ما استجاب بعد 10 mg بالمجموع، لازم نشك بالتشخيص [${n}].`, `- بالعضل (IM) أو تحت الجلد (SC) إذا ما في وريد [${n}].`, `- الهدف يرجع يتنفس، مش يصحى كامل [${n + 1}]. وبهالوقت ساعدوه بالتنفس.`, `- ضلّوا مراقبينه: مفعول الـ opioid ممكن يطوّل أكتر من الـ naloxone ويحتاج جرعة تانية [${n}].`];
+  } },
+  'w-aom': { drugs: ['amoxicillin'], when: (q) => { const w = weightOf(q), m = monthsOf(q); return w > 0 && w <= 30 && !BIG.test(ar(q)) && !(m != null && m < 6); }, say(q, n, en) {
+    const w = weightOf(q), k = n2(w);
+    return en ? [`**Amoxicillin in acute otitis media: 80–90 mg/kg/day, divided into 3 doses** [${n}].`, `**For ${k} kg:** 80–90 mg/kg/day × ${k} kg = ${of(80, 90, w)} mg/day = **${of(80 / 3, 30, w)} mg every 8 hours** [${n}].`,
+      `- A difference in the same consensus: the same amount of the day may be given in 2 doses to make it easier, ${of(40, 45, w)} mg every 12 hours [${n}].`, `- Daily maximum here: ${n2(90 * w)} mg.`, 'This is the high dose for the ear; a label\'s general dose for other infections is lower.']
+      : [`**الـ amoxicillin لالتهاب الأذن الوسطى الحاد: 80–90 mg/kg/day مقسومة على 3 جرعات** [${n}].`, `**لوزن ${k} kg:** 80–90 mg/kg/day × ${k} kg = ${of(80, 90, w)} mg باليوم = **${of(80 / 3, 30, w)} mg كل 8 ساعات** [${n}].`,
+        `- فرق بيذكره نفس الإجماع (Italian consensus 2025): ممكن نفس كمية اليوم تنقسم على جرعتين لتسهيل الالتزام، يعني ${of(40, 45, w)} mg كل 12 ساعة [${n}].`, `- الحد الأقصى باليوم هون: ${n2(90 * w)} mg.`, 'هاي الجرعة العالية الخاصة بالأذن. الجرعة العامة بنشرة الدوا لالتهابات تانية أقل.'];
+  } },
+  'w-fevd': { drugs: ['paracetamol', 'ibuprofen'], when: (q) => { const w = weightOf(q), m = monthsOf(q); return w > 0 && w < 40 && !BIG.test(ar(q)) && !(m != null && m < 3); }, say(q, n, en) {
+    const w = weightOf(q), k = n2(w), m = monthsOf(q), s = subsOf(q), ibu = s.has('ibuprofen'), out = [];
+    if (ibu) {
+      if (m != null && m < 6) out.push(en ? `**Ibuprofen: not without asking the doctor.** He is under 6 months: some countries (the USA among them) give it only from 6 months, others from 3 months and above 5 kg [${n}]. It is not given when he is dehydrated (vomiting, diarrhoea, poor feeding): it can harm the kidneys [${n + 1}].`
+        : `**الـ ibuprofen: مش بدون ما تسألوا الطبيب.** عمره أقل من 6 شهور: في دول (منها أمريكا) ما بتعطيه إلا من 6 شهور، ودول تانية من 3 شهور ووزن فوق 5 kg [${n}]. وما بينعطى إذا معه جفاف (استفراغ، إسهال، ما بيرضع): ممكن يأذي الكلى [${n + 1}].`);
+      out.push(en ? `- ${m != null && m < 6 ? 'If the doctor agrees: ' : '**Ibuprofen:** '}5–10 mg/kg × ${k} kg = ${of(5, 10, w)} mg every 6–8 hours, 30 mg/kg/day × ${k} kg = ${n2(30 * w)} mg a day at most [${n + 1}].` : `- ${m != null && m < 6 ? 'إذا وافق الطبيب: ' : '**الـ ibuprofen:** '}5–10 mg/kg × ${k} kg = ${of(5, 10, w)} mg كل 6–8 ساعات، وأقصى إشي باليوم 30 mg/kg × ${k} kg = ${n2(30 * w)} mg [${n + 1}].`);
+    }
+    if (s.has('paracetamol') || !ibu) out.push(en ? `**Paracetamol:** 10–15 mg/kg × ${k} kg = **${of(10, 15, w)} mg every 4–6 hours** when needed, 60 mg/kg/day × ${k} kg = ${n2(60 * w)} mg a day at most [${n + 1}].`
+      : `**الـ paracetamol:** 10–15 mg/kg × ${k} kg = **${of(10, 15, w)} mg كل 4–6 ساعات** عند اللزوم، وأقصى إشي باليوم 60 mg/kg × ${k} kg = ${n2(60 * w)} mg [${n + 1}].`);
+    out.push(en ? 'Take him to the doctor if he is drowsy, not feeding, or the fever does not settle.' : 'خدوه عالطبيب إذا كان خملان، ما بيرضع، أو الحرارة ما بتنزل.');
+    return out;
+  } },
+};
+// the drugs he took before the reaction, or is allergic to
+const pastOf = (q, al) => { const s = ar(q); return found(s).filter((d) => !d.cls && !/epine|adren/i.test(d.w) && (isAllergen(al, d) || ['took', 'did'].includes(roleAt(s, d.at, d.end)))); };
+// → the lines of the answer, or null when the question is not a plain one on such a dose
+export function toldDose(q, secs) {
+  const s = ar(q), k = secs.findIndex((d) => T[d.i]), t = k >= 0 && T[secs[k].i];
+  if (!t || secs.filter((d) => T[d.i]).some((d) => d.i !== secs[k].i) || q.length > 260 || MORE.test(s) || optionsOf(q).length || (t.when && !t.when(q))) return null;
+  if (['w-aom', 'w-fevd'].includes(secs[k].i) && (TOX.test(s) || (ageDays(q) > 0 && ageDays(q) <= 90))) return null;
+  const al = allergyOf(q), en = !/[\u0600-\u06FF]/.test(q);
+  if (groupsOf(q).some((g) => g !== 'child') || (al.any && secs[k].i !== 'w-ana')) return null;
+  // another drug in the question is another question, unless it is the one he reacted to
+  const mine = t.drugs.map((d) => [...subsOf(d)][0]);
+  const had = pastOf(q, al);
+  if ([...subsOf(q)].some((x) => !mine.includes(x) && !had.some((d) => subsOf(d.w).has(x))) || (secs[k].i !== 'w-aom' && illsOf(q).length)) return null;
+  return t.say(q, k + 1, en).join('\n');
+}

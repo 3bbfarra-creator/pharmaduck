@@ -45,6 +45,7 @@ import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
+import { toldDose } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -1422,7 +1423,7 @@ async function redo(env, day, origin, { q, off, hist = [], how = '', mine = fals
 // what a dose may come from: the sections, the student's attachment, and what he wrote himself
 const doseSrc = (secs, q, hist = [], own = '') => [...secs.map((d) => ({ h: `${d.h} ${d.en || ''}`, t: d.t })), ...(own ? [{ t: own, mine: 1 }] : []), { t: [q, ...hist.map((x) => x.q)].join('\n'), own: 1 }];
 // sc / im: the section's scene and pictures, which the chat shows under the answer (build-duck-index.mjs)
-const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
+const srcOf = (secs) => secs.map((d, k) => ({ n: k + 1, i: d.i, k: d.k || '', h: /^(?:https?:|www\.)|^\S{45,}$/.test(String(d.h).trim()) && d.s ? d.s : d.h, s: d.s, r: d.r, c: d.c, ...(d.url ? { url: d.url } : {}), ...(d.sc ? { sc: d.sc } : {}), ...(d.im ? { im: d.im } : {}) }));
 // a source on the cross-reactivity between penicillins and the families near them: the course files, else trusted sites; kept a month,
 // since the first answer needs it and nobody should wait for it twice
 async function crossSrc(env, origin, al, secs) {
@@ -1853,6 +1854,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
     const pg = body.file ? [] : pageOf(body.q).items, st = r[1].steps && r[1].steps[0];
     // «ارسملي propranolol»: its structure, not a flowchart
+    if (st && st.do === 'calc' && doseAsked(String(body.q || '')) && toldDose(String(body.q), adopted(String(body.q)))) Object.assign(st, { do: 'answer', study: 1 });   // duckTold.js has it, with the sum
     if (st && st.do === 'flow' && !body.file && drawsOne(body.q, st.topic)) Object.assign(st, { do: 'answer', find: [st.topic] });
     if (pg.length && st && st.do === 'answer') Object.assign(st, { find: pg.map((x) => x.t.slice(0, 300)), page: 1 });   // the browser searches the notes for each question too
     return near.l.length ? [r[0], { ...r[1], near: near.l, sim: near.s }] : r;
@@ -2207,7 +2209,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // a deck, a summary, a table, a case… have the same sources beside them as a question does: KCl went into a deck on digoxin with no warning (2026-12-28)
   const tooled = ['deckfill', 'deck', 'sum', 'cards', 'table', 'flow', 'poster', 'viva', 'exam', 'soap', 'hot', 'mnemo'].includes(body.mode);
   const topic0 = tooled ? `${norm(body.find)}\n${body.mode === 'soap' ? q : q.slice(0, 200)}` : `${q}\n${mean}`;
-  const ad = (!mode || tooled || mode === 'ddi') && !hints && !page.length ? adopted(topic0) : [];
+  const ad = (!mode || tooled || ['ddi', 'calc'].includes(mode)) && !hints && !page.length ? adopted(topic0) : [];
   secs = [...secs, ...ad];
   const xt = al && !hints ? crossSays(al, secs) : null;
   if (pairs.length) secs = [...ddiSecs(pairs), ...secs.filter((d) => d.r !== '/interaction-or-safe')];
@@ -2218,7 +2220,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v117|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v118|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2247,6 +2249,13 @@ async function duckOf(path, body, env, now, ip, origin) {
   const story = !mode && caseOf(q), brief = thrift && sys === null && !risky && !story && !mode && !page.length && !file && !seen && !img ? rulesFor(q, { study, hist, many: parts.length > 1 || manyAsked(q, parts), chem: isChem(`${q} ${mean}`) || isForm(q) || /^\/(?:medchem|organic)/.test((secs[0] || {}).r || '') }) : undefined;
   const strong = risky || (!mode && (story || !!body.hard || !!img || parts.length > 2 || page.length > 2) ? 'hard' : false);
   const en = enAsked(q, hist, hway);
+  // an emergency dose, or a child's by his weight, from an adopted source: by code (duckTold.js)
+  const told = ['', 'calc'].includes(mode) && ad.length && doseAsked(q) && !page.length && !file && !seen && !img && !hints && !pairs.length && !crOf(q) ? toldDose(q, ad) : null;
+  if (told) {
+    const lc = lineCheck(told, ad, '', isDoseNote), out = { a: told, by: 'told', src: srcOf(ad), chk: { lines: lc.lines.map((x) => (['weak', 'none'].includes(x) ? 'ok' : x)), v: 'web', nums: [] } };
+    if (!env.EXAM) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=604800' } }));
+    return [200, { ...out, cached: false, left, ms: { find: Date.now() - now } }];
+  }
   // The row of his own kidney function, by code from the official label: a model read another row of the same table one time in three, and with
   // every model busy the answer was a page on another drug (owner, 2026-12-27). The notes' own row for this drug comes first
   if (!mode && risky && crOf(q) && doseAsked(q) && !page.length && !file && !seen && !img && !hints && !pairs.length) {
@@ -2644,7 +2653,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mk) tr = { ...tr, a: mk.a, chk: { ...tr.chk, lines: mk.lines } };
     if (!mode && !page.length && optionsOf(q).length < 3) tr = { ...tr, a: noMark(q, noYes(onceSaid(notDirect(tr.a, src2 || secs)))) };
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
-    if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(beforeIf(q) && ifParts(tr.a) ? tr.a : banFirst(q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
+    if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(beforeIf(q) && ifParts(tr.a) ? tr.a : banFirst(about ? `${q}\n${about}` : q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     if (!isJson(mode)) { const na = noAside(tr.a, tr.chk && tr.chk.lines); tr = { ...tr, a: na.a, chk: tr.chk && { ...tr.chk, lines: na.lines } }; }
     if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, tr.a))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }

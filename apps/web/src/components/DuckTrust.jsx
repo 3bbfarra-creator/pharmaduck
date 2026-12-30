@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ShieldCheck, ShieldAlert, ShieldQuestion, BadgeCheck, Flag, LoaderCircle, Send, Calculator, CircleAlert, Globe, Paperclip } from 'lucide-react';
 import { verifyDuck, reportDuck } from '@/lib/duck';
 import { dirOf } from '@/lib/duckTools';
+import { ltrBits } from '@/lib/ltr';
 import { FORMULAS, compute, ends, inQuestion, round, settle } from '@/lib/duckCalc';
 
 /* How far a Quack answer can be trusted (owner, 2026-12-21: «كيف ممكن نخليه مضمون لحد عالي» → the 8 steps). The worker's
@@ -17,9 +18,9 @@ export function answerHtml(a, chk, t) {
   const st = (chk && chk.lines) || [];
   const nums = {}; ((chk && chk.nums) || []).forEach((x) => { if (typeof x.k === 'number') (nums[x.k] = nums[x.k] || []).push(x.n); });
   const inline = (l, k) => {
-    let h = esc(l);
+    let h = esc(ltrBits(l));
     (nums[k] || []).forEach((n) => { const e = esc(n); const at = h.indexOf(e); if (at >= 0) h = h.slice(0, at) + `<mark class="pd-dk-num" title="${esc(t('duck.trust.num'))}">${e}</mark>` + h.slice(at + e.length); });
-    return h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[(\d{1,2})\]/g, '<sup class="pd-dk-n">$1</sup>');
+    return h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[(\d{1,2})\]/g, '<sup class="pd-dk-n">$1</sup>').replace(/\u2066/g, '<bdi dir="ltr">').replace(/\u2069/g, '</bdi>');
   };
   const wrap = (h, k) => {
     const s = st[k];

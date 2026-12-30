@@ -5,6 +5,7 @@
    and English, a canvas has neither problem. Out of it: previews for the card, a PDF (pdf-lib) and a PowerPoint of
    pictures with the speaker notes (pptxgenjs). The editable PowerPoint is lib/deckPptx.js: a change to a design here goes there too. */
 import { createElement } from 'react';
+import { ltrBits } from '@/lib/ltr';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   Pill, FlaskConical, HeartPulse, Brain, Bone, Droplets, Microscope, Stethoscope, Syringe, ShieldCheck, TriangleAlert,
@@ -190,7 +191,7 @@ function lines(ctx, L, x, y, w, { color, weight = 400, side = 'start', rtl, grad
   ctx.textRendering = 'geometricPrecision';
   ctx.fillStyle = grad || color;
   ctx.textBaseline = 'alphabetic';
-  L.ls.forEach((ln, k) => {
+  L.ls.map(ltrBits).forEach((ln, k) => {
     // an isolated name (coverLines) does not turn its line around: «Prepared by: ⁨محمد⁩»
     const own = AR.test(ln.replace(/\u2068[^\u2069]*\u2069?/g, '')) ? 'rtl' : 'ltr';
     // a line with no Arabic in an Arabic deck keeps its full stop at its end, and an Arabic line in an English one its order

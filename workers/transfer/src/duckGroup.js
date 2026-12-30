@@ -14,7 +14,7 @@ const GROUPS = {
   preg: [new RegExp(`${word('حامل|حوامل|حمل|حملها')}|pregnan|gestation`, 'iu'), 'للحامل', 'pregnancy'],
   lact: [/مرضع|رضاع|(?:^|\s)(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
   child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child(?!hood|birth|bearing)|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
-  renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|creatinine clearance|renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
+  renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|creatinine clearance|(?<!ad)renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
   liver: [/كبد|تشمع|hepati[c]|(?<!de)liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
   g6pd: [/g-?6-?pd|glucose[- ]6[- ]phosphate|favism|تفول|انيميا (?:ال)?فول/iu, 'لنقص G6PD', 'G6PD deficiency'],
   hf: [/(?:heart|cardiac) failure|hfr?p?ef|(?<![a-z])c?hf(?![a-z])(?!\s*(?:acid|burn|exposure))|(?:قصور|فشل|ضعف)(?: عضله)? (?:ب?ال)?قلب/iu, 'لمريض قصور القلب', 'heart failure'],
@@ -77,7 +77,8 @@ const UPPER = /pyelo|kidney infection|upper (?:uti|urinary)|(?:التهاب|عد
 const OUT_OF = [[/clindamycin/i, (w) => w.length === 1 && w[0] === 0], [/aztreonam|tigemonam|monobactam/i, (w) => w.some((i) => i >= 1 && i <= 3)], [/nitrofuran|fosfomycin|methenamine/i, (w, q) => !w.includes(0) || UPPER.test(ar(q))], [/doxycyclin|minocyclin|tetracyclin|trimoxazole|sulfameth/i, (w, q) => w.includes(2) && /throat|pharyn|tonsil|حلق|لوز/i.test(ar(q)) && !/sinus|otitis|جيوب|اذن/i.test(ar(q))], [/daptomycin/i, (w) => w.includes(0) || w.includes(1)], [/vancomycin|telavancin|moxifloxacin|gemifloxacin/i, (w) => w.includes(0)]];
 // an infection, in a patient with an allergy: the drug is what he asks for, however he says it («بشو نعالجه», «شو بتاخد»), unless he asks
 // why, how or for the signs
-const NOT_WHICH = /ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/i;
+// «she is allergic to penicillin. What is cellulitis?» asks what it is: only its drug was told (owner, 2026-12-30)
+const NOT_WHICH = /(?<!\p{L})(?:شو|ما|ايش|وش)\s+(?:هو|هي|يعني|المقصود)(?!\p{L})|(?<!\p{L})(?:عرف|عرفلي|تعريف|معني)(?!\p{L})|\bdefin\w+|\bwhat(?:['’]s| is| are)\s+(?:an? |the )?(?!best|first|safe|right|choice|treat|drug|antibiotic|option|altern|medic|prefer|appropr|suitable|recommend|most)|ليش|كيف|اعراض|علامات|سبب|\b(?:why|how|symptoms?|signs?|causes?|mechanism|cross-?\s?react\w*)\b/iu;
 // told as a story, the reaction took the search and the illness was not found («clindamycin» is in the slides on skin infections; 2026-12-25):
 // one line of search on the illness itself, in the slides' words
 const ILL_EN = ['urinary tract infection', 'pneumonia', 'pharyngitis otitis sinusitis', 'cellulitis', 'sexually transmitted infection', 'gastrointestinal infection', 'meningitis', 'dental infection'];

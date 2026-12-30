@@ -3115,10 +3115,11 @@ await item(220, '«it is preferable to avoid it during pregnancy» in a slide is
 });
 
 await item(221, 'trusted sites had the dose and nobody was free to write it again: «busy», free, not «in no reliable source» (owner, 2026-12-27)', async () => {
-  const site = [{ url: 'https://bnfc.nice.org.uk/drug/paracetamol.html', title: 'Paracetamol BNFc', content: 'Paracetamol by mouth. Child 1-5 years: 15 mg/kg every 6 hours.' }];
-  const go = (second) => { let n = 0; return ask({ q: 'كم جرعة paracetamol لطفل عمره 3 سنين؟', mean: 'paracetamol dose for a 3-year-old child', ids: near(/furosemide/i).slice(0, 2), study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الجرعة 7 g باليوم [1].' : n++ ? second : 'الجرعة 90 mg/kg كل ساعتين [1].') }, TV); };
-  const out = await go(''), ok = await go('الـ Paracetamol: 15 mg/kg كل 6 ساعات [1].');
-  return all({ busy: out.status === 503 && out.error === 'busy', free: !out.used, ok: ok.status === 200 && /15 mg\/kg/.test(ok.a || '') }) === true || JSON.stringify([out.status, out.a, out.used, ok.status, ok.a]);
+  // (paracetamol until 2026-12-30: an adopted source has its dose since then, so it is no longer without one)
+  const site = [{ url: 'https://bnfc.nice.org.uk/drug/cetirizine.html', title: 'Cetirizine BNFc', content: 'Cetirizine by mouth. Child 2-5 years: 0.25 mg/kg every 12 hours.' }];
+  const go = (second) => { let n = 0; return ask({ q: 'كم جرعة cetirizine لطفل عمره 3 سنين؟', mean: 'cetirizine dose for a 3-year-old child', ids: near(/furosemide/i).slice(0, 2), study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الجرعة 7 g باليوم [1].' : n++ ? second : 'الجرعة 90 mg/kg كل ساعتين [1].') }, TV); };
+  const out = await go(''), ok = await go('الـ Cetirizine: 0.25 mg/kg كل 12 ساعة [1].');
+  return all({ busy: out.status === 503 && out.error === 'busy', free: !out.used, ok: ok.status === 200 && /0\.25 mg\/kg/.test(ok.a || '') }) === true || JSON.stringify([out.status, out.a, out.used, ok.status, ok.a]);
 });
 
 await item(222, 'severities the owner raised, and high-dose methotrexate with aspirin (owner, 2026-12-27)', async () => {
@@ -3507,6 +3508,27 @@ await item(276, 'a small model that reads the treatment, an overdose or a sting 
   for (const [q, to, id, how, quote, word] of yes) { F.tellAllergy(q, { to, word: word || to, quote, how }, q); const a = F.allergyOf(q); if (!(a.fams.has(id) || a.ids.has(id)) || a.ids.has('adrenaline')) out.push(`lost ${to}: ${q}`); }
   const hit = 'Patient developed HIT on day 6 of heparin. Can we switch to enoxaparin?', epi = 'أخد amoxicillin وصار معه anaphylaxis، كم جرعة epinephrine؟';
   return (!out.length && all({ hit: /^⛔ Enoxaparin is not given: he had HIT/.test(G.banFirst(hit, 'Use enoxaparin [1].')), word: !F.allergyOf(hit).name(true).some((n) => /allergy/.test(n)), about: !F.allergyOf('What drugs treat heparin-induced thrombocytopenia?').any, epi: /^Epinephrine/.test(G.banFirst(epi, 'Epinephrine 0.01 mg/kg IM [1].')) })) || out.join('\n') || 'the ban';
+});
+
+await item(277, 'an emergency dose and a child\'s by his weight are told by code from an adopted source, the same every time; anything beside the plain question is not (owner, 2026-12-30)', async () => {
+  const K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), t = (q) => T.toldDose(q, K.adopted(q)) || '';
+  const yes = { kid: [t('طفل وزنه 18 كيلو صار معه anaphylaxis، كم جرعة epinephrine ووين بتنعطى؟'), /0\.18 mg = 0\.18 mL[^]*anterolateral/], cap: [t('What is the epinephrine dose in anaphylaxis for a man of 80 kg?'), /so 0\.5 mg/], en: [t('A patient went into anaphylactic shock after eating peanuts. What is the first drug to give and the dose?'), /^\*\*Epinephrine[^]*0\.5 mg/], had: [t('أخد amoxicillin وصار معه anaphylaxis، كم جرعة epinephrine؟'), /0\.5 mg[^]*الـ amoxicillin وعيلته ما بينعطوا/],
+    prot: [t('مريض أخد جرعة زايدة من heparin وصار معه نزيف، شو الـ antidote وكم جرعته؟'), /^[^\n]*1 mg protamine لكل 100 units[^\n]*50 mg/], units: [t('heparin overdose, 7500 units given now with bleeding. Protamine dose?'), /75 mg, so 50 mg/], nalo: [t('مريض صار معه opioid overdose وتنفسه بطيء، كم جرعة naloxone؟'), /0\.4–2 mg[^]*2–3 دقايق/], gluc: [t('مريض سكري صار معه هبوط سكر وفقد الوعي، كم جرعة glucagon؟'), /1 mg بالعضل/],
+    aom: [t('طفل وزنه 12 كيلو عنده acute otitis media، كم جرعة amoxicillin؟'), /960–1080 mg باليوم = \*\*320–360 mg كل 8 ساعات/], fever: [t('رضيع عمره 4 شهور ووزنه 6 كيلو وحرارته 39، بينفع ibuprofen؟ وكم جرعة paracetamol؟'), /^\*\*الـ ibuprofen: مش بدون[^]*30–60 mg كل 6–8[^]*60–90 mg كل 4–6 ساعات[^]*360 mg/] };
+  const not = ['مريض صار معه anaphylaxis بعد لسعة نحلة، بنعطيه epinephrine ولا hydrocortisone أول؟', 'صار معه anaphylaxis من amoxicillin وعنده التهاب حلق، كم جرعة azithromycin؟', 'طفل وزنه 10 كيلو معه otitis media وعنده حساسية بنسلين، كم جرعة amoxicillin؟', 'رضيع عمره شهرين ووزنه 5 كيلو حرارته 38.5، كم جرعة paracetamol؟', 'أخد heparin وصار معه HIT، شو جرعة argatroban؟', 'طفل وزنه 20 كيلو وعنده مشكلة بالكبد، كم جرعة paracetamol؟', 'مريض على enoxaparin وصار معه نزيف، كم جرعة protamine؟', 'طفل وزنه 15 كيلو بلع 5 غرام paracetamol، كم الجرعة السامة؟', 'What is the dose of epinephrine in cardiac arrest?', 'مريض معه anaphylaxis وبياخد propranolol، كم جرعة epinephrine؟', 'كم جرعة hydrocortisone بالـ anaphylaxis؟', 'كم جرعة مضاد الهستامين بالـ anaphylaxis؟'].filter((q) => t(q));
+  const bad = [...Object.entries(yes).filter(([, [x, re]]) => !re.test(x)).map(([k, [x]]) => k + ': ' + x.slice(0, 300)), ...not];
+  return !bad.length || bad.join('\n');
+});
+await item(278, '«adrenaline» holds «renal»: no kidney patient; what she told is kept when the next message says only «her»; «what is cellulitis?» is not «which drug?»; a two-word drug is one drug (owner, 2026-12-30)', async () => {
+  const G = await import('../src/duckGroup.js'), M = await import('../src/duckMind.js'), I = await import('../src/duckDdi.js');
+  const first = 'أمي عندها حساسية شديدة من البنسلين وعمرها 60 سنة. شو هو الـ cellulitis؟', next = 'طيب شو المضاد الحيوي المناسب إلها؟ بينفع cephalexin؟', told = M.toldOf(next, '', [{ q: first, a: '' }]);
+  const miss = (q) => I.ddiMissing(q, DDI).map((p) => `${p.a}+${p.b}`), d = I.ddiPairs(I.ddiNames('مريض بياخد isosorbide dinitrate، بينفع ياخد sildenafil؟', DDI), DDI);
+  return all({ renal: !G.groupsOf('مريض لدغته أفعى وصار معه ضيق نفس، بنعطيه adrenaline؟').length, still: G.groupsOf('dose in renal impairment').includes('renal'), told: /البنسلين/.test(told), other: !M.toldOf('مريض معه التهاب حلق، بينفع cephalexin إله؟', '', [{ q: first, a: '' }]), ban: /^⛔ ما بنعطيه Cephalexin/.test(G.banFirst(`${next}\n${told}`, 'الـ cephalexin خيار [1].')), what: !G.asksDrug(first), which: G.asksDrug('عندها حساسية بنسلين ومعها cellulitis، شو الدوا المناسب؟'),
+    pair: d.length === 1 && d[0].sev === 2 && /dinitrate/.test(d[0].a + d[0].b), split: !miss('مريض بياخد isosorbide dinitrate، بينفع ياخد sildenafil؟').length, iron: miss('ferrous sulfate مع paracetamol').length === 1, glar: miss('insulin glargine مع paracetamol').join() === 'insulin glargine+Paracetamol' || miss('insulin glargine مع paracetamol').length === 1, valp: miss('valproic acid مع paracetamol').length === 1, two: miss('warfarin amiodarone paracetamol').length <= 3 });
+});
+await item(279, 'an equation or a number with its unit in an Arabic line reads left to right on its own (owner, 2026-12-30)', async () => {
+  const { ltrBits } = await import('../../../apps/web/src/lib/ltr.js'), f = (s) => ltrBits(s).replace(/\u2066/g, '<').replace(/\u2069/g, '>');
+  return all({ sum: f('**لوزن 18 kg:** 0.01 mg/kg × 18 kg = 0.18 mg بالعضل [1]') === '**لوزن <18 kg>:** <0.01 mg/kg × 18 kg = 0.18 mg> بالعضل [1]', range: f('كل 5–15 دقيقة [2].') === 'كل <5–15> دقيقة [2].', bra: f('أقل من 0.5 mg (يعني 5 mL)') === 'أقل من <0.5 mg> (يعني <5 mL>)', eq: f('CrCl = (140 − 70) × 65 ÷ (72 × 1.8) = 35.1 mL/min، يعني ضعيف') === '<CrCl = (140 − 70) × 65 ÷ (72 × 1.8) = 35.1 mL/min>، يعني ضعيف', list: f('1. نحدد الجرعة') === '1. نحدد الجرعة', en: f('5–15 minutes') === '5–15 minutes' });
 });
 
 const bad = rows.filter((r) => !r[2]);

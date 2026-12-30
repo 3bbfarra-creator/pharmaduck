@@ -11,7 +11,7 @@ const DECIDE = /كم[ّ]?ل|[ينب]ست?مر|استمر|وق[ّ]?ف|[إاأ]ي�
 const LABS = [
   ['K', /\bK\+?(?![a-z])|potassium|بوتاسيوم|hyperkal|hypokal/i, (x) => x >= 5.5 || x < 3, 'potassium'],
   ['Na', /\bNa\+?(?![a-z])|sodium level|صوديوم|hyponat|hypernat/i, (x) => x < 125 || x > 155, 'sodium'],
-  ['eGFR', /e?gfr|cr\s?cl|clearance|تصفية|كلى|كلوي|renal|kidney/i, (x) => x < 30, 'renal impairment'],
+  ['eGFR', /e?gfr|cr\s?cl|clearance|تصفية|كلى|كلوي|(?<!ad)renal|kidney/i, (x) => x < 30, 'renal impairment'],
   ['INR', /\binr\b/i, (x) => x > 4.5, 'INR'],
   ['glucose', /glucose|blood sugar|(?<!\p{L})[وفب]?(?:ال)?سكر(?:ه|ها)?(?: (?:ال)?دم)?(?!\p{L})|hypoglyc|hyperglyc/iu, (x) => (x >= 15 && x < 70) || x > 300, 'glucose'],
   ['SpO2', /spo2|o2 sat|saturation|أكسجين|اكسجين/i, (x) => x < 90, 'oxygen saturation'],

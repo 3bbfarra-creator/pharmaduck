@@ -27,7 +27,7 @@ export function tableOf(html, name = '') {
 export const rowsOf = (html, name) => tableOf(html, name).map((r) => `${r.name}. ${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + c).join(', ')}`.replace(/;/g, ','));
 /* The row of the patient's own kidney function, written by code (owner, 2026-12-27): with the right table before it, a model still gave «every 12 hours»
    for a clearance of 20, whose row says 24, and one run in three took the row beside */
-const KIDNEY = /creatinine|cr\s?cl|clearance|e?gfr|renal|kidney/i;
+const KIDNEY = /creatinine|cr\s?cl|clearance|e?gfr|(?<!ad)renal|kidney/i;
 export function kidneyRows(x, cr, name = '') {
   return [].concat(x.dosage_and_administration_table || []).flatMap((h) => tableOf(h, name)).flatMap((r) => {
     const at = r.cells.findIndex(([h, c]) => bandCell(c) && (KIDNEY.test(h) || /ml\s*\/\s*min/i.test(h + c) || KIDNEY.test(r.name)));

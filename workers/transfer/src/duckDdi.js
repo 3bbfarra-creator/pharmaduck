@@ -19,7 +19,7 @@ const ALSO = {
   'Co-trimoxazole': ['co trimoxazole', 'cotrimoxazole', 'tmp smx', 'bactrim', 'septrin'], 'Oral contraceptive': ['oral contraceptives', 'birth control', 'contraceptive pill', 'contraceptive pills', 'coc', 'ocp', 'منع الحمل'],
   'Potassium chloride': ['kcl', 'potassium supplement', 'potassium supplements'], 'Antacid (Al/Mg)': ['antacid', 'antacids', 'مضاد حموضة', 'مضاد الحموضة', 'مضادات الحموضة'], 'Ferrous sulfate': ['iron supplement', 'iron supplements', 'iron tablets', 'iron', 'ferrous', 'حديد', 'حبوب الحديد'],
   Valproate: ['valproic acid', 'sodium valproate', 'depakine', 'divalproex', 'فالبرويك'], Furosemide: ['lasix', 'frusemide'], Pseudoephedrine: ['pseudoephedrin'],
-  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'], 'Calcium carbonate': ['calcium', 'كالسيوم'],
+  Nitroglycerin: ['gtn', 'glyceryl trinitrate'], Hydrochlorothiazide: ['hctz'], Aspirin: ['asa', 'acetylsalicylic acid'], 'Isosorbide mononitrate': ['ismn'], 'Isosorbide dinitrate': ['isdn', 'isordil'], 'Calcium carbonate': ['calcium', 'كالسيوم'],
 };
 // «iron» and «calcium» alone are the tablets, but not in these
 const ILL = /(?:نقص|عوز|فقر|مخزون|مستوى|ارتفاع|هبوط|قنوات)\s+(?:ال)?(?:حديد|كالسيوم)|(?:iron|calcium)[ -](?:deficien\w*|overload|poison\w*|toxic\w*|store\w*|level\w*|channel\w*|gluconate|chloride)|(?:low|high|serum) (?:iron|calcium)/giu;
@@ -151,7 +151,10 @@ export const ddiAsk = (q, all, pairs = all.filter((p, k) => p.sev || !k).slice(0
 
 /* «والـ X معه؟» after a question about two drugs (owner, 2026-12-22): «معه» may be either one, so the answer covers both */
 const PRON = /(?:^|[^\p{L}])(?:مع(?:ه|و|ها|هم|هن)|عليه|عليها|الو|إله|اله|الها|إلها|بدل(?:ه|و|ها)|with (?:it|them|that)|instead of it)(?![\p{L}])/iu;
-const known = (text, d) => { const t = ddiNames(text, d), low = new Set(t.map((x) => one(x))); drugsOf(String(text)).forEach(({ w }) => { const g = SAME.find((x) => x.includes(w.toLowerCase())) || [w.toLowerCase()]; if (!g.some((x) => low.has(one(x)))) { t.push(w); low.add(one(w)); } }); return t; };
+// the second word of a drug's name is no drug of its own: «isosorbide dinitrate» was two drugs with an interaction between them (owner, 2026-12-30)
+const TAIL = /^(?:(?:di|mono|tri)nitrate|(?:hydro)?chloride|hydrochloride|(?:hydro)?bromide|sul(?:f|ph)ate|phosphate|(?:bi)?carbonate|citrate|gluconate|tartrate|succinate|fumarate|maleate|mesylate|besylate|acetate|sodium|potassium|calcium|magnesium|mofetil|medoxomil|axetil|glargine|detemir|degludec|lispro|aspart|glulisine|valerate|propionate|furoate|decanoate)$/i;
+const wholeNames = (text) => { const out = []; drugsOf(String(text)).forEach((x) => { const last = out[out.length - 1], gap = String(text).slice(0, x.at).match(/([A-Za-z]{4,})\s$/); if (!TAIL.test(x.w)) out.push({ ...x }); else if (last && last.end === x.at - 1) Object.assign(last, { w: `${last.w} ${x.w}`, end: x.end }); else if (gap) out.push({ ...x, w: `${gap[1]} ${x.w}` }); else out.push({ ...x }); }); return out; };
+const known = (text, d) => { const t = ddiNames(text, d), low = new Set(t.map((x) => one(x))), said = new Set(t.flatMap((x) => [x, ...(ALSO[x] || [])]).map((x) => x.toLowerCase())); wholeNames(text).forEach(({ w }) => { if (said.has(w.toLowerCase()) || (w.includes(' ') && low.has(one(w.split(' ')[0])))) return; const g = SAME.find((x) => x.includes(w.toLowerCase())) || [w.toLowerCase()]; if (!g.some((x) => low.has(one(x)))) { t.push(w); low.add(one(w)); } }); return t; };
 // → { x: the new drug(s), of: [the two or more it may mean] } or null
 export function whichOne(q, hist, d) {
   const last = hist.length ? hist[hist.length - 1].q : '';

@@ -59,8 +59,16 @@ const whoIn = (s) => { const x = ar(s), of = WHO.map((re, k) => (re.test(x) ? k 
 const DOUBT = /[?؟]|(?<!\p{L})(?:هل|اذا|لو|يمكن|ممكن|بظن|اظن|اعتقد|بفكر|شكلها?|احتمال|ما بعرف|مش عارف\S*|مش متاكد\S*)(?!\p{L})|\b(?:if|maybe|might|think|probably|not sure|don't know)\b/iu;
 const clauses = (s) => ar(s).split(/(?<=[؟?])|[،,.\n]/).filter((c) => c.trim() && !DOUBT.test(c));
 const same = (a, b) => [...a].some((x) => b.has(x));
+const HERS = /(?<!\p{L})[وف]?(?:الها?|الو|لها?|معها?|عليها?|بدالها?|عندها?|عمرها?|(?:ا|ن|ب|بن|بت|ت|ي|بي)*عطيها?|ت?ناسبها?|[يت]ناسبها?|[بيت]*نفعها?|هي|هو (?!ال))(?!\p{L})|\b(?:he|she|him|her)\b/iu, NEW_ONE = /مريض|patient|(?<!\p{L})(?:حاله|واحد|وحده|طفل\S*|رضيع\S*|رجل|مره|ست|حامل)(?!\p{L})|\b(?:child|infant|man|woman|boy|girl)\b/iu;
 export function toldOf(q, mem, hist = []) {
-  const who = whoIn(q), kept = [];
+  let who = whoIn(q);
+  const kept = [];
+  // «what suits her? is cephalexin fine?» names nobody: she is the last one he told of (owner, 2026-12-30: her severe allergy was lost one message later)
+  if (!who.length && HERS.test(ar(q)) && !NEW_ONE.test(ar(q))) {
+    const of = hist.map((h) => toldIn(h.q)).filter(Boolean).pop() || '';
+    who = whoIn(of);
+    if (of && !who.length) return of;
+  }
   if (!who.length) return '';
   let last = [];
   for (const x of [...String(mem || '').split('\n').filter((l) => l.startsWith(TOLD)).map((l) => l.slice(TOLD.length)), ...hist.map((h) => toldIn(h.q)), q]) {
