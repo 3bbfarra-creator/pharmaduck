@@ -1,7 +1,8 @@
-test/fixed100.mjs why 1 6 ./again.json
-test/fixed100.mjs why 7 12 ./again.json
-test/fixed100.mjs day 1 10 ./everyday.json
-test/fixed100.mjs day 11 20 ./everyday.json
-test/fixed100.mjs day 21 30 ./everyday.json
-test/fixed100.mjs no1 1 25 ./allergy.json
-test/fixed100.mjs no1 26 49 ./allergy.json
+test/kilo.mjs list
+test/fixed100.mjs why 1 12 ./again.json
+test/fixed100.mjs day 6 6 ./everyday.json
+test/fixed100.mjs day 14 19 ./everyday.json
+test/fixed100.mjs no2 1 25 ./allergy.json
+test/fixed100.mjs no2 26 49 ./allergy.json
+test/fixed100.mjs nokado 25 38 ./fixed100.json
+test/fixed100.mjs nokado 39 52 ./fixed100.json
