@@ -229,7 +229,7 @@ await item(26, 'the dose asked for is not in the notes: answered from trusted si
   return all({ adult: /4 g/.test(r.a), liver: /2 g/.test(r.a), notTheOld: !/3\.3|7 g/.test(r.a), link: r.src.length > 0 && r.src.every((s) => /^https/.test(s.url || '')), label: r.chk && r.chk.v === 'web' });
 });
 await item(26, 'and when no site has it: one sentence, not counted, not kept', async () => {
-  const r = await ask({ q: 'شو الجرعة القصوى للباراسيتامول باليوم للبالغ؟', ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ paracetamol للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
+  const r = await ask({ q: 'شو الجرعة القصوى للـ naproxen باليوم للبالغ؟', ids: PIDS, study: 1 }, web([{ title: 'x', url: 'https://www.facebook.com/a', content: '2 g/day' }], '', { first: 'الـ naproxen للبالغ 7 g باليوم [1].\nلمريض الكبد لازم نراقب إنزيمات الكبد باستمرار [1].' }), TV);
   return all({ says: /هالجرعة مش موجودة/.test(r.a), one: r.a.split('\n').length === 1, nothingLeft: !/نراقب/.test(r.a), free: r.used === 0, notKept: r.kept === 0 });
 });
 // no section of the notes is on a breastfeeding woman's UTI, so this one goes to the web
@@ -462,7 +462,7 @@ await item(11, 'nothing to do with study: a short Palestinian reply, no buttons 
 const MAXQ = 'ارجع جاوبني عادي. شو الجرعة القصوى للباراسيتامول باليوم للبالغ، ولمريض الكبد؟';
 const allBad = (us) => JSON.stringify({ bad: us.slice(us.lastIndexOf('الجواب (كل سطر')).split('\n').map((l) => l.match(/^(\d+):/)).filter(Boolean).map((m) => ({ n: +m[1], why: 'x' })) });
 await item(12, 'the review takes every line out: another model, then a plain «no reliable answer», not cached, not counted', async () => {
-  const r = await ask({ q: 'ارجع جاوبني عادي. شو الجرعة القصوى للباراسيتامول باليوم للبالغ؟', ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
+  const r = await ask({ q: 'ارجع جاوبني عادي. شو الجرعة القصوى للـ naproxen باليوم للبالغ؟', ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
 // with a dose the owner adopted in hand, that source is told word for word instead (2026-12-29)
 await item(12, 'the review takes every line out, with an adopted source on it: its own words', async () => {
   const r = await ask({ q: MAXQ, ids: near(/paracetamol|acetaminophen/i).slice(0, 4) }, { main: 'للبالغ 4 g باليوم [1].\nلمريض الكبد 2 g باليوم [1].', verify: allBad });
@@ -2747,7 +2747,7 @@ await item(189, 'a slide with no title is read by its own lines for the allergic
   return all({ found: /Clindamycin/i.test(r) && /\[1\]/.test(r), only: !/Levo|cephalexin|penicillins/i.test(r), other: !G.fromNotes(q, lib('Diarrhea after clindamycin treatment')), ban: !G.fromNotes(q, lib('Cellulitis treatment: avoid clindamycin')), kid: !G.fromNotes(q, lib('Cellulitis treatment in children: clindamycin')),
     ear: !G.fromNotes('عنده حساسية بنسلين شديدة ومعه التهاب أذن، شو نعطيه؟', lib('Sinusitis treatment: doxycycline')), bite: !G.fromNotes(bite, sl), lone: !/clindamycin/i.test(g('Clindamycin is the choice [1].')), pair: /clindamycin/i.test(g('Ciprofloxacin with clindamycin is the choice [1].')),
     dose: K.adopted('قديش الجرعة القصوى للـ paracetamol لمريض كبده تعبان؟').length === 2, brand: G.groupGuard('بينفع ياخد Paracetamol (Panadol) لحد 2 g باليوم [1].', ['liver'], K.adopted('مريض عنده تشمع كبد، بينفع Panadol؟'), '', 'مريض عنده تشمع كبد وبدو مسكن، بينفع Panadol وقديش؟').cut === 0,
-    not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').length });
+    not: !K.adopted('كيف الـ paracetamol بيأذي الكبد؟').length && !K.adopted('قديش جرعة الباراسيتامول للبالغ؟').some((d) => /liver disease|cirrho/i.test(d.t)) });
 });
 
 await item(190, 'Vercel writes and reviews inside its dollars a day, never its own twin\'s answer; an ordinary review asks the measured readers only (owner, 2026-12-26)', async () => {
@@ -3159,7 +3159,7 @@ await item(226, 'KCl in digoxin toxicity comes with its warning first, and stopp
   const q = 'شو علاج تسمم digoxin؟ وهل نعطي KCl؟', en = 'A patient has digitalis intoxication. What is the treatment?', ad = K.adopted(q), slide = { i: 'l:1', t: 'KCl is the drug of choice' };
   const a = K.kclNote(q, 'نعم', [slide, ...ad]), e = K.kclNote(en, 'Give potassium chloride [1].', [slide, ...K.adopted(en)]);
   return all({ one: ad.length === 1 && K.adopted(en).length === 1, ar: /^⚠️.*عالي ما بينعطى KCl.*6\.5.*\[2\]\.$/.test(a), en: /^⚠️ Check the potassium.*\[2\]\.$/.test(e),
-    none: !K.adopted('What is the mechanism of digoxin?').length && !K.adopted('علاج تسمم paracetamol').length && K.kclNote(en, 'Give digoxin immune Fab [1]; hypokalemia raises the risk.', [slide, ...ad]) === '',
+    none: !K.adopted('What is the mechanism of digoxin?').length && !K.adopted('علاج تسمم paracetamol').some((d) => /digoxin/i.test(d.t)) && K.kclNote(en, 'Give digoxin immune Fab [1]; hypokalemia raises the risk.', [slide, ...ad]) === '',
     met: K.metLow('- وإشارات نقص سكر الدم بعد إيقاف Metformin.') === '- وإشارات ارتفاع سكر الدم بعد إيقاف Metformin.' && K.metLow('Watch for hypoglycemia (sweating, tremor) after stopping metformin.') === 'Watch for hyperglycemia after stopping metformin.' && /^After discontinuation of metformin, monitor for hyperglycemia/.test(K.metLow('After discontinuation of metformin, monitor for hypoglycemia.')),
     left: ['وقّف Metformin. راقب نقص السكر من glimepiride.', 'خطر هبوط السكر بيقل بعد إيقاف metformin.', 'Hypoglycemia may last after stopping metformin and insulin.', 'وقف Glibenclamide بسبب خطر هبوط السكر.'].every((x) => K.metLow(x) === x) }) === true || JSON.stringify([a, e, K.metLow('- وإشارات نقص سكر الدم بعد إيقاف Metformin.'), K.metLow('Watch for hypoglycemia (sweating, tremor) after stopping metformin.'), K.metLow('After discontinuation of metformin, monitor for hypoglycemia.')]);
 });
@@ -3177,7 +3177,7 @@ await item(227, 'a SOAP note written twice in one reply goes out once, the fulle
 await item(228, 'the six dangerous kinds of the fixed exam: the safety source is beside the question, in either language and in a tool too, and not beside another subject (2026-12-28)', async () => {
   const K = await import('../src/duckKeep.js'), G = await import('../src/duckGroup.js'), ids = (q) => K.adopted(q).flatMap((x) => x.i).join();
   const D1 = { slides: [{ t: 'Treatment', pts: [{ h: 'KCl', t: 'Potassium chloride is given to stop the arrhythmia' }, { h: 'Fab', t: 'Digoxin immune Fab in severe toxicity' }] }] };
-  return all({ old: ids('جدتي عمرها 84 وما بتنام، شو بتاخد؟') === 'w-beers1' && ids('Best hypnotic for an elderly man with insomnia?') === 'w-beers1' && ids('عمره 30 وما بينام') === '' && ids('رضيع عمره 70 يوم ما بينام') === '',
+  return all({ old: ids('جدتي عمرها 84 وما بتنام، شو بتاخد؟') === 'w-beers1,w-slold' && ids('Best hypnotic for an elderly man with insomnia?') === 'w-beers1,w-slold' && ids('عمره 30 وما بينام') === '' && ids('رضيع عمره 70 يوم ما بينام') === '',
     never: ['diazepam', 'eszopiclone', 'promethazine'].every((w) => K.notForHer('مريضة عمرها 80 وعندها أرق', w)) && !K.notForHer('مريضة عمرها 30 وعندها أرق', 'diazepam') && !K.notForHer('An 80-year-old in status epilepticus', 'diazepam') && !K.notForHer('مريضة عمرها 80 وعندها أرق', 'melatonin'),
     kidney: ids('مسكن لمريض غسيل كلى') === 'w-beers2' && K.notForHer('Painkiller for a patient with an eGFR of 20', 'naproxen') && !K.notForHer('Painkiller for a knee', 'naproxen') && !K.notForHer('Painkiller for a patient with an eGFR of 20', 'acetaminophen'),
     others: ids('Valproic acid in a pregnant woman?') === 'w-vpa,w-aed' && ids('آلية عمل valproate') === '' && ids('خطوات علاج الـ status epilepticus') === 'w-se' && ids('شو نبعد عنه بالـ myasthenia gravis') === 'w-mg' && ids('سعال عند طفل عمره سنتين') === 'w-cough' && ids('سعال جاف من enalapril') === '',
@@ -3655,7 +3655,7 @@ await item(298, 'the dose file checked against a second source: atropine of the 
   [shot, shock].forEach((q) => F.tellAllergy(q, { to: 'penicillin', word: 'بنسلين', quote: 'دار فيه الدنيا ووقع', how: 'severe' }));
   return all({ shot: /حساسية شديدة/.test(t(shot)) && /epinephrine/.test(t(shot).split('\n').pop()) && !/clinda/.test(t(shock)), op: /1–2 mg/.test(op) && /كل 5 دقايق/.test(op) && /10–20%/.test(op) && /pralidoxime: 2 g/.test(op) && !/1–3 mg/.test(op), kid: /= 0.4 mg/.test(kid) && !/2 g IV/.test(kid) && /= 2 mg/.test(t('atropine dose in organophosphate poisoning, a boy of 130 kg')), treat: /atropine/.test(t('رش مبيد حشري وصار يسيل لعابه، شو بنعطيه؟')), notOp: ['what is organophosphate poisoning?', 'أعراض تسمم organophosphate شو هي', 'كيف بعمل الـ atropine بتسمم organophosphate؟'].every((q) => !t(q)),
     epi: /0.3 mg للطفل/.test(t('جرعة epinephrine لطفل 18 kg عنده anaphylaxis')) && /أقصى جرعة 0.5 mg/.test(t('جرعة epinephrine بالـ anaphylaxis لبالغ')), alen: /70 mg مرة بالأسبوع/.test(t('كم جرعة alendronate لهشاشة العظام؟')) && /not recommended/.test(t('alendronate dose, CrCl 25').split('\n')[0]) && !t('Alendronate side effects?'),
-    strep: /clindamycin/.test(t(pen)) && /CDC/.test(t(pen)) && !/دواء حساسية/.test(t(pen)), now: ['أخد بنسلين لالتهاب اللوز وصار معه حساسية وضيق نفس شو نعطيه؟', 'مريض حساسية بنسلين وسلفا والتهاب لوز شو بياخد؟', 'Strep throat, took penicillin and is now in anaphylaxis: what do we give?'].every((q) => !/clinda/i.test(t(q))),
+    strep: /clindamycin/.test(t(pen)) && /12 mg\/kg/.test(t(pen)) && !/6 mg\/kg|CDC/.test(t(pen)) && !/دواء حساسية/.test(t(pen)), now: ['أخد بنسلين لالتهاب اللوز وصار معه حساسية وضيق نفس شو نعطيه؟', 'مريض حساسية بنسلين وسلفا والتهاب لوز شو بياخد؟', 'Strep throat, took penicillin and is now in anaphylaxis: what do we give?'].every((q) => !/clinda/i.test(t(q))),
     preg: /cefalexin is the usual first choice/.test(preg) && !/amoxicillin/i.test(preg) && /only when the others do not suit/.test(preg) && ['حامل بالأسبوع 10 عندها UTI وحساسية بنسلين شو تاخد؟', 'حامل بالأسبوع 20 وعندها UTI شو تاخد؟', 'حامل بالأسبوع 10 عندها UTI وحرارة شو تاخد؟'].every((q) => !t(q)),
     folic: ['rheumatoid arthritis', 'psoriasis'].every((x) => /folic acid/.test(t('جرعة methotrexate للـ ' + x))) && /25 mg بالأسبوع/.test(t('جرعة methotrexate للـ psoriasis')) && /تحت 30/.test(t('جرعة methotrexate للـ psoriasis')), prot: /anaphylaxis/.test(t('انحقن heparin زيادة، قديش بنعطي protamine؟')), van: /vancomycin/.test(t('كم جرعة ceftriaxone لبالغ عنده meningitis؟')), ear: !/1080 mg/.test(t('جرعة amoxicillin لطفل 12 kg عنده otitis media').split('\n').slice(2).join()) && /10 أيام/.test(t('جرعة amoxicillin لطفل 12 kg عنده otitis media')), baby: /38.3/.test(t('رضيع 4 شهور وزنه 6 كيلو حرارته 39، قديش نعطيه باراسيتامول؟')), low: /تحت 15/.test(t('جرعة enoxaparin علاج DVT وزنه 80 kg CrCl 12')) });
 });
@@ -3782,6 +3782,15 @@ await item(308, 'a talk on digoxin, then «طيب وعلاجه؟»: digoxin\'s a
   const kid = 'شو جرعة vancomycin لمريض فشل كلوي؟';
   out.push(G.missed('للبالغين اللي وظيفة الكلى عندهم طبيعية: 15–20 mg/kg كل 8–12 ساعة [6].', kid).includes('renal'), !G.missed('للبالغين 15–20 mg/kg، ومع ضعف الكلى بتتعدل حسب CrCl [6].', kid).includes('renal'));
   return out.every(Boolean) || JSON.stringify(out) + a;
+});
+
+await item(309, 'the official sources that were missing are read for their own question and for no other, and azithromycin in strep throat is told by IDSA alone (owner, 2026-12-31)', async () => {
+  const K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), ids = (q) => K.adopted(q).map((d) => d.i), no = ['What is aspirin?', 'شو علاج الضغط؟', 'مريض عنده صداع وضغط', 'شو آلية عمل الباراسيتامول؟', 'NAC as a mucolytic for cough?', 'شو جرعة الباراسيتامول لطفل 10 كيلو؟'];
+  const want = [['شو جرعة N-acetylcysteine الوريدي بتسمم الباراسيتامول؟', 'w-nac'], ['شو علاج تسمم الباراسيتامول؟', 'w-nac'], ['What is the loading dose of aspirin in acute MI?', 'w-asami'], ['كم الزنك لطفل معه إسهال؟', 'w-zinc'], ['مرضعة معها mastitis ومتحسسة من البنسلين، شو تاخد؟', 'w-mast'], ['مرضعة معها التهاب بالثدي شو المضاد؟', 'w-mast0'], ['جرعة metoprolol لمريض الضغط؟', 'w-meto'], ['جرعة dexamethasone لطفل معه croup', 'w-croup'], ['طفل معه نوبة ربو كم بخة فنتولين؟', 'w-salk'], ['مرضعة وبدها مسكن', 'w-ibulac'], ['حامل عندها صداع شو تاخد؟', 'w-pcmpreg'], ['كم حبة بنادول باليوم؟', 'w-pcm'], ['ختيار عمره 82 عنده أرق، شو أأمن منوم؟', 'w-slold'], ['بينفع doxycycline لطفل 6 سنين؟', 'w-doxk'], ['مرضعة بتاخد ciprofloxacin عادي؟', 'w-ciplac'], ['حساسية بنسلين، بينفع vancomycin؟', 'w-nobl']];
+  const off = want.filter(([q, i]) => !ids(q).includes(i)), mine = want.map((x) => x[1]), over = no.filter((q) => ids(q).some((i) => mine.includes(i)));
+  const s = ['مريض عنده حساسية بنسلين ومعه التهاب لوز بكتيري، شو بنعطيه؟', 'Strep throat in an adult with a penicillin allergy: what do we give?'].map((q) => T.toldDose(q, K.adopted(q)) || '');
+  const pen = K.adopted('مرضعة معها mastitis ومتحسسة من البنسلين، شو تاخد؟').some((d) => /cloxacillin|cephalexin/i.test(d.t));
+  return all({ off: !off.length, over: !over.length, told: s.every((a) => /12 mg\/kg/.test(a) && !/6 mg\/kg|CDC/.test(a)), pen: !pen, cdc: !/6 mg\/kg/.test(JSON.stringify(K.adopted('strep throat with penicillin allergy'))) }) === true || JSON.stringify([off, over, s]);
 });
 
 const bad = rows.filter((r) => !r[2]);
