@@ -2244,7 +2244,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v132|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v133|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2279,8 +2279,12 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (sting) return [200, { a: sting, by: 'duck', src: [], chk: { v: 'none', lines: [], nums: [] }, cached: false, left, ms: { find: Date.now() - now } }];
   // «where is the explanation of emulsions on the site?»: its own page, by code. The writer said the site had none (everyday round, 2026-12-31)
   if (plainQ(mode) && !page.length && !file && !img && WHERE_Q.test(ar1(q))) {
-    const ws = (`${q} ${mean}`.toLowerCase().match(/[a-z]{5,}|[\u0600-\u06FF]{4,}/g) || []).filter((w) => !WHERE_W.test(ar1(w))), at = secs.findIndex((d) => /^\/\w/.test(d.r || '') && ws.some((w) => `${d.h} ${d.en || ''} ${d.c} ${d.ce || ''}`.toLowerCase().includes(w.replace(/s$/, ''))));
-    if (at >= 0) { const d = secs[at], out = { a: en ? `It is in ${d.s}, chapter «${d.ce || d.c}» [1]. Open it from the source under this answer.` : `شرحه بـ ${d.s}، فصل «${d.c}» [1]. افتحه من المصدر تحت الجواب.`, by: 'duck', src: srcOf([d]), chk: { v: 'site', lines: ['ok'], nums: [] } }; return [200, { ...out, cached: false, left, ms: { find: Date.now() - now } }]; }
+    // the page's own word search too: whoever picks the passages leaves out all of them, since none «answers» where it is. The section with most of the words,
+    // and with a chapter to name, first
+    const ws = (`${q} ${mean}`.toLowerCase().match(/[a-z]{4,}|[\u0600-\u06FF]{4,}/g) || []).filter((w) => !WHERE_W.test(ar1(w))).map((w) => w.replace(/s$/, ''));
+    const all = [...(await sectionsOf(env, origin, (Array.isArray(body.ids) ? body.ids : []).filter((x) => Number.isInteger(x) && x >= 0).slice(0, 8))), ...secs], hits = (d) => ws.filter((w) => `${d.h} ${d.en || ''} ${d.c} ${d.ce || ''}`.toLowerCase().includes(w)).length;
+    const d = all.filter((x) => /^\/\w/.test(x.r || '') && x.c && hits(x)).sort((x, y) => hits(y) - hits(x))[0];
+    if (d) { const out = { a: en ? `It is in ${d.s}, chapter «${d.ce || d.c}» [1]. Open it from the source under this answer.` : `شرحه بـ ${d.s}، فصل «${d.c}» [1]. افتحه من المصدر تحت الجواب.`, by: 'duck', src: srcOf([d]), chk: { v: 'site', lines: ['ok'], nums: [] } }; return [200, { ...out, cached: false, left, ms: { find: Date.now() - now } }]; }
   }
   if (told) {
     const out = toldOut(ad, told);
@@ -2630,7 +2634,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // the review or the second writing may have put the answer in
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     // what to keep away from, and nothing to give in the notes or on trusted sites: said
-    if (pick && !done && !page.length && !tableSays && tr.a && !names(tr.a, qx) && !tr.a.includes(noAlt(qx))) { const lc = lineCheck(tr.a + '\n' + noAlt(qx), src2 || secs, '', isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; }
+    if (pick && !done && !page.length && !tableSays && optionsOf(q).length < 3 && tr.a && !names(tr.a, qx) && !tr.a.includes(noAlt(qx))) { const lc = lineCheck(tr.a + '\n' + noAlt(qx), src2 || secs, '', isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; }
     // a case: every drug he takes has its decision and a critical value its step, by another provider once, else said in code (duckSoap.js)
     if (mode === 'soap') {
       const n = (a) => { const m = soapMiss(q, a); return m.meds.length + m.vals.length + m.heads.length; }, was = tidyRefs(raw);

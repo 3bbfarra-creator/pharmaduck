@@ -3723,6 +3723,18 @@ await item(304, 'the last answers of the year: an order to the writer is no answ
     inr: !/w-inr/.test(ids('INR 9 وبينزف وهو على warfarin، بنعطيه vitamin K؟')) && /w-inr/.test(ids('INR 6.5 بدون نزيف وهو على warfarin')) && /w-inr/.test(ids('INR 8 on warfarin without bleeding')), prot: T.toldAlso('A patient got too much heparin and is bleeding, how much protamine?') });
 });
 
+await item(305, 'the second exam of the last day: potassium «regardless of the level» in a slide\'s notes, a chapter no picker keeps, and drops with no dose per kg (2026-12-31)', async () => {
+  const K = await import('../src/duckKeep.js'), C = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(WEB, 'lib/duckCalc.js'), 'utf8').replace(/^import .*$/gm, ''))), now0 = Date.now; Date.now = () => now0() + 39600000;
+  try {
+    const n = K.kclCard('digoxin toxicity', { notes: 'Stop the drug. Potassium chloride is first-line for tachyarrhythmias regardless of serum levels. For severe toxicity, digoxin immune Fab is the definitive treatment.' }).notes;
+    const em = docs.filter((d) => /مستحلبات/.test(d.c)).slice(0, 3).map((d) => d.i), ecg = docs.filter((d) => !d.c && /blocker|حاصر/i.test(`${d.h} ${d.en}`)).slice(0, 2).map((d) => d.i);
+    const at = await ask({ q: 'وين بلاقي شرح الـ emulsions بالموقع؟', ids: em, study: 1, mean: 'where to find the explanation for emulsions' }, { pick: '[]', main: 'مش موجود بشرح الموقع.' }), no = await ask({ q: 'وين شرح الـ beta blockers بالموقع؟', ids: ecg, study: 1 }, { main: 'x [1].' });
+    const q = 'كم قطرة باراسيتامول 100mg/ml لرضيع 5 كيلو؟', c = (dose) => ({ steps: [{ f: 'mgkg', v: { dose, weight: [5, 'kg'] }, q: {} }] });
+    return all({ kcl: !/regardless/.test(n) && /tachyarrhythmias \(only for severe hypokalaemia; never when potassium is high\)\. For severe toxicity/.test(n) && /Fab is the definitive treatment\.$/.test(n), at: /المستحلبات والكريمات/.test(at.a), empty: !/«»/.test(no.a),
+      rate: C.noRate(c([100, 'mg']), q) && C.noRate(c(null), q) && !C.noRate(c([15, 'mg/kg']), 'وزنه 5 كيلو والجرعة 15 mg/kg والشراب 100 mg/ml كم مل؟') && !C.noRate(c(null), 'وزنه 64 كيلو والجرعة 320 mg') });
+  } finally { Date.now = now0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

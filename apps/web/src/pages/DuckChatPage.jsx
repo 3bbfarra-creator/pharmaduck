@@ -21,7 +21,7 @@ import { propAsk, newProp, assemble } from '@/lib/duckProp';
 import { toolAsk, isSum, calcNext, briefAsk, hasText, TEXT, OFF, stopped, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
-import { parseCalc, calcText, usesNew, madeUp } from '@/lib/duckCalc';
+import { parseCalc, calcText, usesNew, madeUp, noRate } from '@/lib/duckCalc';
 import DuckPaper, { PaperBtn, InfoFields, DesignChips } from '@/components/DuckPaper.jsx';
 import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
@@ -368,10 +368,10 @@ export default function DuckChatPage() {
         { live: (x) => { drafted = !!x; setDraft(x); }, stage: setStage, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report', 'brief'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
-        const c = parseCalc(r.a);
-        if (c && !c.none && !madeUp(c, text) && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
+        const c = parseCalc(r.a), dose = !!c && !c.none && noRate(c, text);
+        if (c && !c.none && !dose && !madeUp(c, text) && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
         // no number in the message: it was a plain question, answered as one
-        const md = /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
+        const md = !dose && /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
         const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
         reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
       } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.structures ? { structures: r.structures, ...(r.chem ? { chem: 1 } : {}) } : {}), ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...read, ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.pv && r.pv.best && twIsDev() ? { via: r.pv.best } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };

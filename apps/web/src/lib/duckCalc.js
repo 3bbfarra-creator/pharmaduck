@@ -377,6 +377,9 @@ export function calcText(c0, q) {
 // a dose or a concentration that the question never says is not worked out: «طب لو وزنه 80؟» alone took aspirin's toxic 500 mg/kg out of a passage and
 // showed «40000 mg» (his trial, 2026-12-30). Every other value (a weight, a time) is still marked on the card
 export const madeUp = (c, q) => (c.steps || []).some((s) => ['dose', 'total', 'conc', 'cp', 'css', 'cl', 'vd', 'c0'].some((k) => { const v = (s.v || {})[k]; return v != null && !(typeof v === 'object' && !Array.isArray(v)) && Number.isFinite(num(v)) && !inQuestion(q, v, null, k); }));
+// «how many drops of paracetamol 100 mg/mL for a 5 kg infant?»: the dose per kg is what he asks for, and the card came back empty (second exam, 2026-12-31):
+// it is a question on a dose, answered from the sources
+export const noRate = (c, q) => /mg\s*\/\s*m\s*l|ملغ?\s*(?:\/|لكل)\s*مل/i.test(digits(q)) && !/\/\s*kg|per kg|لكل كي?لو|\/\s*كي?لو|\/\s*كغ/i.test(q) && (c.steps || []).some((s) => s.f === 'mgkg' && !(Array.isArray((s.v || {}).dose) && /kg/i.test(String(s.v.dose[1]))));
 // does the sum use a value the new message gives? (calcNext: the old weight worked out again is not the answer)
 export const usesNew = (c, msg) => { const l = Array.from(digits(msg).matchAll(/\d+(?:\.\d+)?/g)).map((m) => +m[0]); return !l.length || (c.steps || []).some((s) => Object.values(s.v || {}).some((v) => (Array.isArray(v) ? v : [v]).some((x) => typeof x === 'number' && l.some((y) => Math.abs(x - y) < 1e-9)))); };
 export function compute(c) {
