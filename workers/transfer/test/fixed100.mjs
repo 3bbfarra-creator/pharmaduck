@@ -1,6 +1,7 @@
 // Quack's fixed exam (owner, 2026-12-28): the 100 messages of fixed100.json, typed one after another in the real chat page against the test
 // worker, each by a new visitor. Kept answers are not met (`fresh`). It only collects: each answer is read against its key by hand.
 //   VITE_TEST_SITE=1 VITE_TRANSFER_URL=https://transfer.test npx vite --port 3111     (in apps/web)
+//   a folder named «why…» prints each reply as it was before the checks, and from what
 //   node test/fixed100.mjs <folder for the answers> [from] [to] [another list, ./sums.json]     a message already answered there is skipped, so a stopped run carries on
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -23,7 +24,8 @@ for (let n = +from; n <= Math.min(+to, Q.length); n++) {
     if (/^\/duck\//.test(u.pathname) && body) body = JSON.stringify({ ...JSON.parse(body), tk: 1 });   // a guest has no questions (2026-12-29)
     try {
       const x = await fetch(BASE + u.pathname + u.search, { method: q.method(), headers: { origin: 'https://test.pharmaduck.com', 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(120000) }), text = await x.text();
-      if (/\/duck\/(?:ask|route)$/.test(u.pathname)) { let o = {}; try { o = JSON.parse(text.trim().split('\n').pop()); o = o.r || o; } catch { /* not JSON */ } log.push({ p: u.pathname.slice(6), mode: JSON.parse(body).mode, st: x.status, ms: Date.now() - t, by: o.by, err: o.error, why: o.why, do: (o.steps || []).map((s) => s.do) }); }
+      if (/\/duck\/(?:ask|route)$/.test(u.pathname)) { let o = {}; try { o = JSON.parse(text.trim().split('\n').pop()); o = o.r || o; } catch { /* not JSON */ } if (process.env.WHY || /why/.test(dir)) console.log(`@@ ${n} ${u.pathname} ${JSON.stringify({ q: JSON.parse(body).q, by: o.by, steps: o.steps, why: o.why, raw: o.raw, src: (o.src || []).map((x) => x.u || x.url || x.h), saw: (o.saw || []).map((x) => ({ ...x, secs: (x.secs || []).map(([h, t]) => [h, String(t).slice(0, 1600)]) })) })}`);
+        log.push({ p: u.pathname.slice(6), mode: JSON.parse(body).mode, st: x.status, ms: Date.now() - t, by: o.by, err: o.error, why: o.why, do: (o.steps || []).map((s) => s.do) }); }
       await r.fulfill({ status: x.status, headers: { ...CORS, 'content-type': x.headers.get('content-type') || 'application/json' }, body: text }).catch(() => {});
     } catch (e) { log.push({ p: u.pathname, err: e.message }); await r.abort().catch(() => {}); }
   });

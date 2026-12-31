@@ -1,4 +1,3 @@
-test/fixed100.mjs out 1 25
-test/fixed100.mjs out 26 50
-test/fixed100.mjs out 51 75
-test/fixed100.mjs out 76 100
+test/fixed100.mjs why 1 4 ./again.json
+test/fixed100.mjs why 5 8 ./again.json
+test/fixed100.mjs why 9 11 ./again.json
