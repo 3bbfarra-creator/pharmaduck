@@ -100,7 +100,7 @@ export default function QuackEgg() {
   const x = TEXT[language === 'en' ? 'en' : 'ar'], T = (k) => genderText(x[k], gender);
   const tap = () => {
     play(art.current, [0, -7, 6, -4, 3, 0].map((d) => ({ transform: `rotate(${d}deg)` })), 520);
-    if (PEEK) setPeek((p) => (p + 1 >= STAGES.length ? -1 : p + 1));
+    if (PEEK) setPeek(st === 'wait' ? -1 : STAGES.indexOf(st) + 1);
   };
   return (
     <section className="pd-egg fd" aria-label={x.egg}>
