@@ -4,7 +4,7 @@ import { countQ } from '@/lib/duckTools';
 import { TriangleAlert, FlaskConical, LoaderCircle, LogIn, Search, ShieldCheck, ShieldAlert, ShieldX, ExternalLink, Check, Plus, Settings2, BookOpen, ChevronDown, ChevronUp, Sparkles, RotateCcw, PenLine, FileDown, FileText, Eye, EyeOff } from 'lucide-react';
 import { askDuck, nap } from '@/lib/duck';
 import DuckWait from '@/components/DuckWait.jsx';
-import { DESIGNS, MIN_STUDIES, LOW_STUDIES, titleQ, titlesOf, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
+import { DESIGNS, MIN_STUDIES, LOW_STUDIES, titleQ, titlesOf, titleIn, jsonOf, signedIn, checkTitles, findStudies, getStudy, scholarUrl, googleUrl, studyUrl, byline,
   writeSetup, jobsOf, stagesOf, writeCost, jobQ, jobOf, jobOpt, jobDone, timelineOf, assemble, overClaims, coverOf, headsOf,
   rqOf, gradeOf, byGrade, sortFound, picksOk, wideOf, warnsOf, HOLD } from '@/lib/duckProp';
 import { freshDes } from '@/lib/duckDesigns';
@@ -93,7 +93,7 @@ export default function DuckProp({ d, set, busy, setBusy, route, t, en, onSignIn
   const toggle = (k) => up((x) => ({ pick: x.pick.includes(k) ? x.pick.filter((y) => y !== k) : [...x.pick, k] }));
 
   const head = (
-    <p className="pd-dkc-plan-h"><FlaskConical size={18} aria-hidden="true" /><span><b dir="auto">{d.title || d.topic || T('title')}</b><small>{T('title')}</small></span></p>
+    <p className="pd-dkc-plan-h"><FlaskConical size={18} aria-hidden="true" /><span><b dir="auto">{titleIn(d) || d.topic || T('title')}</b><small>{T('title')}</small></span></p>
   );
   const errBox = err && (
     <div className="pd-dkd-err">

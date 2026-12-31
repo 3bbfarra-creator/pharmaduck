@@ -80,7 +80,9 @@ ADOPTED.push(
 const PMC = (n) => `https://pmc.ncbi.nlm.nih.gov/articles/PMC${n}/`;
 const opPoison = has(/organophosph|nerve agent|parathion|malathion|chlorpyrifos|مبيد\S* (?:حشر|فوسفور)|فوسفور\S* (?:ال)?عضوي/i);
 const lowSugar = (q) => /hypoglyc|low (?:blood )?sugar|هبوط (?:ال)?سكر|سكر\S* (?:نازل|واطي|نزل)|نزل سكر/i.test(ar(q)) || criticalOf(q).some((v) => v.n === 'glucose' && +v.v < 70);
-const highInr = (q) => criticalOf(q).some((v) => v.n === 'INR');
+// «INR 9 and he bleeds» got the line for who does not bleed on top: no vitamin K, over an answer that gives it (2026-12-31)
+const BLEEDS = /نزيف|نزف|ي?نزف|bleed|h[ae]*morrhag/i, NO_BLEED = /(?:بدون|بلا|من غير|ما (?:في|عنده|معه)(?: اي)?|مافي|مش)\s*(?:ي?ب?ي?)?نزي?ف|\b(?:no|not|without|any)\s+(?:active\s+|signs? of\s+)?bleed/i;
+const highInr = (q) => criticalOf(q).some((v) => v.n === 'INR') && !(BLEEDS.test(ar(q)) && !NO_BLEED.test(ar(q)));
 ADOPTED.push(
   { when: has(/otitis media|\baom\b|التهاب (?:ال)?[اذ]ذ[نا]/i), secs: [{ i: 'w-aom', k: 'web', s: 'Italian Journal of Pediatrics 2025 (consensus)', url: PMC(11844117), h: 'Acute otitis media in children: amoxicillin dose', t: 'Acute otitis media in children: amoxicillin is the first choice, at 80–90 mg/kg/day in three doses (uncomplicated, with no risk factor for resistance or recurrence). Two doses a day may be considered to improve compliance.\nAcute otitis media in children, high-risk or severe: amoxicillin or amoxicillin-clavulanate for 7–10 days.' },
     { i: 'w-aom2', k: 'web', s: 'American Family Physician 2019 (after the AAP guideline)', url: 'https://www.aafp.org/pubs/afp/issues/2019/0915/p350.html', h: 'Acute otitis media in children: amoxicillin and duration', t: 'Acute otitis media in children: high-dose amoxicillin, 80 to 90 mg/kg per day in two divided doses, is first line.\nDuration: 10 days under 2 years or with severe symptoms; 5 to 7 days from 2 years without severe symptoms.\nAmoxicillin-clavulanate when amoxicillin was taken in the last 30 days.' }] },

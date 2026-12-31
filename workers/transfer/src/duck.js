@@ -45,7 +45,7 @@ import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, asksWhat, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
-import { toldDose, toldAlso, scorpion, callNow } from './duckTold.js';
+import { toldDose, toldAlso, scorpion, callNow, anaFirst } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, found as drugsIn, isAllergen, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -1774,7 +1774,9 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
-    if (!inner && r && r[0] === 200 && path === '/duck/ask' && r[1].a && body && !body.mode) { const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
+    if (!inner && r && r[0] === 200 && path === '/duck/ask' && r[1].a && body && !body.mode) {
+      const f = anaFirst(String(body.q || ''), r[1].a); if (f) r = [200, { ...r[1], a: `${f}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }];
+      const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
@@ -2242,7 +2244,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v131|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v132|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

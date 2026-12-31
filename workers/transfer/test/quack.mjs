@@ -3708,6 +3708,21 @@ await item(302, 'the last round of the year: an answer that lost its first line,
   } finally { Date.now = now0; }
 });
 
+await item(303, 'an English proposal has its title in English (2026-12-31)', async () => {
+  const j = { titles: [{ t: 'أنماط صرف المضادات الحيوية في غزة', en: 'Antibiotic requests in Gaza' }] }, d = { title: 'أنماط صرف المضادات الحيوية في غزة', titleEn: 'Antibiotic requests in Gaza' };
+  return all({ made: PP.titlesOf(j, { lang: 'en', design: 'survey' }).titles[0].t === 'Antibiotic requests in Gaza', ar: PP.titlesOf(j, { lang: 'ar', design: 'survey' }).titles[0].t === d.title,
+    file: PP.titleIn({ ...d, lang: 'en' }) === d.titleEn && PP.titleIn({ ...d, lang: 'ar' }) === d.title && PP.titleIn({ lang: 'en', title: 'My own title' }) === 'My own title' });
+});
+
+await item(304, 'the last answers of the year: an order to the writer is no answer, nor is «but note…» alone, a wheeze after latex is anaphylaxis first, and who bleeds gets no line for who does not (2026-12-31)', async () => {
+  const T = await import('../src/duckTold.js'), R = await import('../src/duckTrust.js'), K = await import('../src/duckKeep.js'), was = 'الـ celecoxib ما فيه مشكلة مع الـ sulfa allergy.\nبس انتبه: إله محاذير تانية بالكبد والكلى والقلب.', q = 'مريض عنده حساسية sulfa، بينفع ياخد celecoxib؟';
+  const ids = (x) => K.adopted(x).map((d) => d.i).join(), l = 'طفل اتحسس من الـ latex وصار يزيّق، شو جرعة salbutamol؟';
+  return all({ order: R.hollow('الجواب يجب أن يرد على السؤال مباشرة: هل يعطى paracetamol لطفل حرارته 39.5، مع ذكر الجرعات', 'أعطيه paracetamol.', q) && !R.hollow('الجواب لازم يكون 5 mg/kg للطفل', 'الجواب لازم يكون 5 mg/kg للطفل حسب وزنه وعمره', q),
+    but: R.hollow('بس انتبه: إله محاذير تانية بالكبد والكلى والقلب.', was, q) && !R.hollow('بس إذا وزنه فوق 40 كيلو بينفع ياخده.', was, q) && !R.hollow(was, was, q),
+    ana: /epinephrine/.test(T.anaFirst(l, 'salbutamol syrup')) && !T.anaFirst(l, 'epinephrine IM') && !T.anaFirst('طفل عنده حساسية صدر وبيزيّق، جرعة salbutamol؟', 'x') && !T.anaFirst('طفل عنده asthma attack وما بيقدر يتنفس، كم بخة salbutamol؟', 'x') && !T.anaFirst('ليش الـ ACE inhibitors بتعمل كحة؟', 'x'),
+    inr: !/w-inr/.test(ids('INR 9 وبينزف وهو على warfarin، بنعطيه vitamin K؟')) && /w-inr/.test(ids('INR 6.5 بدون نزيف وهو على warfarin')) && /w-inr/.test(ids('INR 8 on warfarin without bleeding')), prot: T.toldAlso('A patient got too much heparin and is bleeding, how much protamine?') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

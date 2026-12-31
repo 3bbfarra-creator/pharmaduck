@@ -106,11 +106,15 @@ export function jsonOf(a) {
   try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1').replace(/[\u201C\u201D]/g, '"')); } catch { return null; }
 }
 const str = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+// the title in the file's own language: an English proposal went out with its title in Arabic (tools trial, 2026-12-31): the model gave the titles in both,
+// or he chose the title and then changed the language
+const AR = /[\u0600-\u06FF]/;
+export const titleIn = (d) => (d.lang !== 'ar' && AR.test(d.title || '') && d.titleEn && !AR.test(d.titleEn) ? d.titleEn : d.title);
 export function titlesOf(j, d = {}) {
   if (!j || !Array.isArray(j.titles)) return null;
   const plain = (x) => x.replace(/\b(p)atron(s?)\b/gi, (_, c, e) => (c === 'P' ? 'Customer' : 'customer') + e);
   let titles = j.titles.map((x) => (typeof x === 'string' ? { t: str(x, 300), en: str(x, 300) } : { t: str(x && x.t, 300), en: str(x && (x.en || x.t), 300), ...(x && x.q && typeof x.q === 'object' && x.q.en ? { q: { en: str(x.q.en, 400), ar: str(x.q.ar, 400) } } : {}) }))
-    .filter((x) => x.t && x.en).map((x) => ({ ...x, t: plain(x.t), en: plain(x.en) })).map((x) => (d.design !== 'retro' && /20\d\d/.test(`${d.topic || ''} ${d.place || ''}`) ? x : { ...x, t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') })).slice(0, 6);
+    .filter((x) => x.t && x.en).map((x) => (d.lang === 'en' && AR.test(x.t) && !AR.test(x.en) ? { ...x, t: x.en } : x)).map((x) => ({ ...x, t: plain(x.t), en: plain(x.en) })).map((x) => (d.design !== 'retro' && /20\d\d/.test(`${d.topic || ''} ${d.place || ''}`) ? x : { ...x, t: x.t.replace(YEARS, ''), en: x.en.replace(YEARS, '') })).slice(0, 6);
   // the same title in other words is not another choice: what is left of each beside the words all of them have
   const own = titles.map((x) => new Set((x.en.toLowerCase().match(/[a-z][a-z-]{3,}/g) || []).map((w) => w.slice(0, 7)))), shared = titles.length > 2 ? new Set([...own[0]].filter((w) => own.every((o) => o.has(w)))) : new Set();
   const twin = (k) => own.slice(0, k).some((o, i) => { if (i === k) return false; const x = [...own[k]].filter((w) => !shared.has(w)), y = [...o].filter((w) => !shared.has(w)); return x.filter((w) => y.includes(w)).length >= 0.75 * Math.max(1, Math.min(x.length, y.length)); });
@@ -857,7 +861,7 @@ export function assemble(d) {
     return out.length ? `[${Array.from(new Set(out)).sort((x, y) => x - y).join(', ')}]` : '';
   });
   const refs = order.map((st, k) => `${k + 1}. ${vancouver(st)}`).join('\n');
-  return { title: d.title, body: body + (refs ? `\n\n## ${h.refs}\n\n${refs}` : ''), cited: order.length };
+  return { title: titleIn(d), body: body + (refs ? `\n\n## ${h.refs}\n\n${refs}` : ''), cited: order.length };
 }
 // the cover lines under the title
 export const coverOf = (d) => coverLines(writeSetup(d), d.lang === 'ar');

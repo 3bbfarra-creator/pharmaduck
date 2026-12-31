@@ -257,10 +257,15 @@ export const coreOf = (a, isNote = () => false) => String(a || '').split('\n').f
 export const blank = (a, isNote) => !coreOf(a, isNote);
 // does an answer still answer, after the review took lines out of it? (was: before it)
 const QTY_Q = /قديش|(?:^|\s)كم(?:\s|$)|جرع|القصوى|الحد الاعلى|تركيز|نص عمر|how (?:much|many|often|long)|dose|dosing|maximum|half[- ]?life/i;
+const BUT = /^[\s\-•*]*(?:بس|لكن|ولكن|بالمقابل|but|however)(?=[\s,،])(?!\s+(?:إذا|اذا|if|when))/i;
 const HANGS = /^[\s\-•*\d.)]*(?:و?ب?(?:هذا|هاد|هيك|هالطريقة|ذلك)(?: (?:الإجراء|الاجراء|الإشي|الاشي|الشي))?(?=\s+(?:ي|ب|ت|ف))|لذلك|ولذلك|لهيك|بالإضافة (?:إلى|ل)\s*ذلك|كذلك|this (?:action|effect|way)\b|thereby|therefore|as a result|in addition\b|also,)/i;
+// the reviewer's order to the writer went in as the correction and out as the whole answer: «الجواب يجب أن يرد على السؤال مباشرة: هل يعطى…» (last round, 2026-12-31)
+export const ORDER = /^[\s\-•*\d:.)]*(?:(?:ال)?(?:جواب|رد|إجابة|اجابة)|the (?:answer|reply|response))\s+(?:يجب|لازم|ينبغي|should|must|has to|needs? to)\s+(?:[أا]ن\s+|be\s+)?(?:يرد|ي?جاوب|يجيب|يذكر|يحتوي|يبد|answer|address|state|mention|say|begin|start|include|direct)/iu;
 export function hollow(a, was, q, isNote) {
   const now = coreOf(a, isNote), old = coreOf(was, isNote);
-  if (!now) return true;
+  if (!now || ORDER.test(now)) return true;
+  // «but note: celecoxib has other cautions», with nothing before it: the wrong «no problem with a sulfa allergy» above it was taken out (2026-12-31)
+  if (BUT.test(now) && !BUT.test(old)) return true;
   if (now.length >= old.length) return false;
   // its first line went, and what is left hangs on it: «بهذا الإجراء يُخفض الضغط…» (2026-12-28)
   if (HANGS.test(now) && !HANGS.test(old)) return true;
@@ -524,6 +529,7 @@ export function applyVer(a, bad, srcText, own = '') {
   bad.forEach((b) => {
     const was = lines[b.k];
     if (was === undefined) return;
+    if (b.fix && ORDER.test(b.fix)) b.fix = '';
     // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
