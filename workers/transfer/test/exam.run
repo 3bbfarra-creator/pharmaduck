@@ -1,4 +1,13 @@
-test/fixed100.mjs talksA 1 13 ./talks.json
-test/fixed100.mjs talksB 14 26 ./talks.json
-test/fixed100.mjs whylessonsA 1 12 ./lessons.json
-test/fixed100.mjs whylessonsB 13 24 ./lessons.json
+test/fixed100.mjs four 1 12
+test/fixed100.mjs four 13 24
+test/fixed100.mjs four 25 36
+test/fixed100.mjs four 37 48
+test/fixed100.mjs four 49 60
+test/fixed100.mjs four 61 72
+test/fixed100.mjs four 73 90
+test/fixed100.mjs four 91 100
+test/fixed100.mjs whytalks 1 9 ./talks.json
+test/fixed100.mjs whytalks 10 18 ./talks.json
+test/fixed100.mjs whytalks 19 26 ./talks.json
+test/fixed100.mjs lessons 1 9 ./lessons.json
+test/fixed100.mjs lessons 18 24 ./lessons.json
