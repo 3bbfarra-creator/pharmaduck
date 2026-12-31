@@ -946,7 +946,7 @@ const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to h
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
-Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, daily: SHOW_DAILY_DRUG, ecg: SHOW_ECG, members: SHOW_MEMBERS, grad: SHOW_GUIDE, ny: true });
+Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, daily: SHOW_DAILY_DRUG, ecg: SHOW_ECG, members: SHOW_MEMBERS, grad: SHOW_GUIDE, ny: true, egg: true });
 // the doors to /ecg in the notes (notes-blocks.js) and the hospital show only while the section is on
 if (typeof window !== 'undefined') window.pdEcgOn = () => flagOn(twNow(), 'ecg', SHOW_ECG);
 if (typeof window !== 'undefined') window.pdDailyOn = () => dailyOn();
