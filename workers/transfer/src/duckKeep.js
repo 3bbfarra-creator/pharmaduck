@@ -216,6 +216,8 @@ export const badKidney = (q) => { const s = String(q).replace(/[٠-٩]/g, (c) =>
   return /(?:stage|grade|ckd|g|مرحلة|المرحلة|درجة)\s*-?\s*(?:4|5|iv\b|v\b|four|five|ال?رابعة|ال?خامسة)|dialysis|غسيل|ديلزة|end[- ]stage|esrd/i.test(s) || Boolean(n && +n[1] < 30); };
 export const nsaidHedge = (a) => String(a).split('\n').map((l) => { if (!HAS.test(l)) return l;
   return l.replace(UNLESS, '').split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).map((x) => { if (!HAS.test(x) || !HEDGE.test(x) || /ممنوع|تجن[بّ]|avoid|contraindicated/i.test(x) && !/فترة قصيرة|[إا]ن أمكن|خط (?:علاج )?أول|short|if possible|first[- ]line/i.test(x)) return x; const m = x.match(/(?:ال)?بديل(?:\s+(?:هو|هي|هم|المناسب))?[^.]*|(?:the )?alternatives?\b[^.]*/i); return m && !HAS.test(m[0]) ? `${m[0].trim()}.` : ''; }).filter(Boolean).join(' ').replace(/^[a-z]/, (c) => c.toUpperCase()); }).filter((l, i, t) => l.trim() || !HAS.test(String(a).split('\n')[i])).join('\n');
+// «does metformin lower the sugar a lot?» began with what a patient with a low sugar takes (everyday round, 2026-12-31)
+const BY_DRUG = /بينزل|بتنزل|بيعمل|بتعمل|بيسبب|بتسبب|\b(?:causes?|lowers?)\b/i;
 const OUT_COLD = /unconscious|unresponsive|\bcoma|passed out|فاقد|غايب|غاب|[اأ]غم|غيبوب|مش واعي/i;
 // a wait of 15 minutes or more between two boluses of atropine in organophosphate poisoning is told by no guideline, whatever page it came from
 export const opWait = (q, a) => (opPoison(q) ? String(a).split('\n').map((l) => (/infusion|تسريب|تنقيط|oxime/i.test(l) ? l : l.replace(/\s*(?:و?(?:بتتكرر|بتنعاد|تتكرر|تكرر|repeated?|and repeated?)\s*)?(?:كل|every|q)\s*(?:1[5-9]|[2-9]\d)\s*(?:(?:-|–|to|لـ?)\s*\d+\s*)?(?:min(?:utes?)?|دق\S*)/gi, ''))).join('\n') : a);
@@ -234,7 +236,7 @@ export const noNit = (q, a, secs) => (!secs.some((d) => d.i === 'w-nit1') ? a : 
 export function tellSafe(q, a, secs) {
   // «/حالة» before a case in English got an Arabic line on an English note, and a one-word answer in English an English line on an Arabic question
   const en = (String(q).match(/[\u0600-\u06FF]{2,}/g) || []).length < 2;
-  return secs.map((d, n) => { const t = TELL[d.i]; return t && !(d.i === 'w-hypo' && OUT_COLD.test(ar(q)) && /glucagon|dextrose|[جغ]لوك[اا]?[جغ]ون/i.test(a)) && (d.i === 'w-beers2' && badKidney(q) && nsaidHedge(a) !== a || !t[0].test(ar(a)) && !t[0].test(a)) ? `⚠️ ${t[en ? 2 : 1]} [${n + 1}].` : ''; }).filter(Boolean).join('\n');
+  return secs.map((d, n) => { const t = TELL[d.i]; return t && !(d.i === 'w-hypo' && BY_DRUG.test(ar(q)) && !/صار|معه|عنده|وقع|نعالج|نعمل|نعطي|treat|manage|patient|\d/i.test(ar(q))) && !(d.i === 'w-hypo' && OUT_COLD.test(ar(q)) && /glucagon|dextrose|[جغ]لوك[اا]?[جغ]ون/i.test(a)) && (d.i === 'w-beers2' && badKidney(q) && nsaidHedge(a) !== a || !t[0].test(ar(a)) && !t[0].test(a)) ? `⚠️ ${t[en ? 2 : 1]} [${n + 1}].` : ''; }).filter(Boolean).join('\n');
 }
 /* An infant of 90 days or less with a fever (2026-12-28: «which paracetamol dose?» was answered, and nothing said to go to the hospital now) */
 export function babyFirst(q, a, secs) {
@@ -249,7 +251,7 @@ export function kclCard(topic, j) {
   if (!digTox(topic)) return j;
   // «Potassium management» in the title and «Treats tachyarrhythmias» under it (exam, 2026-12-29)
   const both = (o) => { if (typeof o.h !== 'string' || typeof o.t !== 'string' || !/potassium|بوتاس/i.test(o.h) || KCL.test(o.t) || !/manag|replac|therap|correct|supplement|KCl|chloride|تعويض|تصحيح|علاج/i.test(o.h) || /hyper|hypo|high|low|عالي|نقص/i.test(o.h + o.t)) return o; return { ...o, t: `${o.t.replace(/[\s.]+$/, '')}${/[\u0600-\u06FF]/.test(o.t) ? ' (بس لنقص البوتاسيوم الشديد، وممنوع إذا كان عالي)' : ' (only for severe hypokalaemia; never when potassium is high)'}` }; };
-  const walk = (x, k) => (typeof x === 'string' ? (k !== 'q' && k !== 'f' && k !== 'title' && KCL.test(x) && x.length > 12 && !(/hyperkal|high potassium|only (?:if|when)|عالي/i.test(x) || (/hypokal|low potassium|نقص/i.test(x) && !/tachy|arrhythm|تسارع|اضطراب/i.test(x))) ? `${x.replace(/[\s.]+$/, '')}${/[\u0600-\u06FF]/.test(x) ? ' (بس لنقص البوتاسيوم الشديد، وممنوع إذا كان عالي)' : ' (only for severe hypokalaemia; never when potassium is high)'}` : x) : Array.isArray(x) ? x.map((y) => walk(y, k)) : x && typeof x === 'object' ? both(Object.fromEntries(Object.entries(x).map(([a, b]) => [a, walk(b, a)]))) : x);
+  const walk = (x, k) => (typeof x === 'string' ? (k !== 'q' && k !== 'f' && k !== 'title' && KCL.test(x) && x.length > 12 && !(/hyperkal|high potassium|only (?:if|when)|عالي/i.test(x) || (/hypokal|low potassium|نقص/i.test(x) && !/tachy|arrhythm|تسارع|اضطراب/i.test(x))) ? `${x.replace(/,?\s*even (?:if|when|with)\b[^.;()]*\bnormal\b[^.;()]*/i, '').replace(/[\s.]+$/, '')}${/[\u0600-\u06FF]/.test(x) ? ' (بس لنقص البوتاسيوم الشديد، وممنوع إذا كان عالي)' : ' (only for severe hypokalaemia; never when potassium is high)'}` : x) : Array.isArray(x) ? x.map((y) => walk(y, k)) : x && typeof x === 'object' ? both(Object.fromEntries(Object.entries(x).map(([a, b]) => [a, walk(b, a)]))) : x);
   return walk(j, '');
 }
 

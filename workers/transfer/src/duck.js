@@ -45,7 +45,7 @@ import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, asksWhat, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
-import { toldDose, toldAlso } from './duckTold.js';
+import { toldDose, toldAlso, scorpion, callNow } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, found as drugsIn, isAllergen, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -1655,6 +1655,10 @@ export const doseAsked = (q) => {
   const stem = String(q).replace(/\sa[).]\s.*\sb[).]\s.*/i, ''), asks = stem.match(/[^.?؟!\n]*(?:\.\d[^.?؟!\n]*)*[?؟]/g);
   return DOSE_Q.test((asks ? asks.join(' ') : stem).replace(/\bsingle[- ]doses?\b|جرعة (?:وحدة|واحدة)/gi, ''));
 };
+const WHERE_Q = /(?:^|\s)(?:وين|فين|اين|باي (?:فصل|ماده|درس)|where)(?=\s)[^؟?]{0,60}(?:موقع|شرح|فصل|ماده|درس|\bsite\b|explain|explanation|chapter)/i, WHERE_W = /^(?:where|site|find|explanation|explained|chapter|website|student|asking|pharmaduck|locate|located|بلاقي|الاقي|بالموقع|الموقع|شرح|الشرح|فصل|موجود|ماده|وين|درس)$/;
+const ar1 = (s) => String(s).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+// its first words are that the notes do not have it
+const NOT_IN = /^[\s*]*(?:answer:\s*)?(?:مش موجود|(?:ال)?(?:مقاطع|شرح)[^.\n]{0,40}ما (?:في|ب?[يت]ذكر)|not in the (?:site's )?notes|(?:the )?(?:provided )?(?:passages|notes)[^.\n]{0,20}do(?:es)? not)/i;
 const UNSURE = /مش مت[أا]كد|مش موجود[ةه]? (?:ب|في)|مش مذكور|ما بقدر [أا]حدد|not sure|not (?:stated|mentioned|specified)/i;
 const DRUG_Q = /علاج|بنعطي|بناخد|شو (?:ال)?دوا|treat|which drug|what drug/i;
 // a reply that needs no notes (the router's `talk`): from the conversation alone
@@ -1762,6 +1766,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     if (!inner && r && r[1].error !== 'closed' && /^\/duck\/(use|ask|see|verify|review)$/.test(path) && !(body && body.exam)) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
+    if (!inner && r && r[0] === 200 && path === '/duck/ask' && r[1].a && body && !body.mode) { const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
@@ -2229,7 +2234,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v129|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v130|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2260,6 +2265,13 @@ async function duckOf(path, body, env, now, ip, origin) {
   const en = enAsked(q, hist, hway);
   // an emergency dose, or a child's by his weight, from an adopted source: by code (duckTold.js)
   const told = plainQ(mode) && ad.length && (doseAsked(q) || toldAlso(q)) ? toldDose(q, ad) : null;
+  const sting = plainQ(mode) && !page.length && !file && !img && !hints ? scorpion(q) : '';
+  if (sting) return [200, { a: sting, by: 'duck', src: [], chk: { v: 'none', lines: [], nums: [] }, cached: false, left, ms: { find: Date.now() - now } }];
+  // «where is the explanation of emulsions on the site?»: its own page, by code. The writer said the site had none (everyday round, 2026-12-31)
+  if (plainQ(mode) && !page.length && !file && !img && WHERE_Q.test(ar1(q))) {
+    const ws = (`${q} ${mean}`.toLowerCase().match(/[a-z]{5,}|[\u0600-\u06FF]{4,}/g) || []).filter((w) => !WHERE_W.test(ar1(w))), at = secs.findIndex((d) => /^\/\w/.test(d.r || '') && ws.some((w) => `${d.h} ${d.en || ''} ${d.c} ${d.ce || ''}`.toLowerCase().includes(w.replace(/s$/, ''))));
+    if (at >= 0) { const d = secs[at], out = { a: en ? `It is in ${d.s}, chapter «${d.ce || d.c}» [1]. Open it from the source under this answer.` : `شرحه بـ ${d.s}، فصل «${d.c}» [1]. افتحه من المصدر تحت الجواب.`, by: 'duck', src: srcOf([d]), chk: { v: 'site', lines: ['ok'], nums: [] } }; return [200, { ...out, cached: false, left, ms: { find: Date.now() - now } }]; }
+  }
   if (told) {
     const out = toldOut(ad, told);
     if (!env.EXAM) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=604800' } }));
@@ -2513,7 +2525,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
     // «he takes none», with its source, is the whole answer to «what dose?»: metformin in CKD 4 went to the web and came back with a trial's dose
-    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && (!givesDose(a) || (weightOf(q) && !perKilo(a))) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && (!verdict(q, (g.lc || { a }).a) || noPair) ? 'verdict' : isOld(q) && !mode && yesOf(q) && !oldSaid((g.lc || { a }).a, secs) ? 'old' : '');
+    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a) || NOT_IN.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && (!givesDose(a) || (weightOf(q) && !perKilo(a))) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && (!verdict(q, (g.lc || { a }).a) || noPair) ? 'verdict' : isOld(q) && !mode && yesOf(q) && !oldSaid((g.lc || { a }).a, secs) ? 'old' : '');
     // «allergic to sulfa, can he take celecoxib?» was «yes, no problem» from the writer's head: no passage has the two together, so the label is read (exam, 2026-12-31)
     const alq = allergyOf(q), noPair = canWeb && alq.any && asksSafe(q) && !file && (() => { const of = drugsIn(q).filter((d) => !d.cls && !isAllergen(alq, d)).map((d) => subsOf(d.w)); return of.length > 0 && !secs.some((d) => /allerg|hypersens|حساسي|cross|sulf/i.test(`${d.h} ${d.t}`) && String(d.t).split(/\n|(?<=[.؛;])\s/).some((l) => of.some((x) => meet(subsOf(l), x)) && /allerg|hypersens|حساسي|cross|sulfo?n?a/i.test(l))); })();
     const pick = !mode && risky && asksPick(q) && !factOf(q);
@@ -2660,6 +2672,11 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!mode && !done && !hints && !page.length && !risky && !file && !seen && EXPLAIN.test(q) && tr.a.replace(/\[\d+\]/g, '').trim().length < 260 && raw.length > tr.a.length * 1.3) {
       const r = await again('ابدأ بتعريف المطلوب وكيف بيصير، بعدين المثال. ');
       if (r && r.t.a.length > tr.a.length) { got = r.g; tr = r.t; src2 = null; }
+    }
+    // «it is not in the notes that statins are taken at night», and no more (everyday round, 2026-12-31): what the subject's books say comes under its own heading
+    if (!mode && !done && !hints && !page.length && !risky && !file && !seen && study && NOT_IN.test(tr.a) && !/من برّ?ا شرح الموقع|outside the site/i.test(tr.a)) {
+      const r = await again(isEn(q) ? 'The passages do not have it: answer from the settled facts of the subject\'s textbooks, under the heading «Outside the site\'s notes:». ' : 'المقاطع ما فيها الجواب: جاوب من المعلومات الثابتة بكتب المادة تحت عنوان «من برّا شرح الموقع:». ');
+      if (r && /من برّ?ا شرح الموقع|outside the site/i.test(r.t.a)) { got = r.g; tr = r.t; src2 = null; }
     }
     // the review may have changed the choice, or taken the verdict out
     const jd = judged(tr.a);

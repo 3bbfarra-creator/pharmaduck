@@ -3684,6 +3684,19 @@ await item(300, 'an answer written in the student\'s own browser: the prompt goe
   } finally { Date.now = now0; }
 });
 
+await item(301, 'the everyday round: a paper only for who asks for one, where a chapter is, a drug that lowers the sugar is no low sugar, a scorpion\'s sting, and the ambulance for who cannot breathe (2026-12-31)', async () => {
+  const T = await import('../src/duckTold.js'), K = await import('../src/duckKeep.js'), W = await import('../src/duckRow.js'), now0 = Date.now; Date.now = () => now0() + 36000000;
+  try {
+    const step = (q, d) => ask({ path: '/duck/route', q }, { route: JSON.stringify({ steps: [{ do: d, topic: 'cream ointment', asks: 'cream vs ointment' }], sure: true }) }).then((r) => (((r.steps || [])[0] || {}).do || JSON.stringify(r).slice(0, 80)));
+    const at = await ask({ q: 'وين بلاقي شرح الـ emulsions بالموقع؟', ids: docs.filter((d) => /مستحلبات/.test(d.c)).slice(0, 3).map((d) => d.i), study: 1 }, { main: 'مش موجود بشرح الموقع.' });
+    const met = K.tellSafe('الـ metformin بينزل السكر كتير؟', 'لأ [1].', [{ i: 'w-hypo' }]), low = K.tellSafe('مريض صار معه هبوط سكر شو نعمل؟', 'بنراقبه [1].', [{ i: 'w-hypo' }]);
+    return all({ paper: (await step('الفرق بين الـ cream والـ ointment بجملتين', 'report')) === 'answer', asked: (await step('اعمللي بحث عن الـ cream والـ ointment', 'report')) === 'report', where: /المستحلبات والكريمات/.test(at.a) && (at.src || []).length === 1, met: !met, low: /15/.test(low),
+      sting: /anaphylaxis/.test(T.scorpion('لدغة عقرب ونفسه ضايق، prazosin ولا adrenaline؟')) && !T.scorpion('What is the mechanism of scorpion toxin?') && !T.scorpion('لدغته أفعى شو نعطيه؟'),
+      air: /الإسعاف/.test(T.callNow('طفل عنده asthma attack وما بيقدر يتنفس، كم بخة salbutamol؟', 'ما لقينا مصدر موثوق.')) && !T.callNow('طفل عنده asthma attack وما بيقدر يتنفس', 'خدوه عالطوارئ') && !T.callNow('كيف بيشتغل salbutamol؟', 'x'),
+      pct: !W.givesDose('The loading dose was given to 284 (94.7%) of the patients [1].') && W.givesDose('Reduce the dose by 50% [1].') && W.givesDose('بنقلل الجرعة 25% [1].'), kcl: !/even if/.test(JSON.stringify(K.kclCard('digoxin toxicity', { t: 'Give potassium chloride for tachyarrhythmias even if levels are normal' }))) });
+  } finally { Date.now = now0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

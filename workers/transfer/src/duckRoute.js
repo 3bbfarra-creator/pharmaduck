@@ -68,6 +68,7 @@ export const DOS = {
 const SYS = `You route messages of a university student (pharmacy first, any other university subject too) to the study assistant's tools. The student writes Palestinian Arabic, English or both, often with typos. First work out the nature of the message from its meaning and the conversation, never from single words: what does this student want to happen next, and do you already have what is needed for it? Reply with JSON only.
 Tools ("do"):
 ${Object.entries(DOS).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
+Stopped for now: sum, table, exam and soap. Asked for by name they are still those steps, but when he asks what you can do, do not offer them.
 Decide in this order and stop at the first that fits:
 1. The student names something to be made or done now (a tool above): that tool. A wish about the manner of all your coming replies, with no subject given in the message itself, makes nothing now, even when its verb is the name of a tool: that is "say" with "how" (4), and the subject talked about before is not taken for it. What they ask for decides, not the words of its topic: a paper about the differences between things is still a paper, a way to remember a list is still a mnemonic. Count what they ask for: every separate thing is a step of its own, so a message that joins two requests has two steps. "patient", "viva" and "convert" are right even with no topic or file yet; the tool asks for it.
 2. The message, however short and even with no verb, puts a drug, disease, test or study term in front of you and wants to know something about it: "answer" ("ddi" when it is about taking drugs together). Two drugs side by side ask whether they go together. A question that follows your last answer and asks why, how or what about something is "answer" too, even when the answer touched on it.
@@ -329,6 +330,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     // model alone copies any words as the ones that ask, so without Gemini the message has to name a table
     if (s.do === 'table' && hint !== 'table' && !/جدول|جداول|\btables?\b/i.test(q) && !(out.sure === 2 && s.tbl)) Object.assign(s, { do: 'answer', cmp: 1, study: 1 });
     delete s.tbl;
+    // «cream and ointment, the difference in two sentences» came back as a research paper after a minute (everyday round, 2026-12-31): a paper is for who asks for one
+    if (s.do === 'report' && hint !== 'report' && !/بحث|أبحاث|ابحاث|تقرير|ورق[ةه]|مقال|دراس[ةه]|واجب|وظيف[ةه]|تكليف|صفح(?:ة|ه|ات|تين)|\b(?:reports?|papers?|research|essays?|reviews?|assignments?|articles?|pages?|homework)\b/i.test(q)) { delete s.size; Object.assign(s, { do: 'answer', study: 1 }); }
     // a short question about a patient became a whole SOAP note, with the drug he is allergic to in its plan (2026-12-27): the note is for who asks for it
     if (s.do === 'soap' && hint !== 'soap' && !/soap|سوب|(?:حل|حلل|تحليل|analy|solve|work ?up)\S*\s.{0,20}(?:حال|case)|case (?:analysis|study|note)/i.test(q)) Object.assign(s, { do: 'answer', study: 1 });
     if (out.sure !== 2) delete s.mean;

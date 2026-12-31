@@ -170,6 +170,17 @@ export function toldDose(q, secs) {
   if ([...subsOf(q)].some((x) => !mine.includes(x) && !had.some((d) => subsOf(d.w).has(x))) || (secs[k].i !== 'w-aom' && illsOf(q).some((x) => x !== t.ill))) return null;
   return t.say(q, k + 1, en, (i) => secs.findIndex((d) => d.i === i) + 1).join('\n');
 }
+// a scorpion's sting (2026-12-31): asked «prazosin or adrenaline?», it took adrenaline, from passages on anaphylaxis to a snake's antivenom. No source on the
+// sting itself is adopted, so that is said, with the one thing that is known
+export function scorpion(q) {
+  const s = ar(q);
+  if (!/عقرب|scorpion/i.test(s) || q.length > 200 || optionsOf(q).length || /ليش|اليه|تركيب|مكون|انواع|\b(?:why|mechanism|composition|toxins?|species)\b/i.test(s) || !GIVE.test(s) && !subsOf(q).size) return '';
+  return /[\u0600-\u06FF]/.test(q) ? 'لدغة العقرب مع أي أعراض حالة طوارئ: اطلبوا الإسعاف ومركز السموم فوراً.\n- الـ epinephrine (adrenaline): بس إذا في علامات anaphylaxis (شرى، تورم، صفير، هبوط ضغط)، ومش علاج سم العقرب.\n- علاج السم نفسه، زي الـ antivenom أو الـ prazosin، بيقرره الطبيب بالمستشفى. ما عندي مصدر موثوق أعطيك منه جرعة.'
+    : 'A scorpion sting with any symptoms is an emergency: call the emergency services and the poison centre at once.\n- Epinephrine (adrenaline): only when there are signs of anaphylaxis (hives, swelling, wheeze, low blood pressure). It does not treat the venom.\n- What treats the venom, such as antivenom or prazosin, is for the doctor in hospital to decide. I have no reliable source to give you a dose from.';
+}
+// he cannot breathe or does not wake: whatever the answer is, the ambulance is in it («no reliable source», and no more, to a child in an asthma attack, 2026-12-31)
+export const callNow = (q, a) => (q.length < 200 && !optionsOf(q).length && /(?:ما|مش)\s+(?:عم\s+)?(?:ب?[يت]قدر\s+)?[يت]تنفس|(?:فقد|فاقد|غاب عن)\s*(?:ال)?وعي|\b(?:can(?:no|')t breathe|not breathing|unconscious|unresponsive|passed out)\b/i.test(ar(q)) && !/اسعاف|طوارئ|مستشف|ambulance|emergency|hospital/i.test(ar(a))
+  ? (/[\u0600-\u06FF]/.test(q) ? 'إذا هاد صاير هلأ: اطلبوا الإسعاف فوراً.' : 'If this is happening now: call the emergency services at once.') : '');
 // a question it answers though no dose is asked for
 // «what do we give him?» for the poisoning, the throat with an allergy and the urine of early pregnancy, and how alendronate is taken
 const GIVE = /(?<!\p{L})(?:شو|اي|ايش|انو|وش|كيف|بشو)(?!\p{L})|علاج|[بن]?نعالج|بديل|دوا|مضاد|ترياق|\b(?:what|which|treat\w*|antidote|manage\w*|antibiotic|how)\b/iu, ASKS_IS = /شو (?:هو|هي|يعني)|سبب|ليش|اعراض|تشخيص|symptom|diagnos|\bwhy\b|cause|what is (?!the (?:best|treat|antidote|drug|dose))/i;
