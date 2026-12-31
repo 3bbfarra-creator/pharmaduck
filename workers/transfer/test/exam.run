@@ -1,2 +1,9 @@
-test/kilo.mjs 25 31 prime-intellect/intellect-4:free particle-ai/particle-1:free recursive/flint-v1.1:free upstage/solar-mini-4-5-free
-test/kilo.mjs 32 38 prime-intellect/intellect-4:free particle-ai/particle-1:free recursive/flint-v1.1:free upstage/solar-mini-4-5-free
+test/fixed100.mjs why 1 12 ./again.json
+test/fixed100.mjs day 6 6 ./everyday.json
+test/fixed100.mjs day 12 19 ./everyday.json
+test/fixed100.mjs no3 1 17 ./allergy.json
+test/fixed100.mjs no3 18 34 ./allergy.json
+test/fixed100.mjs no3 35 49 ./allergy.json
+test/fixed100.mjs nokado 31 31 ./fixed100.json
+test/fixed100.mjs fresh 39 54 ./fixed100.json
+test/fixed100.mjs fresh 55 70 ./fixed100.json
