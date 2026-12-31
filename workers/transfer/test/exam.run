@@ -1,9 +1,1 @@
-test/fixed100.mjs three 1 12
-test/fixed100.mjs three 13 24
-test/fixed100.mjs three 25 36
-test/fixed100.mjs three 37 48
-test/fixed100.mjs three 49 60
-test/fixed100.mjs three 61 72
-test/fixed100.mjs three 73 90
-test/fixed100.mjs three 91 97
-test/fixed100.mjs three 98 100
+test/libstat.mjs
