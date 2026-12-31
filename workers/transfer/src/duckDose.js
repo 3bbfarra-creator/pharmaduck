@@ -26,7 +26,7 @@ const UNITS = { mg: ['m', 1], 'ملغ': ['m', 1], 'ملغم': ['m', 1], 'ملج�
   g: ['m', 1000], gm: ['m', 1000], gram: ['m', 1000], grams: ['m', 1000], 'غرام': ['m', 1000], 'جرام': ['m', 1000], 'غرامات': ['m', 1000], 'جرامات': ['m', 1000], 'غم': ['m', 1000], 'جم': ['m', 1000], 'غ': ['m', 1000], units: ['u', 1], unit: ['u', 1], iu: ['u', 1], 'وحدة': ['u', 1], 'وحده': ['u', 1], 'وحدات': ['u', 1], meq: ['e', 1], mmol: ['o', 1], ml: ['v', 1], 'مل': ['v', 1] };
 const UNIT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|');
 // «250–500 mg», «800/160 mg», «15 mg/kg/day»; what follows a slash says whether it is a dose or a concentration
-const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min(?:ute)?|dose|كغم?|كجم|كيلو(?:غرام|جرام)?|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
+const AMT = new RegExp(`(?<![\\d.,\\p{L}])(${NUM})(?:\\s*(?:-|–|—|/|to|إلى|الى|لـ?)\\s*(${NUM}))?\\s*(${UNIT})(?![\\p{L}])((?:\\s*(?:لكل|per|for each|بال)\\s*(?:kg|كغم?|كجم|كيلو(?:غرام|جرام)?)(?![\\p{L}]))?(?:\\s*/\\s*(?:kg|m2|m²|day|d|h|hr|min(?:ute)?|dose|كغم?|كجم|كيلو(?:غرام|جرام)?|يوم|جرعة|ساعة|24 ?(?:h(?:ou)?rs?|h|ساعة))(?![\\p{L}]))*)(\\s*/\\s*(?:${NUM})?\\s*(?:dl|l|ml|مل|لتر)(?![\\p{L}]))?`, 'giu');
 const plain = (x) => +String(x).replace(/,(?=\d{3}\b)/g, '');
 // an amount that is measured, not given
 const MEASURED = /(وزن|بروتين|زلال|مستوى|تركيز|بالدم|weigh|protein|albumin|level|concentration|serum|plasma|creatinine|glucose|bilirubin|\bMIC\b|LD50|TD50|ED50)[^،,؛;.\n]{0,25}$/i;
@@ -92,10 +92,18 @@ const formName = (k, list) => (list.find((x) => x.k === k) || { say: LONG[k] }).
 // row: a line of the answer, or a row of a source («Nitrofurantoin | 50 mg qid | …»). Each amount takes the words around it, up to
 // the amounts beside it
 const otherDrug = (dr, from, to) => { const was = dr.filter((d) => d.at < from).pop(); return !!was && dr.some((d) => d.at > from && d.end <= to && one(d.w) !== one(was.w)); };
+// what a drug is diluted in is not whose dose it is: after «in 0.45% sodium chloride injection», the third dose of acetylcysteine in the same row was sodium
+// chloride's, and it was cut (exam, 2026-12-31). A row that names nothing else keeps it
+const SOLVENT = /(?:(?:0\.45|0\.9|5|10)\s*%\s*)?(?:sodium chloride|dextrose|glucose|normal saline)(?:\s+(?:injection|solution|in water))*/gi;
+const noSolvent = (s, dr) => {
+  if (!/dilut|infus|solution|تسريب|تخفيف|محلول/i.test(s)) return dr;
+  const at = Array.from(s.matchAll(SOLVENT)).filter((m) => /^\d/.test(m[0]) || /(?:\bin|\bwith|\bor|في|بـ?|أو|او)\s*$/i.test(s.slice(0, m.index))).map((m) => [m.index, m.index + m[0].length]), left = dr.filter((d) => !at.some(([i, j]) => d.at < j && d.end > i));
+  return left.length && left[0] === dr[0] ? left : dr;
+};
 export function dosesOf(row) {
   const s = digits(row);
   const amts = Array.from(s.matchAll(AMT)).map((m) => ({ m, at: m.index, end: m.index + m[0].length }));
-  const fr = freqsOf(s), dr = drugsOf(s), fo = formsOf(s);
+  const fr = freqsOf(s), dr = noSolvent(s, drugsOf(s)), fo = formsOf(s);
   // the sentence an amount is in: a new one starts after «. », «؛», «;»
   const stops = Array.from(s.matchAll(/[.؛;](?=\s|$)|\n/g)).map((m) => m.index);
   const both = ([p, q]) => !!q && p.k !== q.k && !amts.some((y) => y.at > p.at && y.at < q.at);
@@ -238,13 +246,20 @@ function cutLine(line, spans, whole = false) {
   // the dose was the question, and it went: its sentence says nothing without it («A woman should take a starting at least one month before…», 2026-12-28)
   if (whole) s = head + s.slice(head.length).split(/(?<=[؛;]|(?<!\b[A-Z])\.)\s+/).filter((c) => !c.includes(GAP) || DANGER.test(ar(c)) || new RegExp(AMT.source, 'iu').test(digits(c))).join(' ');
   if (!s.slice(head.length).trim()) return '';
-  const kept = s.slice(head.length).split(CLAUSE).filter((c) => {
+  let hung = false;   // «الجرعة الثالثة … هي [cut]، وتتعطى على مدار 16 ساعة»: how to give what went says nothing alone (exam, 2026-12-31)
+  const one = (c) => {
     if (!c.includes(GAP)) return true;
     const rest = c.split(GAP).join(' ').replace(REF, ' ').split(MINE).join(' ').replace(/\*\*/g, '');
     if (c.split(GAP).slice(0, -1).some((b) => BOUND.test(b))) return false;
     if (DANGER.test(ar(rest))) return true;
     if (DOSEY.test(rest) && !/\d\s*(?:mg|mcg|g|ملغ)/i.test(rest)) return false;
     return (rest.match(/[\p{L}]{2,}/gu) || []).filter((w) => !/^(?:أو|او|مش|وليس|ليس|بس|alternatively|كمان|يعني|مثلا|مثلاً|or|and|not|to|iv|po|im|sc|orally|فموي|فموياً|بالفم|وريدي)$/i.test(w)).length > 0;
+  };
+  const kept = s.slice(head.length).split(CLAUSE).filter((c, i, l) => {
+    if (!i || /[.؛;](?:\s*\[\d+\])*$/.test(l[i - 1])) hung = false;
+    const ok = one(c);
+    if (!ok) { hung = true; return false; }
+    return !(hung && !DANGER.test(ar(c)) && !new RegExp(AMT.source, 'iu').test(digits(c)) && /^(?:و?(?:ب?[تي]ت?[نع]?عط[ىي]|بتاخد|بتنعطى)|(?:and\s+)?(?:given|infused|administered|over|taken)(?![\p{L}]))/iu.test(c.trim()));
   }).join(' ').split(GAP).join('');
   let x = kept.replace(/\*\*\s*\*\*/g, '').replace(/\(\s*[،,]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.،,؛;:)])/g, '$1').replace(/\(\s+/g, '(').replace(/([،,:])\s*(?=[.؛;،,])/g, '').replace(/[،,؛;:]\s*((?:\[\d{1,2}\])*)\s*$/, '$1').trim();
   x = mend(x);
@@ -415,6 +430,8 @@ export function hisOwn(a, q) {
       if (!dosesOf(c).some((d) => isDose({ ...d, measured: false }))) return true;
       if (adult && KIDL.test(t) && !/adult|بالغ|كبار/i.test(t)) return false;
       const m = kg ? null : t.match(/(?:وزن\S*|weigh\w*|weight)[^\d\n<>≥≤]{0,14}(\d{2,3})\s*(?:kg|كغ|كيلو|كجم)(?!\s*(?:و[اأ]ك[تث]ر|or more|\s*(?:-|–|to)))/i);
+      // «adults and children weighing greater than 40 kg: 500 mg every 12 hours» is an adult's row: it was cut, and the severe one stayed alone (exam, 2026-12-31)
+      if (m && adult && +m[1] <= 50 && /adult|بالغ|كبار/i.test(t) && /greater|more|above|over|at least|[>≥]|فوق|[اأ]ك[تث]ر|[اأ]على|على ال[اأ]قل/i.test(m[0])) return true;
       if (m && +m[1] !== 70 && !new RegExp(`(?<!\\d)${m[1]}(?!\\d)`).test(s)) { w = true; return false; }
       return true;
     });

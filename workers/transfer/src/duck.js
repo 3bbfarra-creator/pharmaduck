@@ -48,7 +48,7 @@ import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './d
 import { toldDose, toldAlso } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
-import { ALLERGY_SYS, allergyOf, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
+import { ALLERGY_SYS, allergyOf, found as drugsIn, isAllergen, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { noMark, noTwice, answered, blockOf, covered, saysYN, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered, eitherOf } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson, gapsOf } from './duckProof.js';
 import { subsOf, drugsOf, meet } from './duckNames.js';
@@ -1535,7 +1535,9 @@ async function trust(env, day, { q, a, secs, file, seen, hist, p, id = '', verif
     unread = !bad;
     if (env.U && env.U.saw && env.U.saw.length) env.U.saw[env.U.saw.length - 1].bad = { by: got && got.by, bad, off: bad && bad.off };
     // the notes decide (duckTrust.js applyVer): a correction quoted from them replaces the line, an unbacked line is left out
-    if (bad && bad.off) return { off: bad.off };
+    // «off» with what the question asks written in it: the right doses of acetylcysteine and amoxicillin, from their labels, were put aside for it (exam, 2026-12-31).
+    // A dose of the very drugs he named, for a question on their dose, is about what he asked
+    if (bad && bad.off && !(dose && doseAsked(asked) && givesDose(a) && subsOf(asked).size && [...subsOf(asked)].every((x) => subsOf(a).has(x)))) return { off: bad.off };
     if (bad) { const la = tidyRefs(a).split('\n'); 
       // a doubt with no proof on doses that all stand in the sources under that drug's name: the line stays (three right doses of amoxicillin went, 2026-12-30)
       const src = flat(srcText), stands = (w, b) => dose && b.fix && hasAmount(w) && !(b.quote && src.includes(flat(b.quote))) && subsOf(b.fix).size > 0 && [...subsOf(b.fix)].every((d) => subsOf(w).has(d)) && !doseGuard(w, doseSrc(secs, asked, hist, own), { web: dose === 'web' }).cut;
@@ -2153,7 +2155,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if ((mode === 'ddi' || asDdi) && !which) {
       const miss = ddiMissing(q, T), ds = Array.from(new Set(miss.flatMap((p) => [p.a, p.b])));
       const ls = Object.fromEntries(await Promise.all(ds.map(async (d) => [d, ((await cachedWeb(store, `inter1:${d.toLowerCase()}`, async () => { const x = await interOf(d); return { hits: x ? [x] : [] }; }).catch(() => null)) || { hits: [] }).hits[0]])));
-      miss.forEach((p) => { const x = pairIn({ ...p, q }, ls[p.a], ls[p.b]); if (x) pairs.push(x); else open.push(p); });
+      miss.forEach((p) => { const x = pairIn({ ...p, q }, ls[p.a], ls[p.b]); if (x) pairs.push(x); else open.push({ ...p, read: ls[p.a] ? p.a : ls[p.b] ? p.b : '' }); });
       pairs.sort((x, y) => y.sev - x.sev);
     }
   }
@@ -2227,7 +2229,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v128|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v129|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2507,7 +2509,9 @@ async function duckOf(path, body, env, now, ip, origin) {
     // before the review, which takes up to 10 s: what the code alone sees is enough to know that the notes do not have it
     let tr = null, src2 = null, done = false, tried = false, quoted = false;   // quoted: the notes' own row, word for word
     // «he takes none», with its source, is the whole answer to «what dose?»: metformin in CKD 4 went to the web and came back with a trial's dose
-    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && (!givesDose(a) || (weightOf(q) && !perKilo(a))) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && !verdict(q, (g.lc || { a }).a) ? 'verdict' : isOld(q) && !mode && yesOf(q) && !oldSaid((g.lc || { a }).a, secs) ? 'old' : '');
+    const lost = (a, g) => (asksDose && refused(q, (g.lc || { a }).a) ? '' : asksDose && (g.dose || UNSURE.test(a)) ? 'dose' : g.noDrug ? 'drug' : asksDose && (!givesDose(a) || (weightOf(q) && !perKilo(a))) ? 'thin' : asksBack(a) ? 'back' : asksDose && g.miss ? 'often' : pick && !names((g.lc || { a }).a, qx) ? 'pick' : asksSafe(q) && (!verdict(q, (g.lc || { a }).a) || noPair) ? 'verdict' : isOld(q) && !mode && yesOf(q) && !oldSaid((g.lc || { a }).a, secs) ? 'old' : '');
+    // «allergic to sulfa, can he take celecoxib?» was «yes, no problem» from the writer's head: no passage has the two together, so the label is read (exam, 2026-12-31)
+    const alq = allergyOf(q), noPair = canWeb && alq.any && asksSafe(q) && !file && (() => { const of = drugsIn(q).filter((d) => !d.cls && !isAllergen(alq, d)).map((d) => subsOf(d.w)); return of.length > 0 && !secs.some((d) => /allerg|hypersens|حساسي|cross|sulf/i.test(`${d.h} ${d.t}`) && String(d.t).split(/\n|(?<=[.؛;])\s/).some((l) => of.some((x) => meet(subsOf(l), x)) && /allerg|hypersens|حساسي|cross|sulfo?n?a/i.test(l))); })();
     const pick = !mode && risky && asksPick(q) && !factOf(q);
     const mine = () => { const t = asksDose ? ownRow(q, secs) : ''; const g = t ? guarded(t, { secs, asked: q, full: `${q}\n${mean}`, hist, own: '' }) : null; if (!g || g.noDrug || g.dose) return false; tr = { a: g.lc.a, chk: { lines: g.lc.lines, v: g.lc.v, nums: [] } }; src2 = null; return (done = quoted = true); };
     const seek = async (why, a) => {

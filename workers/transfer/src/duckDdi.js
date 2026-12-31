@@ -65,9 +65,14 @@ export function ddiMissing(text, d) {
   return out;
 }
 const OPEN = ['ما لقينا إله معلومة عنا، وهاد مش معناه إنه آمن. اسأل الصيدلي', 'we have no information on it, which does not mean it is safe. Ask the pharmacist'];
+// one of the two leaflets was read, and it does not name the other: more than «not sure» (paracetamol with amoxicillin, exam, 2026-12-31). A leaflet may
+// name a class («NSAIDs») and not the drug, so it is never told as safe
+const READ = ['ما في تداخل مسجّل بينهم عنا، والنشرة الرسمية للـ ', 'no interaction between them is recorded here, and the official label of '];
+const openSay = (p, en) => (p.read ? `${READ[+en]}${p.read}${en ? ` does not name ${p.read === p.a ? p.b : p.a}. That alone does not prove it is safe: tell the pharmacist all the medicines he takes` : ` ما بتذكر ${p.read === p.a ? p.b : p.a} بالاسم. هاد لحاله مش تأكيد إنه آمن: احكي للصيدلي كل الأدوية اللي بياخدها`}` : OPEN[+en]);
+const SILENT = /(?:do(?:es)? not|don't|no)\s+(?:\S+\s+)?(?:mention|state|list|include|say|information|data)|not in the (?:site's )?notes|ما (?:ب?[يت]ذكر|ب?[يت]حك|في (?:معلوم|ذكر))\S*|مش (?:مذكور|موجود)/i;
 // a pair an answer in words already speaks of, with its source, is not «no information»
-export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l)), has = (l, n) => [n, ...(ALSO[n] || [])].some((x) => flat(l).includes(flat(x).trimEnd())) || (/contracepti/i.test(n) && /منع (?:ال)?حمل/.test(l)) || meet(subsOf(l), subsOf(n)), left = open.filter((p) => !ls.some((l) => has(l, p.a) && has(l, p.b))); // «Severity: none, can be taken together», with no source, and «we have no information» under it (2026-12-28)
-  const body = left.length === open.length && left.length && !ls.length ? '' : `${a}\n`; return left.length ? `${body}${left.map((p) => `- ${p.a} + ${p.b}: ${OPEN[+en]}.`).join('\n')}` : a; };
+export const withOpen = (q, open, a) => { const en = isEn(q), ls = String(a).split('\n').filter((l) => /\[\d/.test(l) && !SILENT.test(l)), has = (l, n) => [n, ...(ALSO[n] || [])].some((x) => flat(l).includes(flat(x).trimEnd())) || (/contracepti/i.test(n) && /منع (?:ال)?حمل/.test(l)) || meet(subsOf(l), subsOf(n)), left = open.filter((p) => !ls.some((l) => has(l, p.a) && has(l, p.b))); // «Severity: none, can be taken together», with no source, and «we have no information» under it (2026-12-28)
+  const body = left.length === open.length && left.length && !ls.length ? '' : `${a}\n`; return left.length ? `${body}${left.map((p) => `- ${p.a} + ${p.b}: ${openSay(p, en)}.`).join('\n')}` : a; };
 // the reviewer left the mechanism, with its source, and took «yes, they interact» and «avoid it» from around it (live, 2026-12-29)
 export function wholeDdi(raw, a) {
   const r = String(raw).split('\n').map((l) => l.trim()).filter(Boolean), ls = String(a).split('\n'), at = ls.findIndex((l) => MECH.test(l) && /\[\d+\]/.test(l)), yes = /^(?:نعم|yes)\b|^نعم[،,]/i;
@@ -75,7 +80,7 @@ export function wholeDdi(raw, a) {
   const todo = r.find((l) => TODO.test(l) && NOT_BOTH.test(plain(l)) && !/\d\s*(?:mg|mcg|g\b|ml|ملغ)/i.test(l));
   return [r[0], ...ls.slice(0, at + 1), ...(todo && !ls.some((l) => TODO.test(l)) ? [todo] : []), ...ls.slice(at + 1)].join('\n');
 }
-export const isOpenLine = (l) => OPEN.some((x) => String(l).includes(x));
+export const isOpenLine = (l) => [...OPEN, ...READ].some((x) => String(l).includes(x));
 export const SEV = { ar: ['آمنين مع بعض', 'في تداخل، انتبه', 'تداخل خطير'], en: ['safe together', 'an interaction, be careful', 'a dangerous interaction'] };
 export const ddiSecs = (pairs) => pairs.map((p) => ({ i: `d:${p.a}+${p.b}`, k: 'ddi', s: 'تداخل ولا آمن؟', r: '/interaction-or-safe', c: '', h: `${p.a} + ${p.b}`, url: p.url,
   t: `${p.a} مع ${p.b} (${p.sev ? 'في تداخل' : 'ما في تداخل مهم'}). الشدة: ${SEV.ar[p.sev]} (${SEV.en[p.sev]}). السبب: ${p.why}.` }));

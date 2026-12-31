@@ -18,7 +18,7 @@ import { deckAsk, newDeck } from '@/lib/duckDeck';
 import DuckDeck from '@/components/DuckDeck.jsx';
 import DuckProp from '@/components/DuckProp.jsx';
 import { propAsk, newProp, assemble } from '@/lib/duckProp';
-import { toolAsk, isSum, calcNext, briefAsk, hasText, TEXT, OFF, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
+import { toolAsk, isSum, calcNext, briefAsk, hasText, TEXT, OFF, stopped, newTool, askedN, countQ, hotExtra, pastAsk, pastTopic, paperTopic, topicOf as toolTopic, webAsk, cmpAsk } from '@/lib/duckTools';
 import DuckTool from '@/components/DuckTool.jsx';
 import { answerHtml, TrustChip, TrustKey, TrustActs, CalcCard } from '@/components/DuckTrust.jsx';
 import { parseCalc, calcText, usesNew, madeUp } from '@/lib/duckCalc';
@@ -752,7 +752,8 @@ export default function DuckChatPage() {
       if (k === 'convert') await startConv(st.to);
       else if (k === 'review') startReview(text, hasText(text) ? { n: '', pages: [text] } : att0 && att0.k === 'doc' ? att0 : null);
       else if (own) await ask(text, msgs, { mode: 'brief', ...(own === text ? {} : { doc: own }) });
-      else if (OFF.has(k)) toolOff(k);
+      else if (stopped(k, text)) toolOff(k);
+      else if (OFF.has(k)) await ask(one ? text : say, msgs, { ...wants(st, one ? text : say), check: 0 });
       else if (st.att && att0 && ['answer', 'talk', 'calc', 'ddi'].includes(k)) await withAtt(say, msgs, att0, k === 'ddi' ? 'ddi' : undefined, { ...wants(st, say), check: 0, more: 1 });
       else if (k === 'edit') editCard(ids[st.card], st);
       else if (k === 'prop') { const c = newProp(text); setMsgs((m) => [...m, { prop: { ...c, topic: topic || c.topic } }]); }

@@ -55,6 +55,10 @@ export function calcNext(was, q) {
 export const TEXT = new Set(['hot', 'mnemo', 'calc', 'ddi', 'report', 'soap']);
 // stopped for now (owner, 2026-12-29): the tools with a medium mistake in that day's exam. Cards already made keep working; empty it to bring them back
 export const OFF = new Set(['exam', 'sum', 'table', 'soap']);
+// «اشرحلي الـ insulin types باختصار» went to the summary tool, which is stopped, and no answer came (exam, 2026-12-31): a stopped tool is
+// told of only when his words ask for that tool; any other question is answered as a question
+const ITS_NAME = { exam: /امتحان|[اأإ]?ختب[ا]?ر|[اأإ]?متحن|كويز|[أا]سئل[ةه]|quiz|\bexam|\btest\b|\bmcqs?\b|questions/i, sum: /لخ[ّ]?ص|ملخص|تلخيص|summar/i, table: /جدول|\btable/i, soap: /حال[ةه]|\bsoap\b|\bcase\b/i };
+export const stopped = (k, text) => OFF.has(k) && (/^\s*\//.test(text) || !ITS_NAME[k] || ITS_NAME[k].test(text));
 export function toolAsk(q) {
   for (const [k, re] of T) if (re.test(q)) return k;
   return null;
@@ -254,7 +258,7 @@ export const Q = {
   ].join('\n\n'),
   flow: (t) => [
     `ارسم مخطط (خطوات أو آلية أو مسار) لـ: ${t.topic}.${doc(t)}`,
-    'nodes: 4–12 مربع، t كلام قصير (لحد 6 كلمات)، s سطر صغير تحته إذا بيلزم. edges: [من، لـ، كلمة على السهم أو ""]. الترتيب علمي صح، والتفرعات بس إذا حقيقية. مخطط علاج: كل خطوط العلاج بترتيبها ووقتها إذا مذكور، وكل خط مع أسماء أدويته، وما تنط عن خط.',
+    'nodes: 4–12 مربع، t كلام قصير (لحد 6 كلمات)، s سطر صغير تحته إذا بيلزم. edges: [من، لـ، كلمة على السهم أو ""]. الترتيب علمي صح، والتفرعات بس إذا حقيقية. مخطط علاج: كل خطوط العلاج بترتيبها ووقتها إذا مذكور، وكل خط مع أسماء أدويته نفسها من المقاطع (اسم العيلة لحاله ما بيكفي)، وما تنط عن خط.',
     'الصيغة بالضبط:\n{"title":"...","nodes":[{"id":"a","t":"...","s":""}],"edges":[["a","b",""]]}',
   ].join('\n\n'),
   pcase: (t) => [

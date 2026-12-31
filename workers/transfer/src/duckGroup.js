@@ -37,7 +37,7 @@ export function groupsOf(q) {
 // «not listed as a contraindication in the notes» settles nothing
 const UNSAID = /not (?:explicitly |specifically |directly |clearly )?(?:listed|mentioned|stated|addressed|covered|specified)|no (?:information|mention|data)|(?<!\p{L})(?:ما|لم|مش|غير) (?:ب?[يت]?ذكر\S*|انذكر\S*|مذكور\S*|موجود\S*|بيحكي)/iu;
 
-const BAN = new RegExp(`${/ممنوع|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be |generally |usually |considered |regarded as |an? )*(?:recommended|safe|used|suitable|appropriate|advised)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/.source}|${NO_FUS}`, 'i');
+const BAN = new RegExp(`${/ممنوع|(?:مش|غير|مو)\s+منصوح|ما (?:ب|م)?ينصح|ما لازم [يتن]?(?:اخد|عط|نعط)|غير مناسب|مش مناسب|تجنب|ما بينفع|ما بنعطي|ما بيتعطي|ما بتاخد|ما بناخد|مضاد استطباب|خطر|غير امن|مش امن|يضر|مضر|تشوه|غلط|خطا|avoid|contraindicat|not (?:be |generally |usually |considered |regarded as |an? )*(?:recommended|safe|used|suitable|appropriate|advised)|should not|do not|unsafe|teratogen|harmful|risk|wrong|incorrect|❌/.source}|${NO_FUS}`, 'i');
 const SAFE = /امن(?:ه|ين)?(?![\p{L}])|مناسب|بينفع|الاختيار|خط اول|الخط الاول|الافضل|(?<!\p{L})(?:ال)?مفضل|\bsafe\b|first[- ](?:line|choice)|preferred|drugs? of choice|recommended|compatible|acceptable/iu;
 const NOSAFE = /(?:غير|مش|مو|ليست?|لا [يت]ع(?:تبر|د)|ما في|not|un)\s*(?:(?:be|the|a|generally|usually|considered|regarded as)\s+)*(?:هو\s+|هي\s+)?(?:(?:ال)?(?:دواء?|خيار|علاج)\s+)?(?:امن|المفضل|المناسب|الامن\p{L}*|مناسب\p{L}*|مفضل\p{L}*|safe|recommended|preferred|compatible)|ما بينفع/giu;
 // it forbids, and does not also recommend
@@ -405,7 +405,9 @@ export function fromNotes(asked, secs) {
    its own says the ones the answer does offer, with their source */
 export function drugFirst(a, asked) {
   const en = !/[\u0600-\u06FF]/.test(asked), al = allergyOf(asked), who = [...groupsOf(asked).map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و');
-  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
+  // what another line of the same answer forbids is not told as an option on top of it (cough syrup for a child of one year, exam, 2026-12-31)
+  const no = new Set(String(a).split('\n').flatMap((l) => { const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => r[i] === 'ban').map((d) => d.id); }));
+  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !no.has(d.id) && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
   const ls = String(a).split('\n').filter((l) => l.trim()), i = ls.findIndex((l) => !/[:：]\**\s*$/.test(l));
   if (i < 0) return a;
   // «he goes to the hospital, and gets it by vein»: a list of drugs on top of that says less than it (an infant of 2 months, 2026-12-27)
