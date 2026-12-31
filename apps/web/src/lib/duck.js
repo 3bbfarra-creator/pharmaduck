@@ -5,6 +5,7 @@
    English is lower-cased and loses a plural s (the same as workers/transfer/src/duckText.js: keep them alike). A section of
    the challenge the student is on counts a little more. Uploaded challenges come from the worker's /duck/extra (ids
    'u:<slug>:<n>'); the Drive library is searched by the worker itself. */
+import { kiloModel, kiloWrite } from './duckKilo.js';
 import { deviceId } from '@/lib/leaderboard';
 import { currentAccount } from '@/lib/account';
 
@@ -294,7 +295,13 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     const r = await counted('/duck/ask', { ...body, live: undefined, gather: 1 }); if (!r.more) return r;
     return counted('/duck/ask', { ...body, live: 1 }, Object.assign(() => {}, { stage: st }));
   }
-  let r = await counted('/duck/ask', body, opt.live);
+  const km = opt.mode || opt.img || opt.doc || opt.seen || opt.page ? '' : kiloModel();   // the trial of duckKilo.js, on the test site only
+  let r = await counted('/duck/ask', km ? { ...body, live: undefined, bw: 1 } : body, opt.live);
+  if (r.need) {
+    const w = await kiloWrite(r.need, km).catch((e) => ({ err: String(e.message || e) }));
+    r = await counted('/duck/ask', w.a ? { ...body, live: undefined, bw: 1, wrote: w.a, model: km } : body, opt.live);
+    if (r.a) r.a += `\n\n(${km}: ${w.a ? `${(w.ms / 1000).toFixed(1)} s` : w.err})`;
+  }
   if (r.rest && !r.a) r = await counted('/duck/ask', { ...body, some: undefined }, opt.live);
   const add = async (b, no) => {   // no: the number of the one question asked for, which its answer does not carry
     const at = r.a, n = r.src.length, say = (a) => `${at}\n${withNo(a, no).replace(/\[(\d{1,2})\]/g, (_, k) => `[${+k + n}]`)}`;

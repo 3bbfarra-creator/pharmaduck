@@ -2298,10 +2298,14 @@ async function duckOf(path, body, env, now, ip, origin) {
   const lead = () => (pic ? eyes : strong), kado = !pic && (!mode || mode === 'ddi');
   const t0 = Date.now(), why = [];   // why: what each model that did not answer said, sent back with the reply
   const solo = !mode && !hints && !file && seen && !/\[رسمة\]/.test(seen) ? pickedOf(seen, PICKED) : null;
-  const ask = (o, bg, mx, op) => answer(env, day, promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : '', mode === 'soap' ? soapAsk(q) : ''].filter(Boolean).join('\n'), ...o }), pic, sys || brief, bg, mx, { ...op, why });
+  const promptText = (o) => promptOf(qp, secs, hist, mode, { solo, how: hway, mean, img: !!pic, file, seen, mem, parts, check, more: [page.length ? PAGE_ASK(page) : '', study && !hints ? CLEAR : '', which ? whichAsk(which) : '', xt ? crossAsk(al, xt) : '', al && al.any && illsOf(q).length && asksDrug(q) ? NOW_ASK : '', pairs.length && mode === 'ddi' && !hints ? ddiAsk(q, pairs) : '', mode === 'soap' ? soapAsk(q) : ''].filter(Boolean).join('\n'), ...o });
+  const ask = (o, bg, mx, op) => answer(env, day, promptText(o), pic, sys || brief, bg, mx, { ...op, why });
+  // written in the student's own browser (apps/web/src/lib/duckKilo.js): the prompt goes out, and what comes back passes the same checks. The test site only
+  const bw = env.DUCK_TOOLS === 'dev' && body.bw && !mode0 && !img && !file && !seen && !hints && !big;
+  if (bw && !body.wrote) { await back(); return [200, { need: { sys: sys || brief || SYSTEM, prompt: promptText({}), max } }]; }
   const draft = draftFor(!risky && !story && !solo && !mode0 === !mode);
   // calm: an ordinary question has one more model beside a silent one, a third only 9 s later (owner, 2026-12-26: 15 of 37 were asked for nothing)
-  let got = await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), kado, mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
+  let got = bw ? { a: String(body.wrote).slice(0, 9000), by: `kilo ${String(body.model || '').slice(0, 60)}`, p: 'browser' } : await ask({}, big, max, { draft, calm: !risky && !story && !mode0, strong: lead(), kado, mine: !!(file || seen), hedge: img ? (few ? HEDGE_DRAW : HEDGE_PIC) : mode0 === 'pwrite' ? HEDGE_ASK : big ? 0 : isJson(mode0) ? HEDGE_JSON : max > 1800 ? 0 : HEDGE_HARD,
     // a part of the proposal: one busy model is not waited for alone, and the card asks again by itself when none answers
     ...(mode0 === 'pwrite' ? { within: 50000 } : pairs.length && mode === 'ddi' ? { within: 20000 } : img && seen && !big ? { within: WITHIN_PIC } : {}) });
   // no model that sees has any left today: what was read in the picture is enough for any model
@@ -2336,7 +2340,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   }
   if (!got) { await back(); return [503, { error: 'busy', why, ms: { find: t0 - now, ans: Date.now() - t0 } }]; }
 
-  let out, keep = true, web2 = false;
+  let out, keep = !bw, web2 = false;   // bw: an answer his browser brought is his alone
   const steps = [];
   const structures = isJson(mode0) ? [] : molsOf(got.a), cut = isJson(mode0) ? { a: got.a, raw: '' } : cutCheck(noCant(noMol(got.a), `${q} ${mean}`));
   let raw = cut.a.slice(0, deck ? 16000 : 4000);

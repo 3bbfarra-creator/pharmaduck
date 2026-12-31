@@ -3674,6 +3674,16 @@ await item(299, 'the exam of the 100 on the last day: a dose diluted in saline, 
     tool: !W.stopped('sum', 'اشرحلي الـ insulin types باختصار') && W.stopped('sum', '/ملخص insulin') && W.stopped('sum', 'لخصلي محاضرة الـ insulin') && W.stopped('exam', 'اعمللي امتحان 10 أسئلة') && !W.stopped('flow', 'ارسم مخطط') });
 });
 
+await item(300, 'an answer written in the student\'s own browser: the prompt goes out, what comes back is checked as any other, kept for nobody, and only on the test site (trial, 2026-12-31)', async () => {
+  const now0 = Date.now; Date.now = () => now0() + 32400000;
+  try {
+    const q = 'How does protamine work against heparin?', ids = near(/protamine/i).slice(0, 2), S0 = { main: 'Protamine sulfate reverses heparin [1].' }, E = { DUCK_TOOLS: 'dev' };
+    const a = await ask({ q, ids, bw: 1, study: 1 }, S0, E), b = await ask({ q, ids, bw: 1, study: 1, wrote: 'Protamine sulfate reverses heparin [1].', model: 'x/y:free' }, S0, E), c = await ask({ q, ids, bw: 1, study: 1 }, S0);
+    const d = await ask({ q: 'What is the usual adult dose of furosemide by mouth?', ids: near(/furosemide/i).slice(0, 3), bw: 1, study: 1, wrote: 'Furosemide 777 mg every 3 hours [1].', model: 'x/y:free' }, S0, E);
+    return all({ out: !!a.need && /heparin/.test(a.need.prompt) && a.need.sys.length > 200 && !/sk-|key/i.test(Object.keys(a.need).join()), by: /^kilo x\/y/.test(b.by) && /Protamine/.test(b.a), cut: !/777/.test(d.a) && !b.kept, main: !c.need && !!c.a });
+  } finally { Date.now = now0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
