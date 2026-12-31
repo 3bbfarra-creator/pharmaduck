@@ -57,6 +57,8 @@ import { humanRules, polish } from './humanize.js';
 import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
+import { shelfOf, libId } from './duckShelf.js';
+import { again, named as plainNames, sureOf, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
@@ -75,6 +77,7 @@ const CAND_NOTES = 14;
 const CAND_LIB = 10;
 const UP_TTL = 10 * 60 * 1000;
 const UP_ID = /^u:([a-z0-9][a-z0-9-]{0,60}):(\d{1,4})$/;
+const PINNED = (x) => typeof x === 'string' && (UP_ID.test(x) || libId(x));   // an uploaded challenge's section, or a slide of the library (duckShelf.js)
 
 let ready = false, split = false;
 const KINDS = ['prop', 'deck', 'exam'];   // what a student's day went on, in the same row as its count: no extra write; the rest are questions
@@ -353,8 +356,9 @@ const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 async function sectionsOf(env, origin, all) {
   const ids = all.filter((i) => typeof i === 'number');
-  const ups = all.filter((i) => typeof i === 'string');
+  const ups = all.filter((i) => typeof i === 'string' && !libId(i)), libs = all.filter(libId).map((i) => +i.slice(2));
   const upDocs = ups.length ? (await uploads(env)).filter((d) => ups.includes(d.i)) : [];
+  const slides = libs.length ? await pieces(env, libs).catch(() => new Map()) : new Map();
   const byShard = {};
   ids.forEach((i) => { (byShard[Math.floor(i / SHARD)] = byShard[Math.floor(i / SHARD)] || []).push(i); });
   const out = [];
@@ -364,7 +368,7 @@ async function sectionsOf(env, origin, all) {
     const arr = await r.json();
     byShard[n].forEach((i) => { const d = arr.find((x) => x.i === i); if (d) out.push(d); });
   }));
-  return all.map((i) => out.find((d) => d.i === i) || upDocs.find((d) => d.i === i)).filter(Boolean).map(keep);
+  return all.map((i) => out.find((d) => d.i === i) || upDocs.find((d) => d.i === i) || (libId(i) && slides.get(+i.slice(2)))).filter(Boolean).map((d) => (d.k === 'lib' ? d : keep(d)));
 }
 
 // the chat page (2026-12-20) sends its last turns, so «وليش؟» or «اشرحها أكتر» knows what it is about
@@ -1570,7 +1574,7 @@ const REP_DAY = 20;
 const REDO = /^(calcx|exam|deck|deckfill|ptitle|pwrite)$/;
 const PAGED = /(?:^|\s)\d{1,3}\s*[.)]\s.*\s\d{1,3}\s*[.)]\s/;   // a page of questions, on one line
 const redoneOf = (q, mode = '') => (REDO.test(mode) || riskyOf(mode, q) || asksOf(q).length > 1 || /metformin|glucophage|ميتفورمين|جلوكوفاج/i.test(q) ? '|g1224d' : markedOf(q) ? '|m1224b' : caseOf(q) ? '|c1224' : /methadone|ميثادون|\bNn\b/i.test(q) ? '|f1223o' : '') + (!mode && PAGED.test(q) ? '|p1224b' : '');
-export const sameQ = async (q) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
+export const sameQ = async (q0, q = plainNames(q0)) => new Request('https://duck.cache/same1/' + (await sha(q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).join(' ') + '|' + q.replace(/[\p{L}\s؟?!,،]/gu, '') + (enAsked(q) ? '|en' : '') + redoneOf(q))));
 /* The message was asked before (owner, 2026-12-23: «الأسئلة المتشابهة بالمعنى تنجاوب من المحفوظ»): `r` the kept answer, in the same words or the same
    meaning (duckSame.js), `l` close ones, for suggestions. Not for a dose or a patient, here or in what was said before, nor for a message
    that asks for a tool, a card's change or a way of being helped */
@@ -1805,6 +1809,9 @@ async function withKey(path, body, env0, now, ip, origin) {
 }
 // what a student uses; the lists, the deploy's own calls and the developers' tools check for themselves
 const GATED = /^\/duck\/(?:ask|see|review|key|use|route|mem|verify|p(?:find|get|check))$/;
+// what «متأكد؟» is about: the last question that was one, not another «sure?» nor a hello
+const againOf = (h) => { const l = h.filter((x) => !sureOf(x.q)), x = l.at(-1); return x && norm(x.q).length > 3 && !smallTalk(norm(x.q)) ? x : null; };
+const CARD_WORD = /كرت|بطاق|برزنتيشن|سلايد|بحث|امتحان|كويز|بروبوزال|card|slide|quiz|exam|poster|بوستر/i;
 async function duckOf(path, body, env, now, ip, origin) {
   store.use(env);
   const day = new Date(now).toISOString().slice(0, 10);
@@ -1827,6 +1834,11 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, await usage(env, now, CHAIN.map((m) => ({ id: m.id, cap: capOf(env, m), google: m.p === 'gemini' })), (await hashes(origin)).filter(Boolean).length)];
   }
   if (/^\/duck\/(ask|see|review)$/.test(path)) await asking(now);
+  // the library by subject and lecture, for the tools that take a chapter: free, and no model
+  if (path === '/duck/shelf') {
+    if (!roomFor(env, 'lib')) return [200, {}];
+    try { return [200, await shelfOf(env, body || {}, now, { rowsOf, en: (ws) => inEnglish(origin, ws) })]; } catch (e) { return [200, {}]; }   // no library yet
+  }
   if (path === '/duck/extra') {
     try { return [200, { docs: (await uploads(env)).map(({ k, sc, ...d }) => d) }]; } catch (e) { return [200, { docs: [] }]; }
   }
@@ -1866,6 +1878,12 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the smart router (duckRoute.js): what to do with a message, free
   if (path === '/duck/route') {
     await ensure(env);
+    // a follow-up as the whole question it is, and «متأكد؟» to the answer's own way, which looks again (duckFollow.js)
+    if (body && !body.file && !(body.cards && body.cards.length && CARD_WORD.test(String(body.q || '')))) {
+      const h = (Array.isArray(body.h) ? body.h : []).filter((x) => x && x.q), q0 = String(body.q || '');
+      if (sureOf(q0) && againOf(h)) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }];
+      if (q0.length < 400) { const f = whole(plainNames(q0), h); if (f.ask) return [200, { say: f.ask }]; body = { ...body, q: f.q }; }
+    }
     const near = await asked(env, origin, body);
     if (near.r) return [200, { same: withMols(near.r, body, wantsHints(String(body.how || ''))) }];
     const r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
@@ -1963,7 +1981,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const note = a0.split('\n').find(isCutNote) || '', a = a0.split('\n').filter((l) => !isDoseNote(l)).join('\n');
     const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
     if (!dev || q.length < 2 || !a) return [400, { error: 'bad' }];
-    const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => (typeof x === 'string' && UP_ID.test(x) ? x : Math.floor(+x))).filter((x) => typeof x === 'string' || Number.isFinite(x)).slice(0, DECK_IDS);
+    const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => (PINNED(x) ? x : Math.floor(+x))).filter((x) => typeof x === 'string' || Number.isFinite(x)).slice(0, DECK_IDS);
     await ensure(env);
     let acct = null;
     if (body.token) { try { acct = await accountOf(env, body.token, now); } catch (e) { acct = null; } }
@@ -2000,6 +2018,18 @@ async function duckOf(path, body, env, now, ip, origin) {
     return [200, { a: lc.a, chk: { lines: lc.lines, v: lc.v, nums: numCheck(lc.a, srcText), ver: { by: got.by, n: v.fixed.length + v.doubt.length }, ...(g && (g.dose || g.group) ? { dose: 1 } : {}) }, left }];
   }
   if (path !== '/duck/ask') return null;
+  // drugs in Arabic letters by their names, for every check and search below (duckArab.js)
+  if (body && !isJson(body.mode) && body.mode !== 'brief') body = { ...body, q: plainNames(body.q), ...(Array.isArray(body.h) ? { h: body.h.map((x) => (x ? { ...x, q: plainNames(x.q) } : x)) } : {}), ...(typeof body.mem === 'string' ? { mem: plainNames(body.mem) } : {}) };
+  else if (body && body.find) body = { ...body, find: plainNames(body.find) };
+  // «متأكد؟»: the question before it from the start, with no kept answer. Defending the first one is what the model did (owner, 2026-12-31)
+  if (body && sureOf(body.q) && !body.sure && !body.doc && !body.img && !body.seen && ['', 'talk', 'web'].includes(body.mode || '')) {
+    const h = (Array.isArray(body.h) ? body.h : []).filter((x) => x && x.q), was = againOf(h);
+    if (was) {
+      const r = await duckOf(path, { ...body, mode: undefined, mean: undefined, parts: undefined, q: was.q, h: h.slice(0, h.lastIndexOf(was)), sure: 1, fresh: 1, live: undefined }, env, now, ip, origin);
+      if (r && r[0] === 200 && r[1].a) { const t = again(body.q, was.a, r[1].a); return [200, { ...r[1], cached: false, a: `${t}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }]; }
+      return r;
+    }
+  }
   // a page with some of its questions solved ahead: those at once, free, and the page asks for the `rest` by itself (owner, 2026-12-25). Not one he
   // solved, whose verdict is on all of it, nor questions on one case, which need its story
   if (body && body.some && !env.EXAM && !body.mode && !body.how && !body.file && !body.doc && !body.pin && !body.fresh && !body.batch) {
@@ -2020,9 +2050,9 @@ async function duckOf(path, body, env, now, ip, origin) {
   }
   const deck = isDeck(body && body.mode);
   // a deck's request carries its whole plan, so it may be longer, and it reads more sections
-  const q = (deck ? String((body && body.q) || '').replace(/[ \t]+/g, ' ').trim() : norm(body && body.q)).slice(0, body && body.mode === 'pwrite' ? PROP_Q : deck ? DECK_Q : MAX_Q);
+  let q = (deck ? String((body && body.q) || '').replace(/[ \t]+/g, ' ').trim() : norm(body && body.q)).slice(0, body && body.mode === 'pwrite' ? PROP_Q : deck ? DECK_Q : MAX_Q);
   let ids = Array.from(new Set((Array.isArray(body && body.ids) ? body.ids : [])
-    .map((x) => (typeof x === 'string' && UP_ID.test(x) ? x : Math.floor(+x)))
+    .map((x) => (PINNED(x) ? x : Math.floor(+x)))
     .filter((x) => typeof x === 'string' || (Number.isFinite(x) && x >= 0 && x < 100000)))).slice(0, deck ? DECK_IDS : body && !body.pin && !body.mode ? LEX_IDS : MAX_IDS);
   const dev = String((body && body.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (q.length < 2) return [400, { error: 'short' }];
@@ -2031,6 +2061,10 @@ async function duckOf(path, body, env, now, ip, origin) {
   if (!(body.mode && (MODES[body.mode] || body.mode === 'brief')) && norm(body.q).length > MAX_Q) return [400, { error: 'long' }];
   const talk = !!body && body.mode === 'talk';
   const hist = histOf(body && body.h, talk);
+  // «بنفع نعطيه؟» after a talk on a drug: with its drug, and its patient (duckFollow.js)
+  const lean = !body || body.batch !== undefined || !['', 'talk', 'web', 'ddi'].includes(body.mode || '') || body.doc || body.img || body.seen ? { q } : whole(q, hist, norm(body.mean));
+  if (lean.ask) return [200, { a: lean.ask, by: 'duck', src: [], cached: false }];
+  if (lean.q !== q) { q = lean.q; if (body.mode === 'talk') return duckOf(path, { ...body, mode: undefined, q }, env, now, ip, origin); }
   const mem = body && typeof body.mem === 'string' ? body.mem.trim().slice(0, MEM_MAX) : '';   // the chat's hidden memory
   const hway = norm(body && body.how).slice(0, 160);   // the router's `how`, kept by the chat
   const hints = wantsHints(hway) && !isJson(body && body.mode);
@@ -2038,7 +2072,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const size = mode === 'report' && ['s', 'm', 'l'].includes(body.size) ? body.size : '';   // a research's card sends its length
   const study = !!(body && body.study);   // the router found a study question in it (duckRoute.js): never read as small talk
   let mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
-  const about = isJson(mode) || pageOf(q).items.length ? '' : toldOf(q, mem, hist);   // «امي معها التهاب حلق»: her allergy, told before
+  const about = isJson(mode) || pageOf(q).items.length ? '' : toldOf(q, mem, hist) || lean.about || '';   // «امي معها التهاب حلق»: her allergy, told before
   if (about) mean = `${mean || q} (${about})`.slice(0, 600);
   const img = imgOf(body && body.img);
   const file = body && typeof body.doc === 'string' && body.doc.trim()
@@ -2244,7 +2278,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v133|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v134|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

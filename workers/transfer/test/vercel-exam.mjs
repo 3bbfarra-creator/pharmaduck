@@ -9,7 +9,7 @@ registerHooks({ resolve: (s, c, next) => {
   if (!s.startsWith('@/lib/')) return next(s, c);
   const f = s.slice(6);
   if (/^duck(Tools|Deck|Prop|Hint|Understand)$/.test(f)) return { url: LIB + f + '.js', shortCircuit: true };
-  return { url: 'data:text/javascript,' + encodeURIComponent('const f=()=>[];export { f as searchNotes, f as findChapter, f as chapters, f as words, f as freshDes, f as lastInfo, f as coverLines, f as post, f as currentAccount }'), shortCircuit: true };
+  return { url: 'data:text/javascript,' + encodeURIComponent('const f=()=>[];export { f as searchNotes, f as findChapter, f as wholeOf, f as placeOf, f as subjName, f as chapters, f as words, f as freshDes, f as lastInfo, f as coverLines, f as post, f as currentAccount }'), shortCircuit: true };
 } });
 const { EXAM, mark } = await import('@/lib/duckUnderstand'), { hintOf } = await import('@/lib/duckHint');
 const models = (process.argv[2] || 'meta/llama-3.1-8b').split(','), step = +process.argv[3] || 1;

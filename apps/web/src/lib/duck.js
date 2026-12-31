@@ -367,7 +367,7 @@ export async function chapterAsk(q, route = '') {
   return findChapter(q, route);
 }
 // which chapter a message names (Quack's tools use it without the «explain» words; «لخص» is the summary tool now)
-export async function findChapter(q, route = '') {
+async function siteChapter(q, route = '') {
   const all = await chapters();
   const qw = new Set(words(q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x))));
   const subjects = Array.from(new Set(all.map((c) => c.s)));
@@ -383,28 +383,92 @@ export async function findChapter(q, route = '') {
     if (!m) return 0;
     return /^\d+$/.test(m[1]) ? +m[1] : (ORD[m[1].toLowerCase()] || 0);
   })();
-  if (num && oneSubj && pool[num - 1]) return { pick: pool[num - 1] };
+  if (num && oneSubj && pool[num - 1] && (named.length || !Array.from(qw).some((w) => !CHAP_STOP.has(w) && !/^\d+$/.test(w)))) return { pick: pool[num - 1], sure: 1 };
   // the chapter's name: the most of the message's own words in its title (and its sections' titles, counting less)
   const ask = Array.from(qw).filter((w) => !CHAP_STOP.has(w) && !named.some((s) => words(s).includes(w)));
   if (ask.length) {
     const scored = pool.map((c) => {
       const tw = new Set(words(c.c + ' ' + c.ce)), hw = new Set(words(c.hs.join(' ') + ' ' + c.en.join(' ')));
-      return [ask.reduce((a, w) => a + (tw.has(w) ? 2 : hw.has(w) ? 0.5 : 0), 0), c];
+      const part = (h) => ask.filter((w) => h.has(w)).length / ask.length, one = c.hs.concat(c.en).reduce((m, h) => Math.max(m, part(new Set(words(h)))), 0);
+      return [ask.reduce((a, w) => a + (tw.has(w) ? 2 : hw.has(w) ? 0.5 : 0), 0), c, part(tw) >= 0.6 ? 1 : one >= 0.6 ? 0.5 : 0];
     }).filter(([s]) => s > 0).sort((a, z) => z[0] - a[0]);
     if (scored.length) {
       const top = scored[0][0];
       const best = scored.filter(([s]) => s === top);
-      if (best.length === 1 && top >= 2) return { pick: best[0][1] };
-      return { list: scored.filter(([s]) => s >= top * 0.6).slice(0, 8).map(([, c]) => c) };
+      // sure: 1 = most of what he asked for is its title, 0.5 = a section's; one word of it is neither («sampling methods» is not «Methods of sterilization»)
+      const sure = Math.max(...best.map((x) => x[2]));
+      if (best.length === 1 && top >= 2) return { pick: best[0][1], sure, ask, num };
+      return { list: scored.filter(([s]) => s >= top * 0.6).slice(0, 8).map(([, c]) => c), sure, ask, num };
     }
   }
-  if (oneSubj) return { list: pool };
-  return { subjects };
+  if (oneSubj) return { list: pool, sure: ask.length ? 0 : 1, ask, num };
+  return { subjects, ask, num };
 }
 
+/* The Drive library's slides by subject and lecture (owner, 2026-12-31: «بس بيشرح المواد اللي الها تحديات»; the worker's
+   src/duckShelf.js): what the notes of the challenges do not have. A chapter of it is { s, r: the file's link, c, at }, and its
+   pieces come when it is opened. {} when there is no connection. */
+const shelves = new Map();
+export function shelf(b) {
+  const k = JSON.stringify(b);
+  if (!shelves.has(k)) { const p = post('/duck/shelf', b).catch(() => { shelves.delete(k); return {}; }); shelves.set(k, p); if (shelves.size > 60) shelves.delete(shelves.keys().next().value); }
+  return shelves.get(k);
+}
+// a chapter as a list or a card keeps it
+export const placeOf = (c) => ({ s: c.s, r: c.r, c: c.c, ...(c.at ? { at: c.at } : {}) });
+// a chapter kept in the chat, whole again: { ids, hs, ls }; { list } for a course that is one file; null when it is gone
+// all: every piece of it, also of a course that is one file (a tool); else such a course comes as its list of chapters
+export async function wholeOf(ch, all = false) {
+  if (!ch) return null;
+  if (!ch.at) return (await chapters()).find((x) => x.r === ch.r && x.c === ch.c) || null;
+  const x = await shelf({ at: ch.at, ...(all ? { all: 1 } : {}) });
+  return x.list ? { list: x.list } : x.ids && x.ids.length ? { ...placeOf(ch), ids: x.ids, hs: x.ids.map((_, k) => [x.hs[k], x.ps[k]].filter(Boolean).join(' · ')), ts: x.hs, ps: x.ps, ls: x.ls, en: [] } : null;
+}
+export const subjName = (s) => String(s).split(' · ').pop().replace(/\s+/g, ' ').trim();
+
+// tool: a tool's topic. One is enough for it, so the slides come in only where the notes have nothing on it, and the best is taken
+export async function findChapter(q, route = '', tool = null) {
+  const f = await siteChapter(q, route);
+  if (f.sure === 1 || (f.sure && tool !== null)) return f;
+  const chap = CHAP_WORD.test(q), own = (x) => { const w = words(x); return w.length && !w.every((y) => CHAP_STOP.has(y)); };
+  const t = (tool || q).replace(/^\s*\/\S+\s*/, '').split(/\s+/).filter(own).join(' ').slice(0, 120), ws = Array.from(new Set(words(digitsOf(t)).filter((w) => !CHAP_STOP.has(w))));
+  if (!ws.length || (tool !== null && !chap && (await covered(ws)))) return f;
+  const x = await shelf({ ws, t, q: q.slice(0, 200), n: f.num || undefined });
+  if (tool !== null) { const c = x.all || x.pick || (x.list || [])[0]; return c ? { pick: c, sure: 1 } : f; }
+  const l = x.pick ? [x.pick] : x.list || [];
+  if (f.sure && l.length) return { list: [...(f.pick ? [f.pick] : f.list.slice(0, 4)), ...l.slice(0, 4)] };   // the notes have a section on it, and the slides have it too
+  return l.length === 1 ? { pick: l[0], sure: 1 } : l.length ? { list: l } : f;
+}
+const digitsOf = (q) => q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+const CHAP_WORD = /شابتر|شباتر|تشابتر|فصل|محاضر[ةه]|وحد[ةه]|chapter|lecture|\bunit\b|\bch\b/i;
+// the challenges' notes are about it: a section named by it, or three that say all of it
+async function covered(ask) {
+  const { docs } = await load();
+  let n = 0;
+  for (const d of docs) {
+    const h = new Set(words(`${d.h} ${d.en || ''} ${d.c} ${d.ce || ''}`));
+    if (ask.filter((w) => h.has(w)).length / ask.length >= 0.6) return true;
+    if (n < 3) { const b = new Set(words(d.t || '')); if (ask.every((w) => b.has(w) || h.has(w))) n++; }
+  }
+  return n >= 3;
+}
+
+const stepName = (ch, ks) => {
+  const t = Array.from(new Set(ks.map((k) => ch.ts[k]).filter(Boolean))).slice(0, 2).join('، '), m = ks.map((k) => String(ch.ps[k]).match(/^(\S+)\s+(\d+)(?:–(\d+))?$/)).filter(Boolean);
+  const a = Math.min(...m.map((x) => +x[2])), z = Math.max(...m.map((x) => +(x[3] || x[2]))), p = m.length ? `${m[0][1]} ${a === z ? a : `${a}–${z}`}` : '';
+  return t && p ? `${t} (${p})` : t || p;
+};
 // a chapter in steps: one section, or two short ones together
 export function stepsOf(ch, max = 1800) {
   const out = [];
+  // slides: up to four pieces a step, named by their titles and pages
+  if (ch.at) {
+    for (let k = 0, n = 0; k < ch.ids.length; k++) {
+      const last = out[out.length - 1];
+      if (last && last.ids.length < 4 && n + ch.ls[k] <= 4200) { last.ids.push(ch.ids[k]); last.k.push(k); n += ch.ls[k]; } else { out.push({ ids: [ch.ids[k]], k: [k] }); n = ch.ls[k]; }
+    }
+    return out.map(({ ids, k }) => ({ ids, hs: [stepName(ch, k)] }));
+  }
   ch.ids.forEach((id, k) => {
     const last = out[out.length - 1];
     if (last && last.ids.length < 2 && last.len + ch.ls[k] <= max) { last.ids.push(id); last.hs.push(ch.hs[k]); last.len += ch.ls[k]; }

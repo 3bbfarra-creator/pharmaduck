@@ -11,7 +11,7 @@ import DuckWait from '@/components/DuckWait.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
 import { currentAccount } from '@/lib/account';
-import { askDuck, stopAsk, myKey, dayUse, isGuest, chapterAsk, chapters, stepsOf, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
+import { askDuck, stopAsk, myKey, dayUse, isGuest, chapterAsk, chapters, stepsOf, shelf, wholeOf, placeOf, subjName, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -256,11 +256,12 @@ function Scene({ x, t }) {
 }
 const isPic = (f) => /^image\//.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(f.name || '');
 // a chapter as the chat keeps it: its place and its steps (lib/duck.js stepsOf)
-const planOf = (ch) => ({ s: ch.s, r: ch.r, c: ch.c, steps: stepsOf(ch) });
-const findChap = async (r, c) => (await chapters()).find((x) => x.r === r && x.c === c);
+const planOf = (ch) => ({ ...placeOf(ch), steps: stepsOf(ch) });
+// a chosen chapter as a message: its plan, or a whole course's own chapters to choose from. A chapter of the Drive slides has no notes with it yet
+const openChap = async (x) => { const ch = x.ids ? x : await wholeOf(x); return !ch ? null : ch.list ? { pick: ch.list.map(placeOf) } : { plan: planOf(ch) }; };
 // what the worker is asked for a step, and for «اختبرني»
-const teachQ = (p, k) => `اشرحلي «${p.steps[k].hs.join('» و«')}» من شابتر «${p.c}» (${p.s})، الخطوة ${k + 1} من ${p.steps.length}.`;
-const quizQ = (p, k) => (k < 0 ? `اختبرني على شابتر «${p.c}» (${p.s}) كله.` : `اختبرني على «${p.steps[k].hs.join('» و«')}» من شابتر «${p.c}».`);
+const teachQ = (p, k) => `اشرحلي «${p.steps[k].hs.join('» و«')}» من شابتر «${p.c}» (${subjName(p.s)})، الخطوة ${k + 1} من ${p.steps.length}.`;
+const quizQ = (p, k) => (k < 0 ? `اختبرني على شابتر «${p.c}» (${subjName(p.s)}) كله.` : `اختبرني على «${p.steps[k].hs.join('» و«')}» من شابتر «${p.c}».`);
 // up to 4 sections spread over the chapter, for a quiz on all of it
 const spread = (p) => { const ids = p.steps.flatMap((x) => x.ids); const n = Math.min(4, ids.length); return Array.from({ length: n }, (_, j) => ids[Math.floor((j * ids.length) / n)]); };
 
@@ -665,6 +666,15 @@ export default function DuckChatPage() {
     await legacy(typed, text, a);
   };
   const toolOff = (k) => setMsgs((m) => [...m, { a: t('duck.toolOff').replace('{n}', COMMANDS.find((x) => x.do === k).name[en ? 'en' : 'ar']), by: 'duck', src: [] }]);
+  // a chapter's plan, a list to choose from, or the subjects; false when there is none to show
+  const showChap = async (c) => {
+    const one = c && c.pick ? await openChap(c.pick) : null;
+    if (one) setMsgs((m) => [...m, one]);
+    else if (c && c.list) setMsgs((m) => [...m, { pick: c.list.map(placeOf) }]);
+    else if (c && c.subjects) setMsgs((m) => [...m, { subj: c.subjects, more: 1 }]);
+    else return false;
+    return true;
+  };
   // the keyword rules (before the router, and still its fallback)
   const legacy = async (typed, text, a, w = wants({}, text)) => {
     // «بروبوزال»: its own card (lib/duckProp.js), before the presentation and the report tools
@@ -708,9 +718,7 @@ export default function DuckChatPage() {
     // «اشرحلي شابتر …»: the chapter's plan (or a choice) comes from the index, free and at once
     let c = null;
     try { c = await chapterAsk(text, from); } catch { /* no index */ }
-    if (c && c.pick) { setMsgs((m) => [...m, { plan: planOf(c.pick) }]); return; }
-    if (c && c.list) { setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]); return; }
-    if (c && c.subjects) { setMsgs((m) => [...m, { subj: c.subjects }]); return; }
+    if (await showChap(c)) return;
     ask(text, msgs, w);
   };
   // «خليهم 20 سؤال»، «احذف آخر سلايد» (lib/duckEdit.js): the card changes, and comes down under a line that says what
@@ -771,10 +779,7 @@ export default function DuckChatPage() {
       } else if (k === 'chapter') {
         let c = null;
         try { c = await chapterAsk(one ? text : topic, from); } catch { /* no index */ }
-        if (c && c.pick) setMsgs((m) => [...m, { plan: planOf(c.pick) }]);
-        else if (c && c.list) setMsgs((m) => [...m, { pick: c.list.map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn })) }]);
-        else if (c && c.subjects) setMsgs((m) => [...m, { subj: c.subjects }]);
-        else await ask(say, msgs);
+        if (!(await showChap(c))) await ask(say, msgs);
       } else if (k === 'talk') await ask(say, msgs, { mode: 'talk', mean: st.mean });
       else if (k === 'web') await ask(say, msgs, { mode: 'web', mean: st.mean });
       else if (k === 'calc') await ask(one ? text : say, msgs, isSum(one ? text : say) ? { mode: 'calcx', mean: st.mean } : { ...wants(st, one ? text : say), hard: 1, study: 1 });
@@ -810,13 +815,20 @@ export default function DuckChatPage() {
   // the chapter chosen from a list, or a subject's chapters
   const choose = async (x) => {
     if (busy) return;
-    const ch = await findChap(x.r, x.c);
-    if (ch) setMsgs((m) => [...m, { me: 1, t: `${x.c} · ${x.s}` }, { plan: planOf(ch) }]);
+    const y = await openChap(x);
+    if (y) setMsgs((m) => [...m, { me: 1, t: `${x.c} · ${subjName(x.s)}` }, y]);
   };
-  const chooseSubj = async (name) => {
+  // a subject of the challenges, or of the Drive slides ({ s })
+  const chooseSubj = async (x) => {
     if (busy) return;
-    const list = (await chapters()).filter((x) => x.s === name).map(({ s: sj, r, c: cn }) => ({ s: sj, r, c: cn }));
-    setMsgs((m) => [...m, { me: 1, t: name }, { pick: list }]);
+    const lib = typeof x === 'object', list = lib ? (await shelf({ s: x.s })).list || [] : (await chapters()).filter((y) => y.s === x);
+    if (list.length) setMsgs((m) => [...m, { me: 1, t: lib ? subjName(x.s) : x }, { pick: list.map(placeOf) }]);
+  };
+  // every subject that has slides, by year
+  const allSubj = async () => {
+    if (busy) return;
+    const subs = (await shelf({})).subs || [];
+    if (subs.length) setMsgs((m) => [...m, { me: 1, t: t('duck.moreSubj') }, { subj: subs.map(([s]) => ({ s })) }]);
   };
   const teach = (p, k) => {
     if (busy || !p.steps[k]) return;
@@ -1062,7 +1074,7 @@ export default function DuckChatPage() {
             const docFor = (qq) => { const f = deckDocs.current[id] || (m.tool.own ? ownDoc() : null); if (!f) return null; const x = docOf(f.pages, qq, f.io, words); return { doc: x.doc, docName: f.n, docCut: x.cut }; };
             return (
               <DuckTool key={id} d={m.tool} t={t} en={en} busy={busy} route={from.split('?')[0]} docFor={docFor} onSignIn={signIn} onWeb={goWeb}
-                onSend={(x) => send(x)} onOpen={(r) => navigate(r)}
+                onSend={(x) => send(x)} onOpen={(r) => (/^https:/.test(r) ? window.open(r, '_blank', 'noopener') : navigate(r))}
                 setBusy={(v) => { setBusy(v); setDeckRun(v); }}
                 set={(fn) => setMsgs((ms) => ms.map((x) => (x.tool && x.tool.id === id ? { tool: fn(x.tool) } : x)))} />
             );
@@ -1071,12 +1083,12 @@ export default function DuckChatPage() {
             const p = m.plan;
             return (
               <div key={i} className="pd-dkc-duck pd-dkc-plan">
-                <p className="pd-dkc-plan-h"><GraduationCap size={18} aria-hidden="true" /><span><b dir="auto">{p.c}</b><small>{p.s}</small></span></p>
+                <p className="pd-dkc-plan-h"><GraduationCap size={18} aria-hidden="true" /><span><b dir="auto">{p.c}</b><small>{p.at ? `${subjName(p.s)} · ${t('duck.fromSlides')}` : p.s}</small></span></p>
                 <p className="pd-dk-dim">{t('duck.planSay').replace('{n}', p.steps.length)}</p>
                 <ol>{p.steps.map((x, k) => <li key={k} dir="auto">{x.hs.join(' · ')}</li>)}</ol>
                 <div className="pd-dkc-acts">
                   <button type="button" className="go" onClick={() => teach(p, 0)} disabled={busy}><Play size={14} />{t('duck.start')}</button>
-                  <button type="button" onClick={() => navigate(p.r)}><ExternalLink size={14} />{t('duck.openNotes')}</button>
+                  <button type="button" onClick={() => (p.at ? window.open(p.r, '_blank', 'noopener') : navigate(p.r))}><ExternalLink size={14} />{t(p.at ? 'duck.openSlides' : 'duck.openNotes')}</button>
                 </div>
               </div>
             );
@@ -1106,8 +1118,10 @@ export default function DuckChatPage() {
               <div key={i} className="pd-dkc-duck pd-dkc-plan">
                 <p className="pd-dkc-plan-h"><ListOrdered size={18} aria-hidden="true" /><span><b>{t(m.pick ? 'duck.whichChap' : 'duck.whichSubj')}</b></span></p>
                 <div className="pd-dkc-chips">
-                  {m.pick ? m.pick.map((x) => <button type="button" key={x.r + x.c} onClick={() => choose(x)} disabled={busy}><span dir="auto">{x.c}</span>{m.pick.some((y) => y.s !== x.s) && <small>{x.s}</small>}</button>)
-                    : m.subj.map((x) => <button type="button" key={x} onClick={() => chooseSubj(x)} disabled={busy}><span>{x}</span></button>)}
+                  {m.pick ? m.pick.map((x) => <button type="button" key={x.r + x.c + (x.at ? x.at[0][0] : '')} onClick={() => choose(x)} disabled={busy}><span dir="auto">{x.c}</span>{m.pick.some((y) => y.s !== x.s) && <small>{x.at ? subjName(x.s) : x.s}</small>}</button>)
+                    : m.subj.map((x, k) => (x.s ? <React.Fragment key={x.s}>{x.s.split(' · ')[0] !== (m.subj[k - 1] || { s: '' }).s.split(' · ')[0] && <b className="pd-dkc-year">{x.s.split(' · ')[0]}</b>}<button type="button" onClick={() => chooseSubj(x)} disabled={busy}><span>{subjName(x.s)}</span></button></React.Fragment>
+                      : <button type="button" key={x} onClick={() => chooseSubj(x)} disabled={busy}><span>{x}</span></button>))}
+                  {m.more && <button type="button" onClick={allSubj} disabled={busy}><span>{t('duck.moreSubj')}</span></button>}
                 </div>
               </div>
             );

@@ -3389,6 +3389,7 @@ mark.pd-dk-num{background:rgba(245,158,11,.22);color:inherit;border-radius:4px;p
 .pd-dk-calc-note{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.12);font-size:13px}
 .pd-dk-more{margin-top:10px;width:100%;max-width:440px;text-align:start}
 .pd-dkc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pd-dkc-chips .pd-dkc-year{flex-basis:100%;margin-top:6px;font-size:.85rem}
 .pd-dkc-chips button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:var(--dkc-tap,44px);gap:1px;padding:7px 11px;border-radius:12px;border:1px solid var(--pd-line-2);background:var(--pd-bg);color:var(--pd-text);font:inherit;font-size:13px;font-weight:700;text-align:start;cursor:pointer}
 .pd-dk-got{margin-top:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--pd-line-2)}
 .pd-dk-got>p:first-child{display:flex;gap:7px;align-items:flex-start;margin:0}

@@ -9,7 +9,7 @@
      viva (discussion questions), poster (→ PDF), plan (a study plan made here, without the AI, → calendar).
    Every request to the worker counts as one question of the day; each card says how many before it starts.
    Pictures and drawings are never made up: a diagram is drawn here from the AI's steps, as boxes and arrows. */
-import { searchNotes, broad, findChapter, chapters, ownWords, words } from '@/lib/duck';
+import { searchNotes, broad, findChapter, wholeOf, placeOf, subjName, ownWords, words } from '@/lib/duck';
 
 /* ---------- what a message asks for ---------- */
 const T = [
@@ -112,12 +112,12 @@ export async function newTool(kind, q, route, docName) {
   let ch = null;
   const topic = topicOf(q, kind);
   try {
-    const f = await findChapter(q, route);
+    const f = await findChapter(q, route, topic);
     // a chapter only when it is clearly the one asked for: most of the topic's words are in its title («beta blockers» is
     // not «beta oxidation»)
     if (f && f.pick) {
       const tw = words(topic), cw = new Set(words(`${f.pick.c} ${f.pick.ce || ''}`));
-      if (!tw.length || tw.filter((w) => cw.has(w)).length / tw.length >= 0.6 || /شابتر|فصل|chapter/i.test(q)) ch = { s: f.pick.s, r: f.pick.r, c: f.pick.c };
+      if (!tw.length || tw.filter((w) => cw.has(w)).length / tw.length >= 0.6 || /شابتر|فصل|chapter/i.test(q) || f.pick.at) ch = placeOf(f.pick);
     }
   } catch { /* no index */ }
   const n = askedN(q);
@@ -131,24 +131,25 @@ export async function newTool(kind, q, route, docName) {
     viva: { n: n ? Math.max(5, Math.min(20, n)) : 10, aud: /شفوي|دكتور|oral/i.test(q) ? 'doc' : 'grad', lang: /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en' },
     poster: { who: '' },
     patient: { lvl: 'm' },
-    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: ch ? [ch.c] : [] },
+    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: ch && !(ch.at && ch.c === subjName(ch.s)) ? [ch.c] : [] },
   }[kind] || {};
   return { ...base, ...more };
 }
 
 /* ---------- sections, chunks and the site's past questions ---------- */
-export async function chapterOf(ch) {
-  if (!ch) return null;
-  return (await chapters()).find((x) => x.r === ch.r && x.c === ch.c) || null;
-}
+export const chapterOf = (ch) => wholeOf(ch, true);
 // the sections a tool reads, in groups of `size` for one request each
 // wide: one group, for a tool that makes one request
 export async function sectionGroups(t, route, size = 6, wide = false) {
-  const ch = await chapterOf(t.ch);
-  if (ch) {
+  let ch = await chapterOf(t.ch);
+  // a topic the notes do not have, written on the card itself: its slides
+  if (!ch && t.topic) { try { const f = await findChapter(t.topic, route, t.topic); if (f && f.pick && f.pick.at) ch = await chapterOf(f.pick); } catch { /* none */ } }
+  if (ch && ch.ids) {
     // one request on a whole chapter: sections from all along it, not its first ones
     if (wide && ch.ids.length > 8) { const at = Array.from({ length: 8 }, (_, k) => Math.round((k * (ch.ids.length - 1)) / 7)); return [{ ids: at.map((k) => ch.ids[k]), hs: at.map((k) => ch.hs[k]) }]; }
     const out = [];
+    // a whole subject of slides: parts from all along it, as only the first few are asked
+    if (ch.at && ch.ids.length > size * 6) { const step = ch.ids.length / 6; return Array.from({ length: 6 }, (_, k) => Math.floor(k * step)).map((k) => ({ ids: ch.ids.slice(k, k + size), hs: ch.hs.slice(k, k + size) })); }
     for (let k = 0; k < ch.ids.length; k += size) out.push({ ids: ch.ids.slice(k, k + size), hs: ch.hs.slice(k, k + size) });
     return out;
   }
@@ -158,7 +159,7 @@ export async function sectionGroups(t, route, size = 6, wide = false) {
   // the two requests take turns over the list, so both have the nearest ones
   return wide || found.length <= size ? [of(found.slice(0, 8))] : [0, 1].map((k) => of(found.filter((_, j) => j % 2 === k)));
 }
-export const nameOf = (t) => (t.ch ? `${t.ch.c} (${t.ch.s})` : '') || t.topic || t.doc || '';
+export const nameOf = (t) => (t.ch ? (t.ch.c === subjName(t.ch.s) ? t.ch.c : `${t.ch.c} (${subjName(t.ch.s)})`) : '') || t.topic || t.doc || '';
 
 // route of a challenge → its bank in lib/xpDoors.js QBANKS
 const BANK = [['/challenge', 'pharma'], ['/organic', 'org'], ['/medchem', 'med'], ['/toxicology', 'tox'], ['/drug-design', 'dd'], ['/genetics', 'gen'], ['/pathophys', 'phys'], ['/pharmacotherapy', 'rx']];
@@ -177,6 +178,7 @@ export async function siteQuestions(t, route, n) {
   let r = t.ch ? t.ch.r : '';
   let look = `${t.topic} ${t.ch ? t.ch.c : ''}`;
   const ch = await chapterOf(t.ch);
+  if (ch && ch.at) return [];   // no challenge, so no bank of questions
   if (ch) look += ' ' + ch.hs.join(' ') + ' ' + ch.en.join(' ');
   if (!r) { try { const f = await searchNotes(t.topic, route, 12), k = f.find((x) => bankOf(x.r)); /* the nearest subject that has a bank: «warfarin» is first in the interactions game, which has none */ if (k) { r = k.r; look += ' ' + f.filter((x) => x.r === r).slice(0, 3).map((x) => x.h).join(' '); } } catch { /* none */ } }
   const key = bankOf(r);
@@ -215,7 +217,7 @@ export async function inPairs(list, fn) {
 // «شو المهم» (a TEXT tool): the question goes with the stems of the site's past questions on it
 export async function hotExtra(q, route) {
   const t = { topic: topicOf(q, 'hot'), ch: null };
-  try { const f = await findChapter(q, route); if (f && f.pick) t.ch = { s: f.pick.s, r: f.pick.r, c: f.pick.c }; } catch { /* none */ }
+  try { const f = await findChapter(q, route, t.topic); if (f && f.pick) t.ch = placeOf(f.pick); } catch { /* none */ }
   const [qs, g] = await Promise.all([siteQuestions(t, route, 15), sectionGroups(t, route, 8, true)]);
   return { ids: g[0].ids, more: qs.length ? '\n\nأسئلة من الموقع عن الموضوع:\n' + qs.map((x, k) => `${k + 1}. ${x.q.replace(/\s+/g, ' ').slice(0, 220)}${x.kind === 'past' ? ' (امتحان سابق)' : ''}`).join('\n') : '' };
 }

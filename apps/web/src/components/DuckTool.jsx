@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DuckKey from '@/components/DuckKey.jsx';
 import { ClipboardCheck, FileText, Layers, Table2, Workflow, Stethoscope, MessagesSquare, LayoutTemplate, CalendarDays, LoaderCircle, Play, X, Eye, EyeOff, RotateCcw, Download, Check, LogIn, Timer, Send, ExternalLink, Copy, Globe } from 'lucide-react';
-import { askDuck, chapters as allChapters, nap, stopAsk } from '@/lib/duck';
+import { askDuck, chapters as allChapters, shelf, subjName, nap, stopAsk } from '@/lib/duck';
 import DuckWait from '@/components/DuckWait.jsx';
 import NoteLine from '@/components/DuckNote';
 import DrawPreview from '@/components/DrawPreview';
@@ -71,6 +71,12 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   const toggle = (key) => up((x) => { const h = new Set(x.hid || []); if (h.has(key)) h.delete(key); else h.add(key); return { hid: Array.from(h) }; });
   const bring = (pre) => up((x) => ({ hid: (x.hid || []).filter((k) => !k.startsWith(pre)) }));
   useEffect(() => { allChapters().then(setChs).catch(() => {}); }, []);
+  // the plan: the subjects of the Drive slides too, and the chapters of the one chosen
+  const [subs, setSubs] = useState([]), [mine, setMine] = useState([]);
+  useEffect(() => { if (d.kind === 'plan' && d.st === 'setup') shelf({}).then((x) => setSubs((x.subs || []).map(([s]) => s))); }, [d.kind, d.st]);
+  useEffect(() => { if (d.kind === 'plan' && d.subj.includes(' · ')) shelf({ s: d.subj }).then((x) => setMine((x.list || []).map((c) => ({ ...c, ls: [c.len] })))); }, [d.kind, d.subj]);
+  // the slides he named that are only a part of a lecture come first, as a chapter of their own
+  const inPlan = (s) => { const l = (s.includes(' · ') ? mine : chs).filter((c) => c.s === s); return d.ch && d.ch.at && d.pick.includes(d.ch.c) && d.ch.s === s && !l.some((c) => c.c === d.ch.c) ? [{ ...d.ch, ls: [d.ch.at.reduce((n, [a, b]) => n + b - a + 1, 0) * 1000] }, ...l] : l; };
   const Icon = ICON[d.kind] || FileText;
 
   // one request; JSON tools read it with READ[mode] and are asked once more when it came in the wrong shape
@@ -188,7 +194,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     }),
     patient: () => work(async () => { setSay(T('making')); const g = await sectionGroups(d, route, 6); up({ st: 'done', cs: await json('pcase', Q.pcase(d), g[0].ids), log: [], grade: '' }); }),
     plan: async () => {
-      const list = chs.filter((c) => c.s === d.subj && (!d.pick.length || d.pick.includes(c.c)));
+      const list = inPlan(d.subj).filter((c) => !d.pick.length || d.pick.includes(c.c));
       if (!list.length) return;
       up({ st: 'done', days: makePlan(list, d.days, d.mins), tight: tooTight(list, d.days, d.mins) });
     },
@@ -198,7 +204,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
     exam: Math.ceil((d.n - kept) / 10), sum: 0, cards: Math.ceil(((d.n || 20) - kept) / 20), table: 1, flow: 1, viva: 1, poster: 1, patient: 1, plan: 0,
   }[d.kind];
 
-  const head = <p className="pd-dkc-plan-h"><Icon size={18} aria-hidden="true" /><span><b dir="auto">{(d.kind === 'plan' ? d.subj : nameOf(d)) || T('k_' + d.kind)}</b><small>{T('k_' + d.kind)}</small></span></p>;
+  const head = <p className="pd-dkc-plan-h"><Icon size={18} aria-hidden="true" /><span><b dir="auto">{(d.kind === 'plan' ? subjName(d.subj) : nameOf(d)) || T('k_' + d.kind)}</b><small>{T('k_' + d.kind)}</small></span></p>;
   const errBox = err && (
     <div className="pd-dkd-err">
       <span>{err === 'bad' ? T('bad') : err === 'nosrc' ? t('duck.trust.nosrc') : t('duck.err.' + err)}</span>
@@ -220,8 +226,9 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
         {!['table', 'flow'].includes(d.kind) && chs.length > 0 && (
           <label className="pd-dkd-f"><span>{T('chapter')}</span>
             <select value={d.ch ? d.ch.r + '|' + d.ch.c : ''} disabled={busy}
-              onChange={(e) => { const c = chs.find((x) => x.r + '|' + x.c === e.target.value); up({ ch: c ? { s: c.s, r: c.r, c: c.c } : null }); }}>
+              onChange={(e) => { const c = chs.find((x) => x.r + '|' + x.c === e.target.value); if (c || !e.target.value) up({ ch: c ? { s: c.s, r: c.r, c: c.c } : null }); }}>
               <option value="">{T('noChapter')}</option>
+              {d.ch && d.ch.at && <option value={d.ch.r + '|' + d.ch.c}>{`${d.ch.c} (${t('duck.fromSlides')})`}</option>}
               {subjects.map((s) => <optgroup key={s} label={s}>{chs.filter((c) => c.s === s).map((c) => <option key={c.r + c.c} value={c.r + '|' + c.c}>{c.c}</option>)}</optgroup>)}
             </select>
           </label>
@@ -257,15 +264,17 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
           <select value={d.subj} onChange={(e) => up({ subj: e.target.value, pick: [] })}>
             <option value="">{T('pickSubject')}</option>
             {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+            {Array.from(new Set(subs.map((s) => s.split(' · ')[0]))).map((y) => <optgroup key={y} label={`${t('duck.fromSlides')}: ${y}`}>{subs.filter((s) => s.split(' · ')[0] === y).map((s) => <option key={s} value={s}>{subjName(s)}</option>)}</optgroup>)}
+            {d.subj && !subjects.includes(d.subj) && !subs.includes(d.subj) && <option value={d.subj}>{subjName(d.subj)}</option>}
           </select>
         </label>
         {d.subj && (
           <Field label={T('chapters')}>
             <div className="pd-dkd-chips">
-              {chs.filter((c) => c.s === d.subj).map((c) => {
+              {inPlan(d.subj).map((c) => {
                 const on = !d.pick.length || d.pick.includes(c.c);
-                const all = chs.filter((x) => x.s === d.subj).map((x) => x.c);
-                return <button type="button" key={c.c} className={on ? 'on' : ''} aria-pressed={on} onClick={() => up((x) => { const cur = x.pick.length ? x.pick : all; const nx = cur.includes(c.c) ? cur.filter((y) => y !== c.c) : [...cur, c.c]; return { pick: nx.length === all.length ? [] : nx.length ? nx : cur }; })}>{on ? <Check size={13} /> : null}<span dir="auto">{c.c}</span></button>;
+                const all = inPlan(d.subj).map((x) => x.c);
+                return <button type="button" key={c.c + (c.at || '')} className={on ? 'on' : ''} aria-pressed={on} onClick={() => up((x) => { const cur = x.pick.length ? x.pick : all; const nx = cur.includes(c.c) ? cur.filter((y) => y !== c.c) : [...cur, c.c]; return { pick: nx.length === all.length ? [] : nx.length ? nx : cur }; })}>{on ? <Check size={13} /> : null}<span dir="auto">{c.c}</span></button>;
               })}
             </div>
           </Field>
@@ -450,7 +459,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
         ))}
       </ol>
       <div className="pd-dkc-acts">
-        <button type="button" className="go" onClick={() => downloadIcs(d.days, (y) => `${d.subj}: ${y.tasks.map(name).join(' · ')}`, safeName(d.subj, '.ics'))}><CalendarDays size={14} />{T('calendar')}</button>
+        <button type="button" className="go" onClick={() => downloadIcs(d.days, (y) => `${subjName(d.subj)}: ${y.tasks.map(name).join(' · ')}`, safeName(subjName(d.subj), '.ics'))}><CalendarDays size={14} />{T('calendar')}</button>
         {again}
       </div>
     </>);
