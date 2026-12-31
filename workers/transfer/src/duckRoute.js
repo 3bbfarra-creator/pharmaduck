@@ -344,6 +344,8 @@ export async function route(body, env, now, bump, smart, miss, opt = {}) {
     return s;
   });
   if (out && out.off) out.say = offSay(q);
+  // «I do not get it, make it simpler» after an answer came back with «shall we take an example?» and nothing else (exam, 2026-12-31): the last answer is said again
+  if (out && out.say && !out.how && !out.off && h.length && /بس[ّ]?ط|مش فاهم|ما فهمت|ما وصلت|simpl(?:er|ify)|(?:don'?t|didn'?t) (?:get|understand)/i.test(q)) { delete out.say; delete out.quick; out.steps = [{ do: 'talk', topic: '', n: 0, mean: 'The student wants the last answer said again, whole, in simpler words with an example' }]; }
   // only the way he wants to be helped: the site's own words; any other reply is checked for slips of spelling
   else if (out && out.say && out.how) { out.say = setSay(out.how, q); out.quick = []; }
   else if (out && out.say) { out.say = spell(out.say, q); out.quick = out.quick.map((x) => spell(x, q)); }

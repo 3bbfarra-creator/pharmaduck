@@ -3697,6 +3697,17 @@ await item(301, 'the everyday round: a paper only for who asks for one, where a 
   } finally { Date.now = now0; }
 });
 
+await item(302, 'the last round of the year: an answer that lost its first line, metronidazole in C. difficile, 0.01 or 0.1 mg/kg, «make it simpler», and a total dose needs no «how often» (2026-12-31)', async () => {
+  const D = await import('../src/duck.js'), K = await import('../src/duckKeep.js'), T = await import('../src/duckTold.js'), W = await import('../src/duckRow.js'), now0 = Date.now; Date.now = () => now0() + 39600000;
+  try {
+    const was = 'لأ، ما بينفع تعطيه propranolol لمريض asthma لأنه non-selective [4].\n\nوبرضو الـ NSAIDs بنتجنّبها عند الـ asthma اللي بتتحسس من الـ aspirin [6].', cut = '\nوبرضو الـ NSAIDs بنتجنّبها عند الـ asthma اللي بتتحسس من الـ aspirin [6].';
+    const r = await ask({ path: '/duck/route', q: 'مش فاهم، بسطها أكثر', h: [{ q: 'اشرحلي الـ insulin types', a: 'Rapid, short, intermediate, long [1].' }] }, { route: JSON.stringify({ say: 'ولا يهمك، شو رايك بمثال؟', quick: ['مثال'], sure: true }) });
+    const q = 'كم جرعة metronidazole لـ C. difficile وهل هو الخيار الأول؟', a = 'ميترونيدازول هو الخيار الأول لـ C. difficile الأقل حدة [1]. بينعطى بالفم.', two = T.toldAlso('Child in anaphylaxis: epinephrine 0.01 mg/kg or 0.1 mg/kg?');
+    return all({ gone: D.topGone(cut, was) && !D.topGone(was, was) && !D.topGone('لأ، propranolol ما بينفع لمريض asthma لأنه non-selective [4].', was) && !D.topGone('كلمة', 'سطر واحد بس فيه أربع كلمات'), simple: (r.steps || [{}])[0].do === 'talk' && !r.say, cdi: K.cdiStop(a, [{ i: 'w-cdi' }]) === 'بينعطى بالفم.' && K.cdiStop(a, []) === a && /fidaxomicin/.test(K.tellSafe(q, a, [{ i: 'w-cdi' }])) && !K.tellSafe('شو أعراض C. difficile؟', 'إسهال', [{ i: 'w-cdi' }]),
+      kid: two && /0.01 mg\/kg/.test(T.toldDose('Child in anaphylaxis: epinephrine 0.01 mg/kg or 0.1 mg/kg?', K.adopted('Child in anaphylaxis: epinephrine 0.01 mg/kg or 0.1 mg/kg?')) || ''), total: !W.afterRow('للبالغين الجرعة الكلية 300 mg/kg [1].', 'شو جرعة N-acetylcysteine؟', true).miss });
+  } finally { Date.now = now0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -272,7 +272,9 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   const extra = [opt.seen, opt.doc && opt.doc.slice(0, 1500)].filter(Boolean).join(' ');
   if (opt.ids) found = opt.ids.map((i) => ({ i }));
   else if (!talk) try {
-    found = await searchNotes(opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route, opt.mode ? 4 : 8);
+    // «where is the explanation of emulsions on the site?»: the notes are searched for the subject alone, or «site» and «explanation» lead elsewhere (2026-12-31)
+    const at = /(?:^|\s)(?:وين|فين|أين|اين|where)\s/i.test(q) && /موقع|شرح|فصل|site|chapter|explain|explanation/i.test(q) ? q.replace(/(?<!\p{L})(?:وين|فين|أين|اين|بلاقي|ألاقي|الاقي|موجود|شرح|فصل|درس|ال?موقع|بالموقع|بلاقيه|where|can|find|is|the|site|chapter|explanation|explained|of|on|in)(?!\p{L})/giu, ' ').trim() : '';
+    found = await searchNotes(at.length > 3 ? at : opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route, opt.mode ? 4 : 8);
     // the router's English search lines too; the worker keeps what really answers (duckMind.js). First of each, then second of each:
     // the first section of a line («severe shivering») came ninth after the whole question's eight, and was cut (2026-12-24)
     const ls = [found, ...(await Promise.all((opt.mode ? [] : opt.parts || []).map((x) => searchNotes(x, route, 4))))];

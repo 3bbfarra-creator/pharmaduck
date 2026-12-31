@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow } from './duckKeep.js';
+import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow, cdiStop } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -1655,6 +1655,14 @@ export const doseAsked = (q) => {
   const stem = String(q).replace(/\sa[).]\s.*\sb[).]\s.*/i, ''), asks = stem.match(/[^.?؟!\n]*(?:\.\d[^.?؟!\n]*)*[?؟]/g);
   return DOSE_Q.test((asks ? asks.join(' ') : stem).replace(/\bsingle[- ]doses?\b|جرعة (?:وحدة|واحدة)/gi, ''));
 };
+// the first line of what was written is in no line of what is left of it: most of its words are gone
+export const topGone = (a, was) => {
+  const ws = (l) => (String(l).toLowerCase().match(/[\p{L}\d]{3,}/gu) || []), ls = (t) => String(t).split('\n').filter((l) => ws(l).length > 3 && !isDoseNote(l) && !/من برّ?ا شرح الموقع|outside the site|من الإنترنت|from the web/i.test(l));
+  const top = ls(was)[0], now = ls(a);
+  if (!top || !now.length || ls(was).length < 2) return false;
+  const w = [...new Set(ws(top))];
+  return !now.some((l) => { const h = new Set(ws(l)); return w.filter((x) => h.has(x)).length >= w.length * 0.45; });
+};
 const WHERE_Q = /(?:^|\s)(?:وين|فين|اين|باي (?:فصل|ماده|درس)|where)(?=\s)[^؟?]{0,60}(?:موقع|شرح|فصل|ماده|درس|\bsite\b|explain|explanation|chapter)/i, WHERE_W = /^(?:where|site|find|explanation|explained|chapter|website|student|asking|pharmaduck|locate|located|بلاقي|الاقي|بالموقع|الموقع|شرح|الشرح|فصل|موجود|ماده|وين|درس)$/;
 const ar1 = (s) => String(s).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 // its first words are that the notes do not have it
@@ -2234,7 +2242,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v130|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v131|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2597,6 +2605,13 @@ async function duckOf(path, body, env, now, ip, origin) {
     // the second model changed the choice itself: the lines under it still argue for the first, so another provider writes it whole
     if (!done && story && !page.length && pickOf(raw) && pickOf(tr.a) !== pickOf(raw)) { const r = await again(); if (r) { got = r.g; tr = r.t; } }
     if (canWeb && !done) { const r = await seek(lost(tr.a, { dose: tr.lost, noDrug: tr.noDrug, miss: tr.miss }), tr.a); if (r) return r; }
+    // the review took the first lines out and the answer began in its middle («and the NSAIDs too are avoided in asthma»: whether propranolol is given was gone; three
+    // answers of 2026-12-31): another provider writes it whole, and what is left stands when nobody can
+    if (!done && !tableSays && !mode && !hints && !page.length && !seen && !file && optionsOf(q).length < 3 && topGone(tr.a, tidyRefs(raw))) {
+      steps.push('top gone');
+      const r = await again('ابدأ بالجواب نفسه بأول جملة. ');
+      if (r && !topGone(r.t.a, tidyRefs(clean(r.g)))) { got = r.g; tr = r.t; src2 = null; }
+    }
     if (!done && !tableSays && (asksBack(tr.a) || hollow(tr.a, raw, q, isDoseNote))) {
       steps.push(asksBack(tr.a) ? 'asks back' : 'hollow');
       const r = await again(), w = !r && canWeb && !tried ? await viaWeb() : null;
@@ -2648,7 +2663,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         b = [...blocksOf(page, b).filter((y) => !y[0]).map((y) => y[1].trim()), ...page.map(of)].filter(Boolean).join('\n');
       }
       // the part added for a long QT picked one of the two drugs each time (2026-12-30): qtFirst says it
-      const left = !page.length && !qtFirst(q, '', at) && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && !refused(x, b) && (risky || !covered(x, b))
+      const left = !page.length && !qtFirst(q, '', at) && joined(q, parts) && !own && !(asksDrug(q) && offersAny(b, qx) && asksOf(q).length < 2) ? (await lap('parts', leftOut(env, q, b))).filter((x) => !(al && al.any && inStory(q, x)) && !refused(x, b) && (risky || !(covered(x, b) || (asksOf(q).length < 2 && /من برّ?ا شرح الموقع|outside the site/i.test(b))))
         // «which drug suits her?» has its answer when one is offered: asked again, it named another as «the most suitable» under the first (2026-12-27)
         && !(asksOf(q).length < 2 && pickAsked(x, isSpecial(qx)) && offersAny(b, qx))) : [];
       if (left.length) {
@@ -2687,6 +2702,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (mode === 'pgrade') tr = { ...tr, a: tr.a.replace(/\s*\[\d{1,2}\]/g, '').replace(/\s*\(?\bkeys?\b\)?/gi, '') };
     if (!hints && !page.length && !isJson(mode)) { const b0 = noHeads(beforeIf(q) && ifParts(tr.a) ? tr.a : banFirst(about ? `${q}\n${about}` : q, tr.a), risky && doseAsked(q)), b = ['', 'ddi', 'web'].includes(mode) ? noTwice(b0) : b0; if (b !== tr.a && tr.chk) { const lc = lineCheck(b, src2 || secs, seen, isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; } }
     if (!isJson(mode)) { const na = noAside(tr.a, tr.chk && tr.chk.lines); tr = { ...tr, a: na.a, chk: tr.chk && { ...tr.chk, lines: na.lines } }; }
+    if (!isJson(mode)) tr = { ...tr, a: cdiStop(tr.a, src2 || secs) || tr.a };
     if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, noNit(q, tr.a, src2 || secs)))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
