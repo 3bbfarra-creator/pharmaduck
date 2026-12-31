@@ -1651,7 +1651,7 @@ const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) 
 // the family he is allergic to, as an English label writes it; not when the drug asked about is of that family itself
 const AL_EN = { pen: /penicillin/i, ceph: /cephalosporin/i, penem: /carbapenem/i, sulfa: /sul(?:f|ph)onamide|\bsulfa\b/i, quin: /quinolone/i, macro: /macrolide/i, tetra: /tetracycline/i, amino: /aminoglycoside/i, nsaid: /aspirin|NSAID/i };
 const allergyIn = (q, ds) => { const al = allergyOf(q), k = Array.from(al.fams).filter((f) => AL_EN[f]); return k.length === 1 && !ds.some((w) => drugsIn(w).some((d) => isAllergen(al, d))) ? AL_EN[k[0]] : null; };
-const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label7:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x), allergy: allergyIn(q, ds) }) })); };
+const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label8:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x), allergy: allergyIn(q, ds) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b|\bhow (?:much|many (?:mg|mcg|grams?|tablets?|units?))\b[^?؟]{2,70}\b(?:takes?|give[ns]?|needs?|be given)\b|\bhow much (?:\w+ ){1,3}(?:for (?:an?|the|my)|per day|a day|daily)\b|(?:قديش|كم)\s+(?:\S+\s+){1,3}(?:لازم|ب?[تي]?[اآأ]خد|ب?[نتيا]?عطي)/i;   // «how much folic acid should she take?» was no dose question (exam, 2026-12-29)
@@ -2283,7 +2283,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v136|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v137|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2522,7 +2522,8 @@ async function duckOf(path, body, env, now, ip, origin) {
         if ((await bump(env, 'w:' + dev, day, +env.DUCK_WEB_DAY || 20)) < 0 && !(await boss(env, body, now))) return null;
       }
       // each part of the question is searched too («للبالغ، ولمريض الكبد»)
-      const drugs = namesOf(q, mean);
+      // told of an allergy: the drug that is asked about, not the allergen, and also one the name list does not have (celecoxib)
+      const alQ = allergyOf(q), drugs = alQ.any && asksSafe(q) ? Array.from(new Set(drugsIn(q).filter((d) => !d.cls && !isAllergen(alQ, d)).map((d) => d.w.toLowerCase()))) : namesOf(q, mean);
       const what = Array.from(subsOf(`${q} ${mean}`)).join(' '), forGroup = asksDose && what ? groupsOf(qx).slice(0, 2).map((g) => (g === 'renal' && crOf(q) ? `${drugs.join(' ') || what} dosage in renal impairment creatinine clearance table prescribing information` : g === 'child' ? `${drugs.join(' ') || what} dose in children mg/kg every hours maximum daily dose` : `${what} maximum daily dose in ${groupEn(g)}`)) : [];
       // the drug's own leaflet is asked beside the search (duckLabel.js)
       const lab = drugs.length && drugs.length < 3 && (asksDose || asksSafe(q)) ? labelOf(cache, drugs, q, mean).catch(() => ({ hits: [] })) : { hits: [] };
@@ -2535,9 +2536,13 @@ async function duckOf(path, body, env, now, ip, origin) {
       const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: unitize(k < lh.length ? h.s : asksDose ? notCancer(headed(h.s, hits), `${q} ${mean}`) : headless(h.s)), url: h.url }))];
       // «allergic to sulfa, can he take celecoxib?»: the label forbids it in so many words, and the writers told it as «not a sulfa drug» (2026-12-31)
       const alRe = asksSafe(q) && !asksDose && lh.length && drugs.length === 1 ? allergyIn(q, drugs) : null, no1 = alRe ? allergyBan(lh[0].s, alRe) : '';
-      if (no1) {
-        const n = ad.length + hits.indexOf(lh[0]) + 1, who = allergyOf(q).name(isEn(q)).join(isEn(q) ? ' and ' : ' و');
-        return { g: got, ws, t: { a: isEn(q) ? `No, not with a ${who}: the official label of ${drugs[0]} lists it among its contraindications [${n}].\nIn its own words: «${no1}» [${n}].\nThe doctor or the pharmacist chooses another drug.` : `لأ، ما بينعطى الـ ${drugs[0]} ${who.replace(/^ل(?=حساسي)/, 'مع ')}: نشرته الرسمية بتذكرها من موانع الاستعمال [${n}].\nبكلام النشرة: «${no1}» [${n}].\nالبديل بيختاره الطبيب أو الصيدلي.`, chk: { lines: ['ok', 'ok', ''], v: 'web', nums: [] } } };
+      // «patients allergic to sulfonamides may also be allergic to furosemide» is a warning of its label, not a ban: told as one. Only for sulfa, where the notes forbid them all
+      const may1 = alRe && !no1 && allergyOf(q).fams.has('sulfa') ? allergyBan(lh[0].s, alRe, true) : '';
+      if (no1 || may1) {
+        const n = ad.length + hits.indexOf(lh[0]) + 1, en1 = isEn(q), who = allergyOf(q).name(en1).join(en1 ? ' and ' : ' و'), ar1 = who.replace(/^ل(?=حساسي)/, 'مع ');
+        const top = no1 ? (en1 ? `No, not with a ${who}: the official label of ${drugs[0]} lists it among its contraindications [${n}].` : `لأ، ما بينعطى الـ ${drugs[0]} ${ar1}: نشرته الرسمية بتذكرها من موانع الاستعمال [${n}].`)
+          : en1 ? `No, not without the doctor: the official label of ${drugs[0]} warns of it with a ${who} [${n}].` : `لأ، مش بدون الطبيب: نشرة الـ ${drugs[0]} الرسمية بتنبّه منه ${ar1} [${n}].`;
+        return { g: got, ws, t: { a: `${top}\n${en1 ? 'In its own words' : 'بكلام النشرة'}: «${no1 || may1}» [${n}].\n${en1 ? 'The doctor or the pharmacist decides, or chooses another drug.' : 'القرار أو البديل عند الطبيب أو الصيدلي.'}`, chk: { lines: ['ok', 'ok', ''], v: 'web', nums: [] } } };
       }
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
@@ -2727,7 +2732,7 @@ async function duckOf(path, body, env, now, ip, origin) {
         const more = add && !hollow(add, c, q, isDoseNote) ? newIn(b, add, q, !risky && !story) : null;
         // «which drug?» with one offered above has its answer: «no source for this part» under it would take it back
         // nor does it go under an answer that says the part itself, with its source: «yes, colchicine, at a lower dose» and then «no source» (owner, 2026-12-26)
-        const open = left.filter((x) => !covered(x, b) && !(pickAsked(x, isSpecial(qx)) && offersAny(b, qx)));
+        const open = left.filter((x) => !covered(x, b) && !(b.trim().length > 80 && fold(x).length >= fold(q).length * 0.45 && asksOf(q).length < 2) && !(pickAsked(x, isSpecial(qx)) && offersAny(b, qx)));
         const flip = more && banWins(q, b, more);
         if (flip) b = flip;
         // the review took the «yes» out and it came back last, under its cautions (owner, 2026-12-30)

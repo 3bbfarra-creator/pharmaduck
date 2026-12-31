@@ -106,6 +106,8 @@ export function plainSay(a, { given = '', many = false } = {}) {
   if (!/مقطع|مقاطع/.test(given)) {
     s = s.replace(PASSAGE, (m, w, pre = '', art = '', num = '', verb = '') => (!art && !num ? m : `${w}${pre === 'ل' || art === 'ل' ? 'للشرح' : pre + 'الشرح'}${verb.replace(/بت$/, 'بي')}`));
   }
+  // the instructions said back («جاوبني باللهجة الفلسطينية…»، «الموقع بيحسب الجرعة لحاله»), and a writer that got stuck («ل ل ل ل ل»; exam, 2026-12-31)
+  s = s.split('\n').filter((l) => !/^\s*(?:جاوبني|جاوب|احكي) باللهجة|الموقع بيحسب(?:ها| الجرعة| الناتج)?[^\n]*(?:تحت الجواب|تحت جوابك)|^\s*لـ [a-z]{2,5}\s*$/iu.test(l)).join('\n').replace(/[^.\n؛]*(?<!\S)(\S{1,12})(?:\s+\1){3,}(?!\S)[^\n]*/gu, '').replace(/\n{3,}/g, '\n\n');
   if (!many) s = s.split('\n').map((l) => l.replace(/^(\s*\**)\d{1,2}\s*:\s+(?=[\p{L}*«])/u, '$1')).join('\n');
   return s;
 }

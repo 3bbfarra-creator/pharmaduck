@@ -46,9 +46,13 @@ const ITS = new RegExp(`(?<!\\p{L})(?:و|ل|ب)?(?:(?:${NOUN})(?:ت)?(?:ه|ها|
 const IN_IT = new RegExp(`(?<!\\p{L})(?:ال)?(?:${NOUN})(?:ه|ات)?(?!\\p{L})(?:\\s+\\S+){0,3}\\s+(?:في|من|ل|ال|ا?ل|عن)(?:ه|ها)(?!\\p{L})`, 'iu');
 const BARE = new RegExp(`^(?:و\\s*)?(?:شو\\s+)?(?:ال)?(?:${NOUN}|antidote|side effects?|mechanism|treatment|symptoms|interactions|contraindications|uses)(?:ه|ات)?(?:\\s+(?:ال)?(?:جانبي\\p{L}*|عمل))?$`, 'iu');
 const TOX = /تسمم|سمي[هت]|جرعه زايده|overdos|poison|toxic/i, CURE = /علاج|ترياق|نعالج|بتعالج|antidote|treat|manage/i;
+// «What happens in overdose?», «لو أخد جرعة زايدة؟» with no name: of the drug of the talk, and not of any poison in the notes (warfarin's got naloxone; 2026-12-31).
+// «lead poisoning», «تسمم الرصاص» have a name of their own
+const TOX_ALONE = /(?:التسمم|تسمم|السميه|سميه|جرعه زايده|جرعه زائده|الجرعه الزايده)(?:\s+(?:في(?:ه|ها)|من(?:ه|ها)|الحاد\p{L}*))?$|\b(?:in|of|the|its|an?|after|signs of|acute)\s+(?:overdose|toxicity|poisoning)$|^(?:overdose|toxicity)$/iu;
 function its(q, hist) {
   const x = ar(q), end = q.replace(/[\s؟?!.]+$/, ''), core = ar(end).replace(/^(?:(?:طيب|طب|تمام|اوك|ok|okay|so|and|what about|how about|the)\s*[،,]?\s*)+/i, '').trim();
-  if (q.split(/\s+/).length > 9 || drugsIn(q).length || allergyOf(q).any || condsOf(q).length || isSpecial(q) || GIVE.test(x.replace(/استخدامات|استعمالات/g, '')) || !(ITS.test(x) || IN_IT.test(x) || BARE.test(core))) return null;
+  const alone = TOX_ALONE.test(x.replace(/[\s؟?!.]+$/, ''));
+  if (q.split(/\s+/).length > 9 || drugsIn(q).length || allergyOf(q).any || condsOf(q).length || isSpecial(q) || (GIVE.test(x.replace(/استخدامات|استعمالات/g, '')) && !alone) || !(alone || ITS.test(x) || IN_IT.test(x) || BARE.test(core))) return null;
   let tox = TOX.test(x);
   for (let k = hist.length - 1; k >= 0; k--) {
     const h = named(hist[k].q), ds = drugsIn(h);
@@ -61,7 +65,7 @@ function its(q, hist) {
       return { q: isAr(q) ? `${end.replace(LEAD, '').trim()} (${of})؟` : `${end} (${of})?`, about: '' };
     }
     // the talk went to something else, said with its own name
-    if (!(ITS.test(ar(h)) || IN_IT.test(ar(h)) || BARE.test(ar(h).replace(/[؟?!.]+/g, '').replace(/^(?:طيب|طب)\s*/, '').trim()) || (isSpecial(h) && leans(h)))) return null;
+    if (!(TOX_ALONE.test(ar(h).replace(/[\s؟?!.]+$/, '')) || ITS.test(ar(h)) || IN_IT.test(ar(h)) || BARE.test(ar(h).replace(/[؟?!.]+/g, '').replace(/^(?:طيب|طب)\s*/, '').trim()) || (isSpecial(h) && leans(h)))) return null;
   }
   return null;
 }

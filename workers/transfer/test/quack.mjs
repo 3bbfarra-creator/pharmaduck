@@ -3769,11 +3769,16 @@ await item(308, 'a talk on digoxin, then «طيب وعلاجه؟»: digoxin\'s a
   const out = [w(dig, 'طيب وعلاجه؟') === 'شو علاج التسمم بالـ digoxin؟', /poisoning/.test(w(['What is digoxin?', 'What are the signs of its toxicity?'], 'And the antidote?')), /digoxin/.test(w(dig.slice(0, 1), 'وآليته؟')),
     // its own subject, another talk, or two drugs: left as it is
     w(['شو هو الـ metformin؟', 'شو هو الربو؟'], 'طيب وعلاجه؟') === 'طيب وعلاجه؟', w(['شو الفرق بين warfarin و heparin؟'], 'وترياقه؟') === 'وترياقه؟', w(dig, 'شو علاج الصداع؟') === 'شو علاج الصداع؟', w(dig, 'مش فاهم، بسطها أكثر') === 'مش فاهم، بسطها أكثر'];
+  // «in overdose?» with no name is of the drug of the talk; «lead poisoning» is not; the instructions said back and a stuck writer are cut
+  const TR = await import('../src/duckTrust.js');
+  out.push(/warfarin/.test(w(['What is warfarin?'], 'What happens in overdose?')), /warfarin poisoning/.test(w(['What is warfarin?', 'What happens in overdose?'], 'And the antidote?')), w(['شو هو warfarin؟'], 'شو أعراض تسمم الرصاص؟') === 'شو أعراض تسمم الرصاص؟', TR.plainSay('سطر أول [1]. لو CrCl ل ل ل ل ل.\nجاوبني باللهجة الفلسطينية البسيطة.\nآخر سطر.').trim() === 'سطر أول [1].\nآخر سطر.');
   const q = 'مريض عنده حساسية sulfa، بينفع ياخد celecoxib؟', secs = [{ k: 'lib', h: 'ص 82', t: 'Loop diuretics, thiazide diuretics, and carbonic anhydrase inhibitors contain sulfa group: contraindicated in sulfa allergy.\nDiuretics that do not contain sulfa: spironolactone.' }];
   const a = G.groupGuard('الـ celecoxib بيحتوي sulfoxide بس مش sulfonamide، والـ thiazide والـ acetazolamide كمان بيحتووا sulfa [1].', [], secs, '', q).a;
   out.push(!/من الخيارات/.test(a), !/من الخيارات/.test(G.drugFirst('الـ thiazide والـ acetazolamide بيحتووا sulfa [1].', q)));
   const x = { openfda: { generic_name: ['CELECOXIB'] }, contraindications: ['4 CONTRAINDICATIONS Celecoxib capsules are contraindicated in the following patients: • Known hypersensitivity to celecoxib. • History of asthma after taking aspirin. • In the setting of CABG surgery. • In patients who have demonstrated allergic-type reactions to sulfonamides [see Warnings and Precautions (5.7)].'] }, re = /sul(?:f|ph)onamide|\bsulfa\b/i;
   out.push(/reactions to sulfonamides$/.test(L.allergyBan(L.labelText(x, { q, allergy: re }), re)), L.allergyBan('Celecoxib is not contraindicated in sulfonamide allergy.', re) === '');
+  const fu = { contraindications: ['Furosemide is contraindicated in patients with anuria and in patients with a history of hypersensitivity to furosemide.'], precautions: ['General: Excessive diuresis may cause dehydration. Patients allergic to sulfonamides may also be allergic to furosemide.'] }, fs1 = L.labelText(fu, { q, allergy: re });
+  out.push(L.allergyBan(fs1, re) === '', /may also be allergic to furosemide$/.test(L.allergyBan(fs1, re, true)));
   const kid = 'شو جرعة vancomycin لمريض فشل كلوي؟';
   out.push(G.missed('للبالغين اللي وظيفة الكلى عندهم طبيعية: 15–20 mg/kg كل 8–12 ساعة [6].', kid).includes('renal'), !G.missed('للبالغين 15–20 mg/kg، ومع ضعف الكلى بتتعدل حسب CrCl [6].', kid).includes('renal'));
   return out.every(Boolean) || JSON.stringify(out) + a;

@@ -112,6 +112,11 @@ jobs:
             $W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT 'duck_cache' AS t, k, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs'), v) ELSE v END AS v FROM duck_cache WHERE v LIKE '%\"l:%' UNION ALL SELECT 'duck_ready', k, json_extract(v, '\$.src') FROM duck_ready WHERE v LIKE '%\"l:%'" > stale.json
             bad=$(node duck-read.mjs stale stale.json)
             bash duck-back.sh save
+            # D1's free day is 100,000 rows written for all the databases, and the students' questions need some of them: a load that does not fit waits
+            # for a later run (every 6 hours on main, any push on staging); what was read stays in the cache (2026-12-31, the whole-course files)
+            rows=$(wc -l < duck-lib.sql); used=$($W d1 info pharmaduck-test --json 2>/dev/null | jq -r '.rows_written_24h // 0' 2>/dev/null || echo 0)
+            echo "Quack library: $rows rows to write, $used written in the last 24 hours, $(du -h duck-lib.sql | cut -f1) of text" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ $((rows + ${used%.*})) -gt 85000 ]; then echo "::warning::Quack library: not loaded now, it would pass D1's free day"; exit 0; fi
             [ "$DUCK_LOAD" = yes ] || { echo "Counted only: nothing deleted, nothing loaded."; exit 0; }
             # more than a third of the 1,833 answers: the owner decides (2026-12-23)
             if [ "$bad" != none ] && [ "$bad" -gt 611 ]; then echo "::error::$bad kept answers would be deleted: ask the owner"; exit 1; fi

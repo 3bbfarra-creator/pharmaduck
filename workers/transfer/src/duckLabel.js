@@ -75,11 +75,13 @@ export function labelText(x, { q, dose, groups = [], ill = null, name = '', alle
   });
   if (!dose) out.push(part(`${get('boxed_warning')} ${get('contraindications')}`, new RegExp([/contraindicat/.source, ...groups.map((g) => (FOR[g] || [, /$^/])[1].source), ...(allergy ? [allergy.source] : [])].join('|'), 'i'), 900));
   // «contraindicated in patients who had allergic reactions to sulfonamides» is one point of a list: kept, however long the list is
-  if (allergy) { const own = part(get('contraindications'), allergy, 500); if (own && !out.some((o) => o.includes(own))) out.unshift(own); }
+  if (allergy) { const own = part(get('contraindications'), allergy, 500); if (own && !out.some((o) => o.includes(own))) out.unshift(own);
+    const may = txt(['warnings', 'precautions', 'general_precautions', 'warnings_and_cautions'].map(get).join(' ')).split(/(?<=[.;])\s+/).find((u) => u.length < 400 && allergy.test(u) && /allerg|hypersens/i.test(u)); if (may) out.unshift(`Warning: ${may}`); }
   return out.filter(Boolean).join('\n').slice(0, MAX);
 }
 // the label's own words that forbid the drug to someone with this allergy: «… who have demonstrated allergic-type reactions to sulfonamides»
-export const allergyBan = (s, allergy) => (String(s).split(/\n|(?<=[.;])\s+|\s(?=[•(]\s?\p{L})/u).find((u) => allergy.test(u) && /allerg|hypersens/i.test(u) && !/\bnot (?:been )?(?:contraindicated|expected|cross)|no cross|unlikely|unknown|lactose/i.test(u)) || '').replace(/^[\s•]+|\s*\[see[^\]]*\]|\s*\(\s*\d[\d., ]*\)|[\s.;]+$/g, '').trim();
+// soft: «Patients allergic to sulfonamides may also be allergic to furosemide», from the warnings: labelText marks them with «Warning: »
+export const allergyBan = (s, allergy, soft = false) => (String(s).split(/\n|(?<=[.;])\s+|\s(?=[•(]\s?\p{L})/u).find((u) => /^Warning: /.test(u) === soft && allergy.test(u) && /allerg|hypersens/i.test(u) && !/\bnot (?:been )?(?:contraindicated|expected|cross)|no cross|unlikely|unknown|lactose/i.test(u)) || '').replace(/^Warning: |^[\s•]+|\s*\[see[^\]]*\]|\s*\(\s*\d[\d., ]*\)|[\s.;]+$/g, '').trim();
 const get1 = async (names, more, limit) => {
   const r = await fetch(`https://api.fda.gov/drug/label.json?search=${encodeURIComponent(`${names.map((n) => `openfda.substance_name:"${n}"`).join(' AND ')}${more}`).replace(/%20/g, '+')}&sort=effective_time:desc&limit=${limit}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(7000) });
   return r.ok ? (await r.json()).results || [] : [];

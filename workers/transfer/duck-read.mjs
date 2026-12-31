@@ -31,7 +31,8 @@ const RUN_MS = (Number(process.env.DUCK_RUN_MIN) || 300) * 60 * 1000;
 const JOBS = Number(process.env.DUCK_JOBS) || Math.max(2, os.cpus().length);
 const OCR_LANG = process.env.DUCK_OCR_LANG || 'eng';
 const CHUNK = 1200;              // characters a piece (DuckText.gs DUCK_CHUNK)
-const MAX_FILE_CHARS = 150000;   // a longer file: only its start (DuckText.gs DUCK_MAX_FILE_CHARS)
+const MAX_FILE_CHARS = 1000000;  // a whole course in one file is read to its end (owner, 2026-12-31: «خليه يقراهم»); it was 150000. PER_FILE pieces are its room in D1
+const WAS_MAX = 150000;
 const MAX_BYTES = 300 * 1024 * 1024;
 const SCAN = 40;                 // a PDF page with fewer characters than this is read by OCR
 const TRIES = 3;                 // a file that fails is tried again on the next runs, this many times in all
@@ -266,6 +267,8 @@ async function partsOf(f) {
 }
 
 // ── commands ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// stopped at the old limit: read again, whole
+const cutShort = (c) => !c.max && (c.parts || []).reduce((n, p) => n + String(p.text || '').length, 0) > WAS_MAX * 0.93;
 async function read() {
   if (!process.env.DUCK_SA_KEY) { console.error('duck-read: no DUCK_SA_KEY'); summary('Quack library: no `DUCK_SA_KEY` secret yet, nothing read.'); return; }
   const list = await walk();
@@ -273,7 +276,7 @@ async function read() {
   const todo = list.filter((f) => {
     if (!READS.has(f.mime)) return false;
     const c = readJson(fileOf(f.id), null);
-    return !c || c.mod !== f.mod || (c.err && (c.tries || 0) < TRIES);
+    return !c || c.mod !== f.mod || (c.err && (c.tries || 0) < TRIES) || (!c.err && cutShort(c));
   });
   console.error(`duck-read: ${list.length} files in the library, ${todo.length} to read`);
   let done = 0, pieces = 0, pages = 0, stopped = false;
@@ -287,7 +290,7 @@ async function read() {
       const t = Date.now();
       try {
         const { parts, ocr = 0 } = await partsOf(f);
-        writeJson(fileOf(f.id), { mod: f.mod, parts });
+        writeJson(fileOf(f.id), { mod: f.mod, parts, max: MAX_FILE_CHARS });
         done++; pieces += parts.length; pages += ocr;
         console.error(`  ✓ ${f.subject} / ${f.name}: ${parts.length} pieces${ocr ? `, ${ocr} pages by OCR` : ''} (${Math.round((Date.now() - t) / 1000)} s)`);
       } catch (e) {
@@ -344,14 +347,14 @@ async function sql(dbHash) {
     now[f.id] = { mod: fresh ? f.mod : was[f.id].mod, link: f.link, no: was[f.id] ? was[f.id].no : ++no };
     const ps = piecesOf(f, now[f.id].no);
     all.push(...ps.map(([id, x]) => [id, x.w, x.row[4]]));
-    const at = ps.map(([id]) => id - now[f.id].no * PER_FILE), old = same ? had1(was[f.id]) || textsOf(f).map((_, i) => i) : [];
-    now[f.id].in = span(at);
+    const at = ps.map(([id]) => id - now[f.id].no * PER_FILE), old0 = same ? had1(was[f.id]) || textsOf(f).map((_, i) => i) : [], longer = same && fresh && (c.max || 0) !== (was[f.id].max || 0) && ps.length > old0.length, old = longer ? old0.filter((i) => i < Math.max(...old0)) : old0;   // read further now: the piece it stopped in is loaded again, whole
+    now[f.id].in = span(at); if (c.max) now[f.id].max = c.max;
     // the same file with other pieces of it called an exam: only those move
-    const out = old.filter((i) => !at.includes(i)).map((i) => now[f.id].no * PER_FILE + i), add = ps.filter((_, k) => !old.includes(at[k]));
+    const out = old0.filter((i) => !at.includes(i)).map((i) => now[f.id].no * PER_FILE + i), add = ps.filter((_, k) => !old.includes(at[k]));
     if (out.length) { gone += out.length; left.push(...out); lines.push(`DELETE FROM duck_piece WHERE id IN (${out.join(',')});`); }
     if (same && !add.length) continue;
     if (was[f.id] && !same) drop(was[f.id]);
-    for (const [id, x] of add) { lines.push(`INSERT INTO duck_piece (id, s, c, h, r, t) VALUES (${id}, ${x.row.map(q).join(', ')});`); rows++; }
+    for (const [id, x] of add) { lines.push(`INSERT OR REPLACE INTO duck_piece (id, s, c, h, r, t) VALUES (${id}, ${x.row.map(q).join(', ')});`); rows++; }
     files++;
   }
   for (const id of Object.keys(was)) if (!now[id]) { drop(was[id]); files++; }   // gone from the folder
