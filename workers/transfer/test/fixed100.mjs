@@ -11,6 +11,8 @@ const BASE = process.env.BASE || 'https://pharmaduck-transfer-test.pharmaduck.wo
 const L = JSON.parse(fs.readFileSync(new URL(process.env.QS || qs, import.meta.url), 'utf8')), Q = L.q || [...new Set(L.no.map((x) => x[0]))].map((x) => ['no', x]);   // allergy.json: the ones with no allergy in them
 fs.mkdirSync(dir, { recursive: true });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// a push deploys the worker while the exam starts, and for a minute or two it takes no one from the test page (403 «origin»; 2026-12-31): three good answers in a row first
+for (let ok = 0, k = 0; ok < 3 && k < 60; k++) { ok = (await fetch(`${BASE}/duck/stop`, { method: 'POST', headers: { origin: 'https://test.pharmaduck.com', 'content-type': 'application/json' }, body: '{}' }).then((r) => r.status === 200).catch(() => false)) ? ok + 1 : 0; if (ok < 3) await wait(8000); }
 const b = await pw.chromium.launch();
 for (let n = +from; n <= Math.min(+to, Q.length); n++) {
   const file = `${dir}/${String(n).padStart(3, '0')}.json`, [part, msg] = Q[n - 1];
