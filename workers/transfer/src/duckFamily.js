@@ -34,6 +34,9 @@ export const FAMS = {
 };
 const LACTAM = /β-?\s?lactam|beta-?\s?lactam|بيتا لاكتام/i;
 export const inFam = (k, w) => FAMS[k][1].test(w) && !/ases?$/i.test(w) && !(k === 'sulfa' && /sulindac|sulfon[iy]lurea/i.test(w));
+// the other drugs built on a sulfonamide group: never told as the way out of a sulfa allergy («thiazide or acetazolamide are options», from a slide that
+// warns of them; exam, 2026-12-31). Ethacrynic acid is not one of them
+export const SULFA_KIN = /thiazid|thalidone$|indapamide|metolazone|furosemide|frusemide|bumetanide|tor[as]+emide|acetazolamide|methazolamide|dorzolamide|brinzolamide|coxib$|zonisamide|probenecid|^gl[iy](?:benclamide|buride|pizide|mepiride|clazide)$|sulfasalazine/i;
 // a drug or a family is named here
 export const names = (s) => found(s).length > 0 || Object.values(FAMS).some(([re]) => re.test(ar(s)));
 export const famsOf = (w) => Object.keys(FAMS).filter((k) => inFam(k, w));
@@ -74,7 +77,7 @@ export const found = (s) => [
   ...Array.from(s.matchAll(CLASS_RE)).map((m) => { const k = Object.keys(FAMS).find((x) => FAMS[x][0].test(ar(m[0]))), w = k ? FAMS[k][3] + 's' : m[0]; return { w, id: 'class ' + (k || one(m[0])), cls: m[0], at: m.index, end: m.index + m[0].length }; }),
   // a member of a family the drug list does not know (celecoxib)
   ...Array.from(s.matchAll(/(?<![A-Za-z\d-])[A-Za-z]{5,}(?![A-Za-z\d])/g)).filter((m) => !NO_FAM.test(m[0]) && famsOf(m[0]).length).map((m) => ({ w: m[0], id: idOf(m[0]), at: m.index, end: m.index + m[0].length })),
-  ...drugsOf(s).filter((d) => subsOf(d.w).size).map((d) => ({ ...d, id: idOf(d.w) })),
+  ...drugsOf(s).filter((d) => subsOf(d.w).size && !/^sul(?:f|ph)oxide$/i.test(d.w)).map((d) => ({ ...d, id: idOf(d.w) })),
 ].sort((a, b) => a.at - b.at).filter((d, i, l) => !l.some((x, k) => k !== i && x.at <= d.at && x.end >= d.end && (x.end - x.at > d.end - d.at || k < i)));
 // a combination is each of its parts
 export const partsOf = (d) => (/trimoxazole/i.test(d.w) ? ['trimethoprim', 'sulfamethoxazole'] : [d.w]);

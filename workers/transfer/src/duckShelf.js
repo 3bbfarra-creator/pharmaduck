@@ -37,7 +37,10 @@ export function titleOf(t) {
   for (const l of String(t || '').split('\n').slice(0, 6)) {
     const x = l.replace(/^[\s•▪◦●\-–*.\d)(]+/, '').replace(/\s+/g, ' ').trim();
     if (/^[^a-z\u0600-\u06FF]+$/.test(x)) { const w = x.split(' '); if (w.length > 1 && w.filter((y) => y.length <= 3).length / w.length >= 0.3) continue; }   // what OCR made of a logo: «PILAIR MLA CIE OTIC AIL»
+    // «EEE)», «Oxidation:»: a bracket with no partner is a line cut off, and the title ends before its colon
+    if (/^([A-Za-z])\1+\W*$/.test(x) || (x.includes(')') && !x.includes('('))) continue;
     if (x.length < 4 || (x.match(/\p{L}/gu) || []).length < x.length * 0.55 || /^(?:dr|prof|د|أ\.?د|by|page|slide)\b\.?|^د\.|www\.|https?:|\b(?:MD|MPH|PhD|MSc|BSc|Pharm\.?D)\b|university|جامعة|كلية|faculty|copyright|©/i.test(x)) continue;
+    if (/[:：]$/.test(x) && x.length > 5) return x.replace(/[\s:：]+$/, '');
     return x.length > 64 ? x.slice(0, 62).replace(/\s+\S*$/, '') + '…' : x;
   }
   return '';

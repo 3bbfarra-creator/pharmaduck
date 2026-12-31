@@ -47,7 +47,7 @@ import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } fro
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
 import { toldDose, toldAlso, scorpion, callNow, anaFirst } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
-import { labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
+import { allergyBan, labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ALLERGY_SYS, allergyOf, found as drugsIn, isAllergen, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
 import { noMark, noTwice, answered, blockOf, covered, saysYN, refused, inStory, offOptions, asksOf, batchOf, blocksOf, joined, leftOut, markedLine, judge, markedOf, noRight, optionsOf, stemOf, pickedOf, newIn, noItem, noPart, numbered, PAGE_ASK, pageOf, unanswered, eitherOf } from './duckParts.js';
 import { prove, needsProof, PROOF_SYS, readJson, gapsOf } from './duckProof.js';
@@ -1648,7 +1648,10 @@ async function cachedWeb(cache, q, make) {
 const CLEAR = 'السؤال فوق كامل وواضح: جاوب عليه مباشرة، وما تحكي إنه ناقص ولا تطلب من الطالب يبعته. مصدر واحد ممكن يحكي عن كذا مرض: ما تقترح دواء إلا إذا المصدر كاتبه لنفس المرض اللي بالسؤال، ومش لأنه آمن للمريض بمرض تاني.';
 // «The student is asking for …» is not what to search for
 const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) : drugsOf(bareQ(mean))).filter((d) => subsOf(d.w).size).map((d) => d.w.toLowerCase())));
-const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label6:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x) }) })); };
+// the family he is allergic to, as an English label writes it; not when the drug asked about is of that family itself
+const AL_EN = { pen: /penicillin/i, ceph: /cephalosporin/i, penem: /carbapenem/i, sulfa: /sul(?:f|ph)onamide|\bsulfa\b/i, quin: /quinolone/i, macro: /macrolide/i, tetra: /tetracycline/i, amino: /aminoglycoside/i, nsaid: /aspirin|NSAID/i };
+const allergyIn = (q, ds) => { const al = allergyOf(q), k = Array.from(al.fams).filter((f) => AL_EN[f]); return k.length === 1 && !ds.some((w) => drugsIn(w).some((d) => isAllergen(al, d))) ? AL_EN[k[0]] : null; };
+const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label7:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x), allergy: allergyIn(q, ds) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b|\bhow (?:much|many (?:mg|mcg|grams?|tablets?|units?))\b[^?؟]{2,70}\b(?:takes?|give[ns]?|needs?|be given)\b|\bhow much (?:\w+ ){1,3}(?:for (?:an?|the|my)|per day|a day|daily)\b|(?:قديش|كم)\s+(?:\S+\s+){1,3}(?:لازم|ب?[تي]?[اآأ]خد|ب?[نتيا]?عطي)/i;   // «how much folic acid should she take?» was no dose question (exam, 2026-12-29)
@@ -2280,7 +2283,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v135|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v136|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2530,6 +2533,12 @@ async function duckOf(path, body, env, now, ip, origin) {
       const hits = lh.concat(fs[0].hits.map((_, i) => fs.map((f) => f.hits[i])).concat([fs.slice(1).map((f) => f.hits[0])]).flat()).filter((h, i, l) => h && l.findIndex((y) => y && y.url === h.url) === i).slice(0, 8);
       if (!hits.length) return null;
       const ws = [...ad, ...hits.map((h, k) => ({ i: 'w' + k, k: 'web', h: h.t, s: webSite(h), t: unitize(k < lh.length ? h.s : asksDose ? notCancer(headed(h.s, hits), `${q} ${mean}`) : headless(h.s)), url: h.url }))];
+      // «allergic to sulfa, can he take celecoxib?»: the label forbids it in so many words, and the writers told it as «not a sulfa drug» (2026-12-31)
+      const alRe = asksSafe(q) && !asksDose && lh.length && drugs.length === 1 ? allergyIn(q, drugs) : null, no1 = alRe ? allergyBan(lh[0].s, alRe) : '';
+      if (no1) {
+        const n = ad.length + hits.indexOf(lh[0]) + 1, who = allergyOf(q).name(isEn(q)).join(isEn(q) ? ' and ' : ' و');
+        return { g: got, ws, t: { a: isEn(q) ? `No, not with a ${who}: the official label of ${drugs[0]} lists it among its contraindications [${n}].\nIn its own words: «${no1}» [${n}].\nThe doctor or the pharmacist chooses another drug.` : `لأ، ما بينعطى الـ ${drugs[0]} ${who.replace(/^ل(?=حساسي)/, 'مع ')}: نشرته الرسمية بتذكرها من موانع الاستعمال [${n}].\nبكلام النشرة: «${no1}» [${n}].\nالبديل بيختاره الطبيب أو الصيدلي.`, chk: { lines: ['ok', 'ok', ''], v: 'web', nums: [] } } };
+      }
       // what the notes say of this group comes too: a warning may be only there
       const gs = asksDose ? [] : groupsOf(qx);
       if (xt) ws.push(secs[xt.n]);
@@ -2594,6 +2603,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       tried = true;
       const r = await viaWeb();
       if (r) { got = r.g; tr = r.t; src2 = r.ws; web2 = done = true; return null; }
+      // an allergy and a drug that no source has together: «he can take it» from the writer's head is not told
+      if (why === 'verdict' && noPair && !verdict(q, a)) return noDrug();
       // nothing there either: one sentence, not counted. An answer that lost nothing stays, and so does the drug when it was asked for too
       // a drug that is in no source at all has no dose to talk about: «maybe another name, what are you treating?» was sent and counted (2026-12-27)
       const ofQ = subsOf(q), unknown = why === 'thin' && ofQ.size > 0 && !secs.some((d) => meet(subsOf(`${d.h} ${d.t}`), ofQ));

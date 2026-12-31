@@ -58,7 +58,7 @@ function part(t, re, max) {
   return ls.filter((_, i) => on.has(i)).join(' ');
 }
 const FOR = { preg: [['pregnancy', 'use_in_pregnancy', 'teratogenic_effects'], /pregnan|fetal|trimester/i], lact: [['lactation', 'nursing_mothers'], /lactat|breast[- ]?fe|nursing|human milk/i], child: [['pediatric_use'], /pediatric|child|infant|\bkg\b/i], liver: [['hepatic_impairment_subsection'], /hepatic|liver|cirrho/i], renal: [['renal_impairment_subsection'], /renal|creatinine|kidney/i] };
-export function labelText(x, { q, dose, groups = [], ill = null, name = '' }) {
+export function labelText(x, { q, dose, groups = [], ill = null, name = '', allergy = null }) {
   const get = (k) => [].concat(x[k] || []).join(' '), out = [], cr = crOf(q);
   if (dose) {
     const rows = [].concat(x.dosage_and_administration_table || []).flatMap((h) => rowsOf(h, name)).map(unitize);
@@ -73,9 +73,13 @@ export function labelText(x, { q, dose, groups = [], ill = null, name = '' }) {
     const [ks, re] = FOR[g], t = ks.map(get).join(' ') || part(`${get('use_in_specific_populations')} ${get('warnings')} ${get('warnings_and_cautions')} ${get('contraindications')}`, re, 900);
     if (t) out.push(txt(t).slice(0, dose ? 500 : 1100));
   });
-  if (!dose) out.push(part(`${get('boxed_warning')} ${get('contraindications')}`, new RegExp([/contraindicat/.source, ...groups.map((g) => (FOR[g] || [, /$^/])[1].source)].join('|'), 'i'), 700));
+  if (!dose) out.push(part(`${get('boxed_warning')} ${get('contraindications')}`, new RegExp([/contraindicat/.source, ...groups.map((g) => (FOR[g] || [, /$^/])[1].source), ...(allergy ? [allergy.source] : [])].join('|'), 'i'), 900));
+  // «contraindicated in patients who had allergic reactions to sulfonamides» is one point of a list: kept, however long the list is
+  if (allergy) { const own = part(get('contraindications'), allergy, 500); if (own && !out.some((o) => o.includes(own))) out.unshift(own); }
   return out.filter(Boolean).join('\n').slice(0, MAX);
 }
+// the label's own words that forbid the drug to someone with this allergy: «… who have demonstrated allergic-type reactions to sulfonamides»
+export const allergyBan = (s, allergy) => (String(s).split(/\n|(?<=[.;])\s+|\s(?=[•(]\s?\p{L})/u).find((u) => allergy.test(u) && /allerg|hypersens/i.test(u) && !/\bnot (?:been )?(?:contraindicated|expected|cross)|no cross|unlikely|unknown|lactose/i.test(u)) || '').replace(/^[\s•]+|\s*\[see[^\]]*\]|\s*\(\s*\d[\d., ]*\)|[\s.;]+$/g, '').trim();
 const get1 = async (names, more, limit) => {
   const r = await fetch(`https://api.fda.gov/drug/label.json?search=${encodeURIComponent(`${names.map((n) => `openfda.substance_name:"${n}"`).join(' AND ')}${more}`).replace(/%20/g, '+')}&sort=effective_time:desc&limit=${limit}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(7000) });
   return r.ok ? (await r.json()).results || [] : [];

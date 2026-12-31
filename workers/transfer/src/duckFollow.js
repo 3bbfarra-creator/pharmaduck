@@ -4,7 +4,7 @@
 //   whole(q, hist, mean) → { q, about }   the question with its drug, and the patient it is still about · { ask } when nobody can tell which drug
 //   sureOf(q)                             «متأكد؟»: the question before it is answered again from the start, not defended
 import { allergyOf, ar, found, isAllergen } from './duckFamily.js';
-import { groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
+import { condsOf, groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
 import { latin } from './duckArab.js';
 
 export const named = (s) => latin(s, (w) => found(w).length > 0);
@@ -38,8 +38,37 @@ const leans = (q) => { const x = ar(q); return q.length < 160 && !(!DOSE.test(x)
 // «والحامل» → «للحامل», «what about pregnancy» → «in pregnancy»
 const forWho = (q) => { const c = q.replace(/[\s؟?!.]+$/, '').replace(LEAD, '').replace(/^(?:what|how) about\s*/i, '').trim(); return !isAr(q) ? (/^(?:in|if|with|for)\b/i.test(c) ? c : `in ${c}`) : /^ال/.test(c) ? 'ل' + c.slice(1) : /^(?:لو|اذا|إذا|ل|مع|عند)/.test(c) ? c : `لـ ${c}`; };
 
+// «طيب وعلاجه؟» after «شو هو الديجوكسين؟» and «شو أعراض التسمم فيه؟»: only the question just before was looked at, «poisoning», and the antidote that came
+// was acetylcysteine, of paracetamol (exam, 2026-12-31). A question on «its» treatment, signs, action… is told with the drug of the talk
+const NOUN = 'علاج|اعراض|اسباب|سبب|الي|استخدامات|استعمالات|استطبابات|دواعي|اثار|اضرار|مخاطر|موانع|تداخلات|انواع|فوائد|مميزات|عيوب|خصائص|مضاعفات|تشخيص|تسمم|سمي|ترياق|مفعول|تاثير|تصنيف|عيل|تحذيرات|بدايل|بدائل|اسماء|تركيب|امتصاص|ايض|اطراح';
+const ITS = new RegExp(`(?<!\\p{L})(?:و|ل|ب)?(?:(?:${NOUN})(?:ت)?(?:ه|ها|و)|تبع(?:ه|ها|و)|هاد الدوا\\p{L}*|هالدوا\\p{L}*)(?!\\p{L})|\\b(?:its|it)\\b`, 'iu');
+// «شو أعراض التسمم فيه؟», not «اشرحلي الدورة الدموية فيها»
+const IN_IT = new RegExp(`(?<!\\p{L})(?:ال)?(?:${NOUN})(?:ه|ات)?(?!\\p{L})(?:\\s+\\S+){0,3}\\s+(?:في|من|ل|ال|ا?ل|عن)(?:ه|ها)(?!\\p{L})`, 'iu');
+const BARE = new RegExp(`^(?:و\\s*)?(?:شو\\s+)?(?:ال)?(?:${NOUN}|antidote|side effects?|mechanism|treatment|symptoms|interactions|contraindications|uses)(?:ه|ات)?(?:\\s+(?:ال)?(?:جانبي\\p{L}*|عمل))?$`, 'iu');
+const TOX = /تسمم|سمي[هت]|جرعه زايده|overdos|poison|toxic/i, CURE = /علاج|ترياق|نعالج|بتعالج|antidote|treat|manage/i;
+function its(q, hist) {
+  const x = ar(q), end = q.replace(/[\s؟?!.]+$/, ''), core = ar(end).replace(/^(?:(?:طيب|طب|تمام|اوك|ok|okay|so|and|what about|how about|the)\s*[،,]?\s*)+/i, '').trim();
+  if (q.split(/\s+/).length > 9 || drugsIn(q).length || allergyOf(q).any || condsOf(q).length || isSpecial(q) || GIVE.test(x.replace(/استخدامات|استعمالات/g, '')) || !(ITS.test(x) || IN_IT.test(x) || BARE.test(core))) return null;
+  let tox = TOX.test(x);
+  for (let k = hist.length - 1; k >= 0; k--) {
+    const h = named(hist[k].q), ds = drugsIn(h);
+    if (sureOf(h)) continue;
+    if (TOX.test(ar(h))) tox = true;
+    if (ds.length > 1 || (ds.length && allergyOf(h).any)) return null;
+    if (ds.length) {
+      if (tox && CURE.test(x)) return { q: isAr(q) ? `شو علاج التسمم بالـ ${ds[0]}؟` : `What is the treatment of ${ds[0]} poisoning?`, about: '' };
+      const of = tox && !TOX.test(x) ? (isAr(q) ? `تسمم ${ds[0]}` : `${ds[0]} poisoning`) : ds[0];
+      return { q: isAr(q) ? `${end.replace(LEAD, '').trim()} (${of})؟` : `${end} (${of})?`, about: '' };
+    }
+    // the talk went to something else, said with its own name
+    if (!(ITS.test(ar(h)) || IN_IT.test(ar(h)) || BARE.test(ar(h).replace(/[؟?!.]+/g, '').replace(/^(?:طيب|طب)\s*/, '').trim()) || (isSpecial(h) && leans(h)))) return null;
+  }
+  return null;
+}
+
 export function whole(q0, hist = [], mean = '') {
-  const q = String(q0 || '').trim();
+  const q = String(q0 || '').trim(), it = its(q, hist);
+  if (it) return it;
   if (!leans(q)) return { q };
   const x = ar(q), own = isSpecial(q), of = drugsIn(mean).filter((d) => !(allergyOf(q).any && isAllergen(allergyOf(q), found(d)[0] || { w: d })));
   let ds = of.length === 1 ? of : [], last = null;

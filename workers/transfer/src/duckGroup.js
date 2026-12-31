@@ -4,7 +4,7 @@
 // not goes out, with one line that says so. A warning («ممنوع للحامل») stays: it points the safe way. The same for a G6PD deficiency and
 // heart failure, and what the patient is allergic to goes out with its family (duckFamily.js).
 import { subsOf, meet } from './duckNames.js';
-import { inFamily, ar, folkOf, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, roleAt, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
+import { SULFA_KIN, inFamily, ar, folkOf, found, names as named1, idOf, partsOf, inFam, famsOf, saysFam, allergyOf, isAllergen, crossOf, crossFams, FAMS, ALLERGIC, roleAt, asksDrug as drugAsked, NO_FUS } from './duckFamily.js';
 import { MINE } from './duckTrust.js';
 import { mend, CLAUSE, hasAmount } from './duckDose.js';
 import { notForHer, nearTerm } from './duckKeep.js';
@@ -200,7 +200,9 @@ function backer(res, secs, own, strict = []) {
 // the groups the question names and the answer never speaks of
 // (the adult too, when he is asked about beside them)
 const ADULT = [/بالغ|كبار|الكبير|adult/i, 'للبالغ', 'adults'], G2 = { ...GROUPS, adult: ADULT };
-export const missed = (a, q) => { const g = groupsOf(q); return (g.length && ADULT[0].test(ar(q)) ? ['adult', ...g] : g).filter((k) => !G2[k][0].test(ar(a))); };
+// «15–20 mg/kg for adults with normal kidneys», to someone who asked of a kidney failure: his own dose was not said (2026-12-31)
+const NORMAL_KIDNEY = /(?:وظ\p{L}+ (?:ال)?كل\p{L}+|(?:ال)?كل\p{L}+)(?: \p{L}+){0,2} (?:ال)?(?:طبيعي\p{L}*|سليم\p{L}*)|normal (?:renal|kidney)(?: function)?|normal kidneys/giu;
+export const missed = (a0, q) => { const a = ar(a0).replace(NORMAL_KIDNEY, ' '), g = groupsOf(q); return (g.length && ADULT[0].test(ar(q)) ? ['adult', ...g] : g).filter((k) => !G2[k][0].test(ar(a))); };
 export const speaksOf = (s, groups) => groups.some((k) => GROUPS[k][0].test(ar(s)));
 export const groupEn = (k) => G2[k][2];
 export const groupAr = (k) => G2[k][1];
@@ -407,7 +409,7 @@ export function drugFirst(a, asked) {
   const en = !/[\u0600-\u06FF]/.test(asked), al = allergyOf(asked), who = [...groupsOf(asked).map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و');
   // what another line of the same answer forbids is not told as an option on top of it (cough syrup for a child of one year, exam, 2026-12-31)
   const no = new Set(String(a).split('\n').flatMap((l) => { const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => r[i] === 'ban').map((d) => d.id); }));
-  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !no.has(d.id) && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.near && crossOf(al, d.w).length)); };
+  const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !no.has(d.id) && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.fams.has('sulfa') && SULFA_KIN.test(d.w)) && !(al.near && crossOf(al, d.w).length)); };
   const ls = String(a).split('\n').filter((l) => l.trim()), i = ls.findIndex((l) => !/[:：]\**\s*$/.test(l));
   if (i < 0) return a;
   // «he goes to the hospital, and gets it by vein»: a list of drugs on top of that says less than it (an infant of 2 months, 2026-12-27)
@@ -601,9 +603,11 @@ export function groupGuard(a, groups, secs, own, asked) {
   // the drugs of a sentence that still stand, as a sentence of its own: those that suit him, then those to keep away from
   const say = (d) => { const w = d.cls || d.w.replace('trimoxazole', 'TMP-SMX'); return /^[a-z]/.test(w) && !d.cls ? w[0].toUpperCase() + w.slice(1) : w; };
   const list = (ds, or) => { const l = Array.from(new Set(ds.map(say))); return l.length < 2 ? l.join('') : `${l.slice(0, -1).join(en ? ', ' : '، ')}${en ? (or ? ' or ' : ' and ') : or ? ' أو ' : ' و'}${l[l.length - 1]}`; };
+  // «allergic to sulfa, can he take celecoxib?»: the other drugs of the page are not what he asks for, unless the drug itself is the allergen
+  const onOne = al.any && asksSafe(asked) && !found(asked).some((d) => !d.cls && isAllergen(al, d));
   const retold = (s, ds) => {
     // a web page's sentence is not told again as an option: «gentamicin», of newborns there, became a drug for a child's pneumonia (2026-12-25)
-    const yes = secs.some((x) => x.k === 'web') ? [] : ds.filter(({ d, r }) => r !== 'ban' && !d.cls && !/^lactam/i.test(d.w) && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
+    const yes = secs.some((x) => x.k === 'web') || onOne ? [] : ds.filter(({ d, r }) => r !== 'ban' && !(al.fams.has('sulfa') && SULFA_KIN.test(d.w)) && !d.cls && !/^lactam/i.test(d.w) && !allergen(d) && !cross(d, '') && ok(d) && !(isMine(d) && r !== 'offer')).map((x) => x.d), no = ds.filter(({ d, r }) => r === 'ban' && !(al.any && isAllergen(al, d)) && (never(d) || cross(d, ''))).map((x) => x.d);   // not one the sentence only seemed to forbid
     const who = [names, alN].filter(Boolean).join(and), refs = Array.from(new Set(s.match(/\[\d{1,2}\]/g) || [])).join('');
     return [yes.length ? (en ? `${list(yes, true)} ${new Set(yes.map(say)).size > 1 ? 'are options' : 'is an option'} in ${who}` : `${list(yes, true)} من الخيارات ${who}`) : '',
       no.length ? (en ? `${yes.length ? 'avoid' : 'Avoid'} ${list(no)}${yes.length ? '' : ` in ${who}`}` : `بنتجنّب ${list(no)}${yes.length ? '' : ` ${who}`}`) : ''].filter(Boolean).join(en ? '; ' : '، و') + (yes.length || no.length ? `${refs ? ' ' + refs : ''}.` : '');
