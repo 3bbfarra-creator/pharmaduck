@@ -1,3 +1,4 @@
-test/fixed100.mjs end 1 1 ./last.json
-test/fixed100.mjs endb 2 2 ./last.json
-test/fixed100.mjs end 3 8 ./last.json
+test/fixed100.mjs k 1 2 ./last.json
+test/fixed100.mjs k 3 3 ./last.json
+test/fixed100.mjs k 4 4 ./last.json
+test/fixed100.mjs k 5 7 ./last.json
