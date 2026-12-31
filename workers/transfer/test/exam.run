@@ -1,1 +1,4 @@
-test/libstat.mjs
+test/fixed100.mjs talksA 1 13 ./talks.json
+test/fixed100.mjs talksB 14 26 ./talks.json
+test/fixed100.mjs whylessonsA 1 12 ./lessons.json
+test/fixed100.mjs whylessonsB 13 24 ./lessons.json
