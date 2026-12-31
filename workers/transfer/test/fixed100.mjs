@@ -1,13 +1,14 @@
 // Quack's fixed exam (owner, 2026-12-28): the 100 messages of fixed100.json, typed one after another in the real chat page against the test
 // worker, each by a new visitor. Kept answers are not met (`fresh`). It only collects: each answer is read against its key by hand.
 //   VITE_TEST_SITE=1 VITE_TRANSFER_URL=https://transfer.test npx vite --port 3111     (in apps/web)
+//   a folder with «nokado» in its name is answered without Kado: what a student gets once its day is full (2026-12-31)
 //   a folder named «why…» prints each reply as it was before the checks, and from what
 //   node test/fixed100.mjs <folder for the answers> [from] [to] [another list, ./sums.json]     a message already answered there is skipped, so a stopped run carries on
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const pw = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'https://pharmaduck-transfer-test.pharmaduck.workers.dev', [, , dir, from = 1, to = 100, qs = './fixed100.json'] = process.argv;
-const { q: Q } = JSON.parse(fs.readFileSync(new URL(process.env.QS || qs, import.meta.url), 'utf8'));
+const L = JSON.parse(fs.readFileSync(new URL(process.env.QS || qs, import.meta.url), 'utf8')), Q = L.q || [...new Set(L.no.map((x) => x[0]))].map((x) => ['no', x]);   // allergy.json: the ones with no allergy in them
 fs.mkdirSync(dir, { recursive: true });
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const b = await pw.chromium.launch();
@@ -21,7 +22,7 @@ for (let n = +from; n <= Math.min(+to, Q.length); n++) {
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
     let body = q.postData() || undefined;
     if (/\/duck\/(?:ask|route)$/.test(u.pathname)) body = JSON.stringify({ ...JSON.parse(body), fresh: 1 });
-    if (/^\/duck\//.test(u.pathname) && body) body = JSON.stringify({ ...JSON.parse(body), tk: 1 });   // a guest has no questions (2026-12-29)
+    if (/^\/duck\//.test(u.pathname) && body) body = JSON.stringify({ ...JSON.parse(body), tk: /nokado/.test(dir) ? 2 : 1 });   // a guest has no questions (2026-12-29)
     try {
       const x = await fetch(BASE + u.pathname + u.search, { method: q.method(), headers: { origin: 'https://test.pharmaduck.com', 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(120000) }), text = await x.text();
       if (/\/duck\/(?:ask|route)$/.test(u.pathname)) { let o = {}; try { o = JSON.parse(text.trim().split('\n').pop()); o = o.r || o; } catch { /* not JSON */ } if (process.env.WHY || /why/.test(dir)) console.log(`@@ ${n} ${u.pathname} ${JSON.stringify({ q: JSON.parse(body).q, by: o.by, steps: o.steps, why: o.why, raw: o.raw, src: (o.src || []).map((x) => x.u || x.url || x.h), saw: (o.saw || []).map((x) => ({ ...x, secs: (x.secs || []).map(([h, t]) => [h, String(t).slice(0, 1600)]) })) })}`);

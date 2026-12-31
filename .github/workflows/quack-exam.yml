@@ -58,4 +58,4 @@ jobs:
           UPSTAGE_API_KEY: ${{ secrets.UPSTAGE_API_KEY }}
       - if: always() && steps.page.outputs.on
         working-directory: workers/transfer
-        run: node test/fixed100-read.mjs out 1 100 "$(awk 'NR == 1 { print $5 }' test/exam.run)" | grep -v ' MISSING$'
+        run: awk '/fixed100.mjs/ { print $2, $3, $4, $5 }' test/exam.run | while read -r l; do echo "=== $l"; node test/fixed100-read.mjs $l; done | grep -v ' MISSING$'

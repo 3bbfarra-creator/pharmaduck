@@ -1,3 +1,7 @@
-test/fixed100.mjs why 1 4 ./again.json
-test/fixed100.mjs why 5 8 ./again.json
-test/fixed100.mjs why 9 11 ./again.json
+test/fixed100.mjs why 1 6 ./again.json
+test/fixed100.mjs why 7 12 ./again.json
+test/fixed100.mjs day 1 10 ./everyday.json
+test/fixed100.mjs day 11 20 ./everyday.json
+test/fixed100.mjs day 21 30 ./everyday.json
+test/fixed100.mjs no1 1 25 ./allergy.json
+test/fixed100.mjs no1 26 49 ./allergy.json

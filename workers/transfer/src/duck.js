@@ -1742,7 +1742,7 @@ export const idleOf = (l = []) => { let end = 0, n = 0; for (const [a, b] of l.s
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
-  if (!inner && env.KADO_API_KEY && devId(body)) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
+  if (!inner && env.KADO_API_KEY && devId(body) && !(body.tk === 2 && env.DUCK_TOOLS === 'dev')) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
   if (!inner && body && body.tk && env.DUCK_TOOLS === 'dev') env.DUCK_DEVICE_DAY = 25;   // our measurements ask as guests, on the test site only
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
