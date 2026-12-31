@@ -2390,6 +2390,12 @@ async function duckOf(path, body, env, now, ip, origin) {
   }
   // every model is out: the notes themselves, word for word, rather than «busy»; free, and not kept
   // a page that does not name the drug he asked about is no answer (the flu's drugs for a dose of acyclovir, 2026-12-27)
+  // …and a source the owner adopted for this very question comes before any page of the notes (a nursing mother's ibuprofen got the interactions table, 2026-12-31)
+  const adS = !got && !/ليش|(?<!\p{L})(?:ال)?[اآ]لي[هة]|\b(?:why|mechanism|how does)\b/iu.test(q) && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => /^w-/.test(d.i || '')) : [], adQ = (adS.some(([d]) => !/^w-ana/.test(d.i)) ? adS.filter(([d]) => !/^w-ana/.test(d.i)) : adS).slice(0, 2);
+  if (adQ.length) {
+    const head = isEn(q) ? 'The free models are full right now. This is what the official source says, word for word; ask again in a few minutes for a full answer.' : 'الموديلات المجانية مزحومة هلأ. هاد كلام المصدر الرسمي بالحرف، وارجع اسألني كمان كم دقيقة للجواب الكامل.';
+    return [200, { a: [head, ...adQ.map(([d, k]) => `**${d.h}**\n${String(d.t).split('\n').map((l) => `- ${l} [${k + 1}]`).join('\n')}`)].join('\n\n'), by: 'duck', src, cached: false, left: await back(), why, ms: { find: t0 - now, ans: Date.now() - t0 } }];
+  }
   const ofQ = subsOf(`${q} ${mean}`), own = !got && !(env.OWN && env.OWN.no) && !mode0 && !img && !file && !seen && !hints ? secs.map((d, k) => [d, k]).filter(([d]) => !d.k && (!ofQ.size || meet(subsOf(`${d.h} ${d.t}`), ofQ))).slice(0, 2) : [];
   // …but a drug for a pregnant woman or one with an allergy is never a page to pick from: the row for her, by code, or «busy» (owner's
   // penicillin case came back with Amoxicillin first in the list, 2026-12-23)
