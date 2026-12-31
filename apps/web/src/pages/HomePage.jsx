@@ -31,6 +31,7 @@ import { Banner } from '@/components/DevLayer.jsx';
 import { useLiveChallenges, linkOf } from '@/lib/devchal';
 import { Words, BookLogo, ArrowFwd, ArrowBack, DuckSteps } from '@/components/PdUi';
 import { NewYearLine } from '@/components/NewYear';
+import QuackEgg from '@/components/QuackEgg';
 import { accountsShown, currentAccount } from '@/lib/account';
 import { useTw, tweakCard, orderList, flagOn, editProps, twEdit, TwIcon, SECTION_DEFAULTS } from '@/lib/tweaks';
 // home tabs (2026-11-27): the drug guide and the dose calculator load only when their tab opens
@@ -1433,6 +1434,10 @@ const HomePage = () => {
           {dailyOn(tw) && <DailyPill />}
           <PushBell />
           <ThemeToggle />
+        </div>
+        {/* the egg and its countdown (2026-12-31); it folds away with the search on the other two tabs */}
+        <div className={`pd-home-fold pd-egg-fold${homeTab !== 'years' ? ' folded' : ''}${foldClip ? ' clip' : ''}`} inert={homeTab !== 'years' ? '' : undefined}>
+          <div className="pd-home-fold-in"><QuackEgg /></div>
         </div>
         <h1 className="pd-h1 home" aria-label={heroParts.map((p) => p.text).join(' ')}>
           {heroParts.map((p) => {

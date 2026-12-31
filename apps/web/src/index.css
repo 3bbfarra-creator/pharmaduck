@@ -3133,3 +3133,35 @@ html[data-ny] .ny-line{display:flex;position:absolute;top:100%;left:26px;right:2
 .ny-conf i{position:absolute;top:0;opacity:0;border-radius:99px;border:1.5px solid var(--ny-line)}
 .ny-hi{position:fixed;z-index:2147479600;top:calc(74px + env(safe-area-inset-top));left:50%;transform:translate(-50%,0);opacity:0;padding:11px 18px;border-radius:999px;border:1.5px solid var(--ny-line);background:var(--ny-card);color:var(--ny-ink);font:700 15.5px/1.4 'Readex Pro',sans-serif;white-space:nowrap;box-shadow:0 14px 34px -14px rgba(0,0,0,.5);pointer-events:none}
 html.pd-lowpower .ny-cap{animation:none}
+
+/* The egg on the home page (components/QuackEgg.jsx, 2026-12-31), the owner's design «بيضة رأس السنة»; the sunset colours are ours */
+:root{--eg-line:#34D399;--eg-foot:#F59E0B;--eg-tint:#14503A;--eg-card:#0C1A13;--eg-soft:#13281D;--eg-ink:#fff;--eg-mut:#A9BDB2;--eg-rule:rgba(255,255,255,.14);--eg-cta:#34D399;--eg-cta-ink:#06110C}
+html.pd-light{--eg-line:#047857;--eg-foot:#D97706;--eg-tint:#BFEBD6;--eg-card:#fff;--eg-soft:#E4F4EC;--eg-ink:#0B2A1C;--eg-mut:#4B6B5C;--eg-rule:rgba(11,42,28,.12);--eg-cta:#047857;--eg-cta-ink:#fff}
+html.pd-dusk{--eg-line:#D9A73E;--eg-foot:#F48FB8;--eg-tint:#4A3578;--eg-card:#1F1331;--eg-soft:#2E1F49;--eg-mut:#C6B8DC;--eg-cta:#D9A73E;--eg-cta-ink:#1A0F2B}
+.pd-egg-fold.folded{margin-top:0}
+.pd-egg{position:relative;overflow:hidden;box-sizing:border-box;max-width:460px;margin:14px auto 6px;padding:12px 18px 18px;border:1px solid var(--eg-rule);border-radius:20px;background:var(--eg-card);color:var(--eg-ink);display:flex;flex-direction:column;align-items:center;text-align:center}
+.pd .eg-art{position:relative;display:block;padding:0;width:200px;max-width:100%}
+.eg-art svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 90%}
+.eg-say{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:11px}
+.eg-t{margin:6px 0 0;font-size:22px;line-height:1.35;font-weight:700}
+.eg-s{margin:0;font-size:14px;line-height:1.6;color:var(--eg-mut)}
+.eg-clock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(246px,100%)}
+.eg-clock span{padding:7px 0 8px;border-radius:12px;background:var(--eg-soft);font-size:12px;color:var(--eg-mut)}
+.eg-clock b{display:block;font-size:26px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;color:var(--eg-ink)}
+.pd .eg-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:2px;border-radius:12px;background:var(--eg-cta);color:var(--eg-cta-ink);font-size:16px;font-weight:600;text-decoration:none}
+@media (min-width:700px){.pd-egg{flex-direction:row;justify-content:center;gap:26px;max-width:620px;padding:14px 26px}.pd .eg-art{flex:none;width:180px}.eg-say{width:auto;flex:0 1 300px}.eg-t{margin-top:0}}
+.eg-egg,.eg-pop{transform-box:fill-box;transform-origin:50% 100%}
+.eg-eyes{transform-box:fill-box;transform-origin:center;animation:egBlink 2.4s infinite}
+.eg-egg{animation:egWob 2.6s ease-in-out infinite}
+.eg-egg.fast{animation-duration:.9s}
+.eg-pop{animation:egPop .7s cubic-bezier(.3,1.5,.5,1)}
+.eg-lid{animation:egLid .8s cubic-bezier(.3,.7,.4,1)}
+.eg-bits{position:absolute;inset:0;pointer-events:none}
+.eg-bits i{position:absolute;box-sizing:border-box;border-radius:99px;border:1.5px solid var(--eg-line);animation:egFall 1.5s cubic-bezier(.2,.7,.3,1) backwards}
+@keyframes egWob{0%,62%,100%{transform:rotate(0)}70%{transform:rotate(-5deg)}78%{transform:rotate(4deg)}86%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
+@keyframes egPop{from{transform:translateY(60px) scale(.7)}}
+@keyframes egLid{from{transform:translate(-62px,-70px) rotate(-120deg)}}
+@keyframes egFall{from{transform:translateY(-560px) rotate(-300deg)}}
+@keyframes egBlink{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.pd-egg *{animation:none!important}}
+html.pd-lowpower .pd-egg *{animation:none!important}
