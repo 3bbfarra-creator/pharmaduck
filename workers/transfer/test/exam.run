@@ -1,8 +1,3 @@
-test/fixed100.mjs whylast 1 5 ./last.json
-test/fixed100.mjs whylast 6 10 ./last.json
-test/fixed100.mjs two 1 13
-test/fixed100.mjs two 14 26
-test/fixed100.mjs two 27 38
-test/fixed100.mjs two 71 84
-test/fixed100.mjs two 85 92
-test/fixed100.mjs two 93 100
+test/fixed100.mjs end 1 1 ./last.json
+test/fixed100.mjs endb 2 2 ./last.json
+test/fixed100.mjs end 3 8 ./last.json
