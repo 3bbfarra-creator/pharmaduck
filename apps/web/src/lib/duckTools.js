@@ -109,10 +109,11 @@ export function countQ(n, en) {
 
 const sid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 export async function newTool(kind, q, route, docName) {
-  let ch = null;
+  let ch = null, subj = '';
   const topic = topicOf(q, kind);
   try {
     const f = await findChapter(q, route, topic);
+    if (kind === 'plan' && f && f.list && new Set(f.list.map((x) => x.s)).size === 1) subj = f.list[0].s;   // a plan for the whole subject
     // a chapter only when it is clearly the one asked for: most of the topic's words are in its title («beta blockers» is
     // not «beta oxidation»)
     if (f && f.pick) {
@@ -128,10 +129,10 @@ export async function newTool(kind, q, route, docName) {
     cards: { n: n ? Math.max(5, Math.min(60, n)) : 20 },
     table: { aspects: '' },
     flow: {},
-    viva: { n: n ? Math.max(5, Math.min(20, n)) : 10, aud: /شفوي|دكتور|oral/i.test(q) ? 'doc' : 'grad', lang: /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en' },
+    viva: { n: n ? Math.max(5, Math.min(20, n)) : 10, aud: /شفوي|دكتور|oral|شابتر|فصل|محاضر[ةه]|chapter|lecture/i.test(q) ? 'doc' : 'grad', lang: /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en' },
     poster: { who: '' },
     patient: { lvl: 'm' },
-    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : '', pick: ch && !(ch.at && ch.c === subjName(ch.s)) ? [ch.c] : [] },
+    plan: { days: numOf(q, /(\d{1,2})\s*(يوم|أيام|ايام|day)/i) || 7, mins: 120, subj: ch ? ch.s : subj, pick: ch && !(ch.at && ch.c === subjName(ch.s)) ? [ch.c] : [] },
   }[kind] || {};
   return { ...base, ...more };
 }

@@ -4,7 +4,7 @@
 //   whole(q, hist, mean) → { q, about }   the question with its drug, and the patient it is still about · { ask } when nobody can tell which drug
 //   sureOf(q)                             «متأكد؟»: the question before it is answered again from the start, not defended
 import { allergyOf, ar, found, isAllergen } from './duckFamily.js';
-import { groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
+import { groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
 import { latin } from './duckArab.js';
 
 export const named = (s) => latin(s, (w) => found(w).length > 0);
@@ -18,16 +18,29 @@ const YES = /(?<!\p{L})(?:[بيت]{0,2}نفع\S*|[بيت]{0,2}زبط\S*|[بيت]
 const DOSE = /(?<!\p{L})(?:(?:ال)?جرع\S*|كم مره|قديش|كم (?:مل|حبه))(?!\p{L})|\b(?:dose|dosage|how (?:much|often))\b/iu;
 const LEAD = /^\s*(?:(?:طيب|طب|اه|اوك|اوكي|تمام|ok|okay|so|and|but)\s*[،,]?\s*)*(?:و(?=ال|لو|اذا|عند|مع|ل)|ف(?=لو))?/iu;
 const isAr = (s) => /[\u0600-\u06FF]/.test(s);
+// «بتقدر الحامل تاخد مسكن؟»، «بينفع الزنجبيل للحامل؟» name what is given, though the code does not know it: the word after the verb is no «to», «with», «if» nor a patient
+const WHO = '(?:ال|لل|ل|بال|ب)?(?:حامل|حوامل|حمل|مرضع\\S*|رضاع\\S*|مريض\\S*|مرضي|طفل\\S*|اطفال|رضيع\\S*|رضع|كبار|مسن\\S*|ختيار\\S*)';
+const NEXT = new RegExp(`^(?:$|(?:ل\\S*|مع\\S*|اذا|لو|عند\\S*|في|و\\S*|بال\\S*|ب?هيك|عادي|كمان|برضو|برضه|هل[اق]\\S*|بدون|قبل|بعد|${WHO})(?:\\s|$))`, 'iu'), EN_WHO = /^(?:in|for|to|with|if|during|a|an|the|\s)*\s*(?:pregnan|breast|child|kid|infant|baby|elder|old|renal|kidney|liver|ckd|patient|lactat|someone|women|asthma|penicillin|sulfa|he|she|his|her)/i;
+const ownThing = (q) => {
+  const x = ar(q).replace(/[؟?!.،,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!isAr(q)) return !/\b(?:it|this|that)\b/i.test(x) && !EN_WHO.test(x.replace(LEAD, '').replace(/^(?:what|how) about\s*/i, ''));
+  let at = 0, last = null;
+  for (;;) { const m = x.slice(at).match(GIVE); if (!m) break; at += m.index + m[0].length; last = x.slice(at).trim(); }
+  // «بنفع الحامل تصوم؟»: no drug in it at all
+  if (last && !TAKE.test(x)) last = last.replace(new RegExp(`^${WHO}(?=\\s|$)`, 'iu'), '').trim();
+  if (last !== null) return !(NEXT.test(last) || GIVE.test(last.split(' ')[0]));
+  return !new RegExp(`^(?:${WHO}|لو|اذا|عند\\S*|مع\\S*)(?:\\s|$)`, 'iu').test(x.replace(LEAD, '').replace(/^و/, ''));
+};
 // short, with a patient in it and no question of its own: «والحامل؟», «ولو عنده فشل كلوي؟», «what about pregnancy?»
 const swap = (q) => q.split(/\s+/).length <= 9 && isSpecial(q) && !WHICH.test(ar(q)) && !illsOf(q).length && /[؟?]\s*$|^\s*(?:طيب|طب|و|what about|how about|and |if )/iu.test(q);
-const leans = (q) => { const x = ar(q); return q.length < 160 && !drugsIn(q).length && !WHICH.test(x.replace(/(?:شو|ايش|what)(?='?s?\s+(?:is )?(?:the )?(?:(?:ال)?جرع|dos))/iu, '')) && ((GIVE.test(x) && (isSpecial(q) || (TAKE.test(x) && YES.test(x))) && q.split(/\s+/).length <= 16) || DOSE.test(x) || swap(q)); };
+const leans = (q) => { const x = ar(q); return q.length < 160 && !(!DOSE.test(x) && ownThing(q)) && !drugsIn(q).length && !WHICH.test(x.replace(/(?:شو|ايش|what)(?='?s?\s+(?:is )?(?:the )?(?:(?:ال)?جرع|dos))/iu, '')) && ((GIVE.test(x) && (isSpecial(q) || (TAKE.test(x) && YES.test(x))) && q.split(/\s+/).length <= 16) || DOSE.test(x) || swap(q)); };
 
 // «والحامل» → «للحامل», «what about pregnancy» → «in pregnancy»
 const forWho = (q) => { const c = q.replace(/[\s؟?!.]+$/, '').replace(LEAD, '').replace(/^(?:what|how) about\s*/i, '').trim(); return !isAr(q) ? (/^(?:in|if|with|for)\b/i.test(c) ? c : `in ${c}`) : /^ال/.test(c) ? 'ل' + c.slice(1) : /^(?:لو|اذا|إذا|ل|مع|عند)/.test(c) ? c : `لـ ${c}`; };
 
 export function whole(q0, hist = [], mean = '') {
   const q = String(q0 || '').trim();
-  if (!hist.length || !leans(q)) return { q };
+  if (!leans(q)) return { q };
   const x = ar(q), own = isSpecial(q), of = drugsIn(mean).filter((d) => !(allergyOf(q).any && isAllergen(allergyOf(q), found(d)[0] || { w: d })));
   let ds = of.length === 1 ? of : [], last = null;
   for (let k = hist.length - 1; k >= 0 && !ds.length; k--) {
@@ -41,10 +54,10 @@ export function whole(q0, hist = [], mean = '') {
   const about = !own && last ? last : '';
   if (ds.length !== 1) {
     // «شو علاج التهاب البول؟» ← «طيب والحامل؟»: the same question, for her
-    const w = named(hist.at(-1).q).replace(/[\s؟?!.]+$/, '');
+    const w = named((hist.at(-1) || { q: '' }).q).replace(/[\s؟?!.]+$/, '');
     if (!ds.length && swap(q) && illsOf(w).length && !isSpecial(w) && w.length < 160) return { q: isAr(q) ? `${w} ${forWho(q)}؟` : `${w} ${forWho(q)}?`, about };
     // yes or no on a drug that is nowhere in the talk, or on one of several: he is asked, not answered on another thing
-    if (own && GIVE.test(x) && YES.test(x) && !illsOf(q).length && !of.length) return { q, about, ask: isAr(q) ? (ds.length > 1 && ds.length < 5 ? `قصدك ${ds.join(' ولا ')}؟` : 'أي دوا قصدك؟ اكتبلي اسمه وبجاوبك.') : ds.length > 1 && ds.length < 5 ? `Do you mean ${ds.join(' or ')}?` : 'Which drug do you mean? Write its name and I will answer.' };
+    if (own && TAKE.test(x) && YES.test(x) && !illsOf(q).length && !of.length) return { q, about, ask: isAr(q) ? (ds.length > 1 && ds.length < 5 ? `قصدك ${ds.join(' ولا ')}؟` : 'أي دوا قصدك؟ اكتبلي اسمه وبجاوبك.') : ds.length > 1 && ds.length < 5 ? `Do you mean ${ds.join(' or ')}?` : 'Which drug do you mean? Write its name and I will answer.' };
     return { q, about };
   }
   const d = ds[0], end = q.replace(/[\s؟?!.]+$/, '');
@@ -52,20 +65,29 @@ export function whole(q0, hist = [], mean = '') {
     const it = end.replace(/\b(?:it|this|that)\b(?!.*\b(?:it|this|that)\b)/i, d);
     return { q: `${GIVE.test(x) || DOSE.test(x) ? (it !== end ? it : `${end} (${d})`) : `Can ${d} be given ${forWho(q)}`}?`, about };
   }
-  const core = end.replace(LEAD, '').trim(), was = named(hist.at(-1).q);
-  if (DOSE.test(x)) return { q: `${core} لـ ${d}؟`, about };
+  const core = end.replace(LEAD, '').trim(), was = named((hist.at(-1) || { q: '' }).q);
+  if (DOSE.test(x)) return { q: /(?<!\p{L})(?:ال)?جرعت?[ةهـ]?[اه]?(?!\p{L})/u.test(core) ? `${core.replace(/(?<!\p{L})(?:ال)?جرعت?(?:ة|ه|ها|و)?(?!\p{L})/u, `جرعة ${d}`)}؟` : `${core} لـ ${d}؟`, about };
   if (!GIVE.test(x)) return { q: DOSE.test(ar(was)) ? `شو جرعة ${d} ${forWho(q)}؟` : `بنفع نعطي ${d} ${forWho(q)}؟`, about };
   // «بنفع نعطيه؟»، «بيصير تاخده؟»
   return { q: /(?:[بنيتا]{0,3}عطي\S*|[بنيت]{0,2}ا?خ[دذ]\S{0,3}|وصف\S*|ستخدم\S*|ستعمل\S*)$/iu.test(ar(core)) ? `${core} ${d}؟` : `${core} (${d})؟`, about };
 }
 
+// «بنفع نعطي vancomycin لمريض عنده حساسية بنسلين؟» in the search's own words: the router says it only when a second model confirms, and the web was then asked in dialect
+export function askEn(q) {
+  const ds = drugsIn(q), x = ar(q), al = allergyOf(q), who = [...al.name(true).map((n) => `${n.replace(/^an?\s+/i, '')}`), ...groupsOf(q).map(groupEn)];
+  if (ds.length !== 1 || !who.length || WHICH.test(x) || DOSE.test(x) || !(YES.test(x) || GIVE.test(x)) || illsOf(q).length || q.length > 160) return '';
+  return `Is ${ds[0]} safe to give, or an alternative, in ${who.join(' and ')}?`;
+}
+
 /* ---------- «متأكد؟» ---------- */
 const SURE = /^[^\p{L}]*(?:(?:طيب|طب|يعني|هل|انت|انتي|عن جد|والله|بس)\s+)*(?:متاكد\S*|اكيد|عن جد|صح هيك|جوابك صح|الجواب صح|هاد صح|شو مدي تاكدك|تاكد\S*|اتاكد\S*|راجع (?:ال)?جواب\S*|راجع حالك|are you (?:sure|certain)|you sure|sure|really|is that (?:right|correct)|double[- ]?check(?: (?:it|that|this))?|check again)(?:\s+(?:انت|انتي|من (?:هاد|هالحكي|هالجواب|جوابك|الجواب|هالمعلومه|كلامك|حكيك)|كمان مره|مره تانيه|about (?:that|this|it)|of (?:that|this|it)|انه صح|هيك))*[^\p{L}]*$/iu;
 export const sureOf = (q) => String(q || '').length < 70 && SURE.test(ar(q).replace(/[؟?!.،,]+/g, ' ').trim());
-const head = (a) => { const t = String(a || '').trim(); return !t || isGroupNote(t.split('\n')[0]) || /^(?:⛔|ما لقي)|لقي[تن]ا? (?:مصدر|بديل)|found no/i.test(t.slice(0, 120)) ? 'x' : /^[\s*✅❌]*(?:لأ|لا|no)(?!\p{L})/iu.test(t) ? 'n' : /^[\s*✅❌]*(?:اه|آه|نعم|yes)(?!\p{L})/iu.test(t) ? 'y' : ''; };
+const head = (a) => { const t = String(a || '').trim(); return !t || isGroupNote(t.split('\n')[0]) || /^(?:⛔|ما لقي)|لقي[تن]ا? (?:مصدر|بديل)|found no|ما في ولا نتيج|مش موجود|(?:الشرح|المصادر|النتائج)[^.\n]{0,30} ما ب|لا توجد معلومات|not in the site|(?:do|does) not (?:address|mention|say|cover)|ما فيني اجاوب|ما فيني أجاوب/i.test(t.slice(0, 220)) ? 'x' : /^[\s*✅❌]*(?:لأ|لا|no)(?!\p{L})/iu.test(t) ? 'n' : /^[\s*✅❌]*(?:اه|آه|نعم|yes)(?!\p{L})/iu.test(t) ? 'y' : ''; };
 // what the new look came to, said before it: the same, or that the first one was wrong
 export function again(q, was, now) {
   const en = !isAr(q), a = head(was), b = head(now);
+  // nothing new found, and the first answer had its source: it stands, and he is not told the opposite of it for a poorer search
+  if (b === 'x' && a !== 'x' && /\[\d/.test(was)) return { keep: en ? 'I looked again from the start and found nothing against the answer above. Its sources are under it. For a real patient, ask the pharmacist or the doctor.' : 'رجعت دوّرت من الأول وما لقيت إشي بيعارض الجواب اللي فوق، ومصادره تحته. وإذا لمريض حقيقي، اسأل الصيدلي أو الطبيب.' };
   if (b === 'x') return en ? 'I looked again from the start:' : 'رجعت دوّرت من الأول:';
   if (a === 'x') return en ? 'I looked again from the start, and this time I found it. My first answer was not good enough:' : 'رجعت دوّرت من الأول ولقيته. جوابي الأول ما كان كافي:';
   if (a && b && a !== b) return en ? 'I checked again from the start, and my first answer was wrong. The right one:' : 'راجعته من الأول، وجوابي الأول كان غلط. الصح:';

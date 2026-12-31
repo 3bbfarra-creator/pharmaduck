@@ -58,7 +58,7 @@ import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
-import { again, named as plainNames, sureOf, whole } from './duckFollow.js';
+import { again, askEn, named as plainNames, sureOf, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
@@ -1810,6 +1810,7 @@ async function withKey(path, body, env0, now, ip, origin) {
 // what a student uses; the lists, the deploy's own calls and the developers' tools check for themselves
 const GATED = /^\/duck\/(?:ask|see|review|key|use|route|mem|verify|p(?:find|get|check))$/;
 // what «متأكد؟» is about: the last question that was one, not another «sure?» nor a hello
+const page0 = (q) => pageOf(q).items.length > 0 || optionsOf(q).length > 2;
 const againOf = (h) => { const l = h.filter((x) => !sureOf(x.q)), x = l.at(-1); return x && norm(x.q).length > 3 && !smallTalk(norm(x.q)) ? x : null; };
 const CARD_WORD = /كرت|بطاق|برزنتيشن|سلايد|بحث|امتحان|كويز|بروبوزال|card|slide|quiz|exam|poster|بوستر/i;
 async function duckOf(path, body, env, now, ip, origin) {
@@ -2026,7 +2027,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const h = (Array.isArray(body.h) ? body.h : []).filter((x) => x && x.q), was = againOf(h);
     if (was) {
       const r = await duckOf(path, { ...body, mode: undefined, mean: undefined, parts: undefined, q: was.q, h: h.slice(0, h.lastIndexOf(was)), sure: 1, fresh: 1, live: undefined }, env, now, ip, origin);
-      if (r && r[0] === 200 && r[1].a) { const t = again(body.q, was.a, r[1].a); return [200, { ...r[1], cached: false, a: `${t}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }]; }
+      if (r && r[0] === 200 && r[1].a) { const t = again(body.q, was.a, r[1].a); if (t.keep) return [200, { a: t.keep, by: 'duck', src: [], cached: false, left: r[1].left }]; return [200, { ...r[1], cached: false, a: `${t}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }]; }
       return r;
     }
   }
@@ -2072,6 +2073,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   const size = mode === 'report' && ['s', 'm', 'l'].includes(body.size) ? body.size : '';   // a research's card sends its length
   const study = !!(body && body.study);   // the router found a study question in it (duckRoute.js): never read as small talk
   let mean = isJson(mode) ? '' : norm(body && body.mean).slice(0, 300);   // what the message means, confirmed by the router
+  if (!mean && !mode && body && !page0(q)) mean = askEn(q);
   const about = isJson(mode) || pageOf(q).items.length ? '' : toldOf(q, mem, hist) || lean.about || '';   // «امي معها التهاب حلق»: her allergy, told before
   if (about) mean = `${mean || q} (${about})`.slice(0, 600);
   const img = imgOf(body && body.img);
@@ -2278,7 +2280,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v134|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v135|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }

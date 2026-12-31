@@ -379,9 +379,9 @@ async function siteChapter(q, route = '') {
   const oneSubj = new Set(pool.map((c) => c.s)).size === 1;
   // «شابتر 3», «الفصل التالت», «chapter 2»
   const num = (() => {
-    const m = q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).match(/(?:شابتر|فصل|الفصل|محاضر[ةه]|chapter|ch\.?|lecture|unit)\s*(?:رقم\s*)?#?\s*(\d{1,2}|[^\s\d]+)/i);
-    if (!m) return 0;
-    return /^\d+$/.test(m[1]) ? +m[1] : (ORD[m[1].toLowerCase()] || 0);
+    // «شابتر الفصل الثالث»: the first of them that is a number
+    for (const m of q.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).matchAll(/(?:شابتر|فصل|الفصل|محاضر[ةه]|chapter|ch\.?|lecture|unit)\s*(?:رقم\s*)?#?\s*(?=(\d{1,2}|[^\s\d]+))/gi)) { const n = /^\d+$/.test(m[1]) ? +m[1] : ORD[m[1].toLowerCase()] || 0; if (n) return n; }
+    return 0;
   })();
   if (num && oneSubj && pool[num - 1] && (named.length || !Array.from(qw).some((w) => !CHAP_STOP.has(w) && !/^\d+$/.test(w)))) return { pick: pool[num - 1], sure: 1 };
   // the chapter's name: the most of the message's own words in its title (and its sections' titles, counting less)

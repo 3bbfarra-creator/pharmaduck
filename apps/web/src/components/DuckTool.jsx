@@ -74,7 +74,7 @@ export default function DuckTool({ d, set, busy, setBusy, route, docFor, t, en, 
   // the plan: the subjects of the Drive slides too, and the chapters of the one chosen
   const [subs, setSubs] = useState([]), [mine, setMine] = useState([]);
   useEffect(() => { if (d.kind === 'plan' && d.st === 'setup') shelf({}).then((x) => setSubs((x.subs || []).map(([s]) => s))); }, [d.kind, d.st]);
-  useEffect(() => { if (d.kind === 'plan' && d.subj.includes(' · ')) shelf({ s: d.subj }).then((x) => setMine((x.list || []).map((c) => ({ ...c, ls: [c.len] })))); }, [d.kind, d.subj]);
+  useEffect(() => { if (d.kind === 'plan' && d.subj.includes(' · ')) shelf({ s: d.subj }).then((x) => { const l = x.list || [], few = l.filter((c) => c.n <= 45); setMine((few.length >= 3 ? few : l).map((c) => ({ ...c, ls: [c.len] }))); }); }, [d.kind, d.subj]);   // its lectures, not the whole book beside them
   // the slides he named that are only a part of a lecture come first, as a chapter of their own
   const inPlan = (s) => { const l = (s.includes(' · ') ? mine : chs).filter((c) => c.s === s); return d.ch && d.ch.at && d.pick.includes(d.ch.c) && d.ch.s === s && !l.some((c) => c.c === d.ch.c) ? [{ ...d.ch, ls: [d.ch.at.reduce((n, [a, b]) => n + b - a + 1, 0) * 1000] }, ...l] : l; };
   const Icon = ICON[d.kind] || FileText;

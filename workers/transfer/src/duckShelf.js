@@ -36,7 +36,8 @@ const says = (name) => words(digits(name)).filter((w) => !LABEL.has(w) && !/^\d+
 export function titleOf(t) {
   for (const l of String(t || '').split('\n').slice(0, 6)) {
     const x = l.replace(/^[\s•▪◦●\-–*.\d)(]+/, '').replace(/\s+/g, ' ').trim();
-    if (x.length < 4 || (x.match(/\p{L}/gu) || []).length < x.length * 0.55 || /^(?:dr|prof|د|أ\.?د|by|page|slide)\b\.?|^د\.|www\.|https?:|university|جامعة|كلية|faculty|copyright|©/i.test(x)) continue;
+    if (/^[^a-z\u0600-\u06FF]+$/.test(x)) { const w = x.split(' '); if (w.length > 1 && w.filter((y) => y.length <= 3).length / w.length >= 0.3) continue; }   // what OCR made of a logo: «PILAIR MLA CIE OTIC AIL»
+    if (x.length < 4 || (x.match(/\p{L}/gu) || []).length < x.length * 0.55 || /^(?:dr|prof|د|أ\.?د|by|page|slide)\b\.?|^د\.|www\.|https?:|\b(?:MD|MPH|PhD|MSc|BSc|Pharm\.?D)\b|university|جامعة|كلية|faculty|copyright|©/i.test(x)) continue;
     return x.length > 64 ? x.slice(0, 62).replace(/\s+\S*$/, '') + '…' : x;
   }
   return '';
@@ -171,7 +172,7 @@ export async function shelfOf(env, body, now, { en, rowsOf }) {
   const subs = Array.from(new Set(all.map((f) => f.s)));
   if (!Array.isArray(body.ws)) return { subs: subs.map((s) => { const l = filesOf(all.filter((f) => f.s === s)); return [s, l.length, l.reduce((a, x) => a + x.n, 0)]; }).filter((x) => x[2] > 0) };
 
-  const ws0 = Array.from(new Set(body.ws.map((w) => fold(String(w).slice(0, 40))).filter(Boolean))).slice(0, 14), topic = String(body.t || '').replace(/\s+/g, ' ').trim().slice(0, 60), said = digits(String(body.q || body.t || '').slice(0, 200)).replace(HEAD, ' '), num = Math.floor(+body.n) || 0;
+  const ws0 = Array.from(new Set(body.ws.map((w) => fold(String(w).slice(0, 40))).filter(Boolean))).slice(0, 14), topic = String(body.t || '').replace(/\s+/g, ' ').trim().slice(0, 60), said = digits(String(body.q || body.t || '').slice(0, 200)).replace(HEAD, ' '), num = Math.floor(+body.n) || Array.from(digits(String(body.q || '')).matchAll(new RegExp(HEAD.source, 'giu')), (m) => numsOf(m[0])[0]).find(Boolean) || Array.from(digits(String(body.q || '')).matchAll(/(?:فصل|شابتر|محاضر[ةه]|وحد[ةه])\s+(\S+)/gu), (m) => numsOf('فصل ' + m[1])[0]).find(Boolean) || 0;
   const inS = subjectsIn(subs, ws0, said), pool = inS.length ? all.filter((f) => inS.some((x) => x.s === f.s)) : all;
   const taken = new Set(inS.flatMap((x) => x.key)); enOf.forEach((v, k) => { if (v.some((w) => taken.has(w))) taken.add(k); });
   const ws = ws0.filter((w) => !(inS.length && (taken.has(w) || WEAK.has(w))) && !/^\d+$/.test(w));
