@@ -1,5 +1,4 @@
-test/fixed100.mjs why25 25 36
-test/fixed100.mjs why37 37 47
-test/fixed100.mjs why48 48 58
-test/fixed100.mjs whytalks 1 6 ./talks2.json
-test/fixed100.mjs whytalks 7 12 ./talks2.json
+test/fixed100.mjs whyt3 1 3 ./talks3.json
+test/fixed100.mjs whyt3 4 6 ./talks3.json
+test/fixed100.mjs whyb 45 47
+test/fixed100.mjs whyb 49 54
