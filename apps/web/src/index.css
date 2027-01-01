@@ -3139,7 +3139,7 @@ html.pd-light .pd-dkc-who small.off{color:#b91c1c}
 body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
 /* «+» on a phone: كاميرا، صور، ملفات */
 .pd-dkc-dim.sh{z-index:60}
-.pd-dkc-sheet{position:fixed;z-index:61;inset-inline:0;bottom:0;width:min(520px,100%);margin-inline:auto;box-sizing:border-box;padding:10px 14px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--pd-line-2);border-bottom:0;border-radius:28px 28px 0 0;background:var(--pd-bg-2);color:var(--pd-text);box-shadow:0 -12px 30px rgba(0,0,0,.35);animation:pdDkcUp .2s ease-out}
+.pd-dkc-sheet{position:fixed;outline:0;z-index:61;inset-inline:0;bottom:0;width:min(520px,100%);margin-inline:auto;box-sizing:border-box;padding:10px 14px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--pd-line-2);border-bottom:0;border-radius:28px 28px 0 0;background:var(--pd-bg-2);color:var(--pd-text);box-shadow:0 -12px 30px rgba(0,0,0,.35);animation:pdDkcUp .2s ease-out}
 .pd-dkc-sheet header{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--dkc-tap);margin-bottom:8px;font-size:18px}
 .pd-dkc-sheet header button{position:absolute;inset-inline-end:0;top:0;width:var(--dkc-tap);height:var(--dkc-tap);padding:0;border:0;border-radius:50%;background:none;color:var(--pd-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .pd-dkc-sheet>div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}

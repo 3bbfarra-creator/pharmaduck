@@ -315,6 +315,8 @@ export default function DuckChatPage() {
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
   const pickRef = useRef(null);
   const [sheet, setSheet] = useState(false);
+  const sheetAt = useRef(null);
+  useEffect(() => { if (sheet && sheetAt.current) sheetAt.current.focus(); }, [sheet]);   // the keyboard closes, and no choice looks chosen
   const pick = (k) => {
     const el = pickRef.current;
     if (!el) return;
@@ -1374,11 +1376,11 @@ export default function DuckChatPage() {
       </>)}</Bar>
       {sheet && <>
         <div className="pd-dkc-dim sh" onClick={() => setSheet(false)} aria-hidden="true" />
-        <div className="pd-dkc-sheet" role="dialog" aria-modal="true" aria-label={t('duck.att.title')}>
+        <div className="pd-dkc-sheet" role="dialog" aria-modal="true" tabIndex={-1} ref={sheetAt} aria-label={t('duck.att.title')}>
           <header><b>{t('duck.att.title')}</b><button type="button" onClick={() => setSheet(false)} aria-label={t('duck.close')}><X size={20} aria-hidden="true" /></button></header>
           <div>
-            {[['cam', Camera], ['pics', ImageIcon], ['', FileUp]].map(([k, Ico], i) => (
-              <button type="button" key={k} autoFocus={!i} onClick={() => { setSheet(false); pick(k); }}><span><Ico size={24} aria-hidden="true" /></span>{t('duck.att.' + (k || 'files'))}</button>
+            {[['cam', Camera], ['pics', ImageIcon], ['', FileUp]].map(([k, Ico]) => (
+              <button type="button" key={k} onClick={() => { setSheet(false); pick(k); }}><span><Ico size={24} aria-hidden="true" /></span>{t('duck.att.' + (k || 'files'))}</button>
             ))}
           </div>
         </div>
