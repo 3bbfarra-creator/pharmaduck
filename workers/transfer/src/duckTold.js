@@ -5,11 +5,12 @@ import { ar, allergyOf, isAllergen, found, roleAt, inFam } from './duckFamily.js
 import { groupsOf, illsOf, yesOf } from './duckGroup.js';
 import { weightOf } from './duckWeight.js';
 import { subsOf } from './duckNames.js';
-import { ageDays, ageMonths, SNAKE, adopted, seizing, valvePreg, badKidney, nearTerm } from './duckKeep.js';
+import { ageDays, ageMonths, SNAKE, adopted, seizing, valvePreg, badKidney, nearTerm, secOf } from './duckKeep.js';
 import { digits } from './duckTrust.js';
 import { crOf } from './duckRow.js';
 import { optionsOf } from './duckParts.js';
 import { urgentCase } from './duckUrgent.js';
+import { THIN } from './duckGate.js';
 
 const n2 = (x) => String(+x.toFixed(2)), of = (a, b, w) => (a === b ? n2(a * w) : `${n2(a * w)}–${n2(b * w)}`);
 const KID = /طفل|طفله|رضيع|ولد(?!ت)|بنت|ابن|child|infant|toddler|\bboy\b|\bgirl\b|\bbaby\b|p(?:a)?ediatric/i, BIG = /بالغ|كبير|رجل|adult|\bman\b|\bwoman\b/i;
@@ -238,6 +239,16 @@ export function toldCase(q, about = '') {
   }
   const now = urgentCase(q, about); if (now) return now;
   if (!ASKS.test(s1)) return null;
+  // «شو البديل وكم جرعته؟» for a headache on rivaroxaban: three times no answer, since no passage had both, and the web's was a COX-2 inhibitor (live, 2027-01-01)
+  if (THIN.test(s) && /مسكن|وجع|صداع|حراره|سخون|(?<!\p{L})الم(?!\p{L})|\bpain|headache|\bache|fever/iu.test(s) && /بديل|بدال|مسكن|شو .{0,14}(?:نعطي|ياخد|ناخد|اعطي)|alternative|instead|pain ?killer|analges|what (?:can|should|to)/i.test(s1)
+    && only(/paracetamol|acetaminophen|warfarin|xaban|dabigatran|enoxaparin|heparin|ibuprofen|diclofenac|naproxen|ketorolac|aspirin/i) && !KID.test(s) && !(m != null && m < 144) && !(w > 0 && w < 50) && !['preg', 'child', 'liver'].some((g) => groupsOf(x).includes(g)) && !/paracetamol|acetaminophen/i.test([...allergyOf(x).ids].join()) && !/كبد|liver|cirrho|hepat/i.test(s)
+    && !/صدر|chest|وقع|وقعت|ضرب[هة]?|حادث|ينزف|بنزف|نزيف|اسود|فجا|بطن|مميت|fell|\bfall|injur|bleed|sudden|worst|abdom/iu.test(s.replace(/خطر النزيف|مميع دم/g, '')) && !allergyOf(x).any) {
+    const l = [secOf('w-pcm')].filter(Boolean), war = /warfarin/i.test(s);
+    if (l.length) return out(l, en ? ['**Paracetamol in place of an NSAID.** Ibuprofen, diclofenac, naproxen and aspirin for pain are avoided with a blood thinner: they raise the risk of bleeding.', '- **Adult dose, 500 mg tablets:** 2 tablets (1000 mg) every 6 hours when needed, 6 tablets (3000 mg) in 24 hours at most, and not for more than 10 days unless the doctor says so [1].',
+      war ? '- With warfarin, paracetamol taken day after day can raise the INR: tell the doctor, and have it checked.' : '', '- Liver disease, daily alcohol or a low body weight: ask the doctor about a lower dose.', '- A sudden severe headache, one after a blow to the head, or any bleeding: emergency, at once.']
+      : ['**البديل paracetamol، مش NSAID.** الـ ibuprofen والـ diclofenac والـ naproxen والـ aspirin للوجع بنتجنّبهم مع مميّع الدم، لأنهم بيزيدوا خطر النزيف.', '- **جرعة البالغ، حبة 500 mg:** حبتين (1000 mg) كل 6 ساعات عند اللزوم، وأقصى إشي 6 حبات (3000 mg) بـ24 ساعة، ومش أكتر من 10 أيام إلا إذا الطبيب حكى غير هيك [1].',
+        war ? '- مع الـ warfarin، الـ paracetamol كل يوم ورا بعض ممكن يرفع الـ INR: خبّروا الطبيب وافحصوه.' : '', '- مرض كبد أو كحول كل يوم أو وزن قليل: اسألوا الطبيب عن جرعة أقل.', '- صداع قوي فجأة، أو بعد ضربة عالراس، أو أي نزيف: عالطوارئ عطول.']);
+  }
   if (seizing(x) && only(/azolam|azepam/i) && !allergyOf(x).any && !/levetir|phenyt|valpro|absence/i.test(s1) && !(m === 0 || (ageDays(x) > 0 && ageDays(x) < 31))) {
     const kid = w ? w <= 40 : KID.test(s) || (m != null && m < 144), k = n2(w), cap = (a, top) => n2(Math.min(top, a * w)), big = !w && !kid || w > 40, im = w ? (w < 13 ? '' : w <= 40 ? 5 : 10) : big ? 10 : 0;
     const r = w ? [n2(Math.min(20, 0.3 * w)), n2(Math.min(20, 0.5 * w))] : null, rect = r && (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`), lor = !w ? '' : w > 40 ? (en ? ', so 4 mg for this weight' : '، يعني 4 mg لهالوزن') : ` × ${k} kg = ${cap(0.1, 4)} mg`, dia = !w ? '' : 0.3 * w >= 20 ? (en ? ', so 20 mg for this weight' : '، يعني 20 mg لهالوزن') : ` = ${rect} mg`;
