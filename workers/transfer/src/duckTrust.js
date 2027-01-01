@@ -48,7 +48,7 @@ function untex(x) {
     .replace(/\\([A-Za-z]+)/g, (m, w) => (w in TEX ? TEX[w] : w)).replace(/\\[,;:! ]/g, ' ').replace(/\\([%$&#_{}])/g, '$1').replace(/[{}]/g, '').replace(/ {2,}/g, ' ').trim();
 }
 export function tidyText(a) {
-  return noMol(a)
+  return noMol(String(a == null ? '' : a).replace(/(?:\\n){2}|\\n(?=[\s*•\u0600-\u06FF-])/g, '\n'))   // a line break written as two signs (2027-01-01)
     // GPT-OSS's own hyphens: «non‑β‑lactam» was not seen as one word (2026-12-26)
     .replace(/[\u2010\u2011]/g, '-')
     .replace(/【(\d{1,2})[^】\n]*】/g, '[$1]')   // GPT-OSS's own marks

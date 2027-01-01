@@ -45,7 +45,7 @@ import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, asksWhat, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
-import { toldDose, toldAlso, scorpion, callNow, anaFirst, poisonNow, urgent, acuteNow, curesPoison } from './duckTold.js';
+import { toldDose, toldCase, toldAlso, scorpion, callNow, anaFirst, poisonNow, urgent, acuteNow, curesPoison } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { allergyBan, labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ar, ALLERGY_SYS, allergyOf, found as drugsIn, isAllergen, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -1889,7 +1889,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (body && !body.file && !(body.cards && body.cards.length && CARD_WORD.test(String(body.q || '')))) {
       const h = (Array.isArray(body.h) ? body.h : []).filter((x) => x && x.q), q0 = String(body.q || '');
       if (sureOf(q0) && againOf(h)) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }];
-      if (q0.length < 400) { const f = whole(plainNames(q0), h); if (f.ask) return [200, { say: f.ask }]; body = { ...body, q: f.q }; }
+      if (q0.length < 400) { const f = whole(plainNames(q0), h); if (f.ask) return [200, { say: f.ask }]; if (toldCase(f.q, f.about)) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }]; body = { ...body, q: f.q }; }
     }
     const near = await asked(env, origin, body);
     if (near.r) return [200, { same: withMols(near.r, body, wantsHints(String(body.how || ''))) }];
@@ -2220,6 +2220,8 @@ async function duckOf(path, body, env, now, ip, origin) {
   // an emergency dose written by code (duckTold.js) needs no search and no model: one waited 100 seconds for them (live, 2026-12-30)
   const plainQ = (m) => ['', 'calc'].includes(m) && !page.length && !file && !seen && !img && !hints && !pairs.length;
   const toldOut = (l, t, left) => { const lc = lineCheck(t, l, '', isDoseNote); return { a: t, by: 'told', src: srcOf(l), chk: { lines: lc.lines.map((x) => (['weak', 'none'].includes(x) ? 'ok' : x)), v: 'web', nums: [] }, ...(left === undefined ? {} : { left }) }; };
+  const tc = plainQ(mode) && !body.pin ? toldCase(q, about) : null;
+  if (tc) { const { no, left } = await count(); return no || [200, { ...toldOut(tc.l, tc.t, left), cached: false, ms: { find: Date.now() - now } }]; }
   if (plainQ(mode) && !body.pin && (doseAsked(q) || toldAlso(q))) {
     const l = adopted(q), t = l.length ? toldDose(q, l) : null;
     if (t) { const { no, left } = await count(); return no || [200, { ...toldOut(l, t, left), cached: false, ms: { find: Date.now() - now } }]; }
@@ -2287,7 +2289,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v139|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v140|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2774,7 +2776,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, noNit(q, tr.a, src2 || secs)))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
-    if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(q, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(q) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
+    if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(about ? `${q}\n${about}` : q, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(`${q}\n${about}`) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && (!mode || (mode === 'ddi' && !pairs.length)) && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }

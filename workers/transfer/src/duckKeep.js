@@ -5,6 +5,7 @@ import { groupsOf, illsOf, isOld, speaksOf } from './duckGroup.js';
 import { ar, inFam, allergyOf } from './duckFamily.js';
 import { criticalOf } from './duckSoap.js';
 import { subsOf } from './duckNames.js';
+import { digits } from './duckTrust.js';
 
 // library pages with a wrong fact on metformin: an exam's option read as one («incorrect: A. Weight gain is a common side effect») and
 // a page that lists weight gain and «glycosis». [the file's id on Drive, the page as the library names it]
@@ -48,6 +49,14 @@ export function noMetformin(q, secs) {
    check of doses runs on it. The web gave 4 g, 3 g and 2 g for the same patient, by the page it happened to find */
 const DIG = /digoxin|digitalis|lanoxin|cardiac glycoside|د[يى]جوكس[يى]ن|د[يى]ج[يى]تال/i, TOXIC = /toxic|poison|overdos|intoxic|تسم[ّ]?م|سم[ّ]?ي|جرع[ةه] (?:زا[يئ]د[ةه]|عالي[ةه])/i;
 const digTox = (q) => DIG.test(q) && TOXIC.test(q);
+// a fit that goes on, not epilepsy treated every day; eclampsia has its own drug
+const SEIZ = /(?:تشنج\S*|(?<!\p{L})(?:ال)?صرع\S*)[^؟?\n]{0,40}(?:من|ال(?:ه|ها)|صار ?ل\S*|لمده|بقال\S*|فوق|اكتر من|اكثر من)\s*(?:\d+\s*)?(?:دق|دقيق|دقاي|ربع ساعه|نص ساعه|ساعه)|عم [يت]تشنج|\bseizing\b|(?:seizure|convuls\w+|fit)\b[^?\n]{0,40}\b\d+\s*min|\b\d+[- ]?min\w*\s+(?:seizure|fit|convuls)/iu;
+// «نوبة» alone is asthma's, gout's, the heart's or a panic's too; and one that is over takes no drug
+const SEIZ_OVER = /(?<!ما )(?<!\p{L})(?:خلصت|وقفت|راحت|انتهت|هديت|صحي)(?!\p{L})|\b(?:stopped|ended|is over|had a seizure)\b/iu;
+// a cramp is «تشنج» too
+const CRAMP = /عضل|معد[هت]|بطن|رجل(?:ي|ه|ها)|قدم|ساق|قولون|مهبل|ظهر|رقب|حلق|\b(?:cramp|muscle|stomach|bowel)/iu;
+export const seizing = (q) => SEIZ.test(digits(ar(q))) && !CRAMP.test(ar(q)) && !SEIZ_OVER.test(ar(q)) && !groupsOf(q).includes('preg');
+export const valvePreg = (q) => /warfarin|coumadin|وارفارين|كومادين/i.test(ar(q)) && /صمام|valve/i.test(ar(q)) && groupsOf(q).includes('preg');
 const ADOPTED = [{ when: digTox, secs: [
   // a slide of year 3 gives KCl «even when K is normal» and says nothing of a high one (owner, 2026-12-28)
   { i: 'w-digk', k: 'web', s: 'European Journal of Emergency Medicine 2023 (consensus)', h: 'Digoxin toxicity: potassium (KCl) and digoxin immune Fab', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10599802/', t: 'Digoxin toxicity and potassium: additional potassium (KCl) is for severe hypokalaemia (serum potassium below 2.5 mmol/L), with potassium levels carefully monitored to avoid rebound hyperkalaemia. Hyperkalaemia is an indicator of disease severity, particularly in acute digoxin toxicity. Serum potassium above 6.5 mmol/L is a sign of life-threatening toxicity that requires immediate treatment with digoxin immune Fab. Mild-to-moderate hyperkalaemia should resolve after digoxin immune Fab without additional measures.' }] }, { when: (q) => /paracetamol|acetaminophen|tylenol|panadol|acamol|باراسيتامول|براسيتامول|بنادول|أكامول|اكامول|[أا]سيتامينوفين/i.test(q) && groupsOf(q).includes('liver'), secs: [
@@ -210,6 +219,12 @@ ADOPTED.push(
     { i: 'w-doxk', k: 'web', s: 'CDC (doxycycline and tooth staining)', url: 'https://www.cdc.gov/rocky-mountain-spotted-fever/hcp/data-research/index.html', h: 'Doxycycline in children under 8 years: short courses and the teeth', t: 'Doxycycline in children under 8 years, in the dose and duration used to treat rickettsial diseases (Rocky Mountain spotted fever): short courses have not been shown to cause tooth staining or to weaken the enamel.' }] },
   { when: (q) => PENAL(q) && /vancomycin|فانكو|clindamycin|كليندا/i.test(ar(q)), secs: [
     { i: 'w-nobl', k: 'web', s: 'Antibiotics 2024 (review)', url: PMC(10886174), h: 'Penicillin (beta-lactam) allergy: vancomycin and clindamycin', t: 'Severe delayed reactions to a beta-lactam (penicillin): vancomycin and clindamycin are safe, since they are not beta-lactams.\nLife-threatening penicillin allergy: vancomycin and clindamycin are the most commonly recommended alternatives.' }] },
+  // ten talks before publishing (2027-01-01): the benzodiazepine of a long seizure and the warning on warfarin were both cut for having no source beside them
+  { when: seizing, secs: [
+    { i: 'w-se2', k: 'web', s: 'American Epilepsy Society guideline (convulsive status epilepticus)', url: PMC(4749120), h: 'Convulsive status epilepticus, children and adults: a seizure of 5 minutes or longer, first and second drugs', t: 'A convulsive seizure that reaches 5 minutes: a benzodiazepine (IM midazolam, IV lorazepam or IV diazepam) is the initial therapy of choice, in all patients older than neonates.\nMidazolam IM, a single dose: 5 mg for a weight of 13–40 kg, 10 mg above 40 kg.\nLorazepam IV: 0.1 mg/kg, maximum 4 mg, may be repeated once.\nDiazepam IV: 0.2 mg/kg, maximum 8 mg, may be repeated once.\nWhen none of the three is available: rectal diazepam 0.3–0.5 mg/kg (maximum 20 mg), intranasal midazolam 0.2 mg/kg (maximum 10 mg) or buccal midazolam.\nA seizure that reaches 20 minutes, second therapy: fosphenytoin, valproic acid or levetiracetam.' }] },
+  { when: valvePreg, secs: [
+    { i: 'w-warfp', k: 'web', s: 'Obstetrical & Gynecological Survey 2020 (review)', url: PMC(9299952), h: 'Mechanical heart valve in pregnancy: warfarin in the first trimester and before delivery', t: 'Pregnancy with a mechanical heart valve: continuing warfarin should be considered during the first trimester if the therapeutic dose is 5 mg a day or less.\nPregnancy, mechanical valve, LMWH: twice daily with monitoring of the peak anti-Xa level 4 to 6 hours after the dose.\nWarfarin is held at least a week before a scheduled delivery, and LMWH is given in its place.' },
+    { i: 'w-warfp2', k: 'web', s: 'Case Reports in Cardiology 2017 (review of the ACC/AHA guideline)', url: PMC(5735605), h: 'Anticoagulation of a pregnant patient with a mechanical heart valve', t: 'The fetus is most vulnerable to the teratogenic effects of warfarin in the first trimester of pregnancy.\nPregnancy, mechanical valve, first trimester, warfarin above 5 mg a day: LMWH at least twice a day, or continuous IV UFH (heparin), takes its place.\nPregnancy, mechanical valve, warfarin 5 mg a day or less: it may be continued in the first trimester after full disclosure of the risks.\nPregnancy, LMWH (enoxaparin): started at 1 mg/kg twice daily and adjusted to an anti-Xa level of 0.8–1.2 IU/mL 4 to 6 hours after the dose; LMWH should not be given unless anti-Xa levels are monitored.\nA mechanical valve without anticoagulation: thrombotic events.\nBefore a planned vaginal delivery warfarin is stopped and IV heparin started.' }] },
 );
 export const adopted = (asked) => ADOPTED.filter((x) => x.when(asked)).flatMap((x) => x.secs.map((d) => ({ c: '', r: '', en: '', ...d })));
 

@@ -3832,6 +3832,20 @@ await item(312, 'the code read through before publishing (owner, 2027-01-01: «�
   return all({ lost: !lost.length, ...keeps, ...adds, ...now }) === true || all({ lost: !lost.length, ...keeps, ...adds, ...now }) + ' ' + lost.join(', ');
 });
 
+await item(313, 'ten talks before publishing (owner, 2027-01-01): a long seizure gets its benzodiazepine with the sum, a pregnant woman with a valve is not told to stop or stay on warfarin alone, no NSAID at a CrCl of 18 two messages later, and «شو البديل؟» keeps its patient', async () => {
+  const F = await import('../src/duckFollow.js'), T = await import('../src/duckTold.js'), K = await import('../src/duckKeep.js');
+  const H = (...l) => l.map((q) => ({ q, a: 'شرح [1]' })), w = (h, q) => F.whole(F.named(q), H(...h)), c = (h, q) => { const r = w(h, q), t = T.toldCase(r.q, r.about); return (t && t.t) || ''; };
+  const fit = 'طفلة عمرها 8 سنين وزنها 25 كيلو معها نوبة صرع من 6 دقايق، شو نعمل؟', valve = 'حامل بالشهر الثالث وبتاخد warfarin عشان صمام قلب، شو لازم نعمل؟', ckd = 'مريض CrCl 18 ومعه سكري نوع 2 وبياخد metformin 1000 مرتين، شو رأيك؟', uti = 'حامل معها UTI شو بنعطيها؟';
+  const seiz = (t) => /الإسعاف/.test(t) && /midazolam[^\n]*5 mg/.test(t) && /= 2\.5 mg/.test(t) && /7\.5–12\.5 mg/.test(t) && !/ethosux/i.test(t), big = c([], 'رجل 80 كيلو عم يتشنج من 7 دقايق شو نعطيه؟');
+  const live = await ask({ q: 'ووجعته ركبته، بنفع ياخد diclofenac؟', ids: near(/diclofenac/i).slice(0, 3), h: H(ckd, 'شو البديل إله؟') }, { main: 'الـ diclofenac مستطب بس بحذر [1].', verify: '[]' });
+  const ward = await ask({ q: 'حامل وبتاخد warfarin عشان رجفان بالقلب، شو لازم نعمل؟', ids: near(/warfarin/i).filter((i) => docs.some((d) => d.i === i && /pregnan|حامل/i.test(d.t))).slice(0, 3) }, { main: 'الحامل بتاخد warfarin لقلبها، والـ warfarin ممنوع بالحمل لأنه بيعمل تشوهات للجنين [1].', verify: '[]' });
+  const brk = await ask({ q: 'شو هو warfarin؟', ids: near(/warfarin/i).slice(0, 3) }, { main: 'الـ warfarin دوا مميّع للدم [1].\\n\\nوبيشتغل على vitamin K [1].', verify: '[]' });
+  return all({ fit: seiz(c([], fit)), which: seiz(c([fit], 'شو الدوا اللي بنعطيها ياه؟')), much: seiz(c([fit, 'شو الدوا اللي بنعطيها ياه؟'], 'وقديش جرعته إلها؟')), big: /10 mg/.test(big) && !/80 kg = 4/.test(big), eclampsia: !c([], 'حامل عم تتشنج من 6 دقايق شو نعمل؟'), chronic: !c([], 'بنت عمرها 10 سنين عندها صرع، شو بنعطيها؟') && !c([], 'شو أعراض الصرع؟'), others: ['نوبة ربو من 10 دقايق شو نعمل؟', 'نوبة قلبية من 10 دقايق شو نعطيه؟', 'نوبة هلع من ربع ساعة شو نعطيها؟', 'نوبة نقرس من ساعة شو نعطيه؟', 'تشنج بالعضل من ساعة شو آخد؟', 'مريض صرع خلصت نوبته من 10 دقايق شو نعمل؟', 'نوبة صرع من سنتين وما رجعت، شو نعمل؟', 'خطوات علاج الـ status epilepticus'].every((q) => !c([], q)), newborn: !c([], 'رضيع عمره 10 ايام معه نوبة تشنج من 6 دقايق شو نعطيه؟'),
+    valve: /ما بتوقف الـ warfarin من حالها/.test(c([], valve)) && /تشوهات/.test(c([], valve)), alt: /LMWH/.test(c([valve], 'شو البديل؟')), lmwh: /70 mg كل 12 ساعة/.test(c([valve, 'شو البديل؟'], 'وقديش جرعة enoxaparin إلها؟ وزنها 70 كيلو').split('\n')[1] || ''), why: !c([valve], 'طيب ليش؟'), other: !c([], 'مريض بياخد warfarin وعنده صمام، شو بنعمل إذا INR 6؟'),
+    nsaid: /^\*\*لأ/.test(live.a || '') && /30/.test(live.a), mild: !c([], 'مريض CrCl 45 بنفع ibuprofen؟') && !c([], 'مريض CrCl 18 بنفع أسبرين؟'),
+    alt2: /18/.test(w([ckd], 'شو البديل إله؟').about || ''), cure: /amlodipine/.test(w(['طفل عمره 3 سنين بلع 5 حبات amlodipine، شو نعمل؟'], 'وشو العلاج بالمستشفى؟').about || ''), malaria: !w([uti], 'شو علاج الملاريا؟').about, hers: /تشوهات/.test(ward.a || ''), brk: !/\\n/.test(brk.a || ''), src: K.adopted(fit).some((d) => d.i === 'w-se2') }) === true || JSON.stringify([live.a, ward.a, brk.a]).slice(0, 600);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
