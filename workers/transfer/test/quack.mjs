@@ -3941,6 +3941,18 @@ await item(322, 'twelve patients, each followed by seventy others and fifty of h
   return strict({ each: !bad.size || [...bad].join(' | '), thin: !thin.length || thin.join(' | ') });
 });
 
+await item(323, 'a follow-up on the second patient is read and answered without the first one in front of the writer: «الـ diclofenac جل بنفع إله؟» on a man on warfarin was answered for the pregnant woman before him (live, 2027-01-01)', async () => {
+  const K = await import('../src/duckCard.js'), F = await import('../src/duckFollow.js'), f = (c, q) => K.fill(c, F.named(q));
+  const H = 'مريضة عمرها 31 حامل بالشهر السابع وعندها حساسية بنسلين ومعها التهاب بول، شو بنعطيها؟', M = 'زبون عمره 68 بياخد كومادين وصار معه وجع ركبة قوي، شو مسكن بنعطيه؟', h = [{ q: H, a: 'الحامل بالشهر السابع: nitrofurantoin' }, { q: M, a: 'paracetamol' }];
+  const sent = async (q, hh, c, extra = {}) => { seen.length = 0; await ask({ q, ids: near(/diclofenac/i).slice(0, 3), card: c, h: hh, mem: 'الطالب سأل عن حامل بالشهر السابع', ...extra }, { main: 'الأفضل paracetamol [1].' }); return JSON.stringify(seen.map((x) => x.us)); };
+  const c = K.clean(JSON.parse(JSON.stringify(f(f(null, H), M)))), c3 = f(c, 'وعنده كمان ضغط من سنين طويلة'), h3 = [...h, { q: 'وعنده كمان ضغط من سنين طويلة', a: 'طيب' }, { q: 'شو نراقب؟', a: 'INR' }];
+  const two = await sent('طيب والـ diclofenac جل بنفع إله؟', h, c), late = await sent('طيب والـ diclofenac جل بنفع إله؟', h3, c3), route = await sent('طيب والـ diclofenac جل بنفع إله؟', h, c, { path: '/duck/route' });
+  const first = await sent('وشو جرعته إلها؟', h.slice(0, 1), f(null, H));
+  const drop = K.since(K.drop(c, 'med:warfarin') || c, h, F.named), lost = K.since(c, [{ q: H, a: 'x' }, { q: 'مريض ربو عمره 20 شو بخاخه؟', a: 'y' }], F.named), gone = K.since(c, [{ q: 'شو نراقب؟', a: 'INR' }], F.named);
+  const his = (x) => !/بالشهر السابع/.test(x) && /warfarin|كومادين/.test(x);
+  return strict({ two: his(two) || two.slice(0, 400), late: his(late) || late.slice(0, 400), route: his(route) || route.slice(0, 400), first: /بالشهر السابع/.test(first), drop: drop.h.length === 1, lost: lost.h.length === 1, gone: gone.h.length === 1 && !gone.all });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

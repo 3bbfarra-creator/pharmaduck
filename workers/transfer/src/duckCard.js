@@ -104,6 +104,7 @@ export function clean(c) {
   if (c.al && typeof c.al === 'object') { const f = l(c.al.f, 12).filter((k) => FAMS[k]), d = l(c.al.d, 40); if (f.length || d.length) o.al = { f, d, ...(c.al.sev ? { sev: 1 } : {}) }; }
   if (c.no && typeof c.no === 'object') o.no = Object.fromEntries(['kg', 'cr', 'mo'].filter((k) => c.no[k]).map((k) => [k, 1]));
   if (c.wait && typeof c.wait === 'object' && ['kg', 'cr', 'mo'].includes(c.wait.f)) o.wait = { f: c.wait.f, q: one(c.wait.q, 400), ...(c.wait.got ? { got: 1 } : {}) };
+  if (typeof c.b === 'string' && c.b) o.b = one(c.b, 120); if (c.nw) o.nw = 1;
   return full(o) || o.wait ? o : null;
 }
 const KIND = (c) => (c.age != null && c.age < 144) || c.child ? 'child' : c.preg ? 'preg' : c.lact ? 'lact' : '';
@@ -154,7 +155,8 @@ export function fill(card, q0) {
   const kind = c && f.age == null ? KIND(f) : KIND({ ...f }), was = c ? KIND(c) : '';
   // «وطفل عمره 5 سنين؟» after a pregnant woman
   const swap = c && kind && was && kind !== was && !(was === 'preg' && kind === 'lact') && !/(?<!\p{L})(?:لو|اذا|طلع\S*|صار\S*|كان\S*)(?!\p{L})|\bif\b/iu.test(s);
-  const n = !c || other || swap ? {} : c;
+  // b: the message he began with; nw: another patient was there before him (since(), below)
+  const n = !c || other || swap ? { b: keyOf(q), ...(c ? { nw: 1 } : {}) } : c;
   // a number put right («CrCl 24 مش 70», «لا، عمره 50»): the story still says the old one, so the facts alone go on
   const fixed = n === c && ['age', 'kg', 'cr', 'wk', 'mo', 'stage'].some((k) => f[k] != null && n[k] != null && f[k] !== n[k]);
   if (fixed) { const t = told2facts(n); Object.keys(n).forEach((k) => { delete n[k]; }); Object.assign(n, t); }
@@ -162,6 +164,17 @@ export function fill(card, q0) {
   // his story, in the words it was told in: what has no field of its own («عم ينزف من أنفه والـ INR 9») is not lost
   if (!fixed && q.length > 12 && !(c && !other && !swap && q.length < 25)) n.s = [...new Set([...(n.s || []), noName(q).slice(0, 220)])].slice(-2);
   return full(n) ? n : c;
+}
+// the turns that are about him: a follow-up on the customer on warfarin was answered for the pregnant woman two turns above it,
+// since his card was right and the chat still told of her (live, 2027-01-01). The folded memory may hold her too
+const keyOf = (q) => one(noName(q), 120);
+export function since(c, h, read = (x) => x) {
+  const l = Array.isArray(h) ? h : []; if (!c || !c.nw) return { h: l, all: true };
+  const q = (x) => read(String((x && x.q) || '')); let i = l.length - 1;
+  while (i >= 0 && keyOf(q(l[i])) !== c.b) i--;
+  // his first message is not among them as it was: the last turn that opens somebody new
+  if (i < 0) { i = l.length - 1; while (i >= 0 && fill({ has: ['asthma'], b: '-' }, q(l[i]))?.b === '-') i--; }
+  return { h: i < 0 ? l : l.slice(i), all: false };
 }
 // the patient began with this very message: the turns before it are on somebody else, and the writer took «رجل عمره 66» for the pregnant woman they spoke of
 export const starts = (c, q) => !!c && (c.s || []).length === 1 && one(c.s[0], 220) === one(noName(q).slice(0, 220), 220) && !/نفس|same|(?<!\p{L})(?:متل|زي) (?:ما|اللي|قبل)|السؤال اللي قبل/iu.test(q);
