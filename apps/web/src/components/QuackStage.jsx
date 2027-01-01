@@ -107,6 +107,7 @@ export default function QuackStage({ loading }) {
     const E = el.current, R = run.current;
     const stop = () => { const r = run.current; run.current = null; if (!r) return; r.dead = true; r.all.forEach((a) => a.cancel()); if (r.svg) r.svg.style.visibility = ''; if (E) E.style.background = ''; };
     if (phase === 'off' || phase === 'on') { stop(); if (flyIcon()) landed(); return; }
+    if (!E) { setS((x) => ({ ...x, phase: x.phase === 'open' ? 'on' : 'off', held: null })); return; }   // closed to this visitor: nothing of him is drawn, so nothing to move
     const $ = (q) => E.querySelector(q);
     const go = (r, node, frames, o) => { const a = (typeof node === 'string' ? $(node) : node).animate(frames, { fill: 'both', ...o }); r.all.push(a); return a; };
     const over = (r, list, f) => Promise.all(list.map((a) => a.finished)).then(() => { if (!r.dead) f(); }, () => {});
