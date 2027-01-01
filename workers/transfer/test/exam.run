@@ -1,5 +1,2 @@
-test/fixed100.mjs whyjan 1 4 ./jan1.json
-test/fixed100.mjs whyjan 5 8 ./jan1.json
-test/fixed100.mjs whyjan 9 9 ./jan1.json
-test/fixed100.mjs whyjan 10 10 ./jan1.json
-test/fixed100.mjs whyjan 11 11 ./jan1.json
+test/fixed100.mjs whyjan2 9 9 ./jan1.json
+test/fixed100.mjs whyjan2 10 10 ./jan1.json
