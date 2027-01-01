@@ -58,7 +58,7 @@ import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
-import { answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
+import { starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
 import { gate as lastGate } from './duckGate.js';
 import { again, askEn, named as plainNames, sureOf, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
@@ -1770,7 +1770,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     // a talk begun before the card was there: its last turns fill it (null: never had one; 0: emptied by hand)
     if (!c && body.card === null) for (const x of (Array.isArray(body.h) ? body.h : []).slice(-4)) if (x && typeof x.q === 'string' && x.q.length < 700) c = fillCard(c, plainNames(x.q));
     if (w) body = { ...body, card: w.card, q: w.q, waited: 1, h: (Array.isArray(body.h) ? body.h : []).slice(0, -1) };
-    else { if (c) delete c.wait; body = { ...body, card: fillCard(c, plainNames(String(body.q || ''))) }; }
+    else { if (c) delete c.wait; body = { ...body, card: fillCard(c, plainNames(String(body.q || ''))) }; if (startsCard(body.card, plainNames(String(body.q || '')))) body = { ...body, h: [], mem: undefined }; }
   }
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
   if (!inner && env.KADO_API_KEY && devId(body) && !(body.tk === 2 && env.DUCK_TOOLS === 'dev')) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place

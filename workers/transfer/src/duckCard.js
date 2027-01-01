@@ -18,10 +18,13 @@ const PERSON = /(?<!\p{L})و?(?:مريض|مريضه|واحد|وحده|رجل|ر�
    rules here are for both ways (item 320). NEXT: he says it is another one. NOUN: a person not met yet. DEF: the one in hand. */
 const ORD = '(?:ال)?(?:[تث]اني|[تث]انيه|[تث]ال[تث]|[تث]ال[تث]ه|رابع|رابعه|خامس|خامسه|سادس|سادسه|سابع|سابعه|[تث]امن|[تث]امنه|تاسع|تاسعه|عاشر|عاشره|اخر|اخري|جديد|جديده|تالي|تاليه|غيره|غيرها|\\d{1,2})';
 const NEXT = new RegExp(`(?<!\\p{L})و?(?:ال|لل|ل)?(?:مريض|مريضه|حاله|سؤال|كيس|case)\\s*(?:رقم|number|no\\.?|#)?\\s*${ORD}(?![\\p{L}\\d])(?!\\s*(?:سن|شهر|اسبوع|يوم|year|kg|كيلو))|\\b(?:another|next|new|second|third|fourth|fifth|different|other)\\s+(?:patient|case|question|one)\\b|\\b(?:patient|case|question|q)\\s*(?:no\\.?|number|#)?\\s*\\d{1,2}(?!\\s*(?:year|y\\/o|kg|month|week))\\b|^\\s*(?:q|س)?\\s*\\d{1,2}\\s*[).:\\-/]\\s`, 'iu');
-const SAME = /نفس (?:ال)?(?:مريض|حاله|مريضه|شخص)|same (?:patient|case|man|woman)/i, COND = /(?<!\p{L})(?:و|ف)?(?:لو|اذا|طلع\S*|صار\S*|كان\S*|فرضا|افترض)(?!\p{L})|\b(?:if|suppose|what if|turns out)\b/iu;
-const FIX = /(?<!\p{L})(?:لا|لاء|قصدي|عفوا|غلطت|غلط|بالاصح|اقصد|تصحيح|مش \d)(?!\p{L})|\b(?:i mean|sorry|actually|correction|not \d)\b/iu;
+const SAME = /نفس (?:ال)?(?:مريض|حاله|مريضه|شخص)|same (?:patient|case|man|woman)|صار(?:ت)? عمر/i, COND = /(?<!\p{L})(?:و|ف)?(?:لو|اذا|طلع\S*|فرضا|افترض\S*)(?!\p{L})|\b(?:if|suppose|what if|turns out)\b/iu;
+const FIX = /^\s*(?:لا|لاء|عفوا|sorry|no|actually)(?![\p{L}])(?!\s+يعاني)|(?<!\p{L})(?:قصدي|غلطت|بالاصح|اقصد|تصحيح|مش \d)(?!\p{L})|\b(?:i mean|correction|not \d)\b/iu;
 const NOUN = /(?<!\p{L})(?:و|ل)?(?:مريض|مريضه|رجل|رجال|زلمه|شب|صبيه|بنت|ست|طفل|طفله|رضيع|رضيعه|مولود|سيده|عامل|عامله)(?!\p{L})|\b(?:an?)\s+(?:[\w-]+\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\b|(?<![a-z])(?:male|female)(?![a-z])|\b\d{1,3}\s*-?\s*(?:y\/?o|yo|years?[- ]old|yrs?[- ]old|months?[- ]old)\b/iu;
-const HE = /(?<!\p{L})(?:هو|هي|كمان|برضو|ايضا|نفسه|نفسها|also|he|she|is)(?!\p{L})/iu, DEF = /(?<!\p{L})(?:و|ل|ب)?(?:ال|لل|هال|هاي ال|هاد ال)(?:مريض|مريضه|طفل|طفله|رجل|ست|بنت|شب|رضيع|حامل)(?!\p{L})|\b(?:the|this|that)\s+(?:[\w-]+\s+){0,2}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\b|\b(?:he|she|his|her)\b/iu;
+const HE = /(?<!\p{L})و?(?:هو|هي)\s+(?:مريض|مريضه|حامل|رجل|طفل|بنت|ست)|\b(?:he|she)(?:'s| is)\b|(?<!و)(?<!\p{L})(?:كمان|برضو|ايضا|also)(?!\p{L})/iu, DEF = /(?<!\p{L})(?:و|ل|ب)?(?:ال|لل|هال|هاي ال|هاد ال)(?:مريض|مريضه|طفل|طفله|رجل|ست|بنت|شب|رضيع|حامل)(?!\p{L})|\b(?:the|this|that)\s+(?:[\w-]+\s+){0,2}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\b|\b(?:he|she|his|her)\b/iu;
+// a whole case told at once, «رجل عمره 66 معه ضغط ونقرس وصار عنده…» (the three talks, 2027-01-01: he was taken for the pregnant woman before him): a person not met
+// yet with his age, whatever «he», «the patient» or «also» comes after it
+const fresh = (s, f) => { const m = NOUN.exec(s); return !!m && f.age != null && !HE.test(s.slice(0, m.index + m[0].length + 1)) && !DEF.test(s.slice(0, m.index + m[0].length)); };
 const SEX = (s) => (/(?<!\p{L})و?(?:ال|لل)?(?:مريضه|بنت|ست|صبيه|سيده|حامل|مرضع|امراه|طفله|رضيعه|عامله|امي|ستي|مرتي|زوجتي|اختي|بنتي)(?!\p{L})|عمرها|\b(?:female|woman|lady|girl|she|her)\b/iu.test(s) ? 'f' : /(?<!\p{L})و?(?:ال)?(?:رجل|زلمه|شب|ولد|ابوي|سيدي|جدي|جوزي|زوجي|اخوي|ابني)(?!\p{L})|عمره(?!ا)|\b(?:male|man|gentleman|boy|he|his)\b/iu.test(s) ? 'm' : '');
 const LEAD = /^\s*(?:طيب|طب|و|اذا|لو|بس|يعني|what if|and|but|if|so)(?!\p{L})|^\s*و(?=\p{L})/iu;
 // a study question says «حامل» too: «شو المضادات الآمنة للحامل؟», «ليش ممنوع للأطفال؟». That is no patient to keep
@@ -138,7 +141,7 @@ export function fill(card, q0) {
   const keeps = SAME.test(s) || FIX.test(s) || COND.test(s), rich = Object.keys(f).filter((k) => k !== 'sex' && k !== 'age').length > 0 || ILLY.test(s);
   // an age or a sex that cannot be his, told with a case around it
   const clash = c && !keeps && rich && ((f.age != null && c.age != null && Math.abs(f.age - c.age) >= 12) || (f.sex && (c.sex || (c.preg ? 'f' : '')) && f.sex !== (c.sex || 'f') && (f.age != null || PERSON.test(s))));
-  const other = c && (next || clash || (!keeps && !DEF.test(s) && (NOUN.test(s) ? !HE.test(s) : !LEAD.test(s) && PERSON.test(s))));
+  const other = c && (next || clash || (!keeps && !DEF.test(s) && (NOUN.test(s) ? !HE.test(s) : !LEAD.test(s) && PERSON.test(s))) || (!keeps && fresh(s, f)));
   const kind = c && f.age == null ? KIND(f) : KIND({ ...f }), was = c ? KIND(c) : '';
   // «وطفل عمره 5 سنين؟» after a pregnant woman
   const swap = c && kind && was && kind !== was && !(was === 'preg' && kind === 'lact') && !/(?<!\p{L})(?:لو|اذا|طلع\S*|صار\S*|كان\S*)(?!\p{L})|\bif\b/iu.test(s);
@@ -151,6 +154,8 @@ export function fill(card, q0) {
   if (!fixed && q.length > 12 && !(c && !other && !swap && q.length < 25)) n.s = [...new Set([...(n.s || []), noName(q).slice(0, 220)])].slice(-2);
   return full(n) ? n : c;
 }
+// the patient began with this very message: the turns before it are on somebody else, and the writer took «رجل عمره 66» for the pregnant woman they spoke of
+export const starts = (c, q) => !!c && (c.s || []).length === 1 && one(c.s[0], 220) === one(noName(q).slice(0, 220), 220) && !/نفس|same|(?<!\p{L})(?:متل|زي) (?:ما|اللي|قبل)|السؤال اللي قبل/iu.test(q);
 // a fact taken off or changed by hand: the story still says the old one, so what is left are the facts
 const told2facts = (c) => { const o = { ...c, ill: join(c.ill, illOf(c)) }; delete o.s; if (!o.ill.length) delete o.ill; return o; };
 // his complaint, out of the story: what follows «معه»

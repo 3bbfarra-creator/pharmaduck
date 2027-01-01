@@ -10,6 +10,8 @@ import { digits } from './duckTrust.js';
 
 const has = (g) => (w) => w.g.includes(g), late = (w) => w.g.includes('preg') && (w.wk >= 20 || w.mo >= 6 || nearTerm(w.s));
 const nsaid = (d) => inFam('nsaid', d.w) && !/aspirin/i.test(d.w), re = (x) => (d) => x.test(d.w);
+// a blood thinner he takes, by its name or by what it does; a stent or a valve has aspirin beside it on purpose, so aspirin is stopped only without them
+const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|ستعمل\S*|ستخدم\S*|\b(?:takes?|taking|is on|on)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|blood thinner|anticoagulant)/i, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
 // [which drug, for whom, the source's id in duckKeep.js ('' = his own word or the site's notes), why in Arabic, why in English]
 export const BARS = [
   [(d, w) => !!harmful(`${d.w} ${w.p}`) && !/statin$/i.test(d.w) && !(/warfarin/i.test(d.w) && valvePreg(`warfarin ${w.s}`)), has('preg'), (d, w) => harmful(`${d.w} ${w.p}`).src, 'بيضر الجنين بالحمل', 'it harms the baby in pregnancy'],
@@ -21,6 +23,8 @@ export const BARS = [
   [(d) => nsaid(d) || /glitazone$/i.test(d.w), has('hf'), (d) => (nsaid(d) ? 'w-hfn' : ''), 'مع قصور القلب بيحبس السوائل وبيزيده سوء', 'in heart failure it holds fluid back and makes it worse'],
   [re(/nitrofur|dapsone|primaquine|tafenoquine|rasburicase|pegloticase|methylene blue/i), has('g6pd'), '', 'مع نقص G6PD بيكسّر كريات الدم', 'in G6PD deficiency it breaks the red cells down'],
   [re(/^(?:aspirin|acetylsalicylic)/i), (w) => (w.g.includes('child') || (w.m != null && w.m < 192)) && !/kawasaki|كاواساكي/i.test(w.s), '', 'عند الأطفال ممكن يعمل Reye\'s syndrome', 'in children it may cause Reye\'s syndrome'],
+  [nsaid, (w) => THIN.test(ar(w.s)), '', 'مع مميّع الدم بيزيد خطر النزيف كتير', 'with a blood thinner it raises the risk of bleeding a lot'],
+  [re(/^(?:aspirin|acetylsalicylic)/i), (w) => THIN.test(ar(w.s)) && !HEART.test(ar(w.s)), '', 'مع مميّع الدم بيزيد خطر النزيف كتير', 'with a blood thinner it raises the risk of bleeding a lot'],
   [re(/^codeine/i), (w) => w.m != null && w.m < 144 && /كحه|سعال|cough/i.test(w.s), 'w-cough', 'للكحة ممنوع تحت عمر 12 سنة', 'for a cough it is not used under 12 years'],
 ];
 const whoOf = (about) => { const s = ar(digits(about)), n = (x) => { const m = s.match(x); return m ? +m[1] : 0; }, M = ['اول', 'ثاني', 'ثالث', 'رابع', 'خامس', 'سادس', 'سابع', 'ثامن', 'تاسع'], k = M.findIndex((w) => new RegExp(`شهر\\S*\\s*(?:ال)?${w.replace('ث', '[ثت]')}`).test(s));
@@ -37,7 +41,7 @@ const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^
 const SENT = /(?<=(?<!\b[A-Z])[.؟!؛;](?:\s*\[\d+\])*)\s+/;
 export function gate(q, about, a0, src = [], chk = null) {
   const a = String(a0 || ''), who = whoOf(`${about || ''} ${q}`), al = allergyOf(who.s);
-  if (!a || !(who.g.length || al.any || badKidney(who.s) || who.m != null)) return null;
+  if (!a || !(who.g.length || al.any || badKidney(who.s) || who.m != null || THIN.test(ar(who.s)))) return null;
   const hit = new Map(), says = new Set(), en = !/[\u0600-\u06FF]/.test(q), add = (b) => { if (!hit.has(b.d.id)) hit.set(b.d.id, b); };
   const read = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((d, i) => ({ d, r: r[i], b: barOf(d, who, al) })); };
   const ls = a.split('\n'), rows = ls.map(read);
