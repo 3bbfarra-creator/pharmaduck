@@ -164,6 +164,10 @@ export const translations = {
       },
       att: {
         add: 'ارفق صورة أو ملف',
+        title: 'أضف للمحادثة',
+        cam: 'كاميرا',
+        pics: 'صور',
+        files: 'ملفات',
         remove: 'شيل المرفق',
         box: 'شو بدك تعرف عنه؟ (اختياري)',
         pic: 'عم بجهّز الصورة…',
@@ -725,6 +729,10 @@ export const translations = {
       },
       att: {
         add: 'Attach a picture or a file',
+        title: 'Add to chat',
+        cam: 'Camera',
+        pics: 'Photos',
+        files: 'Files',
         remove: 'Remove the attachment',
         box: 'What do you want to know? (optional)',
         pic: 'Getting the picture ready…',

@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download, KeyRound, UserPlus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ClipboardCheck, MessageCircleQuestion, BookOpen, FileText, Repeat, LoaderCircle, ArrowRight, ArrowLeft, RotateCcw, LogIn, ListOrdered, Play, GraduationCap, ExternalLink, Plus, ArrowUp, ImageIcon, Table2, Presentation, History, Pin, PinOff, Trash2, X, Search, FileDown, Globe, Check, Undo2, Ellipsis, Home, Trophy, Pill, Gamepad2, Menu, Download, KeyRound, Camera, FileUp, UserPlus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage.jsx';
 import StructureCards from '@/components/StructureCard.jsx';
 import FormCards from '@/components/FormCards.jsx';
@@ -222,6 +222,8 @@ const slowLine = () => { const c = typeof navigator !== 'undefined' && navigator
 const FILE_MAX = 30 * 1024 * 1024;
 // the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); what goes with a question: docOf (lib/duckAtt.js)
 const ACCEPT = 'image/*,.pdf,.pptx,.docx,.txt,.md';
+// «+» on a phone: كاميرا، صور، ملفات (owner, 2027-01-01, like Claude's). On Android pictures alone open the gallery, `capture` the camera, and the mixed list the file manager
+const onPhone = () => window.matchMedia('(pointer: coarse), (max-width: 640px)').matches;
 async function shrink(file, side, q) {
   const bm = await createImageBitmap(file);
   const k = Math.min(1, side / Math.max(bm.width, bm.height));
@@ -312,6 +314,16 @@ export default function DuckChatPage() {
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
   const pickRef = useRef(null);
+  const [sheet, setSheet] = useState(false);
+  const pick = (k) => {
+    const el = pickRef.current;
+    if (!el) return;
+    el.accept = k ? 'image/*' : ACCEPT;
+    if (k === 'cam') el.setAttribute('capture', 'environment'); else el.removeAttribute('capture');
+    el.click();
+  };
+  // a computer has one window for both, so it opens at once
+  const attachBtn = () => { addTo.current = null; if (onPhone()) setSheet(true); else pick(); };
   const bar = useRef(null);                       // the form, stuck to the screen's end
   const card = useRef(null);                      // the box in it
   const plane = useRef(null);                     // the arrow that flies when a message is sent
@@ -466,7 +478,7 @@ export default function DuckChatPage() {
     deckDocs.current[c.id] = a;
     setMsgs((m) => [...m, { rev: c }]);
   };
-  const againReview = () => { typing(t('duck.rev.ask')); if (pickRef.current) pickRef.current.click(); };
+  const againReview = () => { typing(t('duck.rev.ask')); pick(); };
   // a file no longer needed: its pictures are not read any further
   const stopRead = (a) => { if (a && a.io) a.io.off = true; };
   const attach = async (file) => {
@@ -591,7 +603,7 @@ export default function DuckChatPage() {
     if (plane.current) plane.current.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], { duration: 400, easing: 'ease-in' });
   };
   const startDo = (k) => {
-    if (k === 'file') { addTo.current = null; if (pickRef.current) pickRef.current.click(); return; }
+    if (k === 'file') { attachBtn(); return; }
     typing(t(`duck.do.${k}T`));
     if (box.current) box.current.focus();
   };
@@ -936,13 +948,14 @@ export default function DuckChatPage() {
   useBackClose(more, () => setMore(false));
   useBackClose(hist, () => setHist(false));
   useBackClose(!!zoom, () => setZoom(null));
+  useBackClose(sheet, () => setSheet(false));
   useBackClose(menu.length > 0, () => setShut(true));
   useEffect(() => {
-    if (!more && !hist && !zoom) return undefined;
-    const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('.pd-mt.open')) { setMore(false); setHist(false); setZoom(null); } };
+    if (!more && !hist && !zoom && !sheet) return undefined;
+    const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('.pd-mt.open')) { setMore(false); setHist(false); setZoom(null); setSheet(false); } };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [more, hist, zoom]);
+  }, [more, hist, zoom, sheet]);
   // the site's own header is hidden here: its buttons are in the ⋯ menu
   const { tw } = useTw(), install = useInstall();
   const links = [
@@ -1078,8 +1091,8 @@ export default function DuckChatPage() {
             const c = m.conv;
             return (
               <DuckConvert key={c.id} d={c} files={files.current[c.id]} t={t} onChange={(o) => setMsgs((ms) => ms.map((x) => (x.conv && x.conv.id === c.id ? { conv: { ...x.conv, ...o } } : x)))}
-                onAdd={() => { addTo.current = c.id; if (pickRef.current) pickRef.current.click(); }}
-                onFile={() => { wantRef.current = { to: c.to || c.no }; if (pickRef.current) pickRef.current.click(); }} />
+                onAdd={() => { addTo.current = c.id; pick(); }}
+                onFile={() => { wantRef.current = { to: c.to || c.no }; pick(); }} />
             );
           }
           if (m.rev) {
@@ -1333,7 +1346,7 @@ export default function DuckChatPage() {
           )}
           <div className="pd-dkc-row">
             <input ref={pickRef} type="file" accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files && e.target.files[0]); e.target.value = ''; }} />
-            <button type="button" className="pd-dkc-add" onClick={() => { addTo.current = null; if (pickRef.current) pickRef.current.click(); }} disabled={mini || busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
+            <button type="button" className="pd-dkc-add" onClick={attachBtn} aria-haspopup="dialog" disabled={mini || busy || !!(att && att.wait)} aria-label={t('duck.att.add')} title={t('duck.att.add')}><Plus size={20} /></button>
             <div className="pd-dkc-field">
               <textarea ref={box} value={q} maxLength={12000} rows={1} placeholder={att && att.k ? t('duck.att.box') : focus || att ? t('duck.box') : ''} aria-label={t('duck.boxLabel')} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} dir={!q || q === '/' ? (en ? 'ltr' : 'rtl') : 'auto'}
                 aria-autocomplete="list" aria-controls={menu.length ? 'pd-dkc-cmds' : undefined} aria-activedescendant={menu.length ? 'pd-dkc-cmd-' + at : undefined}
@@ -1359,6 +1372,17 @@ export default function DuckChatPage() {
           </div>
         </div>
       </>)}</Bar>
+      {sheet && <>
+        <div className="pd-dkc-dim sh" onClick={() => setSheet(false)} aria-hidden="true" />
+        <div className="pd-dkc-sheet" role="dialog" aria-modal="true" aria-label={t('duck.att.title')}>
+          <header><b>{t('duck.att.title')}</b><button type="button" onClick={() => setSheet(false)} aria-label={t('duck.close')}><X size={20} aria-hidden="true" /></button></header>
+          <div>
+            {[['cam', Camera], ['pics', ImageIcon], ['', FileUp]].map(([k, Ico], i) => (
+              <button type="button" key={k} autoFocus={!i} onClick={() => { setSheet(false); pick(k); }}><span><Ico size={24} aria-hidden="true" /></span>{t('duck.att.' + (k || 'files'))}</button>
+            ))}
+          </div>
+        </div>
+      </>}
       {zoom && createPortal(
         <div className="pd-dkc-zoom" role="dialog" aria-label={zoom[1] || zoom[2]} onClick={() => setZoom(null)}>
           <figure onClick={(e) => e.stopPropagation()}>
