@@ -3975,6 +3975,27 @@ await item(325, 'a patient with a question is never answered with small talk: «
   return strict({ patient: (!a.say && a.steps[0].do === 'answer') || JSON.stringify(a), hello: !!b.say || JSON.stringify(b), choice: !!c.say || JSON.stringify(c) });
 });
 
+await item(326, '«بنفع ibuprofen؟» for a man on rivaroxaban never opens on a yes: «نعم، في تداخل…» forbade it only further down (live, 2027-01-01)', async () => {
+  const K = await import('../src/duckCard.js'), F = await import('../src/duckFollow.js'), { gate } = await import('../src/duckGate.js'), src = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, i: 'x' }));
+  const go = (q0, a) => { const q = F.named(q0), g = gate(q, K.sayCard(K.fill(null, q)), a, src, { v: 'site', lines: [], nums: [] }); return g ? g.a : a; }, Q = 'زبون بياخد Xarelto ومعه صداع، بنفع ibuprofen؟';
+  const tail = 'الآلية: الـ ibuprofen بيمنع عمل الصفائح، فخطر النزيف بيعلى [3].\nشو نعمل: تجنّب الجمع بينهم، وجرّب paracetamol أول، وإذا لازم الـ ibuprofen راجع الطبيب [3].';
+  const yes = go(Q, 'نعم، في تداخل بين anticoagulants زي rivaroxaban و ibuprofen [6].\nالشدة: خطير [3].\n' + tail), en = go('A man taking Xarelto has a headache. Can he take ibuprofen?', 'Yes, there is an interaction between rivaroxaban and ibuprofen [6].\nAvoid ibuprofen; use paracetamol [3].');
+  const no = 'لأ، ما بينفع ibuprofen مع rivaroxaban [6].\n' + tail, asked = 'نعم، في تداخل خطير بين rivaroxaban و ibuprofen [6].';
+  return strict({ yes: (/^⛔/.test(yes) && !/(?<!\p{L})نعم(?!\p{L})/u.test(yes) && /paracetamol/.test(yes)) || yes, en: (/^⛔/.test(en) && !/\bYes\b/.test(en) && /paracetamol/.test(en)) || en, no: go(Q, no) === no || go(Q, no), well: go('شب عمره 24 معه صداع، بنفع ibuprofen؟', 'نعم، 400 mg [1].') === 'نعم، 400 mg [1].', inter: go('في تداخل بين rivaroxaban و ibuprofen؟', asked) === asked || go('في تداخل بين rivaroxaban و ibuprofen؟', asked) });
+});
+
+await item(327, '«شو البديل وكم جرعته؟» for pain on a blood thinner is told by code, paracetamol with the adult dose of its label; the web had said a COX-2 inhibitor and the page «مشغولة» (live, 2027-01-01)', async () => {
+  const K = await import('../src/duckCard.js'), F = await import('../src/duckFollow.js'), { toldCase } = await import('../src/duckTold.js');
+  const say = (before, q0) => { let c = null; for (const x of before) c = K.fill(c, F.named(x)); const q = F.named(q0); c = K.fill(c, q); const w = F.whole(q, before.map((x) => ({ q: F.named(x), a: 'جرّب paracetamol' })), '', c || null), r = toldCase(w.q, w.about || ''); return r ? r.t : ''; };
+  const X = 'زبون بياخد Xarelto ومعه صداع، بنفع ibuprofen؟', good = (t) => /paracetamol/i.test(t) && /1000 mg/.test(t) && /3000 mg/.test(t) && !/celecoxib|COX/.test(t);
+  const yes = [[[X], 'طيب شو البديل وكم جرعته؟'], [[], 'زبون عمره 68 بياخد كومادين وصار معه وجع ركبة قوي، شو مسكن بنعطيه؟'], [[], 'ابوي بياخد مميع دم ومعه وجع ضهر، شو نعطيه؟'], [[X], 'What can I give instead?'], [['مريض على اليكويس معه وجع سنان'], 'شو المسكن المناسب؟']].filter(([b, q]) => !good(say(b, q))).map((x) => x[1]);
+  const no = [[[], 'طفل عمره 6 سنين بياخد warfarin ومعه وجع، شو مسكن بنعطيه؟'], [[], 'مريض بياخد warfarin ومعه وجع صدر، شو بنعطيه؟'], [[], 'مريض بياخد warfarin وعنده تليف كبد ومعه وجع، شو المسكن؟'], [[], 'مريض بياخد Xarelto ووقع على راسه ومعه صداع، شو بنعطيه؟'], [[], 'شب عمره 24 معه صداع، شو مسكن بنعطيه؟'], [[X, 'شب عمره 24 معه صداع وما عنده أمراض'], 'شو المسكن؟'], [[], 'مريض بياخد warfarin ومعه وجع وبده omeprazole، شو بديله؟']].filter(([b, q]) => /مع مميّع الدم/.test(say(b, q))).map((x) => x[1]);
+  const P = F.named('مريضة حامل بالشهر الثالث ومعها التهاب بول'), pc = K.fill(null, P), of = (q) => F.whole(F.named(q), [{ q: P, a: 'x' }], '', pc).about || '';
+  const pick = ['شو المضاد المناسب؟', 'أي مضاد أحسن؟', 'Which antibiotic is best?'].every((q) => /حامل/.test(of(q))) && ['شو المضاد الحيوي المناسب لالتهاب الحلق؟', 'شو علاج الملاريا؟', 'شو المضاد المناسب للـ MRSA؟', 'شو تصنيف المضادات الحيوية؟'].every((q) => !of(q));
+  const live = await ask({ q: 'طيب شو البديل وكم جرعته؟', ids: near(/paracetamol/i).slice(0, 3), qs: [X], h: [{ q: X, a: 'لأ' }] }, { main: 'x' });
+  return strict({ pick, yes: !yes.length || yes.join(' | '), no: !no.length || no.join(' | '), inr: /INR/.test(say([], 'زبون بياخد كومادين ومعه وجع ركبة، شو مسكن بنعطيه؟')) && !/INR/.test(say([X], 'شو البديل؟')), live: (live.status === 200 && good(live.a) && live.src.length > 0) || JSON.stringify(live).slice(0, 400) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -127,6 +127,9 @@ function still(q, hist) {
   return '';
 }
 
+// «شو المسكن المناسب؟», with no illness named: for the patient the talk is on (2027-01-01)
+const CHOOSE = /^(?:طيب|طب|و|هلا|هسا|و?شو|و?ايش|و?اي|هو|هي|يعني|(?:ال)?(?:مسكن|مضاد|دوا|دواء|علاج|خافض|شراب|بخاخ|خيار)|(?:ال)?حيوي|(?:ال)?(?:مناسب|انسب|احسن|افضل|اول|امن|ممكن)|لاله|اله|الها|له|لها|هون|بهالحاله|what|which|is|the|a|an|best|right|suitable|safest|first|pain|painkiller|killer|antibiotic|drug|medicine|treatment|choice|option|here|for|him|her)$/iu;
+const chooses = (q) => { const ws = ar(q).replace(/[؟?!.،,:]+/g, ' ').trim().split(/\s+/); return ws.length > 1 && ws.length < 9 && ws.every((w) => CHOOSE.test(w)) && /مسكن|مضاد|دوا|علاج|خافض|شراب|بخاخ|خيار|killer|antibiotic|drug|medicine|treatment|choice/i.test(q.replace(/[أإآ]/g, 'ا')); };
 // card: the patient's card (duckCard.js), which the page keeps; with it nothing is guessed from the turns before. undefined: an older page, or a test
 export function whole(q0, hist = [], mean = '', card = undefined) {
   const q = String(q0 || '').trim(), it = its(q, hist), patient = (x) => (card === undefined ? patientOf(x, hist) : aboutOf(card, x));
@@ -137,7 +140,7 @@ export function whole(q0, hist = [], mean = '', card = undefined) {
   const only = drugsIn(q).length === 1 && q.split(/\s+/).length <= 3 && !GIVE.test(ar(q)) && !DOSE.test(ar(q)) && /^\s*(?:طيب\s+|طب\s+)?(?:و|and |what about |how about )/iu.test(q) && /[؟?]\s*$/.test(q);
   // «طيب شو آلية الـ paracetamol؟» in the middle of a patient's talk is about the drug alone (owner's five talks, 2027-01-01: «no alternative for this patient» came instead)
   const study = card !== undefined && STUDY.test(ar(q)) && !OFHIM.test(ar(q)) && !tells(q);
-  const his = study ? '' : onDrug(q) || only || goesOn(q) || (card && tells(q)) ? patient(q) : '';
+  const his = study ? '' : onDrug(q) || only || goesOn(q) || (card && (tells(q) || chooses(q))) ? patient(q) : '';
   if (only && his) return { q: isAr(q) ? `بنفع نعطي ${drugsIn(q)[0]}؟` : `Can ${drugsIn(q)[0]} be given?`, about: his };
   if (his && !leans(q)) return { q, about: his };
   if (!leans(q)) return { q };

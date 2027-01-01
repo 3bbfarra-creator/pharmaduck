@@ -11,7 +11,7 @@ import { digits } from './duckTrust.js';
 const has = (g) => (w) => w.g.includes(g), late = (w) => w.g.includes('preg') && (w.wk >= 20 || w.mo >= 6 || nearTerm(w.s));
 const nsaid = (d) => inFam('nsaid', d.w) && !/aspirin/i.test(d.w), re = (x) => (d) => x.test(d.w);
 // a blood thinner he takes, by its name or by what it does; a stent or a valve has aspirin beside it on purpose, so aspirin is stopped only without them
-const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|\b(?:takes?|taking|is on|on)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
+export const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|\b(?:takes?|taking|is on|on)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
 // [which drug, for whom, the source's id in duckKeep.js ('' = his own word or the site's notes), why in Arabic, why in English]
 export const BARS = [
   [(d, w) => !!harmful(`${d.w} ${w.p}`) && !/statin$/i.test(d.w) && !(/warfarin/i.test(d.w) && valvePreg(`warfarin ${w.s}`)), has('preg'), (d, w) => harmful(`${d.w} ${w.p}`).src, 'بيضر الجنين بالحمل', 'it harms the baby in pregnancy'],
@@ -47,7 +47,11 @@ export function gate(q, about, a0, src = [], chk = null) {
   const ls = a.split('\n'), rows = ls.map(read);
   rows.flat().forEach((x) => { if (x.b && x.r === 'ban') says.add(x.d.id); });
   // what he asks about by name: «بنفع ibuprofen؟» answered «نعم، 400 mg كل 6 ساعات», with no name in it
-  const mine = ASKS.test(ar(q)) ? found(q).filter((d, i, t) => !/(?:(?:حساسي|تحسس)\S*|allerg\w*|anaphyla\w*|صار مع\S+|بد[اي]?ل\S*|بديل\S*|instead of|alternative\w*|(?<!\p{L})و?(?:ب[يت]اخ[دذ]|اخ[دذ]ت?|ماشي\S*|بيستعمل|بتستعمل)|\b(?:took|takes|is on|on))[^،,.؟?]*$/iu.test(ar(q).slice(0, d.at)) && t.length < 3).map((d) => barOf(d, who, al)).filter(Boolean).filter((b) => !says.has(b.d.id)) : [];
+  const asks = ASKS.test(ar(q)) ? found(q).filter((d, i, t) => !/(?:(?:حساسي|تحسس)\S*|allerg\w*|anaphyla\w*|صار مع\S+|بد[اي]?ل\S*|بديل\S*|instead of|alternative\w*|(?<!\p{L})و?(?:ب[يت]اخ[دذ]|اخ[دذ]ت?|ماشي\S*|بيستعمل|بتستعمل)|\b(?:took|takes|is on|on))[^،,.؟?]*$/iu.test(ar(q).slice(0, d.at)) && t.length < 3).map((d) => barOf(d, who, al)).filter(Boolean) : [];
+  // «بنفع ibuprofen؟» on rivaroxaban opened «نعم، في تداخل…» (live, 2027-01-01): forbidden further down, and a yes to whoever reads the first word. Unless it opens on a no, the stop stands first
+  const open = ar(ls.find((l) => l.trim() && !/^⚠️/.test(l)) || '');
+  if (/^⛔/.test(open) || (!YES.test(open) && asks.every((b) => says.has(b.d.id)))) asks.length = 0; else asks.forEach((b) => says.delete(b.d.id));
+  const mine = asks;
   const keep = []; let gone = false;
   ls.forEach((l, k) => {
     const bad = (x) => x.b && x.r !== 'ban' && !OTHER.test(ar(l)) && (says.has(x.d.id) ? x.r === 'offer' && hasAmount(l) : x.r === 'offer' || hasAmount(l)), named = rows[k].some((x) => !x.d.cls);
@@ -55,6 +59,7 @@ export function gate(q, about, a0, src = [], chk = null) {
     if (!named && ((gone && hasAmount(l)) || (mine.length && l.trim() && !/طبيب|دكتور|doctor|طوارئ|emergency/i.test(ar(l))))) return;   // its dose, and how it is taken, under its name
     if (mine.length && YES.test(ar(l)) && !rows[k].some((x) => !x.b && x.r === 'offer')) { const rest = l.split(SENT).slice(1).filter((s) => !hasAmount(s) && !read(s).some(bad)).join(' '); if (rest) keep.push([rest, k]); return; }
     gone = false;
+    if (mine.length && YES.test(ar(l))) l = l.replace(/^(\s*\**)[^\s،,.:!]+[\s،,.:!]*/u, '$1');
     if (!rows[k].some(bad)) { keep.push([l, k]); return; }
     rows[k].filter(bad).forEach((x) => add(x.b));
     const head = (l.match(/^\s*(?:[-•*]\s+|\d{1,2}[.)]\s+)?/) || [''])[0];
