@@ -3137,6 +3137,15 @@ html.pd-light .pd-dkc-who small.off{color:#b91c1c}
 .pd-dkc-pop button>svg{color:var(--ico,var(--dkc-ac))}
 .pd-dkc-pop hr{height:1px;margin:6px 8px;border:0;background:var(--pd-line-2)}
 body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
+/* «+» on a phone: كاميرا، صور، ملفات */
+.pd-dkc-dim.sh{z-index:60}
+.pd-dkc-sheet{position:fixed;z-index:61;inset-inline:0;bottom:0;width:min(520px,100%);margin-inline:auto;box-sizing:border-box;padding:10px 14px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--pd-line-2);border-bottom:0;border-radius:28px 28px 0 0;background:var(--pd-bg-2);color:var(--pd-text);box-shadow:0 -12px 30px rgba(0,0,0,.35);animation:pdDkcUp .2s ease-out}
+.pd-dkc-sheet header{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--dkc-tap);margin-bottom:8px;font-size:18px}
+.pd-dkc-sheet header button{position:absolute;inset-inline-end:0;top:0;width:var(--dkc-tap);height:var(--dkc-tap);padding:0;border:0;border-radius:50%;background:none;color:var(--pd-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pd-dkc-sheet>div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pd-dkc-sheet>div button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:132px;padding:12px 6px;border:1px solid var(--pd-line-2);border-radius:22px;background:var(--dkc-soft);color:var(--pd-text);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.pd-dkc-sheet>div button span{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--pd-line-2);color:var(--dkc-ac)}
+.pd-dkc-sheet button:active{transform:scale(.97)}
 .pd-dkc-head button{flex:none;width:var(--dkc-tap);height:var(--dkc-tap);border-radius:50%;border:0;background:transparent;color:var(--pd-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .pd-dkc-head button:disabled{opacity:.35;cursor:default}
 .pd-dkc-list{flex:1;display:flex;flex-direction:column;gap:16px;padding:10px 0 14px}
@@ -3735,7 +3744,7 @@ body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
   .pd-dkc-bar.mini .pd-dkc-box{width:220px;min-height:58px}
 }
 @media (prefers-reduced-motion:reduce){
-  .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-key,.pd-dkc-nudge,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc-pop,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
+  .pd-qd,.pd-qd *,.pd-qwalk .prints svg,.pd-dkc-me,.pd-dkc-ans>*,.pd-dkc-ans>.pd-dk-txt>*,.pd-dkc-top .pd-dk-trust,.pd-dkc-hint,.pd-dkc-key,.pd-dkc-nudge,.pd-dkc-bar,.pd-dkc-bar::before,.pd-dkc-box,.pd-dkc-row,.pd-dkc-add,.pd-dkc-pop,.pd-dkc-sheet,.pd-dkc-send,.pd-dkc-send .go{animation:none !important;transition:none !important}
 }
 
 /* «اربط مفتاحك» (components/DuckKey.jsx, 2026-12-22): the box it sits in is an invitation, not an error, so it is not red */
