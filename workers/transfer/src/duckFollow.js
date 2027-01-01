@@ -8,6 +8,8 @@ import { condsOf, groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './du
 import { latin } from './duckArab.js';
 import { weightOf } from './duckWeight.js';
 import { urgent } from './duckTold.js';
+import { optionsOf } from './duckParts.js';
+import { digits } from './duckTrust.js';
 
 export const named = (s) => latin(s, (w) => found(w).length > 0);
 const drugsIn = (s) => { const al = allergyOf(s), m = new Map(); found(String(s || '')).forEach((d) => { if (!isAllergen(al, d)) m.set(d.id, d.cls || d.w); }); return Array.from(m.values()); };
@@ -80,19 +82,27 @@ function its(q, hist) {
 // the patient told two or three turns ago: «حامل معها UTI…», «طيب ciprofloxacin بينفع؟», «كم جرعته؟». Only the turn before was looked at, so the pregnancy, the weight
 // or the kidneys were gone by the third (read through, 2027-01-01). Every turn on him since, up to the question that told of him; a talk that went elsewhere ends it
 const CASE = /مريض|(?<!\p{L})(?:مع|عند)(?:ه|ها|ي)(?!\p{L})|(?<!\p{L})[بيت]{1,2}اخ[دذ](?!\p{L})|\bpatient\b|\b(?:he|she|who) (?:has|takes|is)\b/iu;
-const told = (h) => urgent(h) || isSpecial(h) || weightOf(h) > 0 || (CASE.test(ar(h)) && (illsOf(h).length > 0 || condsOf(h).length > 0 || drugsIn(h).length > 0));
-// «شو البديل؟», «وشو العلاج بالمستشفى؟», «شو الدوا اللي بنعطيها ياه؟», «وبعدين؟» name neither drug nor patient: they go on with the one told of. «شو علاج الملاريا؟» does
-// not, it has a subject of its own (ten talks, 2027-01-01: the kidneys, the pregnancy and the seizure were gone by the second message)
-const ON = /(?<!\p{L})(?:(?:ال)?بديل(?:\S{0,2})(?=\s*(?:ال(?:ه|ها)|لها|له|المناسب|الانسب|الامن)?\s*$)|الترياق|ترياق(?:ه|ها)|العلاج(?=\s*(?:بالمستشفي|بالبيت|الاول|الاولي|المناسب|ال(?:ه|ها)|لها|له)?\s*$)|علاج(?:ه|ها)(?=\s*$)|(?:ال)?(?:دوا|دواء)(?=\s*(?:اللي|المناسب|الانسب|الاول|$))|(?:و)?بعدين|(?:شو|ايش)\s+(?:لازم\s+)?[بن]{0,2}ن?(?:عمل|سوي|عطي)(?:ه|ها|لها|له)?(?=\s*$))|\b(?:the alternative|what (?:next|else|instead)|the antidote|then what|what (?:do|should) (?:we|i) (?:do|give)(?: (?:him|her|it))?)\b/iu;
-const goesOn = (h) => { const x = ar(h).replace(/[\s؟?!.]+$/, ''); return x.split(/\s+/).length <= 7 && !drugsIn(h).length && !condsOf(h).length && !isSpecial(h) && !/ليش|ليه|اليه|اشرح|يعني|\bwhy\b|explain/i.test(x) && ON.test(x); };
+const PERSON = /(?<!\p{L})(?:و?(?:مريض|مريضه|واحد|وحده|رجل|رجال|زلمه|شب|صبيه|ست|ختيار\S*|عجوز|امي|ابوي|ابني|بنتي|اخوي|اختي|جدي|ستي|زوجي|مرتي|عامل|عامله|سيده|طالب|طالبه|جاري|خالتي|عمتي|عمي|خالي)|عمر(?:ه|ها)\s*\d)(?!\p{L})|\b(?:patient|man|woman|lady|boy|girl|year[- ]old)\b/iu;
+const told = (h) => optionsOf(h).length < 3 && !EXIT.test(ar(h)) && (PERSON.test(digits(ar(h))) && h.length > 20 || urgent(h) || isSpecial(h) || weightOf(h) > 0 || (CASE.test(ar(h)) && (illsOf(h).length > 0 || condsOf(h).length > 0 || drugsIn(h).length > 0)));
+// The patient stays unless the talk leaves him (2027-01-01). A list of what goes on with him («شو البديل؟», «وبعدين؟») lost him at every wording not in it:
+// «وإذا ما تحسن؟», «في إشي ممنوع عليه؟», «شو بنعطيه للوجع؟». So it is the other way round: what leaves him is another patient, a study question (what it is, how it
+// works, a quiz, a chapter) or a subject of its own. Keeping him by mistake costs a needless caution; losing him cost three dangerous answers of ten
+const EXIT = /(?<!\p{L})(?:اشرح\S*|شرح|اليه|ميكانيكي\S*|تصنيف\S*|عرف\S*|تعريف|شو يعني|شو معني|شو هو|شو هي|ايش هو|ما هو|ما هي|الفرق|فرق|قارن\S*|مقارنه|لخص\S*|ملخص|كويز|اسال\S*|امتحن\S*|سؤال|اسئله|شابتر|فصل|محاضره|سلايد\S*|ماده|بطاقات|جدول|ترجم\S*|اكتبلي|ارسم\S*|تركيب\S*|شكرا|يسلمو|مشكور)(?!\p{L})|^\s*\/|\b(?:explain|mechanism|define|definition|what is an?|difference|compare|summar\w+|quiz|chapter|lecture|slides?|flashcards?|thanks?|thank you)\b/iu;
+// «نعطيه», «إلها», «حالته», «ظهره»: of him. «الحموضه» is a word of its own, and «جرعه» is a dose
+const HIM = /(?<!\p{L})(?!(?:[وبلف]?ال|لل|هاد|هذ|في(?:ه|ها)(?!\p{L})))\p{L}{2,}(?:ه|ها)(?!\p{L})|\b(?:he|she|him|her|his)\b/iu;
+const GENERIC = /^(?:و|ف|ب|ل|ال|بال|لل|وال)?(?:شو|ايش|وش|اي|كم|قديش|متي|وين|هل|في|من|عن|علي|مع|ل|لو|اذا|ما|مش|لا|بس|هلا|طيب|طب|يعني|كمان|برضو|هيك|هاد|هاي|هو|هي|اشي|شي|حاجه|تاني\S*|ثاني\S*|غير\S*|بدال\S*|بدل\S*|بديل\S*|بدائل|خيار\S*|دوا|دواء|ادويه|حبوب|حبه|جرع\S*|مره|مرات|مرتين|يوم\S*|ايام|اسبوع|ساع\S*|علاج\S*|ترياق\S*|بعد\S*|قبل|اول\S*|اخر|لازم|ممكن|ممنوع\S*|مسموح|نفس|احسن|افضل|انسب|مناسب|[بنيت]{0,3}(?:عطي|عمل|سوي|وقف|كمل|راقب|فحص|غير|زيد|نقص|حسن|تحسن|سوء|سوا|ستني|روح|اخد|اخذ|نفع|صير|قدر|نعمل|نعطي|نوقف|نكمل|نراقب|نزيد)\S*|تحسن\S*|ساء\S*|زاد\S*|ضل\S*|وجع\S*|الم|حراره|غثيان|استفراغ|دوخه|اكل|الاكل|فاضي|المستشفي|بيت\S*|طوارئ|فور\S*|(?:عال|لل|ال)?(?:دكتور|طبيب|صيدلي)|ا?لجنين|البيبي|[يت]روح|ضرر|خطر\S*|امن\S*|تحاليل|متابعه|وقايه|وريد\S*|فم|عضل|what|which|how|much|many|often|long|then|next|else|other|another|instead|alternative|antidote|treatment|dose|drug|medicine|option|options|if|not|better|worse|the|a|is|are|do|does|we|i|to|for|and|so|ok|should|can|give|stop|continue|monitor|avoid|now|days?|times?|in|hospital|pain)$/iu;
+const goesOn = (h) => { const x = ar(h).replace(/[؟?!.،,:]+/g, ' ').trim(), ws = x.split(/\s+/); if (!x || ws.length > 14 || EXIT.test(x) || optionsOf(h).length > 2) return false;
+  return HIM.test(h.replace(/[\u064B-\u0652\u0640]/g, '')) || /^(?:طيب|طب|واذا|اذا|ولو|لو|وبعدين|وشو|وقديش|وكم|وهل|what if|and|so|if|then)(?!\p{L})/iu.test(x) || ws.every((w) => GENERIC.test(w) || found(w).length > 0); };
+// asked why, or whether it is sure: of the answer, and the patient is still there after it
+const aside = (h) => h.length < 90 && /(?<!\p{L})(?:ليش|ليه|كيف|متاكد\S*|اكيد)(?!\p{L})|\bwhy\b|\bsure\b/iu.test(ar(h)) && !EXIT.test(ar(h));
 const onDrug = (h) => h.length < 90 && (drugsIn(h).length > 0 || leans(h)) && (DOSE.test(ar(h)) || GIVE.test(ar(h)) || leans(h) || /^\s*(?:طيب|طب|و|and |what about|how about)/iu.test(h));
 function patientOf(q, hist) {
   if (isSpecial(q) && /(?<!\p{L})(?:مريض|طفل|حامل|مرضع)/u.test(ar(q)) && !/^\s*(?:طيب|طب|و|لو|and|what)/iu.test(q)) return '';   // another patient
   const out = [];
-  for (let k = hist.length - 1; k >= 0; k--) {
+  for (let k = hist.length - 1, n = 0; k >= 0 && n < 7; k--, n++) {
     const h = named(hist[k].q);
     if (told(h)) { if (another(q, h)) return ''; out.unshift(h.slice(0, 200)); if (!swap(h) && !leans(h)) break; continue; }
-    if (!onDrug(h) && !goesOn(h) && !sureOf(h)) return '';
+    if (!onDrug(h) && !goesOn(h) && !sureOf(h) && !aside(h)) return '';
   }
   return out.join(' ').slice(0, 420);
 }
@@ -116,7 +126,7 @@ function still(q, hist) {
 
 export function whole(q0, hist = [], mean = '') {
   const q = String(q0 || '').trim(), it = its(q, hist);
-  if (it) return it;
+  if (it) return it.about ? it : { ...it, about: patientOf(q, hist) };
   const sick = still(q, hist);
   if (sick) return { q: sick, about: '' };
   // «وTMP-SMX؟»: a drug's name alone
