@@ -3886,6 +3886,17 @@ await item(317, 'a question whose answer never came stays open: «جاوب عا�
   return all({ asks: !yes.length || yes.join(' | '), other: !no.length || no.join(' | '), hung: leftOpen([{ me: 1, t: 'a' }, { a: 'b' }, q]) === q, failed: leftOpen([q, { err: 'slow' }]) === q, done: leftOpen([q, { a: 'لا' }]) === null, twice: leftOpen([q, { err: 'slow' }, { me: 1, t: 'جاوب عاللي قبل', of: q.t }, { err: 'net' }]).t === q.t, none: leftOpen([]) === null });
 });
 
+await item(318, 'emergencies: what is done now is told by code from an official source, through the follow-ups, and plain questions about the same drugs are left alone (owner, 2027-01-01)', async () => {
+  const { toldCase } = await import('../src/duckTold.js'), F = await import('../src/duckFollow.js'), K = await import('../src/duckCard.js');
+  const say = (...t) => { const h = []; let c = null, r = null; for (const q of t) { c = K.fill(c, F.named(q)); const w = F.whole(F.named(q), h, '', c); r = toldCase(w.q, w.about); h.push({ q, a: r ? r.t : 'شرح' }); } return r ? `${r.t}\n#${r.l.map((x) => x.url || x.s).join(' ')}` : ''; };
+  const need = { sugar: [/glucose بالفم/, 'مريض سكري لقيناه بعرق وبرجف ومشوش، السكر 42، شو نعمل؟'], asleep: [/glucagon 1 mg/, 'مريض سكري لقيناه بعرق وبرجف ومشوش، السكر 42، شو نعمل؟', 'طيب إذا فقد الوعي؟'], kid: [/glucagon 0\.5 mg/, 'طفل عمره 4 سنين ووزنه 16 كيلو سكري نوع 1 وسكره 50 وما بيرد علينا شو نسوي؟'],
+    opioid: [/naloxone للبالغ:\*\* 0\.4–2 mg/, 'شب أخد حبوب tramadol كتير ونايم ونفسه بطيء، شو نسوي؟'], nac: [/8,250 mg/, 'بنت وزنها 55 كيلو أخدت 20 حبة بانادول شو نعمل؟', 'قديش جرعة الترياق؟'], ccb: [/60 mg\/kg = 840 mg/, 'طفل عمره 3 سنين ووزنه 14 كيلو بلع 5 حبات amlodipine تبعات سيدو، شو نعمل؟'],
+    hyperk: [/أول إشي calcium بالوريد/, 'مريض غسيل كلى البوتاسيوم عنده 6.9 ومعه تغيّر بتخطيط القلب، شو بنعطيه أول إشي؟'], dka: [/^.*\n\*\*لأ، الـ insulin بيستنى/, 'شب سكري نوع 1 معه DKA والبوتاسيوم عنده 2.9، بنعطيه insulin هلأ؟'], asthma: [/magnesium sulfate/, 'مريضة ربو بنوبة قوية ومش قادرة تحكي جملة كاملة، شو بنعطيها؟', 'وإذا ما تحسنت؟'],
+    chest: [/aspirin 162–325 mg/, 'ابوي معه وجع بصدره ومعرّق شو نعمل؟'], thin: [/ما يمضغ aspirin/, 'ابوي بياخد warfarin ومعه وجع بالصدر شو نعطيه؟'], stroke: [/ولا aspirin/, 'جدي وجهه مال وكلامه مش واضح شو نعمل؟', 'بنعطيه aspirin؟'] };
+  const no = ['شو علاج الـ hyperkalemia؟', 'مريض بياخد tramadol كتير للوجع شو البديل؟', 'مريض كان معه جلطة قلب قبل سنتين شو بياخد؟', 'مريض السكر عنده 250 شو نعمل؟', 'مريض ربو شو بنعطيه كبخاخ يومي؟', 'مريض معه كحة ووجع بالصدر لما يكح شو بنعطيه؟', 'شو جرعة paracetamol لطفل وزنه 12 كيلو؟'].filter((q) => say(q));
+  return all({ ...Object.fromEntries(Object.entries(need).map(([k, [re, ...t]]) => { const r = say(...t); return [k, (re.test(r) && /#.*https/.test(r)) || r.slice(0, 160) || 'not caught']; })), left: !no.length || no.join(' | ') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

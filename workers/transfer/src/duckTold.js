@@ -9,6 +9,7 @@ import { ageDays, ageMonths, SNAKE, adopted, seizing, valvePreg, badKidney, near
 import { digits } from './duckTrust.js';
 import { crOf } from './duckRow.js';
 import { optionsOf } from './duckParts.js';
+import { urgentCase } from './duckUrgent.js';
 
 const n2 = (x) => String(+x.toFixed(2)), of = (a, b, w) => (a === b ? n2(a * w) : `${n2(a * w)}–${n2(b * w)}`);
 const KID = /طفل|طفله|رضيع|ولد(?!ت)|بنت|ابن|child|infant|toddler|\bboy\b|\bgirl\b|\bbaby\b|p(?:a)?ediatric/i, BIG = /بالغ|كبير|رجل|adult|\bman\b|\bwoman\b/i;
@@ -235,6 +236,7 @@ export function toldCase(q, about = '') {
     if (l.length) return out(l, en ? [`**No ${n} for this patient.** With a CrCl below 30 mL/min NSAIDs are avoided, by mouth and by injection, because they may cause acute kidney injury and a further decline in kidney function [1].`, '- The same holds for ibuprofen, naproxen, diclofenac and celecoxib [1].', '- For his pain, ask the doctor or the pharmacist about paracetamol in its place.']
       : [`**لأ، ما بينفع ياخد ${n}.** لما الـ CrCl أقل من 30 بنتجنّب الـ NSAIDs، بالفم وبالحقن، لأنها ممكن تعمل فشل كلوي حاد وتنزّل وظيفة الكلى أكتر [1].`, '- نفس الإشي للـ ibuprofen والـ naproxen والـ diclofenac والـ celecoxib [1].', '- لوجعه، اسألوا الطبيب أو الصيدلي عن paracetamol بدالهم.']);
   }
+  const now = urgentCase(q, about); if (now) return now;
   if (!ASKS.test(s1)) return null;
   if (seizing(x) && only(/azolam|azepam/i) && !allergyOf(x).any && !/levetir|phenyt|valpro|absence/i.test(s1) && !(m === 0 || (ageDays(x) > 0 && ageDays(x) < 31))) {
     const kid = w ? w <= 40 : KID.test(s) || (m != null && m < 144), k = n2(w), cap = (a, top) => n2(Math.min(top, a * w)), big = !w && !kid || w > 40, im = w ? (w < 13 ? '' : w <= 40 ? 5 : 10) : big ? 10 : 0;
