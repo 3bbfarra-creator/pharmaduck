@@ -36,7 +36,7 @@ export const TX = {
     e: {
       name: 'اسم المستخدم لازم يكون حرفين أو أكثر (لحد 24)، حروف أو أرقام أو _ . -', short: 'اسم المستخدم لازم يكون حرفين أو أكثر.', long: 'اسم المستخدم أطول من 24 حرف.', chars: 'اسم المستخدم فيه رموز مش مسموحة. استعمل حروف وأرقام و _ . - بس.',
       password: 'كلمة السر لازم تكون 6 حروف أو أكثر.', email: 'الإيميل مش مكتوب صح.', taken: 'هاد الاسم مأخوذ. جرّب اسم ثاني.', emailTaken: 'هاد الإيميل مستعمل بحساب ثاني.',
-      wrong: 'الاسم أو كلمة السر غلط.', wrongpw: 'كلمة السر غلط. إذا نسيتها اضغط «نسيت كلمة السر؟».', nouser: 'ما في حساب بهالاسم. إذا أول مرة، اعمل حساب جديد.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.', slowName: 'غيّرت اسمك كثير اليوم. جرّب بكرا.',
+      wrong: 'الاسم أو كلمة السر غلط.', wrongpw: 'كلمة السر غلط. إذا نسيتها اضغط «نسيت كلمة السر؟».', nouser: 'ما في حساب بهالاسم. إذا أول مرة، اعمل حساب جديد.', wrongRec: 'الاسم أو رمز الاسترجاع غلط.', code: 'الكود غلط أو خلص. اطلب كود جديد.', device: 'في حساب من قبل على هالجهاز، ولكل جهاز حساب واحد. ادخل فيه من «دخول»، وإذا نسيت كلمة السر اضغط «نسيت كلمة السر؟».', netDay: 'انعمل اليوم حسابين جداد من نفس الشبكة، وهاد الحد. جرّب من نت ثاني (بيانات الموبايل مثلاً) أو ارجع بكرة.', slow: 'محاولات كثير. استنى ربع ساعة وجرّب.', slowName: 'غيّرت اسمك كثير اليوم. جرّب بكرا.',
       photo: 'ما قدرنا نقرأ هالصورة. جرّب صورة ثانية (JPG أو PNG).', mail: 'إرسال الإيميلات مش شغّال هلأ. استعمل رمز الاسترجاع.', net: 'ما في نت أو السيرفر مش جاهز. جرّب كمان شوي.', session: 'انتهى دخولك. ادخل مرة ثانية.',
     },
     g: PT.ar.g,
@@ -69,7 +69,7 @@ export const TX = {
     e: {
       name: 'Usernames are 2 to 24 letters, numbers or _ . -', short: 'Usernames need 2 or more characters.', long: 'Usernames can have up to 24 characters.', chars: 'Use only letters, numbers and _ . - in usernames.',
       password: 'Passwords need 6 or more characters.', email: "That email doesn't look right.", taken: 'That username is taken. Try another.', emailTaken: 'That email is used by another account.',
-      wrong: 'Wrong username or password.', wrongpw: 'Wrong password. If you forgot it, tap «Forgot password?».', nouser: 'No account has this name. New here? Create an account.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', slow: 'Too many tries. Wait 15 minutes and try again.', slowName: 'You changed your name many times today. Try tomorrow.',
+      wrong: 'Wrong username or password.', wrongpw: 'Wrong password. If you forgot it, tap «Forgot password?».', nouser: 'No account has this name. New here? Create an account.', wrongRec: 'Wrong username or recovery code.', code: 'Wrong or expired code. Ask for a new one.', device: 'This device already has an account, and each device gets one. Use «Sign in», or «Forgot password?» if you forgot it.', netDay: 'Two new accounts were made from this network today, which is the limit. Try another connection (mobile data, for example) or come back tomorrow.', slow: 'Too many tries. Wait 15 minutes and try again.', slowName: 'You changed your name many times today. Try tomorrow.',
       photo: "We couldn't read that picture. Try another (JPG or PNG).", mail: "Emails aren't working right now. Use your recovery code.", net: "No internet or the server isn't ready. Try again in a bit.", session: 'You were signed out. Sign in again.',
     },
     g: PT.en.g,
@@ -77,7 +77,7 @@ export const TX = {
 };
 
 export const CSS = `
-.ac-f{display:flex;flex-direction:column;gap:6px}
+.ac-f{display:flex;flex-direction:column;gap:6px}.pd .ac-f>.pt-go{flex:none}
 .ac-f label{font-size:13px;font-weight:700;opacity:.85}
 .ac-f small{font-size:12px;opacity:.65;line-height:1.5}
 .ac-in{position:relative}

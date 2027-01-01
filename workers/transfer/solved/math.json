@@ -1,0 +1,17 @@
+[
+{"id":"v4080a0","q":"f(x) = x + 2 is a linear function, then f(x + 3) = f(x) - 2","o":["True","False"],"a":1,"e":"f(x+3) = x + 5."},
+{"id":"va1b410","q":"log10 0.1 = -1 because 10^-1 = 0.1","o":["True","False"],"a":0,"e":"تعريف اللوغاريتم."},
+{"id":"vedabe0","q":"The point q(-0.5, -1) is located in the third quadrant","o":["True","False"],"a":0,"e":"التنين سالبين."},
+{"id":"v80d8d1","q":"h(x) = 2x - x^2 is even","o":["True","False"],"a":1,"e":"h(−x) = −2x − x²."},
+{"id":"v0540a9","q":"If the discriminant less than 0, then the equation has no solution","o":["True","False"],"a":0,"e":"ما إلها حل حقيقي."},
+{"id":"va83118","q":"The solution set of the inequality 0 < x²-4 < 5, is (-3, 3)","o":["True","False"],"a":1,"e":"(−3,−2) ∪ (2,3)."},
+{"id":"vedde2b","q":"The quadrants are arranged counter clockwise","o":["True","False"],"a":0,"e":"عكس عقارب الساعة."},
+{"id":"v8d372f","q":"The sum of the relative frequency of the data set is 1","o":["True","False"],"a":0,"e":"100%."},
+{"id":"v14a335","q":"The lines y = 2x and 4y + 2x = 1 are","o":["Parallel","Perpendicular","Neither parallel nor perpendicular","Non of the above"],"a":1,"e":"2 × (−½) = −1."},
+{"id":"v46b0d9","q":"The graph of the function g(x) = (x+3)² - 1 is the graph of f(x) = x² shifted:","o":["3 units to right and 1 unit down","3 units to left and 1 unit up","3 units to left and 1 unit down","3 units to right and 1 unit up"],"a":2,"e":"+3 يسار، −1 تحت."},
+{"id":"v2ec848","q":"The addition of a rational number and an irrational number is equal to:","o":["Both","Not any","Rational number","Irrational number"],"a":3,"e":"irrational."},
+{"id":"va0a44c","q":"If a set B = {1, 2, ...} then B is:","o":["Both","Whole numbers","Natural numbers","Not any"],"a":2,"e":"بلا صفر = natural."},
+{"id":"v32e880","q":"If a set A = {..., -1, 0, 1, ...} then A is","o":["Both","Natural numbers","Not any","Whole numbers"],"a":2,"e":"integers."},
+{"id":"v9af701","q":"2x² - kx + k = 0 calculate k which makes the equation has equal roots","o":["8","Not any","Both","0"],"a":2,"e":"k² − 8k = 0، فـ k = 0 أو 8."},
+{"id":"v05ec23","q":"Find the derivative of sin(sin(sin(sin x)))","o":["(sin(sin(sin(sin x))))(cos(sin(sin x))) cos(sin x) cos x","Not any","(cos(cos(sin(sin x))))(cos(sin(sin x))) cos(sin x) sin x","(cos(sin(sin(sin x))))(cos(sin(sin x))) cos(sin x) cos x"],"a":3,"e":"chain rule."}
+]

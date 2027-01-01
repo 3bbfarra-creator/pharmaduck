@@ -52,7 +52,7 @@
   const flat = (x) => String(x).replace(/\|/g, ' ');
   const ltr = (s) => `<bdi dir="ltr" class="nb-en">${tx(s)}</bdi>`;
   // «من المراجع» with no slide number (2026-12-15): said as it is, without «ش» (it isn't a slide)
-  const slTag = (sl) => (!sl ? '' : /\d/.test(sl) ? `<span class="nb-sl">ش <bdi dir="ltr">${esc(sl)}</bdi></span>` : `<span class="nb-sl nb-ref">${esc(sl)}</span>`);
+  const slTag = (sl) => (!sl ? '' : /\d/.test(sl) && !/PMC\d/.test(sl) ? `<span class="nb-sl">ش <bdi dir="ltr">${esc(sl)}</bdi></span>` : `<span class="nb-sl nb-ref">${esc(sl)}</span>`);
 
   const BLOCK = {
     steps: (b) => `<ol class="nb-steps">${b.i.map(([ar, en], n) => `<li><span class="nb-i" aria-hidden="true">${n + 1}</span><span class="nb-ar">${tx(ar)}</span>${en ? `<span class="nb-chip" dir="ltr">${esc(en)}</span>` : ''}</li>`).join('')}</ol>`,
@@ -177,7 +177,7 @@
     const head = s.blocks.filter((_, i) => vis[i]), rest = s.blocks.filter((_, i) => !vis[i]);
     const open = o.open || o.hit;
     return `<section class="nb-sec${o.hit ? ' hit' : ''}"${o.id ? ` id="${o.id}"` : ''} dir="rtl" data-noi18n>
-      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, s.sl ? `slides ${s.sl}` : ''].filter(Boolean).join(' · '))}</span>` : ''}</div>${SAY_OK ? `<button type="button" class="nb-say" data-nb-say="${reg(s)}" aria-label="اسمع الشرح" title="اسمع الشرح"><span class="nb-say-i" aria-hidden="true">🔊</span><span class="nb-say-t">اسمع</span></button>` : ''}</header>
+      <header>${o.n ? `<span class="nb-n">${o.n}</span>` : ''}<div><h3>${tx(s.h)}</h3>${s.en || s.sl ? `<span class="nb-sub" dir="ltr">${esc([s.en, /\d/.test(s.sl) ? `slides ${s.sl}` : s.sl].filter(Boolean).join(' · '))}</span>` : ''}</div>${SAY_OK ? `<button type="button" class="nb-say" data-nb-say="${reg(s)}" aria-label="اسمع الشرح" title="اسمع الشرح"><span class="nb-say-i" aria-hidden="true">🔊</span><span class="nb-say-t">اسمع</span></button>` : ''}</header>
       ${s.idea ? `<p class="nb-idea">${tx(s.idea)}</p>` : ''}
       ${head.map(block).join('')}
       ${rest.length ? `<details class="nb-more pd-slide"${open ? ' open' : ''}><summary><span class="nb-closed">كمّل القسم · ${rest.length} ${rest.length === 1 ? 'جزء' : rest.length === 2 ? 'جزأين' : 'أجزاء'}</span><span class="nb-opened">طيّ القسم</span><i class="nb-chev" aria-hidden="true"></i></summary><div class="pd-fold"><div>${rest.map(block).join('')}</div></div></details>` : ''}

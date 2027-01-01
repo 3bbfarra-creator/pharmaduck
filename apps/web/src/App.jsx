@@ -54,8 +54,11 @@ const ChalUploadPage = React.lazy(() => import('./pages/ChalUploadPage.jsx'));  
 const XPageUploadPage = React.lazy(() => import('./pages/XPageUploadPage.jsx'));   // «صفحة من برّا» (2026-12-14): a page made outside the site, linked to the student's account
 const XPage = React.lazy(() => import('./components/XPage.jsx'));
 import AttachedGames from './components/AttachedGames.jsx';   // «لعبة جوّا تحدي» (2026-12-14): «ألعاب إضافية» in a challenge's tab bar   // «صانع الألعاب» (2026-12-13): a game made at /dev/games
+const DuckAsk = React.lazy(() => import('./components/DuckAsk.jsx'));   // «اسأل البطة» (2026-12-20)
+import QuackStage, { QuackHold } from './components/QuackStage.jsx';   // «اسأل البطة» as a chat page (/ask-duck), and how it opens
 const GameMakerPage = React.lazy(() => import('./pages/GameMakerPage.jsx'));
 const DevPage = React.lazy(() => import('./pages/DevPage.jsx'));
+const QuackToolsPage = React.lazy(() => import('./pages/QuackToolsPage.jsx'));   // «أدوات Quack» (2026-12-23)
 const MegaStatsPage = React.lazy(() => import('./pages/MegaStatsPage.jsx'));   // «صعوبة Mega Duck» (2026-12-19), developers only
 const DevCodesPage = React.lazy(() => import('./pages/DevCodesPage.jsx'));   // «الأكواد والنصوص» (2026-12-13), developers only   // «لوحة المطورين» (2026-12-13), from the side menu   // «ابني تحدي» (2026-12-13), developers only
 const CustomChallenge = React.lazy(() => import('./components/CustomChallenge.jsx'));   // «أعضاء الموقع» (2026-12-13)
@@ -327,7 +330,7 @@ let micLoading = null;
 const loadMicro = () => {
   if (window.pdMic) return Promise.resolve(window.pdMic);
   if (!micLoading) {
-    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261224c'))
+    micLoading = loadNotes().then(() => loadScript('/challenge/micro-data.js?v=20261226a'))
       .then(() => loadScript('/challenge/micro.js?v=20261207p'))
       .then(() => window.pdMic)
       .catch((e) => { micLoading = null; throw e; });
@@ -429,7 +432,7 @@ const PathoPage = () => {
    ceutics2-lab.js + ceutics2.js (window.pdCeu2), part 3 = ceutics3-data.js + ceutics3-lab.js + ceutics3.js (window.pdCeu3).
    /pharmaceutics is the chooser (ChemHub), /pharmaceutics/1, /2 and /3 the parts.
    Tabs: ?tab=play (stages), ?tab=quiz (past questions), ?tab=lab (games). Published 2026-12-04 (SHOW_CEU). */
-const CEU_V = '20261224c';
+const CEU_V = '20261229';
 const CEU_PARTS = {
   1: { files: ['ceutics-data', 'ceutics-forms', 'ceutics-lab', 'ceutics'], g: 'pdCeu', hook: 'pdCeuOnClose', tk: 'pd.ceu.p1' },
   2: { files: ['ceutics2-data', 'ceutics-forms', 'ceutics2-lab', 'ceutics2'], g: 'pdCeu2', hook: 'pdCeu2OnClose', tk: 'pd.ceu.p2' },
@@ -605,7 +608,7 @@ const PhysPage = () => {
    (genetics-data.js، 12 شابتر مع مشاهد متحركة)، «أسئلة سابقة» (كل الأسئلة بتبويب واحد بلا مراحل: الميد
    والفاينل 2026 genetics-past.js، وأسئلة كل شابتر genetics-qbank.js)، و«طبّق معلوماتك» (genetics-lab.js وبياناتها genetics-games.js). ?tab=learn|past|lab ، ?play=ch (أسئلة الشابتر) ،
    ?lesson=ch. منشور على pharmaduck.com من 2026-12-06 (SHOW_GEN). */
-const GEN_V = '20261207p';
+const GEN_V = '20261223a';
 const GEN_FILES = ['genetics-data', 'genetics-qbank', 'genetics-past', 'genetics-games', 'genetics-lab', 'genetics'];
 let genLoading = null;
 const loadGen = () => {
@@ -657,7 +660,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261224b';   // 20261224b: الأحدث بعلاج الاحتشاء · 20261224a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
+const RX_V = '20261226a';   // 20261226a: إشعاع الـ CT وتغيير القسطرة حسب المرجع · 20261224a: COPD مع arrhythmia · 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {
@@ -715,7 +718,7 @@ const RxPage = () => {
    «مركز السموم» الجديدة، ممنوع!، رتّب الآلية، المقالي، …)، و«الأسئلة» (أربع امتحانات سابقة tox-past.js،
    وبنك tox-qbank.js بأسلوب Casarett & Doull وGoldfrank).
    ?tab=learn|lab|past ، ?play=ch ، ?lesson=ch. منشور على pharmaduck.com من 2026-12-12 (SHOW_TOX). */
-const TOX_V = '20261224c';   // 20261224c: مشهد الجرعة والاستجابة · 20261223b: أسماء المراجع · 20261223a: باب تسمم Digoxin · 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
+const TOX_V = '20261224d';   // 20261224d: الـ immunoassay فحص مبدئي · 20261224c: مشهد الجرعة والاستجابة · 20261223b: أسماء المراجع · 20261223a: باب تسمم Digoxin · 20261222a: باب لمختبر تخطيط القلب · 20261212e: خط مركز السموم ما بيسأل عن إشي المتصل حكاه · 20261212d: لعبة «خط مركز السموم» · 20261212a: مراجعة التحدي — أدوار الصيدلي بمركز السموم، ترتيب خيارات الامتحانات، وزيادات علمية
 const TOX_FILES = ['tox-data', 'tox-qbank', 'tox-past', 'tox-games', 'tox-lab', 'tox'];
 let toxLoading = null;
 const loadTox = () => {
@@ -873,7 +876,7 @@ const DdPage = () => {
    Each subject waits for its own files: medchem.js may already be there from the other page (it only builds once, see its guard).
    2026-12-01: organic chemistry is two pages, /organic/1 and /organic/2 (organic2-data.js 61 molecules + organic2-quiz.js + organic2-notes.js + organic2-past.js);
    /organic is the chooser between them (OrganicHub). */
-const CHEM_V = '20261224c';
+const CHEM_V = '20261229a';
 const CHEM_FILES = {
   med: ['medchem-data', 'medchem-quiz', 'medchem-notes', 'medchem-past', 'medchem-train'],
   /* 2026-12-02: الكيمياء الطبية (2). medchem2-data.js = 180 drugs with their PubChem 2D drawings (molecules/medchem2/2d) and R/S.
@@ -893,7 +896,7 @@ const CHEM_FILES = {
 const chemLoading = {};
 const loadChem = (id) => {
   if (!chemLoading[id]) {
-    chemLoading[id] = CHEM_FILES[id].concat(['chem-bridge', 'chem-train', 'medchem'])   // notes-blocks.js (loadNotes) draws the notes (2026-12-04); chem-train.js before the engine: it adds the «تدريب» tab
+    chemLoading[id] = CHEM_FILES[id].concat(['mol2d', 'chem-bridge', 'chem-train', 'medchem'])   // notes-blocks.js (loadNotes) draws the notes (2026-12-04); chem-train.js before the engine: it adds the «تدريب» tab
       .reduce((p, f) => p.then(() => loadScript(`/challenge/${f}.js?v=${CHEM_V}`)), loadNotes())
       .then(() => window.pdChem.get(id))
       .catch((e) => { chemLoading[id] = null; throw e; });
@@ -937,6 +940,9 @@ const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* «دواء اليوم» (/daily-drug). The game «دواء اليوم» is called «خمّن الدواء» wherever this is on. */
 const SHOW_DAILY_DRUG = true;   // نشر 2026-12-27 (طلب صاحب الموقع)
 const SHOW_ECG = true;   // مختبر تخطيط القلب: نشر 2026-12-24 (طلب صاحب الموقع)
+// «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
+const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to hold
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
@@ -1149,7 +1155,7 @@ const miniLoading = {};
 /* data files of each mini game, loaded in this order (a new batch of drugs = one more name here + in sw.js) */
 const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
-  ddi: ['ddi-data', 'ddi-data-2', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
+  ddi: ['ddi-data', 'ddi-data-2', 'ddi-data-3', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
   /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
   hospital: ['/challenge/ecg-core', '/challenge/ecg-data', 'hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox', 'hospital-y5-cp', 'hospital-y5-abx', 'hospital-y5-im2', 'hospital-y5-cs1', 'hospital-y5-psy', 'hospital-y5-peds', 'hospital-y5-cs2', 'hospital-y5-derm', 'hospital-y5-onc', 'hospital-y5'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine; -y5-* (2026-12-14): one ward per 5th-year subject (data files before hospital-y5, the engine)
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
@@ -1162,7 +1168,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20261227b';   // 2026-12-27 b: خمّن الدواء · 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20261227b';   // 2026-12-27 b: خمّن الدواء · a: تداخلات · 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -1192,7 +1198,7 @@ const MiniGamePage = ({ id }) => {
     let alive = true;
     // game-only mode (src/lib/power.js): while the game is open everything behind it stops and the page under it is hidden
     // «آثار البطة» walks for a moment, then the game opens (owner, 2026-12-07: the swords intro is for the challenges only)
-    Promise.all([loadMini(id), new Promise((ok) => setTimeout(ok, 900))]).then(([g]) => {
+    afterIntro(loadMini(id), 900).then((g) => {
       if (!alive || !g) return;
       setOpened(true);
       // «مستشفى البطة» plays its diagnosis ward with a team: it gets «حسابي» (lib/account.js gameNet) and a way to sign in
@@ -2075,6 +2081,7 @@ function App() {
     <LanguageProvider>
       <PowerMotion>
       <Router>
+        <Hold>
         <ScrollToTop />
         <div className="min-h-[100dvh] flex flex-col">
           <PdAmbient />
@@ -2084,6 +2091,7 @@ function App() {
           <DomPatcher />
           <NewYear />
           <AttachedGames />
+          {SHOW_DUCK && <Suspense fallback={null}><DuckAsk /></Suspense>}
           <Toaster 
             position="bottom-center"
             toastOptions={{
@@ -2147,6 +2155,7 @@ function App() {
               <Route path="/dev/upload/game" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="xg" mode="xg" /></Suspense>} />
               {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
               <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
+              {SHOW_DUCK && <Route path="/dev/quack" element={<Suspense fallback={<PageLoading />}><QuackToolsPage /></Suspense>} />}
               <Route path="/dev/megaduck" element={<Suspense fallback={<PageLoading />}><MegaStatsPage /></Suspense>} />
               <Route path="/c/:slug" element={<CustomChallengePage />} />
               <Route path="/members" element={<FlagGate name="members" dflt={SHOW_MEMBERS} to="/"><Suspense fallback={<PageLoading />}><MembersPage /></Suspense></FlagGate>} />
@@ -2159,6 +2168,7 @@ function App() {
               <Route path="/daily-drug" element={<FlagGate name="daily" dflt={SHOW_DAILY_DRUG} to="/"><Suspense fallback={<PageLoading />}><DailyDrugPage /></Suspense></FlagGate>} />
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
+              {SHOW_DUCK && <Route path="/ask-duck" element={null} />}
               <Route path="/duck-hospital" element={<FlagGate name="hosp" dflt={SHOW_HOSP} to="/games"><MiniGamePage id="hospital" /></FlagGate>} />
               <Route path="/:share" element={<ShareLink />} />
               
@@ -2173,8 +2183,10 @@ function App() {
               } />
             </Routes>
           </main>
+          {SHOW_DUCK && <QuackStage loading={<PageLoading />} />}
           <Footer />
         </div>
+        </Hold>
       </Router>
       </PowerMotion>
     </LanguageProvider>

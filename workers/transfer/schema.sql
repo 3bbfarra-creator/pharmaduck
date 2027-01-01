@@ -135,6 +135,8 @@ CREATE TABLE IF NOT EXISTS lb_names (
   name    TEXT NOT NULL,
   avatar  TEXT NOT NULL DEFAULT ''
 );
+-- (2026-12-29) the device an account was made on: one account a device (src/account.js signup)
+CREATE TABLE IF NOT EXISTS acct_dev (dev TEXT PRIMARY KEY, account TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS lb_names_account ON lb_names (account);
 
 -- (2026-11-30) a photo the student uploaded (base64 of a small JPEG/PNG/WebP), served at GET /acct/pic/<pid>
@@ -236,3 +238,26 @@ CREATE INDEX IF NOT EXISTS dev_chal_hist_slug ON dev_chal_hist (slug, id);
 UPDATE dev_chal SET data = json_set(data, '$.link', 'library') WHERE slug = 'x-1hl3ucy' AND json_extract(data, '$.link') IS NULL;
 UPDATE dev_chal SET data = json_set(data, '$.cover', '/og/library.jpg') WHERE slug = 'x-1hl3ucy' AND json_extract(data, '$.cover') IS NULL;
 UPDATE dev_chal SET data = json_set(data, '$.cover', '/og/biopharmaceutics.jpg') WHERE slug = 'u-biopharmaceutics-pharmacokinetics' AND json_extract(data, '$.cover') IS NULL;
+-- «اسأل البطة» (2026-12-20, src/duck.js): questions a day per device/network, and the Drive library's text for search
+-- (filled by duck-read.mjs; duck_word = which pieces have a word, src/duckLib.js)
+CREATE TABLE IF NOT EXISTS duck_use (who TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL,
+  prop INTEGER NOT NULL DEFAULT 0, deck INTEGER NOT NULL DEFAULT 0, exam INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, day));   -- the three: ensure() in src/duck.js adds them to an older table
+CREATE TABLE IF NOT EXISTS duck_piece (id INTEGER PRIMARY KEY, s TEXT NOT NULL, c TEXT NOT NULL, h TEXT NOT NULL, r TEXT NOT NULL, t TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_word (b INTEGER PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_near (h TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_sim (w TEXT NOT NULL, k TEXT NOT NULL, q TEXT NOT NULL, PRIMARY KEY (w, k)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS duck_open (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+-- Quack's trust (owner, 2026-12-21, src/duckTrust.js): each notes section's vector by its text hash (search by meaning),
+-- the students' «بلّغ عن غلط», and the developers' corrections (k = the question's folded words + mode)
+CREATE TABLE IF NOT EXISTS duck_vec (h TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS duck_report (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, k TEXT NOT NULL, q TEXT NOT NULL, a TEXT NOT NULL, by TEXT, mode TEXT, note TEXT, who TEXT, state TEXT NOT NULL DEFAULT 'new');
+CREATE TABLE IF NOT EXISTS duck_fix (k TEXT PRIMARY KEY, q TEXT NOT NULL, mode TEXT, a TEXT NOT NULL, at INTEGER NOT NULL, who TEXT);
+-- Quack's kept answers and searches (2026-12-22, src/duckStore.js): k = a hashed key, till = when it ends
+CREATE TABLE IF NOT EXISTS duck_cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, till INTEGER NOT NULL);
+-- the answers Quack prepares at night (2026-12-22, src/duckReady.js): k = the question's key, h = its section's hash, v = the answer
+CREATE TABLE IF NOT EXISTS duck_ready (k TEXT PRIMARY KEY, h TEXT NOT NULL, q TEXT NOT NULL, v TEXT, bad INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0);
+-- «شو ما فهم» (owner, 2026-12-22, src/duckMind.js): messages Quack did not understand, no name, account or device; want = the right reading
+CREATE TABLE IF NOT EXISTS duck_miss (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, q TEXT NOT NULL UNIQUE, prev TEXT, what TEXT NOT NULL, did TEXT, n INTEGER NOT NULL DEFAULT 1, want TEXT, state TEXT NOT NULL DEFAULT 'new');
+-- where Workers AI's free neurons go, one row a day (2026-12-24, src/duckNeurons.js)
+CREATE TABLE IF NOT EXISTS duck_ai (day TEXT PRIMARY KEY, v TEXT NOT NULL);

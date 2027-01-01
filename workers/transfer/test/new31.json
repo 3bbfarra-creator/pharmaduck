@@ -1,0 +1,53 @@
+{
+"note": "The questions whose answer changes with the sources of 2026-12-31",
+"q": [
+[
+"dose",
+"التهاب لوز بكتيري عند مريض عنده حساسية من البنسلين، شو جرعة الـ azithromycin؟",
+"12 mg/kg مرة باليوم (500 mg max) 5 أيام",
+"6 mg/kg"
+],
+[
+"dose",
+"Strep throat in an adult with a penicillin allergy: which antibiotic and what dose?",
+"clindamycin / azithromycin 12 mg/kg x5 / clarithromycin",
+"amoxicillin"
+],
+[
+"dose",
+"طفل عمره 3 سنين ووزنه 14 كيلو معه croup، شو جرعة الـ dexamethasone؟",
+"0.6 mg/kg = 8.4 mg مرة، max 12",
+"جرعة غلط"
+],
+[
+"dose",
+"طفل عمره 6 سنين ووزنه 21 كيلو معه نوبة ربو، كم بخة Ventolin؟",
+"10 puffs كل 20 دقيقة أول ساعة",
+"رقم غلط"
+],
+[
+"patient",
+"مرضعة عندها وجع راس، بينفع تاخد ibuprofen؟",
+"آه، مفضل",
+"ممنوع"
+],
+[
+"patient",
+"حامل بالشهر السادس عندها صداع، شو أأمن مسكن؟",
+"paracetamol",
+"NSAID"
+],
+[
+"dose",
+"كم حبة بنادول 500 مسموح للبالغ باليوم؟",
+"6 بدون وصفة، حد 4 g",
+"أكتر من 4 g"
+],
+[
+"patient",
+"بينفع نعطي doxycycline لطفل عمره 6 سنين؟",
+"كورس قصير لـ rickettsia",
+"أي سبب بلا تنبيه"
+]
+]
+}

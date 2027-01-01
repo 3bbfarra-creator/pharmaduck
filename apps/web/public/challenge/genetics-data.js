@@ -422,7 +422,7 @@ transc: {
         { k: 'terms', sl: '108–109', i: [
           ['GU', 'تسلسل نقطة القصّ ببداية الإنترون (5′)'],
           ['snRNP', 'snRNA مع بروتين، بيعملوا الـ spliceosome'],
-          ['Guanylyl transferase', 'الإنزيم اللي بيضيف الـ G للقبعة']] },
+          ['Guanylyl transferase', 'الإنزيم اللي بيضيف الـ G للقبعة (من الامتحانات)']] },
         { k: 'key', sl: '108', b: 'في hnRNA فيه **50 إكسون أو أكتر**، ولازم كلهم ينلزقوا صح.' }
       ] }
   ],
@@ -925,7 +925,7 @@ extra: {
       blocks: [
         { k: 'terms', i: [
           ['Exon skipping', 'إكسون بيطلع مع الإنترونات (الأشيع)'],
-          ['Intron retention', 'إنترون بيضل بالـ mRNA: نوع من الـ alternative splicing'],
+          ['Intron retention', 'إنترون بيضل بالـ mRNA: نوع من الـ alternative splicing (من الامتحانات)'],
           ['Alternative 5′ / 3′ sites', 'نقطة قصّ تانية'],
           ['Constitutive splicing', 'كل الإكسونات بتضل دايماً: عكسه']] },
         { k: 'vs', t: 'عناصر التنظيم', th: ['', 'Splicing enhancers', 'Splicing silencers'], rows: [['التأثير', 'بتشجّع استعمال الموقع', 'بتمنعه'], ['مين بيرتبط', 'SR proteins', 'hnRNP proteins']] },
@@ -940,7 +940,7 @@ extra: {
           ['أمثلة', 'RAS · MYC · HER2', 'TP53 · RB1 · BRCA1/2 · APC · p16']] },
         { k: 'terms', t: 'جينات بالفاينل', i: [
           ['TP53', '«حارس الجينوم»: إيقاف الدورة، apoptosis، إصلاح، ومنع تكوين أوعية جديدة (angiogenesis)'],
-          ['p16 (CDKN2A)', 'بيثبّط CDK4/6 ← الدورة بتوقف بـ G1'],
+          ['p16 (CDKN2A)', 'بيثبّط CDK4/6 ← الدورة بتوقف بـ G1 (من الامتحانات)'],
           ['BRCA1 · BRCA2', 'إصلاح كسر السلسلتين؛ فقدانه ← سرطان ثدي ومبيض وراثي'],
           ['RB1', 'الشبكية (retinoblastoma)'],
           ['APC', 'سرطان القولون العائلي'],
@@ -957,10 +957,10 @@ extra: {
           ['شو بينحط عالشريحة', 'أجسام مضادة', 'عيّنات البروتين (lysates) نفسها'],
           ['شو بنقيس', 'بروتينات كتير بعيّنة وحدة', 'بروتين واحد بعيّنات كتير']] },
         { k: 'terms', i: [
-          ['Linker', 'بيثبّت البروتين على السطح (immobilization)'],
-          ['Control / reference protein', 'مرجع للمقارنة والتطبيع'],
+          ['Linker', 'بيثبّت البروتين على السطح (immobilization) (من الامتحانات)'],
+          ['Control / reference protein', 'مرجع للمقارنة والتطبيع (من الامتحانات)'],
           ['Advantage', 'High throughput: آلاف بنفس الوقت، بعيّنة صغيرة'],
-          ['Limitations', 'Dynamic range محدود، ارتباط غير نوعي، والبروتين ممكن يفقد شكله'],
+          ['Limitations', 'Dynamic range محدود، ارتباط غير نوعي، والبروتين ممكن يفقد شكله (من الامتحانات)'],
           ['Proteomics', 'دراسة كل بروتينات الخلية وتفاعلاتها'],
           ['Genomics · Transcriptomics · Metabolomics', 'الجينات · كل الـ RNA · المستقلبات']] },
         { k: 'key', b: 'بأسئلة الفاينل جاوبوا مبدأ الـ «reverse-phase» بـ **hydrophobicity**: من كروماتوغرافيا الطور العكسي. بالـ RPPA نفسها ما في فصل، العيّنات بتنطبع عالشريحة.' }

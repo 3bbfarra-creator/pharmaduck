@@ -17,6 +17,45 @@ ADMIN_EMAILS = "abdulrahman.elfarra@gmail.com"
 # and every new account gets a recovery code instead.
 MAIL_FROM = "PharmaDuck <team@pharmaduck.com>"   # not "noreply" (Gmail trusts those less); optional MAIL_REPLY_TO = a real inbox for replies
 
+# «اسأل البطة» (2026-12-20, src/duck.js): free AI providers tried in order (CHAIN in duck.js), each with its own day
+# (DUCK_<ID>_DAY overrides the default there). Keys are secrets copied from GitHub by the workflows: GEMINI_API_KEY,
+# MISTRAL_API_KEY, CEREBRAS_API_KEY, GROQ_API_KEY, … Workers AI (the AI binding below) writes no answers: it is the router's and the search's.
+GEMINI_MODEL = "gemini-flash-lite-latest"
+GEMINI_MODEL_2 = "gemini-flash-latest"
+GEMMA_MODEL = "gemma-4-26b-a4b-it"        # Gemma 4 (fast MoE), same key; Gemma 3 is gone
+GEMMA4_MODEL = "gemma-4-31b-it"           # the rest of Google's free tier, same key, each with its own allowance (2026-12-21)
+GEMINI_MODEL_H = "gemini-4-hydrogen"
+GEMINI_MODEL_36 = "gemini-3.6-flash"
+GEMINI_MODEL_3P = "gemini-3-flash-preview"
+GEMINI_MODEL_31 = "gemini-3.1-flash-lite"
+OVH_MODEL = "gpt-oss-120b"                 # OVHcloud, free with no key (2 requests a minute per model)
+OVH_MODEL_2 = "Meta-Llama-3_3-70B-Instruct"
+OVH_MODEL_3 = "Qwen3.8-27B"
+ZAI_MODEL = "glm-4.7-flash"                # Z.ai, free (ZAI_API_KEY)
+MISTRAL_MODEL = "mistral-saba-latest"       # Mistral's model made for Arabic
+CEREBRAS_MODEL = "llama-3.3-70b"
+GROQ_MODEL = "openai/gpt-oss-20b"
+GROQ_MODEL_2 = "openai/gpt-oss-120b"
+GROQ_MODEL_QWEN = "qwen/qwen3.8-27b"
+SAMBANOVA_MODEL = "DeepSeek-V3-0324"
+SAMBANOVA_MODEL_2 = "Qwen3-32B"
+OPENROUTER_MODEL = "deepseek/deepseek-chat-v3-0324:free"
+OPENROUTER_MODEL_2 = "qwen/qwen3-235b-a22b:free"
+OLLAMA_MODEL = "gemma4:31b"                # Ollama Cloud (OLLAMA_API_KEY); a model outside the free plan (402) is swapped for a stand-in
+DUCK_DEVICE_DAY = "0"       # questions a day for a guest (per device); 0: Quack asks him to make an account (owner, 2026-12-29)
+DUCK_ACCOUNT_DAY = "60"     # questions a day for a student signed in with «حسابي» (per account, every device together)
+DUCK_DEVICE_MAX = "60"      # questions a day from one device, as a guest and with every account together
+DUCK_READS_DAY = "2500000"  # database rows Quack may read a day, half of what D1 gives the whole account free (src/duckReads.js)
+DUCK_DRAW_DAY = "5"         # pictures with a drawing a device sends to the strong models a day; the rest start with Qwen and Gemma
+DUCK_IP_DAY = "200"         # guests' questions per network a day (a university's Wi-Fi is one network; signed-in students have their account's own limit)
+DUCK_OPEN = "dev"           # who may use Quack until the owner sets the switch on /dev: dev, all (src/duckUse.js)
+DUCK_TOOLS = "admin"        # Quack's tools on /dev: admin = the owner alone, dev = every developer (the test site, staging.yml)
+DUCK_DEV_SHARE = "0.2"      # of each model's day for the developers' tests on /dev
+DUCK_SHARE = "1"            # of each model's day for this worker: the test site shares the keys with the real one once Quack is published
+
+[ai]
+binding = "AI"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "pharmaduck-transfer"

@@ -12,6 +12,7 @@
 // And «أعضاء الموقع» (2026-12-13): /mem/hi and /mem/list for the members page — src/members.js.
 // And «تعديلات المطورين» (2026-12-13): /tw/* card icons, names and hiding — src/tweaks.js.
 // And «ابني تحدي» (2026-12-13): /dc/* challenges built by developers on the site — src/devchal.js.
+// And «اسأل البطة» (2026-12-20): /duck/ask, the study duck answering from the site's notes — src/duck.js.
 // And «فريق التشخيص» (2026-12-08): /hx/* rooms of up to 3 students for the diagnosis ward of «مستشفى البطة» — src/hxteam.js.
 import { lbSubmit, lbTop } from './leaderboard.js';
 import { pushPublic, pushSend, pushCron } from './push.js';
@@ -26,6 +27,10 @@ import { megaStats } from './megastats.js';
 import { members } from './members.js';
 import { tweaks } from './tweaks.js';
 import { devChal, sharePage } from './devchal.js';
+import { duck, duckNight } from './duck.js';
+import { streamed } from './duckDraft.js';
+import { route, think } from './duckRoute.js';
+import { vercelOff, vercelCredits, vgModel } from './duckVercel.js';
 
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L: easy to read and type
 const TTL = 30 * 60 * 1000;
@@ -33,10 +38,13 @@ const MAX = 1900000;                             // D1 keeps up to 2 MB in one r
 
 export default {
   // every minute (wrangler.toml): the twice-a-day pharmacy tip, see pushCron in src/push.js
-  async scheduled(event, env, ctx) {
+  async scheduled(event, env0, ctx) {
+    const env = vercelOff(env0);
+    if (env.DUCK_NIGHT) { ctx.waitUntil(duckNight(env, event.scheduledTime).then((r) => console.log('duck night', JSON.stringify(r)), (e) => console.log('duck night', String(e)))); return; }   // the test site only (staging.yml)
     ctx.waitUntil(pushCron(env, event.scheduledTime, TIPS).catch(() => null));
   },
-  async fetch(req, env) {
+  async fetch(req, env0, ctx) {
+    const env = vercelOff(env0);
     const origin = req.headers.get('Origin') || '';
     const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
     const ok = allowed.includes(origin);
@@ -65,6 +73,28 @@ export default {
     }
     if (new URL(req.url).pathname.replace(/\/+$/, '') === '/acct/admin/photo-off') {   // the owner, from a GitHub workflow
       try { const [status, out] = await photoOff(req, env); return json(status, out); } catch (e) { return json(503, { error: 'acct' }); }
+    }
+    // Vercel AI Gateway as Cloudflare's stand-in (src/duckVercel.js): the test site's workflow asks the router once as if Cloudflare's
+    // day were over, and reads the credit. Kept 6 hours, so a day of pushes costs a few requests of the $5
+    if (new URL(req.url).pathname.replace(/\/+$/, '') === '/duck/admin/vercel') {
+      const auth = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!env.PUSH_ADMIN_TOKEN || auth !== env.PUSH_ADMIN_TOKEN) return json(401, { error: 'auth' });
+      // «امتحان الفهم» at Vercel (test/vercel-exam.mjs): one message read by the small model alone, as if Cloudflare were out, with `model` if given
+      const ex = req.method === 'POST' ? await req.json().catch(() => null) : null;
+      if (ex && ex.exam) {
+        const e2 = Object.assign(Object.create(env), { CF_OFF: 1, U: {}, ...(/^[a-z0-9-]+\/[\w.:-]{2,60}$/.test(String(ex.model || '')) ? { AI_GATEWAY_MODEL: ex.model } : {}) }), t0 = Date.now();
+        const [, r] = await route({ ...ex.exam, id: 'exam' }, e2, Date.now(), async () => 1, null, null, { exam: 1, why: [] });
+        return json(200, { ...r, ms: Date.now() - t0, by: (e2.U.by || {}).route || null, model: vgModel(e2) });
+      }
+      const key = new Request('https://duck.cache/admin/vercel/' + vgModel(env)), fresh = new URL(req.url).searchParams.has('fresh');
+      const hit = fresh ? null : await caches.default.match(key);
+      if (hit) return json(200, { ...(await hit.json()), kept: 1 });
+      const t0 = Date.now(), credits = await vercelCredits(env), out = { key: !!env.AI_GATEWAY_API_KEY, model: vgModel(env), credits };
+      if (out.key) {
+        try { const r = await think(Object.assign(Object.create(env), { CF_OFF: 1 }), 'New message: اعملي كويز 10 اسئلة عن beta blockers'); Object.assign(out, { by: r.model, ms: Date.now() - t0, read: r.out }); } catch (e) { Object.assign(out, { by: null, ms: Date.now() - t0, error: String((e && e.message) || e).slice(0, 200) }); }
+      }
+      if (out.by === 'vercel') ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=21600' } })));
+      return json(200, out);
     }
     if (new URL(req.url).pathname.replace(/\/+$/, '') === '/rg/asks') {   // the owner, from a GitHub workflow
       try { const [status, out] = await rgAsks(req, env); return json(status, out); } catch (e) { return json(503, { error: 'rg' }); }
@@ -182,6 +212,14 @@ export default {
       } catch (e) {
         return json(503, { error: 'mem' });
       }
+    }
+
+    if (path.startsWith('/duck/')) {   // «اسأل البطة» (2026-12-20) — src/duck.js
+      const ip = req.headers.get('CF-Connecting-IP') || 'x', LATER = (p) => ctx.waitUntil(p);
+      const envOf = (more) => Object.assign(Object.create(env), { LATER, ...more });
+      // the answer as it is written (src/duckDraft.js, 2026-12-24)
+      if (path === '/duck/ask' && body && body.live) return streamed(ctx, cors, (LIVE) => duck(path, body, envOf({ LIVE }), now, ip, origin));
+      try { const r = await duck(path, body, envOf(), now, ip, origin); if (r) return json(r[0], r[1]); } catch (e) { return json(503, { error: 'duck' }); }
     }
 
     if (path.startsWith('/md/')) {   // Mega Duck difficulty: where students lose, per stage (src/megastats.js, 2026-12-19)

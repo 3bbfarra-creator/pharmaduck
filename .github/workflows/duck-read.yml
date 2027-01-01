@@ -1,0 +1,141 @@
+# «اسأل البطة» (2026-12-21, owner: «اعمل 2»): Quack's library read by GitHub Actions in place of the Apps Script
+# (apps/google-apps-script/DuckText.gs, ~90 minutes a day from Google, ~3 days for the whole library).
+# workers/transfer/duck-read.mjs walks the Drive library with a service account, reads new and changed files (PDF
+# scans through Tesseract), keeps what it read in the Actions cache, and loads only the changes into the test
+# site's D1 (duck_piece, and the word index duck_word), so Quack knows them without waiting for a deploy.
+# Needs secret DUCK_SA_KEY: the JSON key of a Google Cloud service account (Drive API on) that is shared as Viewer on
+# the library folder. Without it the run does nothing.
+# Runs every 6 hours (once this file is on main), on every push to staging, and by hand.
+name: Quack library
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duck-read
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      DUCK_SA_KEY: ${{ secrets.DUCK_SA_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # yes: load · count: save the way back and count what would be deleted, load nothing · back: put D1 back as it was before the
+      # exams went out (revert the commits that took them out first, or the next «yes» takes them out again)
+      DUCK_LOAD: 'yes'
+      DUCK_RUN_MIN: '300'   # stop reading after this, so the load and the cache still fit in the job's time
+    defaults:
+      run:
+        working-directory: workers/transfer
+    steps:
+      - name: Secret check
+        id: on
+        run: |
+          if [ -n "$DUCK_SA_KEY" ]; then echo "on=1" >> "$GITHUB_OUTPUT"; else
+            echo "Quack library: add the \`DUCK_SA_KEY\` secret (a service account's JSON key) to read Drive here." >> "$GITHUB_STEP_SUMMARY"; fi
+        working-directory: .
+
+      - uses: actions/checkout@v4
+        if: steps.on.outputs.on
+
+      - uses: actions/setup-node@v4
+        if: steps.on.outputs.on
+        with:
+          node-version-file: .nvmrc
+
+      - name: Readers (poppler, Tesseract, LibreOffice for old .doc/.ppt)
+        if: steps.on.outputs.on
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng unzip
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer libreoffice-impress || echo "::warning::No LibreOffice: old .doc/.ppt files are skipped"
+
+      - name: What was read before
+        if: steps.on.outputs.on
+        uses: actions/cache/restore@v4
+        with:
+          path: workers/transfer/.duck-cache
+          key: duck-lib-${{ github.run_id }}
+          restore-keys: duck-lib-
+
+      - name: Read the library
+        if: steps.on.outputs.on
+        run: node duck-read.mjs read
+
+      - name: Slides and exams, counted (the exams stay out of D1)
+        if: steps.on.outputs.on
+        run: node duck-read.mjs kinds
+
+      - name: The site's notes, for the bridge to the library
+        if: steps.on.outputs.on
+        run: node ../../apps/web/tools/build-duck-index.mjs
+
+      - name: The word index against the full-text search it replaced
+        if: steps.on.outputs.on
+        run: node test/lib.mjs real
+
+      - name: Lines of the notes that only an exam's option says
+        if: steps.on.outputs.on
+        run: node test/notes-src.mjs
+
+      - name: Into Quack (test site's D1)
+        if: steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          set -eo pipefail
+          W="npx --yes wrangler@4"
+          id=$($W d1 list --json | jq -r '.[] | select(.name=="pharmaduck-test") | .uuid' | head -1)
+          [ -n "$id" ] || { echo "::warning::No pharmaduck-test database yet (staging.yml makes it)"; exit 0; }
+          sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
+              -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
+              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+          # D1 not answering (its free day used up) is not «nothing loaded»: that loaded the whole library again, 42,000 rows
+          # written each time, on 2026-12-22 (the free plan has 100,000 a day for all the databases)
+          got=$($W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT v FROM duck_meta WHERE k='lib'" 2>/dev/null || true)
+          ok=$(echo "$got" | jq -r 'if type == "array" and .[0].success == true then "yes" else "no" end' 2>/dev/null || true)
+          cur=$(echo "$got" | jq -r '.[0].results[0].v // empty' 2>/dev/null || true)
+          [ "$ok" = yes ] || { echo "::warning::Quack library: D1 did not say what is loaded, so nothing was loaded now"; exit 0; }
+          if [ "$DUCK_LOAD" = back ]; then bash duck-back.sh back "$cur"; exit 0; fi
+          n=$(node duck-read.mjs sql "$cur")
+          if [ "$n" != none ]; then
+            $W d1 execute pharmaduck-test --remote --yes --file=schema.sql -c wrangler.test.toml   # staging.yml may not have made the tables yet
+            # first the kept answers that stand on a piece going out (an exam's, or an old copy's), then the pieces
+            $W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT 'duck_cache' AS t, k, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs'), v) ELSE v END AS v FROM duck_cache WHERE v LIKE '%\"l:%' UNION ALL SELECT 'duck_ready', k, json_extract(v, '\$.src') FROM duck_ready WHERE v LIKE '%\"l:%'" > stale.json
+            bad=$(node duck-read.mjs stale stale.json)
+            bash duck-back.sh save
+            # D1's free day is 100,000 rows written for all the databases, and the students' questions need some of them: a load that does not fit waits
+            # for a later run (every 6 hours on main, any push on staging); what was read stays in the cache (2026-12-31, the whole-course files)
+            rows=$(wc -l < duck-lib.sql); used=$($W d1 info pharmaduck-test --json 2>/dev/null | jq -r '.rows_written_24h // 0' 2>/dev/null || echo 0)
+            echo "Quack library: $rows rows to write, $used written in the last 24 hours, $(du -h duck-lib.sql | cut -f1) of text" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ $((rows + ${used%.*})) -gt 85000 ]; then echo "::warning::Quack library: not loaded now, it would pass D1's free day"; exit 0; fi
+            [ "$DUCK_LOAD" = yes ] || { echo "Counted only: nothing deleted, nothing loaded."; exit 0; }
+            # more than a third of the 1,833 answers: the owner decides (2026-12-23)
+            if [ "$bad" != none ] && [ "$bad" -gt 611 ]; then echo "::error::$bad kept answers would be deleted: ask the owner"; exit 1; fi
+            if [ "$bad" != none ]; then $W d1 execute pharmaduck-test --remote --yes --file=duck-stale.sql -c wrangler.test.toml; fi
+            $W d1 execute pharmaduck-test --remote --yes --file=duck-lib.sql -c wrangler.test.toml
+            node duck-read.mjs loaded
+            $W d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT 'p' AS t, id AS v FROM duck_piece UNION ALL SELECT 'n', v FROM duck_near" > held.json
+            node duck-read.mjs check held.json
+          fi
+
+      # the real site's Quack reads its own database: the same changes go there, once it is published: only from main, and nothing is written before that
+      - name: Into the real site's Quack
+        if: github.ref == 'refs/heads/main' && steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
+        continue-on-error: true
+        run: node duck-live.mjs refresh | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep what was read
+        if: always() && steps.on.outputs.on
+        uses: actions/cache/save@v4
+        with:
+          path: workers/transfer/.duck-cache
+          key: duck-lib-${{ github.run_id }}

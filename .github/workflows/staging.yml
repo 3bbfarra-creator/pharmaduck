@@ -68,6 +68,23 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SAMBANOVA_API_KEY: ${{ secrets.SAMBANOVA_API_KEY }}
+          OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}       # Ollama Cloud (2026-12-21)
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}             # Z.ai GLM Flash (2026-12-21)
+          EXPERIENTIAL_API_KEY: ${{ secrets.EXPERIENTIAL_API_KEY }}   # Experiential Labs, free models only (2026-12-21)
+          REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}   # Requesty, its free Gemma only (2026-12-26)
+          KADO_API_KEY: ${{ secrets.KADO_API_KEY }}   # Kado, DeepSeek V4.1 Flash (2026-12-29)
+          UPSTAGE_API_KEY: ${{ secrets.UPSTAGE_API_KEY }}   # Upstage Solar Pro 4, a reader in reserve; never a card there (2026-12-29)
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}   # Vercel AI Gateway, when Cloudflare's day is over; or set on the worker itself (2026-12-26)
+          CLOD_API_KEY: ${{ secrets.CLOD_API_KEY }}   # CLoD, its free model only (2026-12-23)
+          NCBI_API_KEY: ${{ secrets.NCBI_API_KEY }}           # «بروبوزال»: PubMed 10 a second instead of 3 (optional)
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}   # «بروبوزال»: OpenAlex needs a free key since 2026-02-13
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}       # Quack's web search, after Gemini's Google Search (optional)
         run: |
           set -eo pipefail
           W="npx --yes wrangler@4"
@@ -77,7 +94,9 @@ jobs:
           [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
-              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's/^crons = .*/crons = []/' wrangler.toml > wrangler.test.toml
+              -e "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml > wrangler.test.toml
+          # run beside D1 (ENAM), not beside the student: from Palestine the worker was in Marseille, and each of the 11 or so reads before an answer crossed the ocean (2026-12-26)
+          printf '\n[placement]\nregion = "aws:us-east-1"\n' >> wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
           # first deploy tells the workers.dev address; the site's address follows from it
           out=$($W deploy -c wrangler.test.toml 2>&1); echo "$out"
@@ -86,10 +105,18 @@ jobs:
           sub=${url#https://pharmaduck-transfer-test.}
           site="https://pharmaduck-test.$sub"
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
-          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins"
+          # the cron of wrangler.toml, every minute: on again since 2026-12-26 (owner accepted the medical fixes)
+          # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Once Quack is published: "* 0-6 * * *" (2:00 to 9:00 in Palestine)
+          # DUCK_OPEN, DUCK_DEV_SHARE: open and unlimited while only the test site has Quack. Once it is published: DUCK_DEV_SHARE 0.2 and DUCK_SHARE 0.2, since both sites use the same keys
+          # DUCK_VERCEL off: nothing of Vercel's $5 before Quack is published for everyone (owner, 2026-12-28)
+          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:1" --var "DUCK_VERCEL:off"
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi
+          # «اسأل البطة»: each AI provider's key, when it is set in GitHub
+          for k in GEMINI_API_KEY MISTRAL_API_KEY CEREBRAS_API_KEY GROQ_API_KEY OPENROUTER_API_KEY SAMBANOVA_API_KEY OLLAMA_API_KEY ZAI_API_KEY EXPERIENTIAL_API_KEY CLOD_API_KEY REQUESTY_API_KEY KADO_API_KEY UPSTAGE_API_KEY AI_GATEWAY_API_KEY NCBI_API_KEY OPENALEX_API_KEY TAVILY_API_KEY; do
+            if [ -n "${!k}" ]; then printf %s "${!k}" | $W secret put "$k" -c wrangler.test.toml; fi
+          done
           echo "WORKER_URL=$url" >> "$GITHUB_ENV"
           echo "SITE_URL=$site" >> "$GITHUB_ENV"
 
@@ -104,6 +131,21 @@ jobs:
           VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
           VITE_TRANSFER_URL: ${{ env.WORKER_URL }}
           VITE_TEST_SITE: '1'   # the «نسخة تجريبية» tag, and «حسابي» for everyone
+
+      # (owner, 2026-12-23) the kept and prepared answers that stand on a section this build changes go, just before the new notes are live
+      - name: Quack's answers on changed notes
+        working-directory: workers/transfer
+        run: |
+          set -eo pipefail
+          D="npx --yes wrangler@4 d1 execute pharmaduck-test --remote -c wrangler.test.toml"
+          ids=$(node duck-changed.mjs ids)
+          if [ "$ids" = none ]; then echo "No section changed."; exit 0; fi
+          $D --json --command "SELECT 'duck_cache' AS t, k, '' AS h, CASE WHEN json_valid(v) THEN COALESCE(json_extract(v, '\$.src'), json_extract(v, '\$.secs')) END AS v, NULL AS x FROM duck_cache WHERE v LIKE '%\"i\":%' UNION ALL SELECT 'duck_ready', k, h, NULL, json_extract(v, '\$.x') FROM duck_ready" > kept.json || { echo "::warning::D1 did not give the kept answers: nothing deleted"; exit 0; }
+          n=$(node duck-changed.mjs sql kept.json)
+          if [ "$n" = none ]; then exit 0; fi
+          # more than a third of the 1,833 answers: the owner decides (2026-12-23)
+          if [ "$n" -gt 611 ]; then echo "::warning::$n kept answers stand on changed notes: ask the owner, nothing deleted"; exit 0; fi
+          $D --yes --file=duck-changed.sql
 
       - name: Publish the test site
         run: |
@@ -133,3 +175,57 @@ jobs:
           fi
           echo "### Test site: $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
           echo "Commit: ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+
+      # «اسأل البطة» search by meaning (workers/transfer/src/duckTrust.js): once the site with this build's duck/vh.json is
+      # up, the worker embeds the notes sections that have no vector yet, 40 a call. Never fails the run.
+      - name: Quack search by meaning
+        continue-on-error: true
+        run: |
+          [ -n "$WORKER_URL" ] || exit 0
+          for k in $(seq 1 60); do
+            r=$(curl -s -m 60 -X POST "$WORKER_URL/duck/embed" -H 'Content-Type: application/json' -H 'Origin: https://test.pharmaduck.com' -d '{}' || true)
+            echo "duck embed: $r"
+            echo "$r" | grep -qE '"left":(0|-1)[,}]' && break
+            # D1's free day, or Quack's share of it, is used up: nothing will change before midnight UTC, and waiting held the run for 20 minutes
+            echo "$r" | grep -qE 'daily row read limit|"error":"rest"' && break
+            # the site may still be going out: wait and ask again
+            echo "$r" | grep -q '"error"' && ! echo "$r" | grep -q '"sim"' && sleep 20
+          done
+
+      # what each kind of request took from the models this week and when each ran out (src/duckUse.js): counters only, never a device or an account
+      - name: Quack's use
+        continue-on-error: true
+        working-directory: workers/transfer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT day, group_concat(who || '=' || n, ' ') AS use FROM duck_use WHERE who >= '!' AND who < '+' AND day >= date('now', '-6 days') GROUP BY day" | grep -E '"(day|use)"'
+          # the same neurons by Quack's own jobs (src/duckNeurons.js)
+          npx --yes wrangler@4 d1 execute pharmaduck-test --remote --json -c wrangler.test.toml --command "SELECT day, v FROM duck_ai ORDER BY day DESC LIMIT 7" | grep -E '"(day|v)"'
+          # Workers AI's free 10,000 neurons a day, by hour and model, of the whole account (2026-12-24: gone at 06:33 with 7 requests of ours)
+          curl -s https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' -d "$(jq -n --arg a "$CLOUDFLARE_ACCOUNT_ID" --arg t "$(date -u -d '30 hours ago' +%FT%TZ)" '{query: "query($a: string!, $t: Time!) { viewer { accounts(filter: { accountTag: $a }) { aiInferenceAdaptiveGroups(limit: 500, filter: { datetime_geq: $t }) { count sum { totalNeurons } dimensions { datetimeHour modelId } } } } }", variables: {a: $a, t: $t}}')" | jq -r 'if .errors then "neurons: " + (.errors | map(.message) | join("; ")) else .data.viewer.accounts[0].aiInferenceAdaptiveGroups | sort_by(.dimensions.datetimeHour)[] | "neurons \(.dimensions.datetimeHour) \(.dimensions.modelId) \(.count) requests \(.sum.totalNeurons | floor)" end'
+
+      # Vercel AI Gateway, the router's stand-in when Cloudflare's free day is over (owner, 2026-12-26; src/duckVercel.js): whether each
+      # worker has the secret AI_GATEWAY_API_KEY (its name only), then the router asked once as if Cloudflare were out, and the credit.
+      # The worker keeps the answer 6 hours, so pushes cost little of the $5. Never fails the run
+      - name: Quack's stand-in at Vercel
+        continue-on-error: true
+        working-directory: workers/transfer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PUSH_ADMIN_TOKEN: ${{ secrets.PUSH_ADMIN_TOKEN }}
+          GH_KEY: ${{ secrets.AI_GATEWAY_API_KEY != '' }}
+        run: |
+          echo "AI_GATEWAY_API_KEY in GitHub's secrets: $GH_KEY" | tee -a "$GITHUB_STEP_SUMMARY"
+          for c in wrangler.test.toml wrangler.toml; do
+            names=$(npx --yes wrangler@4 secret list -c "$c" 2>&1 | jq -r '.[].name' 2>/dev/null || echo "(could not list)")
+            has=$(echo "$names" | grep -cx AI_GATEWAY_API_KEY || true)
+            # a key under another name is found by its name alone
+            echo "AI_GATEWAY_API_KEY on $(grep -m1 '^name' "$c" | cut -d'"' -f2): $([ "$has" = 1 ] && echo yes || echo no) · names like it: $(echo "$names" | grep -iE 'vercel|gateway|vgw' | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          [ -n "$WORKER_URL" ] && [ -n "$PUSH_ADMIN_TOKEN" ] || exit 0
+          r=$(curl -s -m 40 -X POST "$WORKER_URL/duck/admin/vercel" -H "Authorization: Bearer $PUSH_ADMIN_TOKEN" || true)
+          echo "vercel check: $r"
+          echo "Vercel stand-in: $(echo "$r" | jq -c '{by, model, ms, kept, credits, error}' 2>/dev/null || echo "$r" | head -c 300)" >> "$GITHUB_STEP_SUMMARY"

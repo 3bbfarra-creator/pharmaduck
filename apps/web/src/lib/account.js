@@ -16,7 +16,7 @@ const SESSION_KEY = 'pd_auth_session';   // {token, name, email, emailOk}
 const SYNC_KEY = 'pd_auth_sync';         // {ver, hash, at}
 const BASE_KEY = 'pd_auth_base';         // the last progress this device and the account agreed on (encoded), for merging
 const RELOAD_KEY = 'pd_auth_reloaded';   // sessionStorage: don't reload twice in a row
-const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$/;
+const SKIP_DEVICE = /^pd_xp_rem$|^jamid_|^pdx_push|^pdx_install|^game_orientation$|^balanceEditorData$|^lastGameStats$|^pd_duck_(understand|eval|nudge)$/;
 const EVERY = 45000;                     // look for changes to send every 45 s (and when the page is hidden)
 const ASK = 5 * 60000;                   // ask whether another device sent something, when there is nothing to send
 
@@ -113,8 +113,17 @@ async function sendNow(base, o = accountSnapshot()) {
   write(BASE_KEY, data);
   return r.ver;
 }
+// signing in from a chat of «اسأل البطة»: that chat (a proposal's card…) stays beside the account's own
+function keepChat(o) {
+  try {
+    const id = sessionStorage.getItem('pd_acct_chat'); sessionStorage.removeItem('pd_acct_chat');
+    const c = id && JSON.parse(localStorage.getItem('pd_duck_chats') || '[]').find((x) => x.id === id), l = JSON.parse(o.pd_duck_chats || '[]');
+    if (c && !l.some((x) => x.id === id)) o.pd_duck_chats = JSON.stringify([c, ...l]);
+  } catch (e) { /* the account's chats as they are */ }
+}
 async function takeAccount(srv) {
   const o = await decode(srv.data);
+  keepChat(o);
   await applyProgress(o);
   write(SYNC_KEY, { ver: srv.ver, hash: fingerprint(accountSnapshot()), at: Date.now() });
   write(BASE_KEY, srv.data);
@@ -299,7 +308,8 @@ async function firstSync() {   // like syncNow's first round, but right away and
   try { return await afterSignIn(); } catch (e) { return 'later'; } finally { busy = false; }
 }
 export async function signUp({ name, password, email }) {
-  const r = await post('/acct/signup', { name, password, email: email || undefined });
+  const { deviceId } = await import('@/lib/leaderboard');   // one account a device
+  const r = await post('/acct/signup', { name, password, email: email || undefined, id: deviceId() });
   keepSession(r);
   return { ...r, next: await firstSync() };   // a new account is empty: this device's progress goes up, no reload
 }

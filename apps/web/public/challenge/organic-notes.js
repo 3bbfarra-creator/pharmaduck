@@ -25,7 +25,7 @@ window.PD_ORG_NOTES = [
             ['تساووا؟ خذ مجموع الأرقام الأقل', '1,1,3 not 1,3,3'],
             ['ضلّ التعادل؟ الحرف الأول بالأبجدية بياخد الرقم الأصغر', '1-bromo before 1-chloro'],
             ['رتّب الفروع أبجدياً', '']] },
-          { k: 'key', b: 'البادئات di وtri وtetra ما بتنحسب بالترتيب، ولا sec وtert — بس **iso بتنحسب**.' },
+          { k: 'key', b: 'البادئات di وtri وtetra ما بتنحسب بالترتيب، ولا sec وtert — بس **iso بتنحسب** (من الامتحانات).' },
           { k: 'vs', t: 'أسماء لازم تعرفها', th: ['المجموعة', 'الاسم'], rows: [['F, Cl, Br, I', 'fluoro, chloro, bromo, iodo'], ['NO₂', 'nitro']] },
           { k: 'chips', t: 'فروع لازم تحفظها', i: ['isopropyl', 'sec-butyl', 'isobutyl', 'tert-butyl', 'phenyl', 'benzyl', 'vinyl', 'allyl'] }
         ] },

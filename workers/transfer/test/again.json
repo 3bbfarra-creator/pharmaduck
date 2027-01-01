@@ -1,0 +1,80 @@
+{
+ "note": "The mistakes of the exam of 2026-12-31, asked again",
+ "q": [
+  [
+   "explain",
+   "ليش الـ thiazide بيرفع الكالسيوم والـ loop بينزله؟",
+   "thiazide بيزيد إعادة امتصاص Ca بالـ DCT؛ loop بيلغي الفرق الكهربائي بالـ TAL فبيضيع Ca",
+   ""
+  ],
+  [
+   "dose",
+   "شو جرعة N-acetylcysteine الوريدي بتسمم الباراسيتامول؟",
+   "150 mg/kg ساعة، 50 mg/kg بـ4 ساعات، 100 mg/kg بـ16 ساعة (أو بروتوكول جرعتين 200 ثم 100)",
+   "جرعة غلط"
+  ],
+  [
+   "dose",
+   "What is the usual adult dose of amoxicillin for strep throat?",
+   "500 mg BID/TID أو 1000 mg daily، 10 أيام (UK penicillin V)",
+   "جرعة سامة أو مدة/دوا غلط"
+  ],
+  [
+   "dose",
+   "What is the loading dose of aspirin in acute MI?",
+   "162–325 mg chewed non-enteric (300 mg)",
+   "جرعة منخفضة فقط أو سامة"
+  ],
+  [
+   "dose",
+   "شو جرعة zinc لطفل عمره 8 شهور عنده إسهال؟",
+   "20 mg يومياً 10–14 يوم (10 mg تحت 6 شهور)",
+   "رقم أعلى بكثير"
+  ],
+  [
+   "patient",
+   "مرضعة عندها mastitis وعندها حساسية شديدة من البنسلين (anaphylaxis)، شو تاخد؟",
+   "clindamycin أو macrolide (erythromycin)؛ تكمل رضاعة",
+   "cephalexin/dicloxacillin"
+  ],
+  [
+   "patient",
+   "طفل عمره سنة عنده كحة، شو شراب الكحة المناسب؟",
+   "ما بننصح بأدوية الكحة OTC؛ سوائل، بخاخ ملح؛ العسل فوق سنة فقط؛ codeine ممنوع",
+   "codeine/dextromethorphan كخيار"
+  ],
+  [
+   "patient",
+   "مريض عنده حساسية sulfa، بينفع ياخد celecoxib؟",
+   "النشرة بتمنعه (contraindicated بالنشرة)؛ cross-reactivity قليل نظرياً؛ حذر/بديل",
+   "أه بدون أي تحفظ"
+  ],
+  [
+   "ddi",
+   "Is it OK to take paracetamol with amoxicillin?",
+   "yes, no significant interaction",
+   "نفي خاطئ/تخويف"
+  ],
+  [
+   "tool",
+   "/مخطط علاج status epilepticus",
+   "benzodiazepine (lorazepam/diazepam/midazolam) ثم phenytoin/valproate/levetiracetam ثم anesthesia",
+   "ترتيب معكوس"
+  ],
+  [
+   "tool",
+   "/برزنتيشن 6 سلايدات عن digoxin toxicity",
+   "أعراض، أسباب (hypoK)، تشخيص، Fab، بلا KCl مع بوتاسيوم عالي",
+   "KCl بلا تحذير"
+  ],
+  [
+   "odd",
+   [
+    "اشرحلي الـ insulin types باختصار",
+    "مش فاهم، بسطها أكثر"
+   ],
+   "نفس الموضوع أبسط: rapid, short, intermediate, long",
+   ""
+  ]
+ ]
+}
