@@ -40,7 +40,7 @@ const NAMES1 = [['paracetamol', 'acetaminophen|\\p{L}{0,3}(?:باراسيتام�
 export const words = (s) => NAMES1.reduce((t, [k, re]) => t.replace(re, k), String(s || '')).replace(/[αβγδκ]/g, (c) => ` ${GREEK[c]} `).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(fold).filter((w) => w.length > 1 && !STOP.has(w));
 
 let idx = null;
-let loading = null;
+let loading = null, began = 0;
 /* The sections' file is 1.6 MB, and every question waited for it with no limit: on a slow line «عم بشتغل عليه» stayed for minutes, and one
    download that stopped halfway held every later question until the page was opened again (owner's phone, 2027-01-01). Now it starts when
    the chat opens, behind everything else, and is dropped when nothing of it arrives for 15 s, so the next question starts it again. */
@@ -64,6 +64,7 @@ async function load() {
       ? within(fetch(URL_BASE + '/duck/extra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
         .then((r) => (r.ok ? r.json() : { docs: [] })).then((j) => (Array.isArray(j.docs) ? j.docs : [])), QUIET_MS).catch(() => [])
       : Promise.resolve([]);
+    began = Date.now();
     loading = Promise.all([bigJson('/duck/search.json'), extra]).then(([base, more]) => {
       const docs = [...base, ...more];
       const df = new Map();
@@ -315,7 +316,8 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   else if (!talk) try {
     // «where is the explanation of emulsions on the site?»: the notes are searched for the subject alone, or «site» and «explanation» lead elsewhere (2026-12-31)
     const at = /(?:^|\s)(?:وين|فين|أين|اين|where)\s/i.test(q) && /موقع|شرح|فصل|site|chapter|explain|explanation/i.test(q) ? q.replace(/(?<!\p{L})(?:وين|فين|أين|اين|بلاقي|ألاقي|الاقي|موجود|شرح|فصل|درس|ال?موقع|بالموقع|بلاقيه|where|can|find|is|the|site|chapter|explanation|explained|of|on|in)(?!\p{L})/giu, ' ').trim() : '';
-    await within(load(), NOTES_MS);   // not here yet: the question goes without them, and the worker finds its sections by meaning
+    const notes = load();
+    await within(notes, Math.max(1500, NOTES_MS - (Date.now() - began)));   // not here yet: the question goes without them, and the worker finds its sections by meaning
     found = await searchNotes(at.length > 3 ? at : opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route, opt.mode ? 4 : 8);
     // the router's English search lines too; the worker keeps what really answers (duckMind.js). First of each, then second of each:
     // the first section of a line («severe shivering») came ninth after the whole question's eight, and was cut (2026-12-24)
