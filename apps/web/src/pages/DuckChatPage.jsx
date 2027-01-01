@@ -227,7 +227,9 @@ const slowLine = () => { const c = typeof navigator !== 'undefined' && navigator
 const FILE_MAX = 30 * 1024 * 1024;
 // the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); what goes with a question: docOf (lib/duckAtt.js)
 const ACCEPT = 'image/*,.pdf,.pptx,.docx,.txt,.md';
-// «+» on a phone: كاميرا، صور، ملفات (owner, 2027-01-01, like Claude's). On Android pictures alone open the gallery, `capture` the camera, and the mixed list the file manager
+// «+» on a phone: كاميرا، صور، ملفات (owner, 2027-01-01, like Claude's). On Android pictures alone open the gallery and `capture` the camera.
+// A list with pictures in it makes Android ask «كاميرا ولا ملفات؟» first, so «ملفات» there takes documents only (owner, the same day), by type: an extension it doesn't know drops the whole list
+const DOCS = 'application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown';
 const onPhone = () => window.matchMedia('(pointer: coarse), (max-width: 640px)').matches;
 async function shrink(file, side, q) {
   const bm = await createImageBitmap(file);
@@ -325,12 +327,13 @@ export default function DuckChatPage() {
   const pick = (k) => {
     const el = pickRef.current;
     if (!el) return;
-    el.accept = k ? 'image/*' : ACCEPT;
+    el.accept = k ? 'image/*' : onPhone() ? DOCS : ACCEPT;
     if (k === 'cam') el.setAttribute('capture', 'environment'); else el.removeAttribute('capture');
     el.click();
   };
   // a computer has one window for both, so it opens at once
-  const attachBtn = () => { addTo.current = null; if (onPhone()) setSheet(true); else pick(); };
+  const openAdd = () => { if (onPhone()) setSheet(true); else pick(); };
+  const attachBtn = () => { addTo.current = null; openAdd(); };
   const bar = useRef(null);                       // the form, stuck to the screen's end
   const card = useRef(null);                      // the box in it
   const plane = useRef(null);                     // the arrow that flies when a message is sent
@@ -1101,8 +1104,8 @@ export default function DuckChatPage() {
             const c = m.conv;
             return (
               <DuckConvert key={c.id} d={c} files={files.current[c.id]} t={t} onChange={(o) => setMsgs((ms) => ms.map((x) => (x.conv && x.conv.id === c.id ? { conv: { ...x.conv, ...o } } : x)))}
-                onAdd={() => { addTo.current = c.id; pick(); }}
-                onFile={() => { wantRef.current = { to: c.to || c.no }; pick(); }} />
+                onAdd={() => { addTo.current = c.id; pick('pics'); }}
+                onFile={() => { addTo.current = null; wantRef.current = { to: c.to || c.no }; openAdd(); }} />
             );
           }
           if (m.rev) {
