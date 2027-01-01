@@ -3858,6 +3858,12 @@ await item(314, 'the patient stays unless the talk leaves him, in any wording, a
   return all({ age: age('طفل عمره سنة و3 شهور معه حرارة') === '15 false' && age('طفل عمره 5 سنين معه حرارة من 3 أيام') === '60 false' && age('رضيع عمره شهرين حرارته 38.6') === '2 true' && age('رضيع معه حرارة من 3 أيام') === 'null false' && age('18 month old child fever for 2 days') === '18 false' && age('baby 3 weeks old with a fever') === '0 true' && age('طفل عمره ٧ سنين') === '84 false', lost: !lost.length, stays: !stays.length, mtx: /methotrexate[^\n]*(?:بيضر الجنين|ممنوع)/.test(r.a || ''), said: !l('حامل بتاخد lisinopril', 'الـ lisinopril ممنوع بالحمل [1].'), adds: !!l('حامل بتاخد lisinopril', 'شرب مي كتير [1].'), statin: /أغلب/.test(l('حامل بتاخد atorvastatin شو نعمل؟', 'x').line(1)), ectopic: !l('حمل خارج الرحم، بنفع methotrexate؟', 'x'), not: !l('مريض بياخد lisinopril', 'x') && !l('حامل بتاخد labetalol', 'x') }) === true || lost.slice(0, 5).join(' / ') + ' || ' + stays.join(' / ') + ' || ' + r.a;
 });
 
+await item(317, 'a question whose answer never came stays open: «جاوب عالسؤال اللي قبل» asks it, and an answered one is not asked twice (his trial, 2027-01-01)', async () => {
+  const { backTo, leftOpen } = await import(pathToFileURL(path.join(WEB, 'lib/duckBack.js'))), q = { me: 1, t: 'True or false: ciprofloxacin is a cephalosporin' };
+  const yes = ['جاوب عالسؤال اللي قبل', 'جاوب عاللي قبل', 'وين الجواب؟', 'ما جاوبتني', 'answer my last question'].filter((x) => !backTo(x)), no = ['جاوب عن warfarin', 'شو الجواب الصح للسؤال 3؟', 'رد الفعل التحسسي', 'جاوب بالعربي'].filter(backTo);
+  return all({ asks: !yes.length || yes.join(' | '), other: !no.length || no.join(' | '), hung: leftOpen([{ me: 1, t: 'a' }, { a: 'b' }, q]) === q, failed: leftOpen([q, { err: 'slow' }]) === q, done: leftOpen([q, { a: 'لا' }]) === null, twice: leftOpen([q, { err: 'slow' }, { me: 1, t: 'جاوب عاللي قبل', of: q.t }, { err: 'net' }]).t === q.t, none: leftOpen([]) === null });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
