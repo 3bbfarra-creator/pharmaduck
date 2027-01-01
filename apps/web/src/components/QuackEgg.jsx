@@ -5,13 +5,14 @@ import { play } from '@/lib/anim';
 import { genderText } from '@/lib/gender';
 import { usePush, pushAvailable, openPushPanel } from '@/lib/push';
 import { useTw, flagOn } from '@/lib/tweaks';
+import { doorNow, duckDoor } from '@/lib/duck';
 
 /* The egg on the home page (owner, 2026-12-31), from his design «بيضة رأس السنة»: it counts down to AT, cracks 10 hours before it, and in
    the last hour somebody looks out. Until it hatches it says a duck's name nowhere.
-   At AT it does NOT hatch by itself: it says «لحظات» until one of two switches of «الأقسام» (DevLayer.jsx SECTIONS) is published:
-     eggopen  Quack is out: the button opens /ask-duck. Only where Quack is on the site, so main lists it with Quack and not before.
-     eggwait  Quack is not ready: «احجز دورك», which is the site's own notifications panel.
-   Both can be published before AT; the egg still waits for the time. «egg» hides it. After END this file, .eg-* and the switches can go. */
+   At AT it does NOT hatch by itself: it says «لحظات» until one of two things is on:
+     Quack is open to students (the switch on /dev/quack, asked every minute here): the button opens /ask-duck. Never while he is hidden (2027-01-01).
+     eggwait, a switch of «الأقسام» (DevLayer.jsx SECTIONS). Quack is not ready: «احجز دورك», which is the site's own notifications panel.
+   Both can be on before AT; the egg still waits for the time. «egg» hides it. After END this file, .eg-* and the switches can go. */
 const AT = Date.parse('2027-01-01T18:00:00+02:00');   // one moment for everyone, whatever the device's time zone
 const END = Date.parse('2027-01-04T00:00:00+02:00');
 const HOUR = 3600000;
@@ -92,10 +93,19 @@ export default function QuackEgg() {
   const [peek, setPeek] = useState(-1);
   const art = useRef(null);
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const due = now >= AT && now < END, [door, setDoor] = useState(doorNow);
+  useEffect(() => {
+    if (!due) return undefined;
+    const ask = () => { if (!document.hidden) duckDoor(50000).then(setDoor).catch(() => {}); };
+    ask();
+    const id = setInterval(ask, 60000);
+    document.addEventListener('visibilitychange', ask);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', ask); };
+  }, [due]);
   if (now >= END || !flagOn(tw, 'egg', true)) return null;
 
   const left = Math.max(0, AT - now), sec = Math.ceil(left / 1000);
-  const real = left > 10 * HOUR ? 'calm' : left > HOUR ? 'crack' : left > 0 ? 'eyes' : flagOn(tw, 'eggopen', false) ? 'open' : flagOn(tw, 'eggwait', false) ? 'wait' : 'moment';
+  const real = left > 10 * HOUR ? 'calm' : left > HOUR ? 'crack' : left > 0 ? 'eyes' : door && door.open && door.to !== 'dev' ? 'open' : flagOn(tw, 'eggwait', false) ? 'wait' : 'moment';
   const st = STAGES[peek] || real, counting = STAGES.indexOf(st) < 3, out = st === 'open' || st === 'wait';
   const x = TEXT[language === 'en' ? 'en' : 'ar'], T = (k) => genderText(x[k], gender);
   const tap = () => {

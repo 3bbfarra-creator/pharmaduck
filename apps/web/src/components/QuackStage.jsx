@@ -7,6 +7,8 @@ import QuackDuck from '@/components/QuackDuck.jsx';
 import { onQuack } from '@/lib/backClose';
 import { isLowPower } from '@/lib/power';
 import { flyIcon, landed, loadQuack, noIcon, useQuackPage } from '@/lib/quackFly';
+import { doorNow, duckOpen } from '@/lib/duck';
+import { useAccount } from '@/lib/account';
 
 /* Opening Quack from his icon (owner, 2026-12-24): the duck in the icon is the one that jumps to his place on the screen, and a
    circle grows out of the icon and uncovers it. Only transform and opacity move, by the Web Animations API.
@@ -76,15 +78,25 @@ function layers(svg) {
 const move = (x, y) => `translate(${x}px,${y}px)`;
 const mid = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
+// his page by its address, when he is not open to this visitor: the home page, and nothing of him on the way (owner, 2027-01-01)
+function useDoor(here) {
+  const acct = useAccount(), who = (acct && acct.token) || '';
+  const [d, setD] = useState(() => { const v = doorNow(); return v ? v.open : null; });
+  useEffect(() => { if (here) duckOpen().then(setD).catch(() => setD((v) => (v === null ? false : v))); }, [here, who]);
+  return d;
+}
+
 export default function QuackStage({ loading }) {
+  const navigate = useNavigate();
   const { s, setS } = useContext(Ctx);
   const { phase } = s;
   const { Page, bad } = useQuackPage();
-  const here = phase !== 'off', fly = here && phase !== 'on';
+  const here = phase !== 'off', fly = here && phase !== 'on', door = useDoor(here);
+  useEffect(() => { if (here && door === false) navigate('/', { replace: true }); }, [here, door, navigate]);
   const el = useRef(null), run = useRef(null);
   const ready = !!(Page || bad);
 
-  useEffect(() => { if (here) loadQuack(); }, [here]);
+  useEffect(() => { if (here && door) loadQuack(); }, [here, door]);
   // his page hides the site's footer and rail lane: only once it is alone on the screen
   useLayoutEffect(() => {
     document.body.classList.toggle('pd-dkc-on', phase === 'on');
@@ -232,7 +244,8 @@ export default function QuackStage({ loading }) {
     return () => window.removeEventListener('click', no, true);
   }, [phase]);
 
-  if (!here) return null;
+  if (!here || door === false) return null;
+  if (!door && phase === 'on') return loading || null;
   return (
     <main ref={el} className={'flex-1 pd-qs' + (fly ? ' fly' : '')}>
       {fly && <i className="ring" />}

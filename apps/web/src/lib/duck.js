@@ -235,14 +235,20 @@ export async function readyStart(list, route = '') {
   if (here && here !== '/') try { const { docs } = await load(), mine = list.filter((x) => docs[x.i] && docs[x.i].r === here); if (mine.length > 2) l = mine; } catch { /* any */ }
   return Array.from({ length: Math.min(3, l.length) }, (_, k) => l[Math.floor(((k + Math.random()) * l.length) / 3)].q);
 }
-/* may this visitor use Quack (the owner's switch on /dev, workers/transfer/src/duckUse.js)? Asked once a visit for each account */
-export async function duckOpen() {
-  const token = (currentAccount() || {}).token || '', k = 'pd_duck_open';
-  try { const [t, v] = (sessionStorage.getItem(k) || '').split('|'); if (v && t === token.slice(-8)) return v === '1'; } catch { /* asked again */ }
-  const { open } = await post('/duck/open', { token: token || undefined });
-  try { sessionStorage.setItem(k, `${token.slice(-8)}|${open ? 1 : 0}`); } catch { /* asked again */ }
-  return !!open;
+/* may this visitor use Quack (the owner's switch on /dev/quack, workers/transfer/src/duckUse.js)? { open, to }: `to` is who it is open to (dev, some, all).
+   Asked again after two minutes, so «إظهار للكل» and hiding him reach a page that is already open (owner, 2027-01-01) */
+const OPEN_MS = 120000;
+export async function duckDoor(ms = OPEN_MS) {
+  const token = (currentAccount() || {}).token || '', k = 'pd_duck_open', me = token.slice(-8);
+  const was = doorNow();
+  if (was && Date.now() - was.at < ms) return was;
+  const { open, to = 'dev' } = await post('/duck/open', { token: token || undefined }), v = { me, open: !!open, to, at: Date.now() };
+  try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* asked again */ }
+  return v;
 }
+// what was said last, of this account; null before the first answer
+export function doorNow() { try { const v = JSON.parse(sessionStorage.getItem('pd_duck_open') || 'null'); return v && v.at && v.me === ((currentAccount() || {}).token || '').slice(-8) ? v : null; } catch { return null; } }
+export const duckOpen = async () => (await duckDoor()).open;
 // what a student's picture says: { text, fig } (the worker's /duck/see)
 export const seePic = (img, exam) => post('/duck/see', { img, exam, id: deviceId(), token: (currentAccount() || {}).token || undefined });
 

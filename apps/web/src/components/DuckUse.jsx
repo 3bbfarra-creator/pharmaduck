@@ -7,7 +7,6 @@ import { NAME } from '@/lib/duckEvalRun';
    no model, when each model ran out, how many a day a strong model can answer with a reviewer, how far the prepared questions are,
    and the owner's switch: who may use Quack. All from the worker's /duck/usage (workers/transfer/src/duckUse.js). */
 const KIND = { ask: 'أسئلة', pic: 'قراءة صور', route: 'فهم الرسالة والذاكرة', deck: 'عروض', exam: 'امتحانات', prop: 'بروبوزالات', paper: 'أبحاث', card: 'باقي الأدوات', dev: 'تجارب المطورين' };
-const TO = [['dev', 'المطورين بس'], ['some', 'أول كم حساب'], ['all', 'الكل']];
 const clock = (min) => new Date(min * 60000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 export default function DuckUse() {
@@ -16,31 +15,50 @@ export default function DuckUse() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [n, setN] = useState('');
-  const run = async (set) => {
+  const [door, setDoor] = useState(null);   // who he is open to, from the switch itself: it shows even when the figures below do not come
+  const [sure, setSure] = useState(false);
+  const turn = async (set) => {
+    setBusy(true); setErr(''); setSure(false);
+    try {
+      const j = await twPost('/duck/open', set ? { set } : {});
+      setDoor(j); setN((x) => x || String(j.n || 50));
+      if (set) try { sessionStorage.removeItem('pd_duck_open'); } catch { /* asked again in two minutes */ }
+    } catch (e) { setErr(e.code === 'admin' ? 'هالزر لصاحب الموقع بس.' : 'ما زبط، تأكد من النت وجرّب كمان مرة.'); }
+    setBusy(false);
+  };
+  const run = async () => {
     setBusy(true); setErr('');
-    try { if (set) await twPost('/duck/open', { set }); const j = await twPost('/duck/usage'); setD(j); setN(String(j.open.n || 50)); } catch (e) { setErr(e.code === 'admin' ? 'هالزر لصاحب الموقع بس.' : 'ما زبط، تأكد من النت وجرّب كمان مرة.'); }
+    try { setD(await twPost('/duck/usage')); } catch (e) { setErr(e.code === 'admin' ? 'هالزر لصاحب الموقع بس.' : 'ما زبط، تأكد من النت وجرّب كمان مرة.'); }
     setBusy(false);
   };
   const [solved, setSolved] = useState(0);   // the bank's and old exams' questions solved ahead: files of the site, not the worker's table
-  useEffect(() => { run(); fetch('/duck/q/n.json', { cache: 'no-cache' }).then((r) => r.json()).then(setSolved, () => {}); }, []);
+  useEffect(() => { turn().then(run); fetch('/duck/q/n.json', { cache: 'no-cache' }).then((r) => r.json()).then(setSolved, () => {}); }, []);
   const get = (who, day) => ((d.rows.find((x) => x.who === who && x.day === day) || {}).n || 0);
   // a Google model's day began at 08:00 or 07:00 UTC: its rows carry the day of the Pacific
   const pacific = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   const of = (k) => get(k, d.day), asks = d && of('#q:ask'), kept = d ? ['word', 'mean', 'tap'].map((k) => of('#k:' + k)) : [];
   return (
     <section className="pd-dv-card">
+      <h2><DoorOpen size={18} /> مين بيشوف كواك</h2>
+      {door && (
+        <>
+          <p>{door.to === 'all' ? <><b>ظاهر للكل.</b> كل الطلاب بيشوفوه.</> : door.to === 'some' ? <><b>ظاهر لأول {door.n} حساب.</b>{d && ` دخل منهم ${d.open.seats}.`}</> : <><b>مخفي عن الطلاب.</b> بيشوفه صاحب الموقع والمطورين بس.</>}</p>
+          <div className="pd-dv-row">
+            {door.to !== 'all' && <button type="button" className="pd-dv-go" disabled={busy || !admin} onClick={() => (sure ? turn({ to: 'all' }) : setSure(true))}>{sure ? 'أكيد؟ اكبس كمان مرة' : 'إظهار للكل'}</button>}
+            {door.to !== 'dev' && <button type="button" className={'pd-dv-go' + (door.to === 'all' ? '' : ' off')} disabled={busy || !admin} onClick={() => turn({ to: 'dev' })}>إخفاء عن الطلاب</button>}
+          </div>
+          <div className="pd-dv-row">
+            <label className="pd-dv-dim">أو لأول <input type="number" min="1" inputMode="numeric" value={n} disabled={!admin} onChange={(e) => setN(e.target.value)} style={{ width: 80, minHeight: 44, padding: '0 10px', borderRadius: 12, background: 'transparent', color: 'inherit', border: '1px solid var(--pd-line)', font: 'inherit' }} /> حساب بس</label>
+            <button type="button" className="pd-dv-go off" aria-pressed={door.to === 'some'} disabled={busy || !admin || !(+n > 0)} onClick={() => turn({ to: 'some', n: +n })}>{door.to === 'some' ? 'غيّر العدد' : 'إظهار إلهم'}</button>
+          </div>
+          <p className="pd-dv-dim">{admin ? 'بيوصل للطلاب خلال دقيقتين تقريباً، ومعه البيضة: بتفقس على «اسأل كواك» بس لما يكون ظاهر وبعد الساعة 6.' : 'هالزر لصاحب الموقع بس.'}</p>
+        </>
+      )}
       <h2><Gauge size={18} /> استهلاك «Quack»</h2>
       <div className="pd-dv-row"><button type="button" className="pd-dv-go" disabled={busy} onClick={() => run()}>{busy ? <LoaderCircle size={16} className="pd-dk-spin" /> : <RefreshCw size={16} />} حدّث</button></div>
       {err && <p className="pd-dv-dim" role="alert">{err}</p>}
       {d && (
         <>
-          <h3 className="pd-dkm-h"><DoorOpen size={16} /> مين بيقدر يستخدمه</h3>
-          <div className="pd-dv-row">
-            {TO.map(([k, w]) => <button type="button" key={k} className={'pd-dv-go' + (d.open.to === k ? '' : ' off')} aria-pressed={d.open.to === k} disabled={busy || !admin || (k === 'some' && !(+n > 0))} onClick={() => run({ to: k, n: +n })}>{w}</button>)}
-            <label className="pd-dv-dim">العدد <input type="number" min="1" inputMode="numeric" value={n} disabled={!admin} onChange={(e) => setN(e.target.value)} style={{ width: 80, minHeight: 44, padding: '0 10px', borderRadius: 12, background: 'transparent', color: 'inherit', border: '1px solid var(--pd-line)' }} /></label>
-          </div>
-          <p className="pd-dv-dim">{d.open.to === 'some' ? `مفتوح لأول ${d.open.n} حساب، ودخل منهم ${d.open.seats}.` : d.open.to === 'all' ? 'مفتوح للكل.' : 'مفتوح للمطورين بس.'} التغيير بيوصل خلال نص دقيقة.</p>
-
           <h3 className="pd-dkm-h">اليوم حسب النوع</h3>
           <div className="pd-dkm">
             {Object.entries(KIND).filter(([k]) => of('#m:' + k) || of('#q:' + k)).map(([k, w]) => (

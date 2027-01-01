@@ -87,7 +87,7 @@ export async function saveUse(env, r, now) {
 /* ---------- who may use Quack: developers, the first accounts to come, or everyone ---------- */
 let open = null, openAt = 0;
 const seat = new Map();   // token → until: let in a few minutes ago
-async function setting(env) {
+export async function setting(env) {
   if (open && Date.now() - openAt < 30000) return open;
   let v = null;
   try { const r = await env.DB.prepare("SELECT v FROM duck_open WHERE k = '!'").first(); v = r && r.v ? JSON.parse(r.v) : null; } catch (e) { /* no table yet */ }

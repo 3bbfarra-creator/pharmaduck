@@ -1853,7 +1853,7 @@ await item(108, 'the switch: closed to a student, the first accounts to come kee
   const shut = await go('/duck/ask', { q: 'شو آلية الـ furosemide؟' }), see = await go('/duck/open', {}), no = await go('/duck/open', { set: { to: 'all' } });
   await DU.openTo({ DB: D }, 'all', 0);
   const open = await go('/duck/open', {});
-  return all({ shut: shut[0] === 403 && shut[1].error === 'closed', see: see[1].open === false, student: no[0] === 403, open: open[1].open === true });
+  return all({ shut: shut[0] === 403 && shut[1].error === 'closed', see: see[1].open === false && see[1].to === 'dev', all: open[1].to === 'all', student: no[0] === 403, open: open[1].open === true });
 });
 await item(109, 'the same meaning is one answer; another drug, number, direction or thing asked is not', () => {
   const s = (a, b) => DS.sameAsk(DS.termsOf(a), DS.termsOf(b));
