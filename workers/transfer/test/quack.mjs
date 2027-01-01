@@ -3975,6 +3975,15 @@ await item(325, 'a patient with a question is never answered with small talk: «
   return strict({ patient: (!a.say && a.steps[0].do === 'answer') || JSON.stringify(a), hello: !!b.say || JSON.stringify(b), choice: !!c.say || JSON.stringify(c) });
 });
 
+await item(326, '«بنفع ibuprofen؟» for a man on rivaroxaban never opens on a yes: «نعم، في تداخل…» forbade it only further down (live, 2027-01-01)', async () => {
+  const K = await import('../src/duckCard.js'), F = await import('../src/duckFollow.js'), { gate } = await import('../src/duckGate.js'), src = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, i: 'x' }));
+  const go = (q0, a) => { const q = F.named(q0), g = gate(q, K.sayCard(K.fill(null, q)), a, src, { v: 'site', lines: [], nums: [] }); return g ? g.a : a; }, Q = 'زبون بياخد Xarelto ومعه صداع، بنفع ibuprofen؟';
+  const tail = 'الآلية: الـ ibuprofen بيمنع عمل الصفائح، فخطر النزيف بيعلى [3].\nشو نعمل: تجنّب الجمع بينهم، وجرّب paracetamol أول، وإذا لازم الـ ibuprofen راجع الطبيب [3].';
+  const yes = go(Q, 'نعم، في تداخل بين anticoagulants زي rivaroxaban و ibuprofen [6].\nالشدة: خطير [3].\n' + tail), en = go('A man taking Xarelto has a headache. Can he take ibuprofen?', 'Yes, there is an interaction between rivaroxaban and ibuprofen [6].\nAvoid ibuprofen; use paracetamol [3].');
+  const no = 'لأ، ما بينفع ibuprofen مع rivaroxaban [6].\n' + tail, asked = 'نعم، في تداخل خطير بين rivaroxaban و ibuprofen [6].';
+  return strict({ yes: (/^⛔/.test(yes) && !/(?<!\p{L})نعم(?!\p{L})/u.test(yes) && /paracetamol/.test(yes)) || yes, en: (/^⛔/.test(en) && !/\bYes\b/.test(en) && /paracetamol/.test(en)) || en, no: go(Q, no) === no || go(Q, no), well: go('شب عمره 24 معه صداع، بنفع ibuprofen؟', 'نعم، 400 mg [1].') === 'نعم، 400 mg [1].', inter: go('في تداخل بين rivaroxaban و ibuprofen؟', asked) === asked || go('في تداخل بين rivaroxaban و ibuprofen؟', asked) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
