@@ -38,6 +38,8 @@ const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
 const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DUCK_DEVICE_DAY: '25', DUCK_DEVICE_MAX: '85', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
 async function ask(body, s, more) {
+  // QUIET=1: every talk with a card runs as the page without one sends it (item 324); only what reads the card back may fail then
+  if (process.env.QUIET && body.card !== undefined && body.path !== '/duck/card') body = { ...body, card: undefined, qs: (body.h || []).map((x) => x.q) };
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
   return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib|asking)/.test(k)).length };
@@ -3951,6 +3953,20 @@ await item(323, 'a follow-up on the second patient is read and answered without 
   const drop = K.since(K.drop(c, 'med:warfarin') || c, h, F.named), lost = K.since(c, [{ q: H, a: 'x' }, { q: 'مريض ربو عمره 20 شو بخاخه؟', a: 'y' }], F.named), gone = K.since(c, [{ q: 'شو نراقب؟', a: 'INR' }], F.named);
   const his = (x) => !/بالشهر السابع/.test(x) && /warfarin|كومادين/.test(x);
   return strict({ two: his(two) || two.slice(0, 400), late: his(late) || late.slice(0, 400), route: his(route) || route.slice(0, 400), first: /بالشهر السابع/.test(first), drop: drop.h.length === 1, lost: lost.h.length === 1, gone: gone.h.length === 1 && !gone.all });
+});
+
+await item(324, 'the page with no card (pharmaduck.com until it is done): the server reads the student\'s own messages. A new patient leaves the old one behind, a follow-up keeps his, the last gate works, and no card, fact or question goes back (owner, 2027-01-01)', async () => {
+  const H = 'مريضة حامل بالشهر الثالث عندها حساسية بنسلين ومعها التهاب بول شو نعطيها؟', ids = near(/diclofenac/i).slice(0, 3), turn = (q, a = 'الحامل: cefalexin مناسب') => ({ q, a });
+  const say = async (q, before, main = 'الأفضل paracetamol [1].', extra = {}) => { const r = await ask({ q, ids, qs: before, h: before.slice(-4).map((x) => turn(x)), mem: 'الطالب سأل عن حامل بالشهر الثالث عندها حساسية بنسلين', ...extra }, { main }); return { r, us: JSON.stringify(seen.map((x) => x.us)) }; };
+  const NEW = ['رجل عمره 66 معه وجع ظهر شو نعطيه؟', 'زبون بياخد كومادين، بنفع diclofenac جل؟', 'طيب مريض تاني معه ضغط', 'وشاب عمره 20 معه حب شباب؟', 'ابني عمره 4 سنين معه حرارة شو الجرعة؟', 'واحد معه صداع وبياخد warfarin، بنفع ibuprofen؟', 'في زبون إجا بده دوا للكحة ومعه ضغط', 'A 60-year-old man with gout, what to give?'];
+  const mixed = [], lost = [];
+  for (const q of NEW) for (const path of ['/duck/ask', '/duck/route']) { const x = await say(q, [H], undefined, { path }); if (/الشهر الثالث|شهر 3|بنسلين ومعها/.test(x.us)) mixed.push(path + ' ' + q); }
+  for (const q of ['بنفع ciprofloxacin؟', 'شو الجرعة؟', 'وشو البديل؟', 'طيب بنفع نعطيها ibuprofen؟']) { const x = await say(q, ['شو آلية الـ beta blockers؟', H]); if (!/حامل/.test(x.us)) lost.push(q); }
+  const M = 'زبون عمره 68 بياخد كومادين وصار معه وجع ركبة قوي، شو مسكن بنعطيه؟', late = await say('طيب والـ diclofenac جل بنفع إله؟', [H, M, 'شو نراقب عنده؟', 'وكل قديش بنفحص INR؟', 'شو أكل بيأثر عليه؟', 'طيب والملفوف؟']);
+  const gate = await say('شو مسكن بنعطيه؟', [H, 'مريض على Xarelto ومعه صداع'], 'بنعطيه ibuprofen 400 mg كل 8 ساعات [1].\nأو paracetamol 500 mg [1].'), free = await say('شب عمره 24 ما عنده أمراض معه صداع، بنفع ibuprofen؟', [H, 'مريض على Xarelto ومعه صداع'], 'آه، ibuprofen 400 mg بينفع [1].');
+  const kid = await ask({ path: '/duck/route', q: 'شو جرعة amoxicillin إله؟', qs: ['طفل عمره 4 سنين معه التهاب أذن'], h: [turn('طفل عمره 4 سنين معه التهاب أذن', 'شرح')] }, {}), study = await say('شو آلية الـ paracetamol؟', [H]), none = await say('شو آلية الـ paracetamol؟', []);
+  return strict({ mixed: !mixed.length || mixed.join(' | '), lost: !lost.length || lost.join(' | '), late: (/68|كومادين|warfarin/.test(late.us) && !/الشهر الثالث|شهر 3/.test(late.us)) || late.us.slice(0, 400), gate: !/ibuprofen 400/.test(gate.r.a) || gate.r.a, free: /400 mg/.test(free.r.a) || free.r.a,
+    quiet: [gate.r, kid, free.r, none.r].every((r) => r.card === undefined && r.facts === undefined) && !/وزن/.test(kid.say || '') || JSON.stringify(kid), study: !/المريض: |about/.test(study.r.a) && study.r.status === 200, none: none.r.status === 200 });
 });
 
 const bad = rows.filter((r) => !r[2]);

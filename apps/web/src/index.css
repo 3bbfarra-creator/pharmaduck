@@ -3162,6 +3162,11 @@ body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
 .pd-dkc-acct p{margin:0;font-size:15.5px;line-height:1.7;color:var(--pd-muted)}
 .pd-dkc-acct .pd-dkc-acts button{padding:0 18px;border-radius:14px;font-size:15px}
 .pd-dkc-bad .pd-dkc-acct{align-items:flex-start}
+.pd-dkc-note{width:100%;max-width:880px;margin:0 0 6px;padding:0 10px;color:var(--pd-muted);font-size:12.5px;line-height:1.5;text-align:center;text-wrap:balance}
+.pd-dkc-note.off{visibility:hidden}
+.pd-dkc-note button{position:relative;padding:0;border:0;background:none;color:var(--dkc-ac);font:inherit;font-weight:600;cursor:pointer}
+.pd-dkc-note button::after{content:'';position:absolute;inset:-12px -6px}
+.pd-dkc-note button:disabled{color:inherit;cursor:default}
 .pd-dkc-pt{box-sizing:border-box;width:100%;max-width:880px;margin-bottom:8px;animation:pdDkcUp .3s ease-out}
 .pd-dkc-pt.off{visibility:hidden;animation:none}
 .pd-dkc-pt p{margin:0 6px 4px;font-size:13px}
@@ -3728,7 +3733,7 @@ body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
 .pd-dkc-hint{position:absolute;inset:0;padding:0 10px;color:var(--pd-muted);font-size:15.5px;line-height:var(--dkc-tap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:pdDkcUp .35s ease-out}
 .pd-dkc-peek{position:absolute;bottom:100%;right:24px;width:60px;height:34px;direction:ltr;overflow:hidden;pointer-events:none}
 .pd-dkc-nudge+.pd-dkc-box .pd-dkc-peek{bottom:calc(100% + var(--dkc-tap) + 11px)}   /* on the strip's edge, not over it */
-.pd-dkc-bar:has(.pd-dkc-pt) .pd-dkc-peek{display:none}   /* the patient's card is there: nothing over it */
+.pd-dkc-bar:has(.pd-dkc-pt,.pd-dkc-note) .pd-dkc-peek{display:none}   /* the patient's card is there: nothing over it */
 .pd-dkc-peek .pd-qd{transform:translateY(46px);transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
 .pd-dkc-box.focus:not(.busy) .pd-dkc-peek .pd-qd{transform:none}
 /* folded: the same row, narrower (width and not max-width: from 880px, half the motion passed unseen on a phone), its «+» gone; a tap on it is still a tap on the text field, so the keyboard opens */

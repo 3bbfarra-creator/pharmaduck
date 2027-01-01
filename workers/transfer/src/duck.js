@@ -1764,14 +1764,19 @@ export const idleOf = (l = []) => { let end = 0, n = 0; for (const [a, b] of l.s
 export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   // the patient's card (duckCard.js): what this message tells of him is read into it before anything else, and it goes back with the answer
+  // qs: the page keeps no card (pharmaduck.com until the card is done: owner, 2027-01-01) and sends the student's own messages of the chat instead. They are
+  // read the same way, for the turns that are of this patient, the search and the last gate; nothing of it is shown and nothing is asked
+  const quiet = !env1.U && !!body && body.card === undefined && Array.isArray(body.qs) && /^\/duck\/(?:ask|route)$/.test(path) && !body.batch;
+  if (quiet) { let c = null; for (const x of body.qs.slice(-24)) if (typeof x === 'string' && x.trim()) c = fillCard(c, plainNames(x.slice(0, 700))); body = { ...body, card: c || 0, qs: undefined }; }
   const carded = !env1.U && body && body.card !== undefined && /^\/duck\/(?:ask|route)$/.test(path) && !body.batch;
   if (carded) {
-    let c = cleanCard(body.card); const w = waitedFor(c, body.q);
+    let c = cleanCard(body.card); const w = quiet ? null : waitedFor(c, body.q);
     // a talk begun before the card was there: its last turns fill it (null: never had one; 0: emptied by hand)
     if (!c && body.card === null) for (const x of (Array.isArray(body.h) ? body.h : []).slice(-4)) if (x && typeof x.q === 'string' && x.q.length < 700) c = fillCard(c, plainNames(x.q));
     if (w) body = { ...body, card: w.card, q: w.q, waited: 1, h: (Array.isArray(body.h) ? body.h : []).slice(0, -1) };
     else { if (c) delete c.wait; body = { ...body, card: fillCard(c, plainNames(String(body.q || ''))) }; if (startsCard(body.card, plainNames(String(body.q || '')))) body = { ...body, h: [], mem: undefined }; }
     const his = since(body.card, body.h, plainNames); if (!his.all) body = { ...body, h: his.h, mem: undefined };
+    body = { ...body, quiet };
   }
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
   if (!inner && env.KADO_API_KEY && devId(body) && !(body.tk === 2 && env.DUCK_TOOLS === 'dev')) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
@@ -1810,7 +1815,7 @@ export async function duck(path, body, env1, now, ip, origin) {
       // a dose worked out for a drug he may not have: no card, and the page asks it as a question
       else if (body.mode === 'calcx' && lastGate(q1, sayCard(body.card), `${q1.replace(/[؟?]/g, '')}: 1 mg`)) r = [200, { ...r[1], a: '{"none":1}' }];
     }
-    if (carded && r && r[0] === 200) { const c = body.card || null; r = [200, { ...r[1], card: c, facts: chipsOf(c, isEn(String(body.q || ''))), ...(body.waited && path === '/duck/route' ? { wq: body.q } : {}) }]; }
+    if (carded && !quiet && r && r[0] === 200) { const c = body.card || null; r = [200, { ...r[1], card: c, facts: chipsOf(c, isEn(String(body.q || ''))), ...(body.waited && path === '/duck/route' ? { wq: body.q } : {}) }]; }
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
@@ -1921,7 +1926,7 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (body.waited) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }];
       if (q0.length < 400) { const f = whole(plainNames(q0), h, '', body.card); if (f.ask) return [200, { say: f.ask }]; if (toldCase(f.q, f.about)) return [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }];
         // a dose that hangs on a fact nobody told: it is asked first, free
-        const nf = body.card && !urgent(`${f.q} ${f.about || ''}`) ? needFact(body.card, f.q, !!toldDose(`${f.q} ${f.about || ''}`, adopted(`${f.q} ${f.about || ''}`))) : null;
+        const nf = body.card && !body.quiet && !urgent(`${f.q} ${f.about || ''}`) ? needFact(body.card, f.q, !!toldDose(`${f.q} ${f.about || ''}`, adopted(`${f.q} ${f.about || ''}`))) : null;
         if (nf) { body.card.wait = { f: nf.f, q: q0.slice(0, 400) }; return [200, { say: nf.ask, quick: nf.quick }]; }
         ofHim = !!(body.card && f.about); body = { ...body, q: f.q }; }
     }
