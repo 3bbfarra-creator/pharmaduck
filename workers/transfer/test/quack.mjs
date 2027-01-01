@@ -3797,6 +3797,19 @@ await item(309, 'the official sources that were missing are read for their own q
   return all({ off: !off.length, over: !over.length, told: s.every((a) => /12 mg\/kg/.test(a) && !/6 mg\/kg|CDC/.test(a)), pen: !pen, cdc: !/6 mg\/kg/.test(JSON.stringify(K.adopted('strep throat with penicillin allergy'))) }) === true || JSON.stringify([off, over, s]);
 });
 
+await item(310, '«افحص الموديلات» asks Kado, though it sends no device, and says a stopped Vercel is stopped, not without a key (owner, 2027-01-01)', async () => {
+  const g0 = globalThis.fetch, D = await import(pathToFileURL(path.join(SRC, 'duck.js')) + '?310'), sent = [];
+  const { L, D: DB } = await sqlite(`CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, account TEXT, seen INTEGER); CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT, email_ok INTEGER, avatar TEXT, uname TEXT)`), now = Date.now(), token = 'dev-token-1234567890abcd';
+  L.prepare("INSERT INTO accounts VALUES ('d', 'boss@x.co', 1, NULL, 'boss')").run(); L.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run((await import('node:crypto')).createHash('sha256').update(token).digest('hex'), 'd', now);
+  globalThis.fetch = async (u, o = {}) => { if (!/kado\.so/.test(String(u))) return g0(u, o); sent.push(JSON.parse(o.body)); return json({ choices: [{ message: { content: '{"answer":"تمام"}' } }] }); };
+  try {
+    const e = env({ DB, KADO_API_KEY: 'k', DUCK_VERCEL: 'off', ADMIN_EMAILS: 'boss@x.co' }), rows = [];
+    for (let from = 0, all = 1; from < all; from += 4) { const [code, r] = await D.duck('/duck/check', { from, token }, e, now, '1.1.1.1', 'https://x'); if (code !== 200) return `status ${code} ${JSON.stringify(r)}`; rows.push(...r.rows); all = r.all; }
+    const st = (id) => (rows.find((r) => r.id === id) || {}).state;
+    return all({ kado: st('kado') === 'ok', vgoss: st('vgoss') === 'off', vggem: st('vggem') === 'off', asked: sent.length === 1 && /^u[0-9a-f]{32}$/.test(sent[0].safety_identifier) });
+  } finally { globalThis.fetch = g0; }
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

@@ -858,15 +858,16 @@ async function checkAll(env, day, part = CHAIN) {
   return Promise.all(part.map(async (m) => {
     const cap = capOf(env, m);
     const row = { id: m.id, model: env[m.v] || m.want, cap, used: Math.min(used[m.id] || 0, cap) };
-    if (!hasKey(env, m)) return { ...row, state: 'nokey' };
+    // Vercel's key is blanked while it is stopped (DUCK_VERCEL off): said as stopped, not as missing
+    if (!hasKey(env, m)) return { ...row, state: m.p === 'vercel' && env.DUCK_VERCEL === 'off' ? 'off' : 'nokey' };
     let model = await pick(env, m);
     if (!model) return { ...row, state: whyNone(env, m), has: famOf(env, m) };
     if (model !== row.model) row.instead = model;
     const t0 = Date.now();
     try {
       let a;
-      for (let k = 0; ; k++) {
-        try { a = await run(env, m, model, 'رد بكلمة وحدة بس: تمام'); break; } catch (e) {
+      for (let k = 0; ; k++) {   // Kado's filter takes «one word only» for a jailbreak
+        try { a = await run(env, m, model, m.p === 'kado' ? 'شو هو الـ digoxin؟' : 'رد بكلمة وحدة بس: تمام'); break; } catch (e) {
           if (k >= Math.max(2, triesOf(m)) || !modelErr(e)) throw e;
           sick.set(m.p + ':' + model, Date.now() + sickFor(e));
           const next = await pick(env, m);
@@ -1762,6 +1763,8 @@ export async function duck(path, body, env1, now, ip, origin) {
   // a talk that turned into a question asks again from inside: one request, one count
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
   if (!inner && env.KADO_API_KEY && devId(body) && !(body.tk === 2 && env.DUCK_TOOLS === 'dev')) env.WHO = 'u' + (await sha('kado:' + (body.tk ? 'exam' : devId(body)))).slice(0, 32);   // tk: our own measurements (test/ab100.mjs, a new device each question) are one person, or they take every student's place
+  // the developers' check sends no device: Kado is asked as the one person our measurements are (only a developer gets to ask, below)
+  if (!inner && env.KADO_API_KEY && path === '/duck/check') env.WHO = 'u' + (await sha('kado:exam')).slice(0, 32);
   if (!inner && body && body.tk && env.DUCK_TOOLS === 'dev') env.DUCK_DEVICE_DAY = 25;   // our measurements ask as guests, on the test site only
   if (!inner && env.GEMINI_API_KEY) env.SPARE = spare(env, new Date(now).toISOString().slice(0, 10));
   let r = null;
