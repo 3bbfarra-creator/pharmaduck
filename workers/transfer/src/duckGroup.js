@@ -670,7 +670,9 @@ export function groupGuard(a, groups, secs, own, asked) {
       // «تأكد من حساسية السيفالوسبورين» offers nothing
       // and neither does «it is not a β-lactam»
       const told = (d) => (d.cls && role(d) !== 'offer' && ALLERGIC.test(x.slice(Math.max(0, d.at - 40), d.at))) || notOne(d, c);
-      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !told(d) && !(isMine(d) ? !safe : (askBan || (askHarm && role(d) !== 'offer')) && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
+      // «she takes warfarin for a valve, and warfarin is forbidden in pregnancy»: her own drug, forbidden in the same breath. The whole warning went with its first name (2027-01-01)
+      const barred = (d) => isMine(d) && role(d) !== 'offer' && ds.some((y) => y.id === d.id && role(y) === 'ban') && !ds.some((y) => y.id === d.id && role(y) === 'offer');
+      const bad = ds.filter((d) => sick.includes(d) || (role(d) !== 'ban' && !barred(d) && !told(d) && !(isMine(d) ? !safe : (askBan || (askHarm && role(d) !== 'offer')) && !safe) && !(al.any && isAllergen(al, d)) && !ok(d)));
       left += ds.length - bad.length - ds.filter((d) => !bad.includes(d) && ((isMine(d) && !safe) || role(d) === 'ban')).length;
       if (!bad.length) return c;
       sick.forEach((d) => { if (allergen(d)) cutAl++; else crossed.add(d.w); });

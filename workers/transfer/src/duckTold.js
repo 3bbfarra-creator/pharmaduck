@@ -1,11 +1,11 @@
 // Emergency doses, and a child's by his weight, told by code from a source the owner adopted (ADOPTED in duckKeep.js), with no model (owner, 2026-12-30):
 // the writer took the dose from another row, or a check cut the sum it had made right («0.18 mg», «60–90 mg»), so the same question came back with the
 // dose one time and without it the next. Only a plain question on that dose; anything more goes to the model, with the same source beside it.
-import { ar, allergyOf, isAllergen, found, roleAt } from './duckFamily.js';
-import { groupsOf, illsOf } from './duckGroup.js';
+import { ar, allergyOf, isAllergen, found, roleAt, inFam } from './duckFamily.js';
+import { groupsOf, illsOf, yesOf } from './duckGroup.js';
 import { weightOf } from './duckWeight.js';
 import { subsOf } from './duckNames.js';
-import { ageDays, SNAKE, adopted } from './duckKeep.js';
+import { ageDays, SNAKE, adopted, seizing, valvePreg, badKidney, nearTerm } from './duckKeep.js';
 import { digits } from './duckTrust.js';
 import { crOf } from './duckRow.js';
 import { optionsOf } from './duckParts.js';
@@ -220,3 +220,39 @@ export const anaFirst = (q, a) => { const s = ar(q); return q.length < 200 && !o
 // «what do we give him?» for the poisoning, the throat with an allergy and the urine of early pregnancy, and how alendronate is taken
 const GIVE = /(?<!\p{L})(?:شو|اي|ايش|انو|وش|كيف|بشو)(?!\p{L})|علاج|[بن]?نعالج|بديل|دوا|مضاد|ترياق|\b(?:what|which|treat\w*|antidote|manage\w*|antibiotic|how)\b/iu, ASKS_IS = /شو (?:هو|هي|يعني)|سبب|ليش|اعراض|تشخيص|symptom|diagnos|\bwhy\b|cause|what is (?!the (?:best|treat|antidote|drug|dose))/i;
 export const toldAlso = (q) => { const s = ar(q); if (/heparin|هيبارين/i.test(s) && /how much|قديش|كم /i.test(s) && /protamin|بروتامين/i.test(s)) return true; if (GIVE.test(s) && !ASKS_IS.test(s) && adopted(q).some((d) => ['w-op', 'w-strep', 'w-nit1', 'w-alen', 'w-cough'].includes(d.i))) return true; if (/digoxin|ديجوكسين/i.test(s) && /نفس الجرع|same dose|جرع|\bdos/i.test(s)) return true; const epi = /adrenalin|epinephrin|درينالين|بينفرين/i.test(s); if (epi && /anaphyla|تحسس|حساسي/i.test(s) && /\d\s*(?:mg|ملغ|مغ)/i.test(s)) return true; return (SNAKE.test(s) && epi) || (/anaphyla|تحسس|حساسي|لسع|sting|stung/i.test(s) && ((epi && /قديش|كم |how much/i.test(s)) || /اول (?:دوا|علاج|اشي)|first (?:drug|line|treat)/i.test(s))); };
+
+/* Three answers for a patient told of in the question or earlier in the talk (ten talks before publishing, 2027-01-01): a seizure of 6 minutes got ethosuximide, a
+   pregnant woman on warfarin got antibiotics, and the reviewer turned «no diclofenac» with a CrCl of 18 into «with caution». By code, from the adopted source
+   toldCase(q, about) → { t, l } or null */
+const ASKS = /(?<!\p{L})(?:شو|ايش|وش|كيف|قديش|كم)(?!\p{L})|جرع|بديل|علاج|وبعدين|what|which|how|dose|treat|alternative/iu, WHY = /ليش|ليه|اليه|اشرح|اعراض|اسباب|تعريف|شو يعني|الفرق|\b(?:why|mechanism|explain|symptoms|causes?|definition|difference)\b/iu;
+export function toldCase(q, about = '') {
+  const x = about ? `${about} ${q}` : q, s = ar(x), s1 = ar(q), en = !/[\u0600-\u06FF]/.test(q), w = weightOf(q) || weightOf(x), ds = found(q).filter((d) => !d.cls), m = monthsOf(x);
+  if (x.length > 420 || q.length > 260 || optionsOf(x).length || WHY.test(s1)) return null;
+  const out = (l, t) => ({ l, t: t.filter(Boolean).join('\n') }), only = (re) => ds.every((d) => re.test(d.w));
+  const ns = ds.filter((d) => inFam('nsaid', d.w) && !/aspirin/i.test(d.w));
+  if (ns.length && ns.length === ds.length && yesOf(q) && !/وقف|stop/i.test(s1) && badKidney(x) && !allergyOf(x).any && !groupsOf(x).includes('preg')) {
+    const l = adopted(`${x} CrCl NSAID`).filter((d) => d.i === 'w-beers2'), n = ns.map((d) => d.w).join(en ? ' or ' : ' ولا ');
+    if (l.length) return out(l, en ? [`**No ${n} for this patient.** With a CrCl below 30 mL/min NSAIDs are avoided, by mouth and by injection, because they may cause acute kidney injury and a further decline in kidney function [1].`, '- The same holds for ibuprofen, naproxen, diclofenac and celecoxib [1].', '- For his pain, ask the doctor or the pharmacist about paracetamol in its place.']
+      : [`**لأ، ما بينفع ياخد ${n}.** لما الـ CrCl أقل من 30 بنتجنّب الـ NSAIDs، بالفم وبالحقن، لأنها ممكن تعمل فشل كلوي حاد وتنزّل وظيفة الكلى أكتر [1].`, '- نفس الإشي للـ ibuprofen والـ naproxen والـ diclofenac والـ celecoxib [1].', '- لوجعه، اسألوا الطبيب أو الصيدلي عن paracetamol بدالهم.']);
+  }
+  if (!ASKS.test(s1)) return null;
+  if (seizing(x) && only(/azolam|azepam/i) && !allergyOf(x).any && !/levetir|phenyt|valpro|absence/i.test(s1) && !(m === 0 || (ageDays(x) > 0 && ageDays(x) < 31))) {
+    const kid = w ? w <= 40 : KID.test(s) || (m != null && m < 144), k = n2(w), cap = (a, top) => n2(Math.min(top, a * w)), big = !w && !kid || w > 40, im = w ? (w < 13 ? '' : w <= 40 ? 5 : 10) : big ? 10 : 0;
+    const r = w ? [n2(Math.min(20, 0.3 * w)), n2(Math.min(20, 0.5 * w))] : null, rect = r && (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`), lor = !w ? '' : w > 40 ? (en ? ', so 4 mg for this weight' : '، يعني 4 mg لهالوزن') : ` × ${k} kg = ${cap(0.1, 4)} mg`, dia = !w ? '' : 0.3 * w >= 20 ? (en ? ', so 20 mg for this weight' : '، يعني 20 mg لهالوزن') : ` = ${rect} mg`;
+    return out(adopted(x).filter((d) => d.i === 'w-se2'), en ? ['⚠️ If this is happening now: call the emergency services at once.', '**A seizure of 5 minutes or longer is status epilepticus: a benzodiazepine is given now, one of these** [1]:',
+      im === '' ? '' : `- **Midazolam IM:** ${im ? `${im} mg` : '5 mg at 13–40 kg, 10 mg above 40 kg'}, one dose [1].`, `- **Lorazepam IV:** 0.1 mg/kg${lor} (4 mg at most), may be repeated once [1].`, `- **Rectal diazepam**, when there is no IV line: 0.3–0.5 mg/kg${dia} (20 mg at most) [1].`,
+      '- Lay the patient on the side, and put nothing in the mouth.', '- Still seizing at 20 minutes: a second drug in hospital, such as levetiracetam, valproic acid or fosphenytoin [1].']
+      : ['⚠️ إذا هاد صاير هلأ: اطلبوا الإسعاف فوراً.', '**نوبة 5 دقايق أو أكتر يعني status epilepticus، وبينعطى benzodiazepine هلأ، واحد من هدول** [1]:',
+        im === '' ? '' : `- **الـ midazolam بالعضل (IM):** ${im ? `${im} mg` : '5 mg لوزن 13–40 kg، و10 mg فوق 40 kg'}، جرعة وحدة [1].`, `- **الـ lorazepam بالوريد (IV):** 0.1 mg/kg${lor} (4 mg كحد أقصى)، وممكن تنعاد مرة وحدة [1].`, `- **الـ diazepam بالشرج (rectal)** إذا ما في وريد: 0.3–0.5 mg/kg${dia} (20 mg كحد أقصى) [1].`,
+        '- المريض بينام على جنبه، وما تحطوا إشي بتمه.', '- إذا ضلت النوبة لـ 20 دقيقة: دوا تاني بالمستشفى، زي levetiracetam أو valproic acid أو fosphenytoin [1].']);
+  }
+  if (valvePreg(x) && only(/warfarin|heparin|enoxaparin|dalteparin/i) && !allergyOf(x).any && !illsOf(q).length && !badKidney(x)) {
+    // «how much enoxaparin?»: its line first
+    const first = (t) => { if (nearTerm(x)) return [t[0], t[t.length - 1], ...t.slice(1, -1)]; const i = t.findIndex((l) => /^- \*\*(?:الـ )?enoxaparin/i.test(l)); return /جرع|قديش|dose|how much/i.test(s1) && i > 0 ? [t[0], t[i], ...t.filter((_, k) => k && k !== i)] : t; };
+    return out(adopted(x).filter((d) => /^w-warfp/.test(d.i)), first(en ? ['⚠️ She does not stop warfarin on her own: a mechanical valve with no anticoagulant can clot. She needs her cardiologist and obstetrician now [2].', '- **The danger:** warfarin can cause birth defects, most of all in the first 3 months [2].', '- **Above 5 mg a day, in the first 3 months:** LMWH (such as enoxaparin) twice a day takes its place, or IV heparin [2].', '- **5 mg a day or less:** the doctor may keep her on it, after she understands the risk [1][2].',
+      `- **Enoxaparin:** started at 1 mg/kg twice a day${w ? ` (${n2(w)} kg = ${n2(w)} mg every 12 hours)` : ''}, then adjusted to an anti-Xa level of 0.8–1.2 IU/mL 4–6 hours after the dose. It is not given without that test [2].`, '- Before delivery warfarin is stopped and heparin given in its place [1][2].']
+      : ['⚠️ ما بتوقف الـ warfarin من حالها: الصمام المعدني بدون مميّع ممكن تصير عليه جلطة. لازم طبيب القلب وطبيب النسائية هلأ [2].', '- **الخطر:** الـ warfarin ممكن يعمل تشوهات للجنين، وأكتر إشي بأول 3 شهور [2].', '- **جرعتها فوق 5 mg باليوم، بأول 3 شهور:** بيتبدّل بـ LMWH (زي enoxaparin) مرتين باليوم، أو heparin بالوريد [2].', '- **جرعتها 5 mg باليوم أو أقل:** ممكن الطبيب يخليها عليه، بعد ما تفهم الخطر [1][2].',
+        `- **الـ enoxaparin:** البداية 1 mg/kg مرتين باليوم${w ? ` (لوزن ${n2(w)} kg = ${n2(w)} mg كل 12 ساعة)` : ''}، وبعدها بتتعدّل لحد ما الـ anti-Xa يصير 0.8–1.2 IU/mL بعد 4–6 ساعات من الجرعة. وبدون هالفحص ما بينعطى [2].`, '- قبل الولادة بيوقف الـ warfarin وبينعطى heparin بداله [1][2].']));
+  }
+  return null;
+}

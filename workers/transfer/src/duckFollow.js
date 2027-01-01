@@ -7,6 +7,7 @@ import { allergyOf, ar, found, isAllergen } from './duckFamily.js';
 import { condsOf, groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
 import { latin } from './duckArab.js';
 import { weightOf } from './duckWeight.js';
+import { urgent } from './duckTold.js';
 
 export const named = (s) => latin(s, (w) => found(w).length > 0);
 const drugsIn = (s) => { const al = allergyOf(s), m = new Map(); found(String(s || '')).forEach((d) => { if (!isAllergen(al, d)) m.set(d.id, d.cls || d.w); }); return Array.from(m.values()); };
@@ -79,7 +80,11 @@ function its(q, hist) {
 // the patient told two or three turns ago: «حامل معها UTI…», «طيب ciprofloxacin بينفع؟», «كم جرعته؟». Only the turn before was looked at, so the pregnancy, the weight
 // or the kidneys were gone by the third (read through, 2027-01-01). Every turn on him since, up to the question that told of him; a talk that went elsewhere ends it
 const CASE = /مريض|(?<!\p{L})(?:مع|عند)(?:ه|ها|ي)(?!\p{L})|(?<!\p{L})[بيت]{1,2}اخ[دذ](?!\p{L})|\bpatient\b|\b(?:he|she|who) (?:has|takes|is)\b/iu;
-const told = (h) => isSpecial(h) || weightOf(h) > 0 || (CASE.test(ar(h)) && (illsOf(h).length > 0 || condsOf(h).length > 0 || drugsIn(h).length > 0));
+const told = (h) => urgent(h) || isSpecial(h) || weightOf(h) > 0 || (CASE.test(ar(h)) && (illsOf(h).length > 0 || condsOf(h).length > 0 || drugsIn(h).length > 0));
+// «شو البديل؟», «وشو العلاج بالمستشفى؟», «شو الدوا اللي بنعطيها ياه؟», «وبعدين؟» name neither drug nor patient: they go on with the one told of. «شو علاج الملاريا؟» does
+// not, it has a subject of its own (ten talks, 2027-01-01: the kidneys, the pregnancy and the seizure were gone by the second message)
+const ON = /(?<!\p{L})(?:(?:ال)?بديل(?:\S{0,2})(?=\s*(?:ال(?:ه|ها)|لها|له|المناسب|الانسب|الامن)?\s*$)|الترياق|ترياق(?:ه|ها)|العلاج(?=\s*(?:بالمستشفي|بالبيت|الاول|الاولي|المناسب|ال(?:ه|ها)|لها|له)?\s*$)|علاج(?:ه|ها)(?=\s*$)|(?:ال)?(?:دوا|دواء)(?=\s*(?:اللي|المناسب|الانسب|الاول|$))|(?:و)?بعدين|(?:شو|ايش)\s+(?:لازم\s+)?[بن]{0,2}ن?(?:عمل|سوي|عطي)(?:ه|ها|لها|له)?(?=\s*$))|\b(?:the alternative|what (?:next|else|instead)|the antidote|then what|what (?:do|should) (?:we|i) (?:do|give)(?: (?:him|her|it))?)\b/iu;
+const goesOn = (h) => { const x = ar(h).replace(/[\s؟?!.]+$/, ''); return x.split(/\s+/).length <= 7 && !drugsIn(h).length && !condsOf(h).length && !isSpecial(h) && !/ليش|ليه|اليه|اشرح|يعني|\bwhy\b|explain/i.test(x) && ON.test(x); };
 const onDrug = (h) => h.length < 90 && (drugsIn(h).length > 0 || leans(h)) && (DOSE.test(ar(h)) || GIVE.test(ar(h)) || leans(h) || /^\s*(?:طيب|طب|و|and |what about|how about)/iu.test(h));
 function patientOf(q, hist) {
   if (isSpecial(q) && /(?<!\p{L})(?:مريض|طفل|حامل|مرضع)/u.test(ar(q)) && !/^\s*(?:طيب|طب|و|لو|and|what)/iu.test(q)) return '';   // another patient
@@ -87,7 +92,7 @@ function patientOf(q, hist) {
   for (let k = hist.length - 1; k >= 0; k--) {
     const h = named(hist[k].q);
     if (told(h)) { if (another(q, h)) return ''; out.unshift(h.slice(0, 200)); if (!swap(h) && !leans(h)) break; continue; }
-    if (!onDrug(h) && !sureOf(h)) return '';
+    if (!onDrug(h) && !goesOn(h) && !sureOf(h)) return '';
   }
   return out.join(' ').slice(0, 420);
 }
@@ -116,7 +121,7 @@ export function whole(q0, hist = [], mean = '') {
   if (sick) return { q: sick, about: '' };
   // «وTMP-SMX؟»: a drug's name alone
   const only = drugsIn(q).length === 1 && q.split(/\s+/).length <= 3 && !GIVE.test(ar(q)) && !DOSE.test(ar(q)) && /^\s*(?:طيب\s+|طب\s+)?(?:و|and |what about |how about )/iu.test(q) && /[؟?]\s*$/.test(q);
-  const his = onDrug(q) || only ? patientOf(q, hist) : '';
+  const his = onDrug(q) || only || goesOn(q) ? patientOf(q, hist) : '';
   if (only && his) return { q: isAr(q) ? `بنفع نعطي ${drugsIn(q)[0]}؟` : `Can ${drugsIn(q)[0]} be given?`, about: his };
   if (his && !leans(q)) return { q, about: his };
   if (!leans(q)) return { q };
