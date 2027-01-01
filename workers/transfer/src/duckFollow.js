@@ -16,7 +16,7 @@ const GIVE = /(?<!\p{L})(?:[بنيتا]{0,3}عطي\S*|[بنيت]{0,2}ا?خ[دذ]
 const TAKE = /(?<!\p{L})(?:[بنيتا]{0,3}عطي(?!ني|نا|كم)\S*|[بنيت]{0,2}[ا]?خ[دذ]\S{0,3}|[بنيت]{0,2}وصف\S*|[بنيت]{0,2}ستخدم\S*|[بنيت]{0,2}ستعمل\S*)(?!\p{L})|\b(?:give|given|take|taken|use|used)\b/iu;
 const YES = /(?<!\p{L})(?:[بيت]{0,2}نفع\S*|[بيت]{0,2}زبط\S*|[بيت]{0,2}صير|ممكن|مسموح|امن\S{0,2}|[بنيت]{0,2}قدر\S*|هل)(?!\p{L})|\b(?:can|could|may|is|safe|okay|ok)\b/iu;
 const DOSE = /(?<!\p{L})(?:(?:ال)?جرع\S*|كم مره|قديش|كم (?:مل|حبه))(?!\p{L})|\b(?:dose|dosage|how (?:much|often))\b/iu;
-const LEAD = /^\s*(?:(?:طيب|طب|اه|اوك|اوكي|تمام|ok|okay|so|and|but)\s*[،,]?\s*)*(?:و(?=ال|لو|اذا|عند|مع|ل)|ف(?=لو))?/iu;
+const LEAD = /^\s*(?:(?:طيب|طب|اه|اوك|اوكي|تمام|ok|okay|so|and|but)\s*[،,]?\s*)*(?:و(?=ال|لو|[اإ]ذا|عند|مع|ل)|ف(?=لو))?/iu;
 const isAr = (s) => /[\u0600-\u06FF]/.test(s);
 // «بتقدر الحامل تاخد مسكن؟»، «بينفع الزنجبيل للحامل؟» name what is given, though the code does not know it: the word after the verb is no «to», «with», «if» nor a patient
 const WHO = '(?:ال|لل|ل|بال|ب)?(?:حامل|حوامل|حمل|مرضع\\S*|رضاع\\S*|مريض\\S*|مرضي|طفل\\S*|اطفال|رضيع\\S*|رضع|كبار|مسن\\S*|ختيار\\S*)';
@@ -70,10 +70,28 @@ function its(q, hist) {
   return null;
 }
 
+// an allergic woman with pneumonia, «طيب cefalexin بينفع؟» (no), then «وإذا طلعت حامل؟»: it was read as cefalexin in pregnancy, the pneumonia and the allergy were lost
+// and nitrofurantoin came (last check, 2027-01-01). The drug just refused is not what is asked of: it is the first question again, of her as she is now
+function still(q, hist) {
+  if (!swap(q) || DOSE.test(ar(q)) || TAKE.test(ar(q))) return '';
+  for (let k = hist.length - 1; k >= 0; k--) {
+    const h = named(hist[k].q), x = ar(h);
+    if (illsOf(h).length && isSpecial(h) && !drugsIn(h).length && (WHICH.test(x) || /شو|علاج/.test(x)) && h.length < 220) {
+      const w = h.replace(/[\s؟?!.]+$/, ''), c = q.replace(/[\s؟?!.]+$/, '').replace(LEAD, '').trim();
+      return isAr(q) ? `${w} ${/^(?:لو|[اإ]ذا)/.test(c) ? c : forWho(q)}؟` : `${w} ${forWho(q)}?`;
+    }
+    // between the two only a drug that was not given
+    if (!(drugsIn(h).length === 1 && !DOSE.test(x) && ['n', 'x'].includes(head(hist[k].a)))) return '';
+  }
+  return '';
+}
+
 export function whole(q0, hist = [], mean = '') {
   const q = String(q0 || '').trim(), it = its(q, hist);
   if (it) return it;
   if (!leans(q)) return { q };
+  const sick = still(q, hist);
+  if (sick) return { q: sick, about: '' };
   const x = ar(q), own = isSpecial(q), of = drugsIn(mean).filter((d) => !(allergyOf(q).any && isAllergen(allergyOf(q), found(d)[0] || { w: d })));
   let ds = of.length === 1 ? of : [], last = null;
   for (let k = hist.length - 1; k >= 0 && !ds.length; k--) {

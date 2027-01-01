@@ -3810,6 +3810,14 @@ await item(310, '«افحص الموديلات» asks Kado, though it sends no d
   } finally { globalThis.fetch = g0; }
 });
 
+await item(311, 'a child who swallowed iron is sent to hospital first and its antidote is named; «وإذا طلعت حامل؟» after a refused drug is the illness again, with the allergy (last check, 2027-01-01)', async () => {
+  const F = await import('../src/duckFollow.js'), T = await import('../src/duckTold.js'), D = await import('../src/duck.js');
+  const pn = { q: 'مريضة عندها حساسية من البنسلين، أخدته مرة وصار معها شرى وضيق نفس. هلأ معها pneumonia، شو بنعطيها؟', a: 'Levofloxacin [3]' }, w = (h, q) => F.whole(F.named(q), h).q;
+  const a = w([pn, { q: 'طيب cefalexin بينفع؟', a: 'لا، cefalexin ما بينفع لهون [1].' }], 'وإذا طلعت حامل بالشهر الرابع؟'), yes = w([pn, { q: 'طيب azithromycin بينفع؟', a: 'آه، بينفع [1].' }], 'وإذا طلعت حامل؟'), iron = 'طفل عمره 4 سنين ووزنه 16 كيلو بلع حبوب حديد كتير، شو نعمل؟';
+  return all({ sick: /pneumonia/.test(a) && /بنسلين/.test(a) && /حامل بالشهر الرابع/.test(a) && !/cefalexin/.test(a), yes: /azithromycin/.test(yes), now: /^⚠️.*الطوارئ|^⚠️.*عالطوارئ/.test(T.poisonNow(iron, 'الجواب: 320 mg')), once: T.poisonNow(iron, 'خدوه عالطوارئ فوراً') === '', en: /poison centre/.test(T.poisonNow('My son swallowed 10 iron tablets, what should I do?', 'x')),
+    not: ['كيف بيبلع الطفل الحبة؟', 'شو أعراض تسمم الحديد؟', 'How are tablets swallowed?', 'نسي حبة واخد حبتين شو يعمل؟'].every((q) => !T.poisonNow(q, 'x')) }) === true || JSON.stringify([a, yes]);
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
