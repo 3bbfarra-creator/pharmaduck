@@ -6,6 +6,7 @@
 import { allergyOf, ar, found, isAllergen } from './duckFamily.js';
 import { condsOf, groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
 import { latin } from './duckArab.js';
+import { weightOf } from './duckWeight.js';
 
 export const named = (s) => latin(s, (w) => found(w).length > 0);
 const drugsIn = (s) => { const al = allergyOf(s), m = new Map(); found(String(s || '')).forEach((d) => { if (!isAllergen(al, d)) m.set(d.id, d.cls || d.w); }); return Array.from(m.values()); };
@@ -15,8 +16,8 @@ const GIVE = /(?<!\p{L})(?:[بنيتا]{0,3}عطي\S*|[بنيت]{0,2}ا?خ[دذ]
 // it is the drug itself that is given and not said: «نعطيه», «بنفع معه؟»
 const TAKE = /(?<!\p{L})(?:[بنيتا]{0,3}عطي(?!ني|نا|كم)\S*|[بنيت]{0,2}[ا]?خ[دذ]\S{0,3}|[بنيت]{0,2}وصف\S*|[بنيت]{0,2}ستخدم\S*|[بنيت]{0,2}ستعمل\S*)(?!\p{L})|\b(?:give|given|take|taken|use|used)\b/iu;
 const YES = /(?<!\p{L})(?:[بيت]{0,2}نفع\S*|[بيت]{0,2}زبط\S*|[بيت]{0,2}صير|ممكن|مسموح|امن\S{0,2}|[بنيت]{0,2}قدر\S*|هل)(?!\p{L})|\b(?:can|could|may|is|safe|okay|ok)\b/iu;
-const DOSE = /(?<!\p{L})(?:(?:ال)?جرع\S*|كم مره|قديش|كم (?:مل|حبه))(?!\p{L})|\b(?:dose|dosage|how (?:much|often))\b/iu;
-const LEAD = /^\s*(?:(?:طيب|طب|اه|اوك|اوكي|تمام|ok|okay|so|and|but)\s*[،,]?\s*)*(?:و(?=ال|لو|[اإ]ذا|عند|مع|ل)|ف(?=لو))?/iu;
+const DOSE = /(?<!\p{L})(?:(?:ال)?جرع\S*|كم مره|قديش|كم (?:مل|حبه|ساعه))(?!\p{L})|\b(?:dose|dosage|how (?:much|often))\b/iu;
+const LEAD = /^\s*(?:(?:طيب|طب|اه|اوك|اوكي|تمام|ok|okay|so|and|but)\s*[،,]?\s*)*(?:و(?=ال|لو|[اإ]ذا|عند|مع|ل|طفل|حامل|مرضع|مريض|رضيع|ختيار)|ف(?=لو))?/iu;
 const isAr = (s) => /[\u0600-\u06FF]/.test(s);
 // «بتقدر الحامل تاخد مسكن؟»، «بينفع الزنجبيل للحامل؟» name what is given, though the code does not know it: the word after the verb is no «to», «with», «if» nor a patient
 const WHO = '(?:ال|لل|ل|بال|ب)?(?:حامل|حوامل|حمل|مرضع\\S*|رضاع\\S*|مريض\\S*|مرضي|طفل\\S*|اطفال|رضيع\\S*|رضع|كبار|مسن\\S*|ختيار\\S*)';
@@ -32,11 +33,16 @@ const ownThing = (q) => {
   return !new RegExp(`^(?:${WHO}|لو|اذا|عند\\S*|مع\\S*)(?:\\s|$)`, 'iu').test(x.replace(LEAD, '').replace(/^و/, ''));
 };
 // short, with a patient in it and no question of its own: «والحامل؟», «ولو عنده فشل كلوي؟», «what about pregnancy?»
-const swap = (q) => q.split(/\s+/).length <= 9 && isSpecial(q) && !WHICH.test(ar(q)) && !illsOf(q).length && /[؟?]\s*$|^\s*(?:طيب|طب|و|what about|how about|and |if )/iu.test(q);
+const TERM = /near (?:term|delivery)|(?:third|last) trimester|تاسع|اخر (?:شهر|الحمل)|قربت تولد|قرب الولاد/i;
+const swap = (q) => q.split(/\s+/).length <= 9 && (isSpecial(q) || TERM.test(ar(q))) && !WHICH.test(ar(q)) && !illsOf(q).length && /[؟?]\s*$|^\s*(?:طيب|طب|و|what about|how about|what if|(?:and|so|but) |if )/iu.test(q);
 const leans = (q) => { const x = ar(q); return q.length < 160 && !(!DOSE.test(x) && ownThing(q)) && !drugsIn(q).length && !WHICH.test(x.replace(/(?:شو|ايش|what)(?='?s?\s+(?:is )?(?:the )?(?:(?:ال)?جرع|dos))/iu, '')) && ((GIVE.test(x) && (isSpecial(q) || (TAKE.test(x) && YES.test(x))) && q.split(/\s+/).length <= 16) || DOSE.test(x) || swap(q)); };
 
+// «وطفل عمره 5 سنين؟» after a pregnant woman is another patient; «ولو طلعت حامل؟» is the same one
+const KINDS = [/طفل|رضيع|مولود|child|infant|\bkid\b|baby/i, /حامل|pregnan/i, /مرضع|breast|lactat/i];
+const kindOf = (s) => KINDS.findIndex((re) => re.test(ar(s)));
+const another = (q, h) => { const a = kindOf(q), b = kindOf(h); return a >= 0 && b >= 0 && a !== b && !/(?:^|\s|و)(?:لو|اذا|طلع|صار|كان)|\bif\b/i.test(ar(q)); };
 // «والحامل» → «للحامل», «what about pregnancy» → «in pregnancy»
-const forWho = (q) => { const c = q.replace(/[\s؟?!.]+$/, '').replace(LEAD, '').replace(/^(?:what|how) about\s*/i, '').trim(); return !isAr(q) ? (/^(?:in|if|with|for)\b/i.test(c) ? c : `in ${c}`) : /^ال/.test(c) ? 'ل' + c.slice(1) : /^(?:لو|اذا|إذا|ل|مع|عند)/.test(c) ? c : `لـ ${c}`; };
+const forWho = (q) => { const c = q.replace(/[\s؟?!.]+$/, '').replace(LEAD, '').replace(/^(?:what|how) about\s*/i, '').replace(/^what if\b/i, 'if').trim(); return !isAr(q) ? (/^(?:in|if|with|for)\b/i.test(c) ? c : `in ${c}`) : /^ال/.test(c) ? 'ل' + c.slice(1) : /^(?:لو|اذا|إذا|ل|مع|عند)/.test(c) ? c : `لـ ${c}`; };
 
 // «طيب وعلاجه؟» after «شو هو الديجوكسين؟» and «شو أعراض التسمم فيه؟»: only the question just before was looked at, «poisoning», and the antidote that came
 // was acetylcysteine, of paracetamol (exam, 2026-12-31). A question on «its» treatment, signs, action… is told with the drug of the talk
@@ -70,18 +76,35 @@ function its(q, hist) {
   return null;
 }
 
+// the patient told two or three turns ago: «حامل معها UTI…», «طيب ciprofloxacin بينفع؟», «كم جرعته؟». Only the turn before was looked at, so the pregnancy, the weight
+// or the kidneys were gone by the third (read through, 2027-01-01). Every turn on him since, up to the question that told of him; a talk that went elsewhere ends it
+const CASE = /مريض|(?<!\p{L})(?:مع|عند)(?:ه|ها|ي)(?!\p{L})|(?<!\p{L})[بيت]{1,2}اخ[دذ](?!\p{L})|\bpatient\b|\b(?:he|she|who) (?:has|takes|is)\b/iu;
+const told = (h) => isSpecial(h) || weightOf(h) > 0 || (CASE.test(ar(h)) && (illsOf(h).length > 0 || condsOf(h).length > 0 || drugsIn(h).length > 0));
+const onDrug = (h) => h.length < 90 && (drugsIn(h).length > 0 || leans(h)) && (DOSE.test(ar(h)) || GIVE.test(ar(h)) || leans(h) || /^\s*(?:طيب|طب|و|and |what about|how about)/iu.test(h));
+function patientOf(q, hist) {
+  if (isSpecial(q) && /(?<!\p{L})(?:مريض|طفل|حامل|مرضع)/u.test(ar(q)) && !/^\s*(?:طيب|طب|و|لو|and|what)/iu.test(q)) return '';   // another patient
+  const out = [];
+  for (let k = hist.length - 1; k >= 0; k--) {
+    const h = named(hist[k].q);
+    if (told(h)) { if (another(q, h)) return ''; out.unshift(h.slice(0, 200)); if (!swap(h) && !leans(h)) break; continue; }
+    if (!onDrug(h) && !sureOf(h)) return '';
+  }
+  return out.join(' ').slice(0, 420);
+}
+
 // an allergic woman with pneumonia, «طيب cefalexin بينفع؟» (no), then «وإذا طلعت حامل؟»: it was read as cefalexin in pregnancy, the pneumonia and the allergy were lost
 // and nitrofurantoin came (last check, 2027-01-01). The drug just refused is not what is asked of: it is the first question again, of her as she is now
 function still(q, hist) {
-  if (!swap(q) || DOSE.test(ar(q)) || TAKE.test(ar(q))) return '';
+  if (!swap(q) || drugsIn(q).length || DOSE.test(ar(q)) || TAKE.test(ar(q))) return '';
   for (let k = hist.length - 1; k >= 0; k--) {
     const h = named(hist[k].q), x = ar(h);
     if (illsOf(h).length && isSpecial(h) && !drugsIn(h).length && (WHICH.test(x) || /شو|علاج/.test(x)) && h.length < 220) {
+      if (another(q, h)) return '';
       const w = h.replace(/[\s؟?!.]+$/, ''), c = q.replace(/[\s؟?!.]+$/, '').replace(LEAD, '').trim();
       return isAr(q) ? `${w} ${/^(?:لو|[اإ]ذا)/.test(c) ? c : forWho(q)}؟` : `${w} ${forWho(q)}?`;
     }
     // between the two only a drug that was not given
-    if (!(drugsIn(h).length === 1 && !DOSE.test(x) && ['n', 'x'].includes(head(hist[k].a)))) return '';
+    if (!(drugsIn(h).length === 1 && !DOSE.test(x) && head(hist[k].a) !== 'y')) return '';
   }
   return '';
 }
@@ -89,9 +112,14 @@ function still(q, hist) {
 export function whole(q0, hist = [], mean = '') {
   const q = String(q0 || '').trim(), it = its(q, hist);
   if (it) return it;
-  if (!leans(q)) return { q };
   const sick = still(q, hist);
   if (sick) return { q: sick, about: '' };
+  // «وTMP-SMX؟»: a drug's name alone
+  const only = drugsIn(q).length === 1 && q.split(/\s+/).length <= 3 && !GIVE.test(ar(q)) && !DOSE.test(ar(q)) && /^\s*(?:طيب\s+|طب\s+)?(?:و|and |what about |how about )/iu.test(q) && /[؟?]\s*$/.test(q);
+  const his = onDrug(q) || only ? patientOf(q, hist) : '';
+  if (only && his) return { q: isAr(q) ? `بنفع نعطي ${drugsIn(q)[0]}؟` : `Can ${drugsIn(q)[0]} be given?`, about: his };
+  if (his && !leans(q)) return { q, about: his };
+  if (!leans(q)) return { q };
   const x = ar(q), own = isSpecial(q), of = drugsIn(mean).filter((d) => !(allergyOf(q).any && isAllergen(allergyOf(q), found(d)[0] || { w: d })));
   let ds = of.length === 1 ? of : [], last = null;
   for (let k = hist.length - 1; k >= 0 && !ds.length; k--) {
@@ -102,7 +130,7 @@ export function whole(q0, hist = [], mean = '') {
   }
   for (let k = hist.length - 1; k >= 0 && !last; k--) { const h = named(hist[k].q); if (isSpecial(h)) last = h; else if (!leans(h)) break; }
   // told of one patient, then «شو الجرعة؟»: still of him
-  const about = !own && last ? last : '';
+  const about = his || (!own && last ? last : '');
   if (ds.length !== 1) {
     // «شو علاج التهاب البول؟» ← «طيب والحامل؟»: the same question, for her
     const w = named((hist.at(-1) || { q: '' }).q).replace(/[\s؟?!.]+$/, '');

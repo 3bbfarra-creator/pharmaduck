@@ -364,7 +364,7 @@ export function rowOf(d, gs) {
     if (!m) continue;
     const l = m[1], r = m[2] === '|' ? m[3].split('|')[0] : m[3], hers = (x) => { const g = groupsOf(x); return gs.every((k) => g.includes(k)); };
     const [who, what] = hers(l) ? [l, r] : m[2] === '=' && hers(r) ? [r, l] : [];
-    if (!who || BAN.test(ar(`${who} ${what}`)) || HARM.test(ar(what))) continue;
+    if (!who || /[؟?]\s*$/.test(who) || BAN.test(ar(`${who} ${what}`)) || HARM.test(ar(what))) continue;   // «ليش بدها حامل؟» is a carrier of lipids
     const ds = found(what).filter((x) => !x.cls);
     if (!ds.length) continue;
     const more = (who.match(/[A-Za-z][A-Za-z-]+(?: [a-z][a-z-]+)*/g) || []).filter((x) => !groupsOf(x).length && !found(x).length);
@@ -377,18 +377,21 @@ const ANTI = /cillin|cef|ceph|m[iy]cin|floxacin|cyclin|penem|bactam|trimox|trime
 // «Acetaminophen» and «paracetamol» of one row are one drug (live, 2026-12-28)
 const once = (l, w) => l.filter((x, i) => !l.slice(0, i).some((y) => meet(subsOf(w(y)), subsOf(w(x)))));
 export function fromNotes(asked, secs) {
-  const sick = illsOf(asked).length > 0, forIt = (x) => !sick || ANTI.test(x.w);
+  // an antiviral of the flu's page was told for her pneumonia, and with no illness in the question the drugs of a pregnant woman's urine were (read through, 2027-01-01)
+  const sick = illsOf(asked).length > 0, flu = /\bflu\b|influenza|انفلونزا|فيروس|viral|virus|herpes|هربس|covid|كورونا/i.test(ar(asked)), forIt = (x) => !sick || (ANTI.test(x.w) && (flu || !/vir$/i.test(x.w)) && !OUT_OF.some(([re, no]) => re.test(x.w) && no(illsOf(asked), asked)));
   const gs = groupsOf(asked), want = condsOf(asked), en = !/[\u0600-\u06FF]/.test(asked);
   if (!gs.length) return allergyRow(asked, secs);
   // a drug she takes, with no illness named: only a section that knows this drug («albuterol suits a pregnant woman», for one on carbimazole; exam, 2026-12-29)
   const hers = !sick && !want.length && !allergyOf(asked).any ? subsOf(asked) : new Set();
+  if (!sick && !want.length && !hers.size) return '';   // for what? a patient with no illness told of is offered nothing
+  const his = (x) => !hers.size || meet(subsOf(x.w), hers) || (!yesOf(asked) && !ANTI.test(x.w));   // «is X fine?» is on X, never on its neighbours
   for (let n = 0; n < secs.length; n++) {
     const d = secs[n], t = `${d.c || ''} ${d.ce || ''} ${d.h || ''} ${d.en || ''}`, title = ar(`${d.h || ''} ${d.en || ''}`);
     if (want.length && !condsOf(t).some((i) => want.includes(i))) continue;
     if (hers.size && !meet(subsOf(`${t} ${d.t}`), hers)) continue;
     if (!gs.every((k) => GROUPS[k][0].test(title))) {
       const r = want.length && !d.k ? rowOf(d, gs) : null, al = allergyOf(asked), g = gs.map((k) => GROUPS[k][2]).join(' and ');
-      const ok = r ? r.ds.filter((x) => forIt(x) && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)) : [];
+      const ok = r ? r.ds.filter((x) => forIt(x) && his(x) && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)) : [];
       if (!ok.length) continue;
       // the row as it stands, unless an allergy took a drug out of it
       if (!en && ok.length === r.ds.length) return `- ${r.row} [${n + 1}].`;
@@ -396,7 +399,7 @@ export function fromNotes(asked, secs) {
     }
     const u = String(d.t || '').split(/\n|(?<=[.؛;])\s+/).find((x) => SAFE.test(ar(x)) && !BAN.test(ar(x)) && found(x).some((y) => !y.cls));
     if (!u) continue;
-    const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => forIt(x) && !x.cls && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());
+    const al = allergyOf(asked), ds = Array.from(new Map(found(u).filter((x) => forIt(x) && his(x) && !x.cls && !notForHer(asked, x.w) && !isAllergen(al, x) && !(al.near && crossOf(al, x.w).length)).map((x) => [x.id, u.slice(x.at, x.end)])).values());
     if (!ds.length) continue;
     const g = gs.map((k) => GROUPS[k][en ? 2 : 1]).join(en ? ' and ' : ' و');
     return once(ds, (w) => w).map((w) => (en ? `- ${w} is an option in ${g} [${n + 1}].` : `- ${w} من أدوية الاختيار ${g} [${n + 1}].`)).join('\n');
@@ -408,7 +411,8 @@ export function fromNotes(asked, secs) {
 export function drugFirst(a, asked) {
   const en = !/[\u0600-\u06FF]/.test(asked), al = allergyOf(asked), who = [...groupsOf(asked).map((k) => GROUPS[k][en ? 2 : 1]), ...al.name(en)].join(en ? ' and ' : ' و');
   // what another line of the same answer forbids is not told as an option on top of it (cough syrup for a child of one year, exam, 2026-12-31)
-  const no = new Set(String(a).split('\n').flatMap((l) => { const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => r[i] === 'ban').map((d) => d.id); }));
+  // «hydralazine if there is no labetalol» does not forbid labetalol: the second choice stood on top of the first (last check, 2027-01-01)
+  const no = new Set(String(a).replace(/(?:إذا|اذا|لو) ما (?:في|توفر|كان في|لقينا)\s+(?:ال\S*\s+)?\S+|if (?:there is no|no) \S+(?: is available)?/giu, ' ').split('\n').flatMap((l) => { const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => r[i] === 'ban').map((d) => d.id); }));
   const offers = (l) => { if (isGroupNote(l) || /^(?:انتبه|Note): /.test(l)) return []; const ds = found(l), r = rolesOf(l, ds); return ds.filter((d, i) => !d.cls && !no.has(d.id) && !/^lactam/i.test(d.w) && r[i] !== 'ban' && !isAllergen(al, d) && !(al.fams.has('sulfa') && SULFA_KIN.test(d.w)) && !(al.near && crossOf(al, d.w).length)); };
   const ls = String(a).split('\n').filter((l) => l.trim()), i = ls.findIndex((l) => !/[:：]\**\s*$/.test(l));
   if (i < 0) return a;

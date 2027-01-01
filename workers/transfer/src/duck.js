@@ -45,7 +45,7 @@ import { noHeads, PREVENTS, doseGuard, toPrevent, kidDose, isDoseNote as isDose1
 import { lifts, ownPair, groupGuard, groupsOf, isGroupNote, missed as unsaid, groupEn, groupAr, cautions, silent, speaksOf, offered, offersAny, hasChoice, noAlt, isSpecial, crossSays, startsHere, orphans, asksDrug, asksWhat, illLine, fromNotes, noNotes, drugFirst, illsOf, condsOf, isInfection, verdict, turned, asksPick, names, asksSafe, illRe, isOld, yesOf, oldSaid, banFirst, banWins, selfNo, isBanLine } from './duckGroup.js';
 import { matchRow, afterRow, isMissNote, unitize, crOf, bandsOf, givesDose } from './duckRow.js';
 import { soapMiss, soapAsk, soapEnd, soapParts, isSoapNote, onceSoap } from './duckSoap.js';
-import { toldDose, toldAlso, scorpion, callNow, anaFirst, poisonNow, poisoned } from './duckTold.js';
+import { toldDose, toldAlso, scorpion, callNow, anaFirst, poisonNow, urgent, acuteNow, curesPoison } from './duckTold.js';
 import { bandGuard, byWeight, isWeightLine, weightOf, perKilo } from './duckWeight.js';
 import { allergyBan, labelFind, rowsSay, kiloSay, interOf, pairIn } from './duckLabel.js';
 import { ar, ALLERGY_SYS, allergyOf, found as drugsIn, isAllergen, beforeIf, ifParts, crossFams, mayBeAllergic, tellAllergy, unreadAllergy } from './duckFamily.js';
@@ -1484,7 +1484,7 @@ function guarded(a, { secs, asked, full = asked, hist, own, web = false, first =
   if (!mcq && !page && !own) { const h = hisOwn(g.a, full); if (h.cut) g.a = h.a; }
   const last = hist.length && asked.length < 40 ? hist[hist.length - 1].q + '\n' : '';
   const about = last + full.replace('(المقصود: ', '(');   // with the router's reading of it, in English
-  const fact = factOf(asked) || (/ترياق|antidote/i.test(ar(asked)) && !doseAsked(asked)), gs = fact ? [] : groupsOf(stemOf(about));
+  const fact = factOf(asked) || (curesPoison(asked) && !doseAsked(asked)), gs = fact ? [] : groupsOf(stemOf(about));
   if (gs.includes('child') && !page) { const k = kidDose(g.a, secs, asked); if (k.cut) { g.a = k.a; g.cut += k.cut; } }
   let miss = false;
   if (!mcq && !page) { const w = afterRow(g.a, asked, doseAsked(asked)); g.a = w.a; g.cut += w.cut; miss = w.miss; }
@@ -1785,7 +1785,7 @@ export async function duck(path, body, env1, now, ip, origin) {
       try { const use = await useOf(env, body, new Date(now).toISOString().slice(0, 10), now, ip, gkeyOf(body) && r[1].own !== 'bad'); if (use) r = [r[0], { ...r[1], use }]; } catch (e) { /* the meter asks again */ }
     }
     if (!inner && r && r[0] === 200 && path === '/duck/ask' && r[1].a && body && !body.mode) {
-      const f = anaFirst(String(body.q || ''), r[1].a) || poisonNow(String(body.q || ''), r[1].a); if (f) r = [200, { ...r[1], a: `${f}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }];
+      const f = anaFirst(String(body.q || ''), r[1].a) || poisonNow(String(body.q || ''), r[1].a) || acuteNow(String(body.q || ''), r[1].a); if (f) r = [200, { ...r[1], a: `${f}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }];
       const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
@@ -1897,7 +1897,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const pg = body.file ? [] : pageOf(body.q).items, st = r[1].steps && r[1].steps[0];
     // «ارسملي propranolol»: its structure, not a flowchart
     if (st && st.do === 'calc' && doseAsked(String(body.q || '')) && toldDose(String(body.q), adopted(String(body.q)))) Object.assign(st, { do: 'answer', study: 1 });   // duckTold.js has it, with the sum
-    if (st && st.do === 'calc' && poisoned(String(body.q || '')) && !doseAsked(String(body.q || ''))) Object.assign(st, { do: 'answer', study: 1 });   // what to do, not how much is toxic
+    if (st && st.do === 'calc' && urgent(String(body.q || '')) && !doseAsked(String(body.q || ''))) Object.assign(st, { do: 'answer', study: 1 });   // what to do, not how much is toxic
     if (st && st.do === 'flow' && !body.file && drawsOne(body.q, st.topic)) Object.assign(st, { do: 'answer', find: [st.topic] });
     if (pg.length && st && st.do === 'answer') Object.assign(st, { find: pg.map((x) => x.t.slice(0, 300)), page: 1 });   // the browser searches the notes for each question too
     return near.l.length ? [r[0], { ...r[1], near: near.l, sim: near.s }] : r;
@@ -2696,7 +2696,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     // the review or the second writing may have put the answer in
     if (hints && tr.a !== tidyRefs(raw) && await gaveAway(env, q, tr.a, said)) { tr = { a: safeHint(q, secs), chk: undefined }; src2 = []; keep = false; }
     // what to keep away from, and nothing to give in the notes or on trusted sites: said
-    if (pick && !done && !page.length && !tableSays && optionsOf(q).length < 3 && tr.a && !names(tr.a, qx) && !tr.a.includes(noAlt(qx))) { const lc = lineCheck(tr.a + '\n' + noAlt(qx), src2 || secs, '', isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; }
+    if (pick && !curesPoison(q) && !done && !page.length && !tableSays && optionsOf(q).length < 3 && tr.a && !names(tr.a, qx) && !tr.a.includes(noAlt(qx))) { const lc = lineCheck(tr.a + '\n' + noAlt(qx), src2 || secs, '', isDoseNote); tr = { ...tr, a: lc.a, chk: { ...tr.chk, lines: lc.lines } }; }
     // a case: every drug he takes has its decision and a critical value its step, by another provider once, else said in code (duckSoap.js)
     if (mode === 'soap') {
       const n = (a) => { const m = soapMiss(q, a); return m.meds.length + m.vals.length + m.heads.length; }, was = tidyRefs(raw);

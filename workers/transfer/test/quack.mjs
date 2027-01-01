@@ -3818,6 +3818,20 @@ await item(311, 'a child who swallowed iron is sent to hospital first and its an
     not: ['كيف بيبلع الطفل الحبة؟', 'شو أعراض تسمم الحديد؟', 'How are tablets swallowed?', 'نسي حبة واخد حبتين شو يعمل؟'].every((q) => !T.poisonNow(q, 'x')) }) === true || JSON.stringify([a, yes]);
 });
 
+await item(312, 'the code read through before publishing (owner, 2027-01-01: «ليه ما تفحص الكود كامل»): an antidote stands for every kind of patient, a patient told of is kept over the turns, and what code adds is for his own illness', async () => {
+  const F = await import('../src/duckFollow.js'), T = await import('../src/duckTold.js'), G = await import('../src/duckGroup.js'), H = (...l) => l.map((x) => (Array.isArray(x) ? { q: x[0], a: x[1] } : { q: x, a: 'شرح [1]' })), w = (h, q) => F.whole(F.named(q), H(...h)), lost = [];
+  // every antidote, every patient: 75 of 288 were cut
+  for (const [x, y] of [['digoxin', 'Digoxin immune Fab'], ['iron', 'Deferoxamine'], ['opioids', 'Naloxone'], ['benzodiazepines', 'Flumazenil'], ['organophosphates', 'Atropine'], ['heparin', 'Protamine sulfate'], ['methanol', 'Fomepizole'], ['warfarin', 'Vitamin K']]) for (const t of ['طفل عمره 4 سنين', 'حامل', 'مريض فشل كلوي', 'مريض عنده حساسية سلفا']) {
+    const r = await ask({ q: `شو علاج تسمم الـ ${x} عند ${t}؟`, ids: near(new RegExp(y.split(' ')[0], 'i')).slice(0, 3) }, { main: `ترياق الـ ${x} هو ${y} [1].\nعالمستشفى فوراً.`, verify: '[]' });
+    if (!new RegExp(y.split(' ')[0], 'i').test(r.a || '') || /ما لقي/.test(r.a)) lost.push(x + ' ' + t);
+  }
+  const uti = 'حامل معها UTI شو بنعطيها؟', kid = 'طفل وزنه 12 كيلو معه حرارة شو بنعطيه؟', secs = docs.filter((d) => /حامل|pregnan/i.test(`${d.h} ${d.en}`));
+  const keeps = { two: /حامل/.test(w([uti, ['طيب nitrofurantoin بينفع؟', 'آه [1]']], 'كم جرعته؟').about), drug: /حامل/.test(w([uti], 'طيب ciprofloxacin بينفع؟').about), kg: /12 كيلو/.test(w([kid, ['طيب ibuprofen بينفع؟', 'آه [1]']], 'كم الجرعة؟').about), other: !/حامل/.test(JSON.stringify(w(['حامل معها صداع شو تاخد؟'], 'وطفل عمره 5 سنين؟'))), fresh: w([uti], 'مريض عنده فشل كلوي بينفع ibuprofen؟').q === 'مريض عنده فشل كلوي بينفع ibuprofen؟', gone: !w([uti, 'شو آلية عمل warfarin؟'], 'شو جرعة warfarin؟').about, if: /pneumonia.*kidney failure/.test(w(['A man with pneumonia and a penicillin allergy, what do we give?'], 'What if he has kidney failure?').q) };
+  const adds = { none: G.fromNotes('حامل، شو بنعطيها؟', secs) === '', lung: !/nitrofur|oseltamivir/i.test(G.fromNotes('حامل معها pneumonia، شو بنعطيها؟', docs)), his: !/nitrofur|amoxi/i.test(G.fromNotes('بنفع نعطي cefalexin لحامل بالشهر الرابع؟', secs)), uti: /cefalexin/i.test(G.fromNotes(uti, secs)), first: !/^Hydralazine من/.test(G.drugFirst('هاد ضغط شديد.\nبنعطيها IV labetalol كخيار أول، أو IV hydralazine إذا ما في labetalol [1].', 'حامل ضغطها 165/110 شو بنعطيها؟')) };
+  const now = { fit: /الإسعاف/.test(T.acuteNow('ابني عم يتشنج شو نسوي؟', 'x')), stroke: /الإسعاف/.test(T.acuteNow('ابوي وجهه مال ومش قادر يحكي شو نعمل؟', 'x')), pills: /مركز السموم/.test(T.poisonNow('مريض أخد 20 حبة بنادول شو نعمل؟', 'x')), study: !T.urgent('شو علاج ألم الصدر بالذبحة؟') && !T.urgent('شو أعراض الجلطة الدماغية؟') };
+  return all({ lost: !lost.length, ...keeps, ...adds, ...now }) === true || all({ lost: !lost.length, ...keeps, ...adds, ...now }) + ' ' + lost.join(', ');
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
