@@ -6,7 +6,7 @@ import { useTw, seesDuckTools, setEditing, setPreview, twEdit, discardTweaks, pu
 import { listChallenges, discardChallenge, untrialChallenge, linkOf } from '@/lib/devchal';
 import { adminPost } from '@/lib/account';
 
-const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);   // «اسأل البطة» is on the test site only (App.jsx)
+const SHOW_DUCK = true;   // published 2027-01-01 (App.jsx); on the real site these tools are the admin's alone
 
 /* «لوحة المطورين» (owner, 2026-12-13: «اللوحة خليها تبين بالقائمة ولما تنفتح تنفتح صفحة جديدة، وخلي الزر اللي تحت مكانه»).
    The same tools as the dock (components/DevLayer.jsx), on a page of their own at /dev, opened from the side menu:

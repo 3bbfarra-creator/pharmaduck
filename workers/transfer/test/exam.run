@@ -1,5 +1,1 @@
-test/fixed100.mjs whyten2 1 2 ./jan1d.json
-test/fixed100.mjs whyten2 3 4 ./jan1d.json
-test/fixed100.mjs whyten2 5 6 ./jan1d.json
-test/fixed100.mjs whyten2 7 8 ./jan1d.json
-test/fixed100.mjs whyten2 9 10 ./jan1d.json
+test/opened.mjs

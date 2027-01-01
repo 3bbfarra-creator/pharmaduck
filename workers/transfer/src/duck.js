@@ -28,7 +28,7 @@ import { besides, searchIndex, withNear } from './duckLib.js';
 import { metered, startReads, saveReads, roomFor, outOfReads, readsNow, capReads } from './duckReads.js';
 import { readyList, readyFor, readyDrop, readyKeep, nightStep } from './duckReady.js';
 import { accountOf } from './account.js';
-import { withUse, saveUse, take, out as outOf, mayUse, openTo, usage } from './duckUse.js';
+import { withUse, saveUse, take, out as outOf, mayUse, openTo, setting, usage } from './duckUse.js';
 import { FREE_DAY, cfLow, cfOut, neurons, saveNeurons, startNeurons } from './duckNeurons.js';
 import { vercelCredits, vercelWrite, vgModel, vgSpent, vg, writeOpen } from './duckVercel.js';
 import { similar, simAdd, simDrop, simFill, termsOf } from './duckSame.js';
@@ -1833,7 +1833,8 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (!to || (to === 'some' && !n)) return [400, { error: 'bad' }];
       await openTo(env, to, n);
     }
-    return [200, { open: await mayUse(env, body && body.token, now) }];
+    const s = await setting(env);
+    return [200, { open: await mayUse(env, body && body.token, now), to: s.to, n: s.n }];   // `to`: the egg on the home page shows him only when he is open to students
   }
   if (GATED.test(path) && !(await mayUse(env, body && body.token, now))) return [403, { error: 'closed' }];
   // no share for a guest (owner, 2026-12-29): nothing of the site's is used for him, the router and the kept answers too. His own key still opens it

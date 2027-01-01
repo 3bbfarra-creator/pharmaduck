@@ -10,7 +10,7 @@ import { flyFrom, loadQuack, noIcon } from '@/lib/quackFly';
 /* «اسأل البطة» (2026-12-20): the floating button. It opens the chat page /ask-duck (pages/DuckChatPage.jsx) and tells it
    which page it came from, so the search leans to that challenge and «رجوع» goes back there.
    The jump from it to his screen is components/QuackStage.jsx; the pages without it: noIcon() in lib/quackFly.js.
-   Only on the test site and in local dev for now (App.jsx SHOW_DUCK). */
+   Who sees it: the owner's switch on /dev/quack (lib/duck.js duckOpen). */
 
 export default function DuckAsk() {
   const { t } = useLanguage();
@@ -19,7 +19,12 @@ export default function DuckAsk() {
   const acct = useAccount();
   // the owner's switch on /dev: developers, the first accounts, or everyone
   const [open, setOpen] = useState(false), who = (acct && acct.token) || '';
-  useEffect(() => { duckOpen().then(setOpen).catch(() => {}); }, [who]);
+  useEffect(() => {
+    const ask = () => { if (!document.hidden) duckOpen().then(setOpen).catch(() => {}); };
+    ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => document.removeEventListener('visibilitychange', ask);
+  }, [who, loc.pathname]);
   // his page's code comes while the browser is idle, so it is here at the press
   useEffect(() => {
     if (!open) return undefined;

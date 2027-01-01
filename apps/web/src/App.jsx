@@ -940,8 +940,9 @@ const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* «دواء اليوم» (/daily-drug). The game «دواء اليوم» is called «خمّن الدواء» wherever this is on. */
 const SHOW_DAILY_DRUG = true;   // نشر 2026-12-27 (طلب صاحب الموقع)
 const SHOW_ECG = true;   // مختبر تخطيط القلب: نشر 2026-12-24 (طلب صاحب الموقع)
-// «اسأل البطة» (2026-12-20): only on the test site and in local dev while it is tried out
-const SHOW_DUCK = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+// «اسأل البطة» (2026-12-20). On the site since 2027-01-01 (owner: «انشر كواك يبين بس للمطورين والادمن»); who sees him is the switch on /dev/quack
+// (lib/duck.js duckOpen): while it is off, his button, his page and the egg's door are not there for anyone but the admin and the developers
+const SHOW_DUCK = true;
 const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to hold
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
