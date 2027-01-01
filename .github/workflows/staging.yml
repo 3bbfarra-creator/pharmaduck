@@ -94,7 +94,7 @@ jobs:
           [ -n "$id" ] || { echo "::error::Could not find or create the D1 database pharmaduck-test"; exit 1; }
           sed -e 's/^name = "pharmaduck-transfer"/name = "pharmaduck-transfer-test"/' \
               -e 's/database_name = "pharmaduck-transfer"/database_name = "pharmaduck-test"/' \
-              -e "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml > wrangler.test.toml
+              -e "s/^database_id = .*/database_id = \"$id\"/" -e 's|^crons = .*|crons = ["* 0-6 * * *"]|' wrangler.toml > wrangler.test.toml
           # run beside D1 (ENAM), not beside the student: from Palestine the worker was in Marseille, and each of the 11 or so reads before an answer crossed the ocean (2026-12-26)
           printf '\n[placement]\nregion = "aws:us-east-1"\n' >> wrangler.test.toml
           $W d1 execute pharmaduck-test --remote --file=schema.sql -c wrangler.test.toml
@@ -106,10 +106,10 @@ jobs:
           site="https://pharmaduck-test.$sub"
           origins="$site,https://test.pharmaduck.com"; [ -n "$PAGES_SUB" ] && origins="$origins,https://$PAGES_SUB"
           # the cron of wrangler.toml, every minute: on again since 2026-12-26 (owner accepted the medical fixes)
-          # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Once Quack is published: "* 0-6 * * *" (2:00 to 9:00 in Palestine)
-          # DUCK_OPEN, DUCK_DEV_SHARE: open and unlimited while only the test site has Quack. Once it is published: DUCK_DEV_SHARE 0.2 and DUCK_SHARE 0.2, since both sites use the same keys
+          # DUCK_NIGHT: the cron above only prepares Quack's answers (src/duckReady.js); no tips are sent. Since 2027-01-01 at night only, 2:00 to 9:00 in Palestine
+          # DUCK_DEV_SHARE and DUCK_SHARE 0.2 since 2027-01-01, when Quack was published: both sites use the same keys
           # DUCK_VERCEL off: nothing of Vercel's $5 before Quack is published for everyone (owner, 2026-12-28)
-          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:1" --var "DUCK_VERCEL:off"
+          $W deploy -c wrangler.test.toml --var "ALLOWED_ORIGINS:$origins" --var "DUCK_NIGHT:https://test.pharmaduck.com" --var "DUCK_OPEN:all" --var "DUCK_TOOLS:dev" --var "DUCK_DEV_SHARE:0.2" --var "DUCK_SHARE:0.2" --var "DUCK_VERCEL:off"
           if [ -n "$RESEND_API_KEY" ]; then printf %s "$RESEND_API_KEY" | $W secret put RESEND_API_KEY -c wrangler.test.toml; fi
           if [ -n "$VAPID_PRIVATE_KEY" ]; then printf %s "$VAPID_PRIVATE_KEY" | $W secret put VAPID_PRIVATE_KEY -c wrangler.test.toml; fi
           if [ -n "$PUSH_ADMIN_TOKEN" ]; then printf %s "$PUSH_ADMIN_TOKEN" | $W secret put PUSH_ADMIN_TOKEN -c wrangler.test.toml; fi

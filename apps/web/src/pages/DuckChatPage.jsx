@@ -32,6 +32,7 @@ import { useBackClose } from '@/lib/backClose';
 import { flyIcon, scroller, whenLanded } from '@/lib/quackFly';
 import { useOnline, useInstall, promptInstall } from '@/lib/utils';
 import DuckKey from '@/components/DuckKey.jsx';
+import DuckPatient from '@/components/DuckPatient';
 import DuckMeter from '@/components/DuckMeter.jsx';
 import DuckConvert from '@/components/DuckConvert.jsx';
 import DuckReview from '@/components/DuckReview.jsx';
@@ -66,6 +67,10 @@ const turns = (m) => {
    of them holds the memory (`mem`), so it is saved with the chat. The last two turns, and any not folded yet, go as they are. */
 const FOLD = 5;
 const recent = (out) => out.slice(-Math.min(4, Math.max(2, out.filter((x) => !x.mm).length)));
+// the patient's card as the last message left it: null, the chat never had one; 0, emptied by hand (components/DuckPatient.jsx)
+const himOf = (m) => { const x = m.filter((y) => y.card !== undefined).pop(); return x ? { card: x.card, facts: x.facts || [] } : { card: null, facts: [] }; };
+const withCard = (r) => (r && r.card !== undefined ? { card: r.card || 0, facts: r.facts || [] } : {});
+const OF_HIM = new Set(['', 'talk', 'web', 'ddi', 'calc', 'calcx']);   // the questions that may be about a patient
 const memOf = (m) => { const x = m.filter((y) => y.mem).pop(); return x ? x.mem : ''; };
 // the same for the router, with the cards too: after a summary of beta blockers, «اعملي عليه كويز» is about them
 const turnsR = (m) => allTurns(m, 1500).slice(-2);
@@ -366,16 +371,16 @@ export default function DuckChatPage() {
     setStage('');
     try {
       const r = await askDuck(text, from.split('?')[0], (opt.ids || opt.doc || opt.img || opt.seen) && !opt.more ? [] : opt.mode === 'talk' ? recent(allTurns(base, 4000)) : turns(base),
-        { live: (x) => { drafted = !!x; setDraft(x); }, stage: setStage, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report', 'brief'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
+        { live: (x) => { drafted = !!x; setDraft(x); }, stage: setStage, fresh: opt.fresh, tap: opt.tap, how: ['calcx', 'teach', 'quiz', 'again', 'report', 'brief'].includes(opt.mode) ? '' : howRef.current, mem: !opt.mode || opt.mode === 'talk' || TEXT.has(opt.mode) ? memOf(base) : '', card: OF_HIM.has(opt.mode || '') && !opt.ids && !opt.doc && !opt.img && !opt.seen && !opt.page ? (opt.card !== undefined ? opt.card : himOf(base).card) : undefined, parts: opt.parts, page: opt.page, hard: opt.hard, study: opt.study, check: opt.check, mean: opt.mean, ids: opt.ids, mode: opt.mode, find: opt.find, lang: opt.plang, form: opt.file && opt.file.form, size: opt.size, img: opt.img, seen: opt.seen, doc: opt.doc, docName: opt.docName, docCut: opt.docCut });
       // «احسبلي»: the values come back as JSON and the site computes (lib/duckCalc.js); no formula fits → a written answer
       if (opt.mode === 'calcx') {
         const c = parseCalc(r.a), dose = !!c && !c.none && noRate(c, text);
-        if (c && !c.none && !dose && !madeUp(c, text) && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left }]); setBusy(false); return; }
+        if (c && !c.none && !dose && !madeUp(c, text) && (!opt.said || usesNew(c, opt.said))) { setMsgs((m) => [...m, { calc: c, q: text, by: r.by, left: r.left, ...withCard(r) }]); setBusy(false); return; }
         // no number in the message: it was a plain question, answered as one
         const md = !dose && /[0-9٠-٩]/.test(text) ? { mode: 'calc', calcNone: 1 } : {};
-        const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current });
-        reply = { a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
-      } else reply = { a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.structures ? { structures: r.structures, ...(r.chem ? { chem: 1 } : {}) } : {}), ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...read, ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.pv && r.pv.best && twIsDev() ? { via: r.pv.best } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
+        const r2 = await askDuck(text, from.split('?')[0], md.mode ? [] : turns(base), { mode: md.mode, mean: opt.mean, mem: memOf(base), how: howRef.current, card: opt.card !== undefined ? opt.card : himOf(base).card });
+        reply = { ...withCard(r2), a: r2.a, by: r2.by, src: r2.src || [], left: r2.left, chk: r2.chk, ...md };
+      } else reply = { ...withCard(r), a: r.a, by: r.by, src: r.src || [], left: r.left, ...(r.structures ? { structures: r.structures, ...(r.chem ? { chem: 1 } : {}) } : {}), ...(r.chk ? { chk: r.chk } : {}), ...(opt.seen && r.chk ? { seen: opt.seen } : {}), ...(opt.seen || opt.doc || opt.img ? { own: 1 } : {}), ...(r.weak && !myKey() ? { weak: 1 } : {}), ...(keyOut(r) ? { keyOut: 1 } : {}), ...(r.ms && twIsDev() ? { ms: { ...read, ...(opt.waited ? { see: opt.waited } : {}), ...r.ms } } : {}), ...(r.pv && r.pv.best && twIsDev() ? { via: r.pv.best } : {}), ...(near.length ? { near } : {}), ...(r.ask ? { ask: { ...r.ask, again: opt.mode === 'again' ? 1 : 0 } } : {}), ...(['talk', 'brief'].includes(opt.mode) ? { talk: 1 } : {}), ...(opt.cmp ? { cmp: opt.cmp } : {}), ...(opt.step ? { step: opt.step } : {}), ...(TEXT.has(opt.mode) || opt.mode === 'web' ? { mode: opt.mode } : {}), ...(opt.look ? { look: opt.look, des: opt.des || '', info: opt.info || {} } : {}), ...(opt.file && !r.none ? { file: { ...opt.file, ...(r.size ? { got: r.size } : {}), ...(r.refs ? { refs: r.refs, tell: r.tell || [] } : {}) } } : {}) };
       // an answer with nothing in it is never shown as one (owner, 2026-12-22)
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
@@ -630,7 +635,7 @@ export default function DuckChatPage() {
       const cards = cardsOf(msgs);
       // the keyword rules only hint: where they see a tool and the small model a question, the better model decides
       const hint = hintOf(typed);
-      const t0 = Date.now(), r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
+      const t0 = Date.now(), r = await routeMsg(typed, turnsR(msgs), cards, { how: howRef.current, hint, mem: memOf(msgs), card: had ? undefined : himOf(msgs).card, att: had ? { n: had.n, k: had.k, head: textOf(had.a).slice(0, 300), hits } : undefined });
       setBusy(false);
       nearRef.current = (r && r.near) || [];
       // which provider read it (owner, 2026-12-26): Cloudflare, Vercel when Cloudflare's day is over, Gemma, or the keyword rules
@@ -638,15 +643,17 @@ export default function DuckChatPage() {
       readRef.current = { [r && r.own ? 'route(key)' : !r ? 'route(كلمات)' : by ? `route(${by})` : 'route']: Date.now() - t0 };
       setTimeout(() => { readRef.current = null; }, 1000);   // a tool or a tap later on is not this message
       // asked before, in these words or others: its answer, with no model
-      if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { a: s.a, by: s.by, src: s.src || [], ...(s.structures ? { structures: s.structures, ...(s.chem ? { chem: 1 } : {}) } : {}), ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
+      if (r && r.same) { const s = r.same; setMsgs((m) => [...m, { ...withCard(r), a: s.a, by: s.by, src: s.src || [], ...(s.structures ? { structures: s.structures, ...(s.chem ? { chem: 1 } : {}) } : {}), ...(s.chk ? { chk: s.chk } : {}), ...(s.q ? { same: s.q } : {}) }]); return; }
       if (r && r.how) {
         howRef.current = r.how === 'normal' ? '' : r.how;
         const h = howRef.current;
         setMsgs((m) => { const k = m.length - 1; return m.map((x, j) => (j === k ? { ...x, how: h } : x)); });
       }
       // nothing to answer yet: the duck's own reply to this message, free (owner, 2026-12-22)
-      if (r && r.say) { setMsgs((m) => [...m, { a: r.say, by: 'duck', src: [], quick: r.quick || [] }]); return; }
-      if (r && r.ask) { setMsgs((m) => [...m, { clar: { ask: r.ask, opts: r.opts, text } }]); return; }
+      if (r && r.say) { setMsgs((m) => [...m, { ...withCard(r), a: r.say, by: 'duck', src: [], quick: r.quick || [] }]); return; }
+      if (r && r.ask) { setMsgs((m) => [...m, { ...withCard(r), clar: { ask: r.ask, opts: r.opts, text } }]); return; }
+      // «16 كيلو», the reply to «كم وزنه؟»: the question that waited for it is asked now
+      if (r && r.wq) { await ask(r.wq, msgs, { ...wants({}, r.wq), study: 1, card: r.card || 0 }); return; }
       // a plain «answer» goes through the keyword rules, which answer it unless they are sure of a tool or a chapter;
       // «كيف أكتب بحث؟» (a report with no subject) is theirs too
       const s1 = r && r.steps && r.steps.length === 1 ? r.steps[0] : null;
@@ -919,6 +926,7 @@ export default function DuckChatPage() {
   const isText = (m) => m.a && !m.err && !m.file;
   const lastA = msgs.reduce((at2, m, i) => (isText(m) ? i : at2), -1);
   const moodOf = (m, i) => (m.chk && (m.chk.no || ['none', 'out', 'mineOut'].includes(m.chk.v)) ? 'unsure' : i >= seenN ? 'found' : 'idle');
+  const him = himOf(msgs);   // the patient the chat is on
   const cant = busy || !!(att && att.wait) || ((q.trim().length < least || (cmdNow && cmdNow.cmd.need && !cmdNow.rest && !menu.length)) && !(att && att.k));
 
   return (
@@ -1251,7 +1259,7 @@ export default function DuckChatPage() {
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top and one row under it: «+» to attach, the text, send (the owner's drawing, 2026-12-22) */}
       {/* folded far from the chat's end: the form keeps its full height, also while the box opens again, so nothing in the chat moves */}
-      <Bar n={msgs.length} busy={busy} draft={draft} live={!!(msgs.length && msgs[msgs.length - 1].lv)} idle={!q && !att} strip={strip} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
+      <Bar n={msgs.length} busy={busy} draft={draft} live={!!(msgs.length && msgs[msgs.length - 1].lv)} idle={!q && !att} strip={strip || him.facts.length > 0} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
         {/* under an open list or the folded box it keeps its place unseen, so nothing in the chat moves */}
         {strip && (
           <div className={'pd-dkc-nudge' + (mini || menu.length || offers.length || (cmdNow && !cmdNow.rest) ? ' off' : '')}>
@@ -1259,6 +1267,7 @@ export default function DuckChatPage() {
             <button type="button" className="x" onClick={closeStrip} aria-label={t('duck.link.close')}><X size={18} aria-hidden="true" /></button>
           </div>
         )}
+        {him.facts.length > 0 && <DuckPatient card={him.card} facts={him.facts} en={en} busy={busy} off={!!(mini || menu.length || offers.length || (cmdNow && !cmdNow.rest))} onCard={(c, f) => setMsgs((m) => m.map((x, k) => (k === m.length - 1 ? { ...x, card: c, facts: f } : x)))} />}
         <div ref={card} className={'pd-dkc-box' + (busy ? ' busy' : '') + (focus ? ' focus' : '')} onClick={(e) => { if (e.target === e.currentTarget && box.current) box.current.focus(); }}>
           {msgs.length > 0 && !menu.length && !offers.length && !(cmdNow && !cmdNow.rest) && <span className="pd-dkc-peek" aria-hidden="true"><QuackDuck mood="still" size={60} /></span>}
           {menu.length > 0 && (

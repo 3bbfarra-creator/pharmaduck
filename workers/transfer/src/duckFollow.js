@@ -9,6 +9,7 @@ import { latin } from './duckArab.js';
 import { weightOf } from './duckWeight.js';
 import { urgent } from './duckTold.js';
 import { optionsOf } from './duckParts.js';
+import { aboutOf, tells } from './duckCard.js';
 import { digits } from './duckTrust.js';
 
 export const named = (s) => latin(s, (w) => found(w).length > 0);
@@ -124,14 +125,15 @@ function still(q, hist) {
   return '';
 }
 
-export function whole(q0, hist = [], mean = '') {
-  const q = String(q0 || '').trim(), it = its(q, hist);
-  if (it) return it.about ? it : { ...it, about: patientOf(q, hist) };
+// card: the patient's card (duckCard.js), which the page keeps; with it nothing is guessed from the turns before. undefined: an older page, or a test
+export function whole(q0, hist = [], mean = '', card = undefined) {
+  const q = String(q0 || '').trim(), it = its(q, hist), patient = (x) => (card === undefined ? patientOf(x, hist) : aboutOf(card, x));
+  if (it) return it.about ? it : { ...it, about: patient(q) };
   const sick = still(q, hist);
   if (sick) return { q: sick, about: '' };
   // «وTMP-SMX؟»: a drug's name alone
   const only = drugsIn(q).length === 1 && q.split(/\s+/).length <= 3 && !GIVE.test(ar(q)) && !DOSE.test(ar(q)) && /^\s*(?:طيب\s+|طب\s+)?(?:و|and |what about |how about )/iu.test(q) && /[؟?]\s*$/.test(q);
-  const his = onDrug(q) || only || goesOn(q) ? patientOf(q, hist) : '';
+  const his = onDrug(q) || only || goesOn(q) || (card && tells(q)) ? patient(q) : '';
   if (only && his) return { q: isAr(q) ? `بنفع نعطي ${drugsIn(q)[0]}؟` : `Can ${drugsIn(q)[0]} be given?`, about: his };
   if (his && !leans(q)) return { q, about: his };
   if (!leans(q)) return { q };
@@ -145,7 +147,7 @@ export function whole(q0, hist = [], mean = '') {
   }
   for (let k = hist.length - 1; k >= 0 && !last; k--) { const h = named(hist[k].q); if (isSpecial(h)) last = h; else if (!leans(h)) break; }
   // told of one patient, then «شو الجرعة؟»: still of him
-  const about = his || (!own && last ? last : '');
+  const about = his || (card === undefined && !own && last ? last : '');
   if (ds.length !== 1) {
     // «شو علاج التهاب البول؟» ← «طيب والحامل؟»: the same question, for her
     const w = named((hist.at(-1) || { q: '' }).q).replace(/[\s؟?!.]+$/, '');

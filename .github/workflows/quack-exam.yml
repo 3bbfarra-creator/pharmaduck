@@ -25,7 +25,7 @@ jobs:
       # the chat page for test/fixed100.mjs
       - id: page
         run: |
-          grep -q 'fixed100\|opened' workers/transfer/test/exam.run && echo "on=1" >> "$GITHUB_OUTPUT" || true
+          grep -q 'fixed100\|opened\|card-page' workers/transfer/test/exam.run && echo "on=1" >> "$GITHUB_OUTPUT" || true
       - if: steps.page.outputs.on
         uses: oven-sh/setup-bun@v2
       - if: steps.page.outputs.on
