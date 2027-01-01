@@ -1,1 +1,2 @@
-test/live-use.mjs
+test/fixed100.mjs whypair 1 1 ./jan1g.json
+test/fixed100.mjs whypair 2 2 ./jan1g.json
