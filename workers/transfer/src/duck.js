@@ -58,7 +58,7 @@ import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
-import { since, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
+import { since, tells, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
 import { gate as lastGate } from './duckGate.js';
 import { again, askEn, named as plainNames, sureOf, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
@@ -1932,7 +1932,9 @@ async function duckOf(path, body, env, now, ip, origin) {
     }
     const near = ofHim ? { l: [] } : await asked(env, origin, body);
     if (near.r) return [200, { same: withMols(near.r, body, wantsHints(String(body.how || ''))) }];
-    const r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
+    let r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
+    // «شاب عمره 20 معه حب شباب، بشو بنبدأ؟» got «هلا بيك، ما بتسألوش؟» from the small model (live, 2027-01-01): a patient with a question is never small talk
+    if (r[0] === 200 && r[1].say && !(r[1].quick || []).length && !body.file && tells(String(body.q || '')) && /[؟?]|(?<!\p{L})(?:شو|ايش|بشو|كيف|بنفع|قديش|ما هو|what|which|how|can)(?!\p{L})/iu.test(String(body.q || ''))) r = [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }];
     const pg = body.file ? [] : pageOf(body.q).items, st = r[1].steps && r[1].steps[0];
     // «ارسملي propranolol»: its structure, not a flowchart
     if (st && st.do === 'calc' && doseAsked(String(body.q || '')) && toldDose(String(body.q), adopted(String(body.q)))) Object.assign(st, { do: 'answer', study: 1 });   // duckTold.js has it, with the sum

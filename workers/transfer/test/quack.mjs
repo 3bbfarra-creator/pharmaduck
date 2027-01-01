@@ -3969,6 +3969,12 @@ await item(324, 'the page with no card (pharmaduck.com until it is done): the se
     quiet: [gate.r, kid, free.r, none.r].every((r) => r.card === undefined && r.facts === undefined) && !/وزن/.test(kid.say || '') || JSON.stringify(kid), study: !/المريض: |about/.test(study.r.a) && study.r.status === 200, none: none.r.status === 200 });
 });
 
+await item(325, 'a patient with a question is never answered with small talk: «شاب عمره 20 معه حب شباب، بشو بنبدأ؟» got «هلا بيك، ما بتسألوش؟» (live, 2027-01-01)', async () => {
+  const go = (q, out) => ask({ path: '/duck/route', q, qs: [], h: [] }, { smart: JSON.stringify(out), small: JSON.stringify(out), route: JSON.stringify(out) }), idle = { say: 'هلا بيك، ما بتسألوش؟' };
+  const a = await go('شاب عمره 20 معه حب شباب، بشو بنبدأ؟', idle), b = await go('مرحبا كيفك', idle), c = await go('مريض عمره 50 معه ضغط، شو بنعطيه؟', { say: 'أي نوع؟', quick: ['أول', 'تاني'] });
+  return strict({ patient: (!a.say && a.steps[0].do === 'answer') || JSON.stringify(a), hello: !!b.say || JSON.stringify(b), choice: !!c.say || JSON.stringify(c) });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
