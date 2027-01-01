@@ -13,25 +13,30 @@ import { digits } from './duckTrust.js';
 import { weightOf } from './duckWeight.js';
 import { optionsOf } from './duckParts.js';
 
-const PERSON = /(?<!\p{L})و?(?:مريض|مريضه|واحد|وحده|رجل|رجال|زلمه|شب|صبيه|بنت|ست|ختيار\S*|عجوز|حامل|مرضع|طفل|طفله|رضيع|رضيعه|مولود|سيده|عامل|عامله|طالب|طالبه|امي|ابوي|ابني|بنتي|اخوي|اختي|جدي|ستي|سيدي|زوجي|جوزي|مرتي|زوجتي|جاري|جارتي|خالتي|عمتي|عمي|خالي|صاحبي|صاحبتي)(?!\p{L})|\b(?:an?|my|the|this)\s+(?:[\w-]+\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby|mother|father|son|daughter|wife|husband)\b|(?<![a-z])(?:male|female)(?![a-z])|\b\d{1,3}\s*-?\s*(?:y\/?o|yo|years?[- ]old|yrs?[- ]old|months?[- ]old)\b/iu;
+const PERSON = /(?<!\p{L})و?(?:مريض|مريضه|شاب|شابه|زبون|زبونه|مراهق|مراهقه|امراه|شخص|كهل|مسن|مسنه|واحد|وحده|رجل|رجال|زلمه|شب|صبيه|بنت|ست|ختيار\S*|عجوز|حامل|مرضع|طفل|طفله|رضيع|رضيعه|مولود|سيده|عامل|عامله|طالب|طالبه|امي|ابوي|ابني|بنتي|اخوي|اختي|جدي|ستي|سيدي|زوجي|جوزي|مرتي|زوجتي|جاري|جارتي|خالتي|عمتي|عمي|خالي|صاحبي|صاحبتي|صديقي|صديقتي)(?!\p{L})|\b(?:an?|my|the|this)\s+(?:[\w-]+\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby|mother|father|son|daughter|wife|husband)\b|(?<![a-z])(?:male|female)(?![a-z])|\b\d{1,3}\s*-?\s*(?:y\/?o|yo|years?[- ]old|yrs?[- ]old|months?[- ]old)\b/iu;
 /* One case after another (owner, 2027-01-01: «لو الطالب بيحل اسئلة مرضى ورا بعض شو بصير»): a wrong allergy kept and a real one lost both harm, so the
    rules here are for both ways (item 320). NEXT: he says it is another one. NOUN: a person not met yet. DEF: the one in hand. */
 const ORD = '(?:ال)?(?:[تث]اني|[تث]انيه|[تث]ال[تث]|[تث]ال[تث]ه|رابع|رابعه|خامس|خامسه|سادس|سادسه|سابع|سابعه|[تث]امن|[تث]امنه|تاسع|تاسعه|عاشر|عاشره|اخر|اخري|جديد|جديده|تالي|تاليه|غيره|غيرها|\\d{1,2})';
 const NEXT = new RegExp(`(?<!\\p{L})و?(?:ال|لل|ل)?(?:مريض|مريضه|حاله|سؤال|كيس|case)\\s*(?:رقم|number|no\\.?|#)?\\s*${ORD}(?![\\p{L}\\d])(?!\\s*(?:سن|شهر|اسبوع|يوم|year|kg|كيلو))|\\b(?:another|next|new|second|third|fourth|fifth|different|other)\\s+(?:patient|case|question|one)\\b|\\b(?:patient|case|question|q)\\s*(?:no\\.?|number|#)?\\s*\\d{1,2}(?!\\s*(?:year|y\\/o|kg|month|week))\\b|^\\s*(?:q|س)?\\s*\\d{1,2}\\s*[).:\\-/]\\s`, 'iu');
 const SAME = /نفس (?:ال)?(?:مريض|حاله|مريضه|شخص)|same (?:patient|case|man|woman)|صار(?:ت)? عمر/i, COND = /(?<!\p{L})(?:و|ف)?(?:لو|اذا|طلع\S*|فرضا|افترض\S*)(?!\p{L})|\b(?:if|suppose|what if|turns out)\b/iu;
 const FIX = /^\s*(?:لا|لاء|عفوا|sorry|no|actually)(?![\p{L}])(?!\s+يعاني)|(?<!\p{L})(?:قصدي|غلطت|بالاصح|اقصد|تصحيح|مش \d)(?!\p{L})|\b(?:i mean|correction|not \d)\b/iu;
-const NOUN = /(?<!\p{L})(?:و|ل)?(?:مريض|مريضه|رجل|رجال|زلمه|شب|صبيه|بنت|ست|طفل|طفله|رضيع|رضيعه|مولود|سيده|عامل|عامله)(?!\p{L})|\b(?:an?)\s+(?:[\w-]+\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\b|(?<![a-z])(?:male|female)(?![a-z])|\b\d{1,3}\s*-?\s*(?:y\/?o|yo|years?[- ]old|yrs?[- ]old|months?[- ]old)\b/iu;
+const NOUN = /^(?:[^\p{L}]*(?:طيب|طب|هلا|هسا|بس|في|فيه|عندي|عنا|اجاني|اجا|اجت|عن|و|لو)\s+)*[^\p{L}]*و?(?:واحد|وحده)\s+(?=(?:معه|معها|عنده|عندها|عمر|وزن|ب[يت]|اخ[دذ]|صار|كان|مصاب|حامل))|(?<!\p{L})(?:و|ل)?(?:مريض|مريضه|رجل|رجال|زلمه|شب|شاب|شابه|زبون|زبونه|ولد|عجوز|ختيار|ختياره|مراهق|مراهقه|امراه|شخص|سيد|حاله|كهل|مسن|مسنه|صبيه|بنت|ست|طفل|طفله|رضيع|رضيعه|مولود|سيده|عامل|عامله)(?!\p{L})|\b(?:an?)\s+(?:[\w-]+\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\b|(?<![a-z])(?:male|female)(?![a-z])|\b\d{1,3}\s*-?\s*(?:y\/?o|yo|years?[- ]old|yrs?[- ]old|months?[- ]old)\b/iu;
 const HE = /(?<!\p{L})و?(?:هو|هي)\s+(?:مريض|مريضه|حامل|رجل|طفل|بنت|ست)|\b(?:he|she)(?:'s| is)\b|(?<!و)(?<!\p{L})(?:كمان|برضو|ايضا|also)(?!\p{L})/iu, DEF = /(?<!\p{L})(?:و|ل|ب)?(?:ال|لل|هال|هاي ال|هاد ال)(?:مريض|مريضه|طفل|طفله|رجل|ست|بنت|شب|رضيع|حامل)(?!\p{L})|\b(?:the|this|that)\s+(?:[\w-]+\s+){0,2}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\b|\b(?:he|she|his|her)\b/iu;
 // a whole case told at once, «رجل عمره 66 معه ضغط ونقرس وصار عنده…» (the three talks, 2027-01-01: he was taken for the pregnant woman before him): a person not met
 // yet with his age, whatever «he», «the patient» or «also» comes after it
 const fresh = (s, f) => { const m = NOUN.exec(s); return !!m && f.age != null && !HE.test(s.slice(0, m.index + m[0].length + 1)) && !DEF.test(s.slice(0, m.index + m[0].length)); };
+// the family, and «my father»: another one than the last, unless the card's story already speaks of him
+const KIN = /(?<!\p{L})و?(?:امي|ابوي|ابني|بنتي|اخوي|اختي|جدي|ستي|سيدي|زوجي|جوزي|مرتي|زوجتي|جاري|جارتي|خالتي|عمتي|عمي|خالي|صاحبي|صاحبتي|صديقي|صديقتي)(?!\p{L})|\bmy\s+(?:father|mother|dad|mom|son|daughter|wife|husband|brother|sister|friend|uncle|aunt|grandfather|grandmother|neighbou?r)\b/iu;
+// «كم مريض بيصير معه هيك؟», «عطيني مثال مريض»: nobody. «34F», «Mrs K, 48,» : somebody
+const bareQ = (q) => String(q || '').replace(/(?<!\p{L})(?:كم|مثال|مثل|[أاإ]ي|ل?كل|ل[أا]ي)\s+(?:مريض|حال[ةه]|شخص|واحد)\p{L}*/gu, ' ').replace(/(\p{L}{3,})\s+(?:واحد|وحد[ةه])(?!\p{L})/gu, (m, w) => (/^(?:طيب|هلأ|هلا|هسا|عندي|عنا|[اإ]جاني|[اإ]جا|[اإ]جت|شفت|بالنسبة)$/u.test(w) ? m : w)).replace(/\b(\d{2})\s?-?\s?([MF])\b/g, (_, n, x) => `${n}-year-old ${x === 'F' ? 'female' : 'male'}`)
+  .replace(/\b(Mr|Mrs|Ms|Miss)\.?\s+[A-Z]\w*\.?,?\s+(?:is\s+)?(?:an?\s+)?(\d{1,3})(?=[\s,.-])(?!\s*-?\s*year)/g, (_, t, n) => `a ${n}-year-old ${t === 'Mr' ? 'male' : 'female'}`).replace(/^\s*patient\s*:/i, 'a patient:');
 const SEX = (s) => (/(?<!\p{L})و?(?:ال|لل)?(?:مريضه|بنت|ست|صبيه|سيده|حامل|مرضع|امراه|طفله|رضيعه|عامله|امي|ستي|مرتي|زوجتي|اختي|بنتي)(?!\p{L})|عمرها|\b(?:female|woman|lady|girl|she|her)\b/iu.test(s) ? 'f' : /(?<!\p{L})و?(?:ال)?(?:رجل|زلمه|شب|ولد|ابوي|سيدي|جدي|جوزي|زوجي|اخوي|ابني)(?!\p{L})|عمره(?!ا)|\b(?:male|man|gentleman|boy|he|his)\b/iu.test(s) ? 'm' : '');
 const LEAD = /^\s*(?:طيب|طب|و|اذا|لو|بس|يعني|what if|and|but|if|so)(?!\p{L})|^\s*و(?=\p{L})/iu;
 // a study question says «حامل» too: «شو المضادات الآمنة للحامل؟», «ليش ممنوع للأطفال؟». That is no patient to keep
 const GENERAL = /(?<!\p{L})(?:لل?(?:حامل|حوامل|اطفال|مرضع|مرضعات|طفل)|عند (?:ال)?(?:حوامل|اطفال|حامل|مرضي)|مرضي|بالحمل|بالرضاعه|الحوامل|الاطفال|المرضي)(?!\p{L})|\b(?:in|during|for)\s+(?:pregnancy|breastfeeding|children|pregnant women|patients)\b/iu;
 const STUDY = /(?<!\p{L})(?:اشرح\S*|شرح|اليه|تصنيف\S*|تعريف|عرف\S*|شو يعني|شو هو|شو هي|الفرق|قارن\S*|لخص\S*|ملخص|كويز|شابتر|محاضره|سلايد\S*|جدول|بطاقات|برزنتيشن)(?!\p{L})|^\s*\/|\b(?:explain|mechanism|define|definition|difference|compare|summar\w+|quiz|chapter|lecture|slides?|flashcards?)\b/iu;
 const TAKES = /(?<!\p{L})(?:و)?(?:[بي]*[بي]?[يت]?ب?[يت]اخ[دذ]|ماشي\S* علي|بيستعمل|بتستعمل|بيستخدم|بتستخدم|علي)(?!\p{L})|\b(?:takes|taking|is on|on|uses|using|prescribed)\b/giu;
-const ASKED = /(?<!\p{L})(?:ب?[يت]?نفع|بقدر|[بيت]*قدر|ممكن|بصير|شو|ايش|قديش|كم|جرع\S*|[بن]*عطي\S*|بدل\S*|بديل\S*)(?!\p{L})|\b(?:can|may|should|dose|which|what|give)\b/giu;
+const ASKED = /(?<!\p{L})(?:ب?[يت]?نفع|بقدر|[بيت]*قدر|ممكن|بصير|شو|ايش|قديش|كم|جرع\S*|[بن]*عطي\S*|بدل\S*|بديل\S*)(?!\p{L})|\b(?:can|may|should|dose|which|what|give|is(?!\s+(?:on|taking|using)))\b/giu;
 
 // what he has, said by name: [key, what says it, Arabic, English]
 export const HAS = [
@@ -57,7 +62,7 @@ const noName = (s) => String(s).replace(/(?<!\p{L})(?:و?[إا]?سم(?:ه|ها|�
 
 // the facts of one message
 export function facts(q0) {
-  const q = digits(String(q0 || '')), s = ar(q), g = groupsOf(q), c = {};
+  const q = digits(bareQ(q0)), s = ar(q), g = groupsOf(q), c = {};
   if (g.includes('preg') && !/(?:مش|مو|ما (?:هي|طلعت)|طلعت مش) حامل|not pregnant/i.test(s)) {
     c.preg = 1;
     const w = s.match(/(?:اسبوع|weeks?)\s*(?:ال)?\s*(\d{1,2})|(\d{1,2})\s*(?:th|st|nd|rd)?\s*(?:-\s*)?(?:اسبوع|اسابيع|weeks?)/i), m = s.match(/(?:شهر\S*)\s*(?:ال)?(\d)|(\d)\s*(?:شهور|اشهر|شهر|months?)/i), n = s.match(new RegExp(`شهر\\S*\\s*(?:ال)?(${Object.keys(MONTH).join('|')})`));
@@ -80,6 +85,8 @@ export function facts(q0) {
   // the drugs he takes, not the one asked about: the last verb before its name says which
   const ds = found(s).filter((d) => !d.cls && !(al.any && isAllergen(al, d))), last = (t, re) => Math.max(-1, ...Array.from(t.matchAll(re), (m) => m.index));
   const meds = ds.filter((d) => { const b = s.slice(0, d.at).split(/[؟?.\n]/).pop(), t = last(b, TAKES); return t >= 0 && last(b, ASKED) < t; }).map((d) => d.w);
+  // «بياخد مميع دم», with no name: it counts as one (duckGate.js THIN)
+  if (/(?<!\p{L})(?:و?[بيت]{0,3}[اأ]?خ[دذ]|ماشي\S* علي|علي|ستعمل|[بيت]{1,2}ستعمل|[بيت]{1,2}ستخدم)\s+(?:دوا|دواء|حب\S*|ادويه|علاج|ابر)?\s*(?:ال|لل)?(?:مميع\S*|مسيل\S*|سيوله)(?!\p{L})|\b(?:takes?|taking|on)\s+(?:an?\s+)?(?:blood thinner|anticoagulant)/iu.test(s) && !meds.some((w) => /warfarin|xaban|dabigatran|enoxaparin|heparin/i.test(w))) meds.push('مميع دم');
   if (meds.length) c.meds = [...new Set(meds)].slice(0, 8);
   return c;
 }
@@ -122,7 +129,7 @@ export function put(c0, q0) {
   return clean(c);
 }
 export function fill(card, q0) {
-  let q = String(q0 || '');
+  let q = bareQ(q0);
   let c = card ? { ...card } : null;
   // a question with options: its own patient, read from before the options. With none in it the card waits for the next question
   if (optionsOf(q).length > 2) { q = q.split(/(?:^|[\n\s])(?:[aA]|أ|ا|1)\s*[).:\-]\s*/)[0]; if (q.length < 8 || !(PERSON.test(ar(q)) || facts(q).age != null)) return c; c = null; }
@@ -138,10 +145,12 @@ export function fill(card, q0) {
   const own = Object.keys(f).some((k) => k !== 'sex'), next = c && !SAME.test(s) && NEXT.test(s) && (own || PERSON.test(s));
   if (next && !tells(q, f) && !STUDY.test(s)) c = null;
   if (!tells(q, f)) return c;
-  const keeps = SAME.test(s) || FIX.test(s) || COND.test(s), rich = Object.keys(f).filter((k) => k !== 'sex' && k !== 'age').length > 0 || ILLY.test(s);
+  const kin = (KIN.exec(s) || [''])[0].trim().replace(/^و(?=\p{L}{3})/u, '').toLowerCase(), met = !!kin && !!c && (!(c.s || []).length || ar(c.s.join(' ')).toLowerCase().includes(kin));
+  const keeps = met || SAME.test(s) || FIX.test(s) || COND.test(s), rich = Object.keys(f).filter((k) => k !== 'sex' && k !== 'age').length > 0 || ILLY.test(s);
   // an age or a sex that cannot be his, told with a case around it
   const clash = c && !keeps && rich && ((f.age != null && c.age != null && Math.abs(f.age - c.age) >= 12) || (f.sex && (c.sex || (c.preg ? 'f' : '')) && f.sex !== (c.sex || 'f') && (f.age != null || PERSON.test(s))));
-  const other = c && (next || clash || (!keeps && !DEF.test(s) && (NOUN.test(s) ? !HE.test(s) : !LEAD.test(s) && PERSON.test(s))) || (!keeps && fresh(s, f)));
+  const young = c && !keeps && KIND(f) === 'child' && KIND(c) !== 'child' && !c.lact && DEF.test(s) && f.age != null;
+  const other = c && (next || clash || young || (kin && !met && !keeps && !HE.test(s)) || (!keeps && !DEF.test(s) && ((NOUN.test(s) || kin) ? !HE.test(s) : !LEAD.test(s) && PERSON.test(s))) || (!keeps && fresh(s, f)));
   const kind = c && f.age == null ? KIND(f) : KIND({ ...f }), was = c ? KIND(c) : '';
   // «وطفل عمره 5 سنين؟» after a pregnant woman
   const swap = c && kind && was && kind !== was && !(was === 'preg' && kind === 'lact') && !/(?<!\p{L})(?:لو|اذا|طلع\S*|صار\S*|كان\S*)(?!\p{L})|\bif\b/iu.test(s);

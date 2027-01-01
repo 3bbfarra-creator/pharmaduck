@@ -11,7 +11,7 @@ import { digits } from './duckTrust.js';
 const has = (g) => (w) => w.g.includes(g), late = (w) => w.g.includes('preg') && (w.wk >= 20 || w.mo >= 6 || nearTerm(w.s));
 const nsaid = (d) => inFam('nsaid', d.w) && !/aspirin/i.test(d.w), re = (x) => (d) => x.test(d.w);
 // a blood thinner he takes, by its name or by what it does; a stent or a valve has aspirin beside it on purpose, so aspirin is stopped only without them
-const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|ستعمل\S*|ستخدم\S*|\b(?:takes?|taking|is on|on)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|blood thinner|anticoagulant)/i, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
+const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|\b(?:takes?|taking|is on|on)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
 // [which drug, for whom, the source's id in duckKeep.js ('' = his own word or the site's notes), why in Arabic, why in English]
 export const BARS = [
   [(d, w) => !!harmful(`${d.w} ${w.p}`) && !/statin$/i.test(d.w) && !(/warfarin/i.test(d.w) && valvePreg(`warfarin ${w.s}`)), has('preg'), (d, w) => harmful(`${d.w} ${w.p}`).src, 'بيضر الجنين بالحمل', 'it harms the baby in pregnancy'],
