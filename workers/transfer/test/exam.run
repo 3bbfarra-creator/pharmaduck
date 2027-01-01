@@ -1,1 +1,3 @@
-test/live-use.mjs
+test/fixed100.mjs whythree 1 1 ./jan1f.json
+test/fixed100.mjs whythree 2 2 ./jan1f.json
+test/fixed100.mjs whythree 3 3 ./jan1f.json
