@@ -8,6 +8,7 @@
 import { kiloModel, kiloWrite } from './duckKilo.js';
 import { deviceId } from '@/lib/leaderboard';
 import { currentAccount } from '@/lib/account';
+import { heard } from '@/lib/utils';
 
 const URL_BASE = (import.meta.env.VITE_TRANSFER_URL || '').trim().replace(/\/+$/, '');
 export const duckAvailable = !!URL_BASE;
@@ -40,14 +41,30 @@ export const words = (s) => NAMES1.reduce((t, [k, re]) => t.replace(re, k), Stri
 
 let idx = null;
 let loading = null;
+/* The sections' file is 1.6 MB, and every question waited for it with no limit: on a slow line «عم بشتغل عليه» stayed for minutes, and one
+   download that stopped halfway held every later question until the page was opened again (owner's phone, 2027-01-01). Now it starts when
+   the chat opens, behind everything else, and is dropped when nothing of it arrives for 15 s, so the next question starts it again. */
+const QUIET_MS = 15000;
+async function bigJson(url) {
+  const c = new AbortController(), parts = []; let tm;
+  const alive = () => { clearTimeout(tm); tm = setTimeout(() => c.abort(), QUIET_MS); };
+  alive();
+  try {
+    const r = await fetch(url, { signal: c.signal, priority: 'low' });
+    if (!r.ok || !r.body) throw new Error('index');
+    for (const rd = r.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); alive(); heard(); }
+    return JSON.parse(await new Blob(parts).text());
+  } finally { clearTimeout(tm); }
+}
+const within = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('late')), ms); })]).finally(() => clearTimeout(t)); };
 async function load() {
   if (idx) return idx;
   if (!loading) {
     const extra = URL_BASE
-      ? fetch(URL_BASE + '/duck/extra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        .then((r) => (r.ok ? r.json() : { docs: [] })).then((j) => (Array.isArray(j.docs) ? j.docs : [])).catch(() => [])
+      ? within(fetch(URL_BASE + '/duck/extra', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then((r) => (r.ok ? r.json() : { docs: [] })).then((j) => (Array.isArray(j.docs) ? j.docs : [])), QUIET_MS).catch(() => [])
       : Promise.resolve([]);
-    loading = Promise.all([fetch('/duck/search.json').then((r) => { if (!r.ok) throw new Error('index'); return r.json(); }), extra]).then(([base, more]) => {
+    loading = Promise.all([bigJson('/duck/search.json'), extra]).then(([base, more]) => {
       const docs = [...base, ...more];
       const df = new Map();
       const toks = docs.map((d) => {
@@ -65,6 +82,8 @@ async function load() {
   }
   return loading;
 }
+
+export const warmNotes = () => { load().catch(() => {}); };   // the chat opened: here before the first question
 
 export async function searchNotes(q, route = '', n = 4) {
   const { docs, toks, df, avg } = await load();
@@ -154,39 +173,53 @@ export async function tryKey(k) {
   return s;
 }
 // an answer that comes as it is written (the worker's duckDraft.js): one JSON a line, { d } more words or { t } the text anew, and { s, r } last
-async function readLive(r, onText) {
+async function readLive(r, onText, alive) {
   const rd = r.body.getReader(), dec = new TextDecoder();
   let buf = '', text = '';
   for (;;) {
     const { done, value } = await rd.read();
     if (done) throw new Error('cut');
+    alive(LIVE_MS); heard();
     buf += dec.decode(value, { stream: true });
     const ls = buf.split('\n'); buf = ls.pop();
     for (const l of ls) {
       const j = JSON.parse(l);
       if (j.s) return { ok: j.s < 400, j: j.r || {} };
+      if (j.hb) continue;   // still at it (duckDraft.js)
       if (j.p) { if (onText.stage) onText.stage(j.p); continue; }   // where a long one is (a research)
       text = j.d ? text + j.d : j.t; onText(text);
     }
   }
 }
+/* No question waits for ever (2027-01-01). A live answer says every 8 s that the worker is still at it: 40 s with nothing is a line that died.
+   The rest have the time their work takes, and a picture or a file the time to go up too (a slow line: about 15 KB a second). */
+const LIVE_MS = 40000;
+const waitFor = (path, body, raw) => (path === '/duck/ask' ? (body.live ? LIVE_MS : 150000) : path === '/duck/route' ? 30000 : 90000) + Math.min(120000, Math.round(raw.length / 15));
 export async function post(path, body, onText = () => {}) {
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   if (use && FOR_ACCT.test(path) && !body.exam && isGuest()) { const e = new Error('guest'); e.code = 'guest'; throw e; }   // the server would say the same
   let r;
   const t0 = Date.now();
   const gkey = WITH_KEY.test(path) && !body.exam ? myKey() : '';
-  try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(gkey ? { ...body, gkey } : body) }); }
+  const raw = JSON.stringify({ ...body, ...(gkey ? { gkey } : {}), ...(body.live ? { hb: 1 } : {}) }), ctl = new AbortController();
+  let tm, late = false;
+  const alive = (ms) => { clearTimeout(tm); tm = setTimeout(() => { late = true; ctl.abort(); }, ms); };
+  const lost = () => { clearTimeout(tm); const e = new Error(late ? 'slow' : 'net'); e.code = late ? 'slow' : 'net'; return e; };
+  alive(waitFor(path, body, raw));
+  try { r = await fetch(URL_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw, signal: ctl.signal }); heard(); }
   catch {
     // a line that broke at once (2 of 6 in his trial, 2026-12-30, each while a new version went up): asked once more before he is told to check his internet
+    clearTimeout(tm);
     if (Date.now() - t0 < 3000 && !onText.again) { await new Promise((k) => { setTimeout(k, 1200); }); return post(path, body, Object.assign((x) => onText(x), { again: 1, stage: onText.stage })); }
-    const e = new Error('net'); e.code = 'net'; throw e;
+    throw lost();
   }
   let j, ok = r.ok;
   if (/ndjson/.test(r.headers.get('Content-Type') || '')) {
-    try { ({ ok, j } = await readLive(r, onText)); } catch { const e = new Error('net'); e.code = 'net'; throw e; }
+    alive(LIVE_MS);
+    try { ({ ok, j } = await readLive(r, onText, alive)); clearTimeout(tm); } catch { throw lost(); }
   } else {
-    j = await r.json().catch(() => null);
+    j = await r.json().catch(() => null); clearTimeout(tm);
+    if (!j && late) throw lost();
     // Cloudflare's own error page in place of an answer (3 of 20 on 2026-12-24, never twice for the same question): asked once more
     if (!j && r.status >= 500 && !onText.again) return post(path, body, Object.assign((x) => onText(x), { again: 1, stage: onText.stage }));
     j = j || {};
@@ -207,7 +240,8 @@ const newRid = () => Math.random().toString(36).slice(2, 10) + Date.now().toStri
 export const counted = (path, body, on) => new Promise((ok, no) => {
   const rid = newRid();
   going.set(rid, no);
-  post(path, { ...body, rid }, on && Object.assign((x) => { if (going.has(rid)) on(x); }, { stage: (p) => { if (going.has(rid) && on.stage) on.stage(p); } })).then(ok, no).finally(() => going.delete(rid));
+  post(path, { ...body, rid }, on && Object.assign((x) => { if (going.has(rid)) on(x); }, { stage: (p) => { if (going.has(rid) && on.stage) on.stage(p); } }))
+    .then(ok, (e) => { if (e.code === 'slow') post('/duck/stop', { id: deviceId(), rids: [rid] }).catch(() => {}); no(e); }).finally(() => going.delete(rid));
 });
 export const nap = (ms) => new Promise((ok, no) => { const k = 'nap' + newRid(); going.set(k, no); setTimeout(() => { going.delete(k); ok(); }, ms); });
 export function stopAsk() {
@@ -269,6 +303,7 @@ export function inOrder(r) {
 // opt.mem: the chat's hidden memory · opt.parts/hard/check: what the router said of a question (duckRoute.js `find`, `hard`, `teach`) · opt.study: it found a study question
 // opt.live(text): called with the answer so far while it is written; only what needs no review comes that way
 // opt.mode 'talk': a reply from the conversation alone, nothing is searched
+const NOTES_MS = 5000;
 export async function askDuck(q, route, hist = [], opt = {}) {
   const talk = opt.mode === 'talk' || opt.mode === 'brief';   // nothing to search in the notes
   const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, talk ? 4000 : 2500) }));
@@ -280,6 +315,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
   else if (!talk) try {
     // «where is the explanation of emulsions on the site?»: the notes are searched for the subject alone, or «site» and «explanation» lead elsewhere (2026-12-31)
     const at = /(?:^|\s)(?:وين|فين|أين|اين|where)\s/i.test(q) && /موقع|شرح|فصل|site|chapter|explain|explanation/i.test(q) ? q.replace(/(?<!\p{L})(?:وين|فين|أين|اين|بلاقي|ألاقي|الاقي|موجود|شرح|فصل|درس|ال?موقع|بالموقع|بلاقيه|where|can|find|is|the|site|chapter|explanation|explained|of|on|in)(?!\p{L})/giu, ' ').trim() : '';
+    await within(load(), NOTES_MS);   // not here yet: the question goes without them, and the worker finds its sections by meaning
     found = await searchNotes(at.length > 3 ? at : opt.mean ? (q.length > 80 ? q + ' ' : '') + opt.mean : extra ? q + ' ' + extra : q.length < 40 && h.length ? h[h.length - 1].q + ' ' + q : q, route, opt.mode ? 4 : 8);
     // the router's English search lines too; the worker keeps what really answers (duckMind.js). First of each, then second of each:
     // the first section of a line («severe shivering») came ninth after the whole question's eight, and was cut (2026-12-24)

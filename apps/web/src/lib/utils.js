@@ -55,6 +55,13 @@ function schedule() {
   timer = setTimeout(checkNow, wait);
 }
 
+// something came from the internet just now: a part of a download, or of Quack's answer
+let heardAt = 0;
+export function heard() {
+  heardAt = Date.now();
+  if (!online && !FORCE_OFF && navigator.onLine !== false) set(true);
+}
+
 export function checkNow() {
   if (typeof window === 'undefined') return Promise.resolve(true);
   if (checking) return checking;
@@ -62,7 +69,8 @@ export function checkNow() {
   // one slow or lost answer is not "no internet": ask twice before showing the offline screen
   checking = probe()
     .then((ok) => (ok ? true : new Promise((r) => setTimeout(r, 1500)).then(probe)))
-    .then((ok) => { checking = null; set(ok); return ok; });
+    // a busy slow line answers the probe late while something else is still arriving (owner's phone, 2027-01-01: «بدون إنترنت» over a working line)
+    .then((got) => { const ok = got || Date.now() - heardAt < 40000; checking = null; set(ok); return ok; });
   return checking;
 }
 

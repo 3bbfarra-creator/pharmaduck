@@ -65,9 +65,11 @@ export function draftOf(send, now = Date.now) {
 }
 
 // the reply to a request with `live`: one JSON a line, { d } more words or { t } the draft anew, and last { s: status, r: what a plain reply holds }
-export function streamed(ctx, headers, run) {
+export function streamed(ctx, headers, run, hb) {
   const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder();
   const line = (o) => w.write(enc.encode(JSON.stringify(o) + '\n')).catch(() => {});   // the student may have closed the page
-  ctx.waitUntil(run(line).catch(() => null).then((r) => line(r ? { s: r[0], r: r[1] } : { s: 503, r: { error: 'duck' } })).then(() => w.close()).catch(() => {}));
+  // { hb } every 8 s to a page that asks for it: still at it, so a line that died is told from an answer that takes long (2027-01-01)
+  const tick = hb ? setInterval(() => line({ hb: 1 }), 8000) : 0;
+  ctx.waitUntil(run(line).catch(() => null).then((r) => { clearInterval(tick); return r; }).then((r) => line(r ? { s: r[0], r: r[1] } : { s: 503, r: { error: 'duck' } })).then(() => w.close()).catch(() => {}));
   return new Response(readable, { headers: { ...headers, 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store, no-transform' } });
 }
