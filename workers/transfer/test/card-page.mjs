@@ -31,7 +31,7 @@ for (const [w, h, dark, talk] of [[390, 800, 0, ['حامل بالأسبوع 30 �
     await p.locator('.pd-dkc-pt li button').first().click(); await p.waitForTimeout(900); console.log(`CARD off → [${await chips()}]`);
     await p.locator('.pd-dkc-pt .row > button').click(); await p.waitForTimeout(300); await shot('add');
     await p.fill('.pd-dkc-pt input', 'الوزن 70'); await p.press('.pd-dkc-pt input', 'Enter'); await p.waitForTimeout(900); console.log(`CARD on → [${await chips()}]`);
-    await p.reload(); await p.waitForTimeout(3000); console.log(`CARD again → [${await chips()}]`);
+    await p.waitForTimeout(300);   // a reload opens a new chat, so the card is tried within this one
     await p.locator('.pd-dkc-pt .row > button').click(); await p.getByText('مريض جديد').click(); await p.waitForTimeout(500); console.log(`CARD new → ${await p.locator('.pd-dkc-pt').count()} cards`);
   }
   console.log(`CARD errors ${JSON.stringify(er)}\nSENT ${sent.filter((x) => /ask|route/.test(x)).join('\nSENT ').slice(0, 1800)}`);
