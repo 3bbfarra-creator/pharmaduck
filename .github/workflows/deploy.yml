@@ -204,6 +204,7 @@ jobs:
       - name: Quack's library, from the test site
         if: env.CLOUDFLARE_API_TOKEN != ''
         working-directory: workers/transfer
+        shell: bash   # with pipefail: «| tee» hid a copy that stopped halfway (2027-01-01)
         run: node duck-live.mjs go | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Quack search by meaning
         env:

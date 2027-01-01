@@ -218,7 +218,7 @@ export default {
       const ip = req.headers.get('CF-Connecting-IP') || 'x', LATER = (p) => ctx.waitUntil(p);
       const envOf = (more) => Object.assign(Object.create(env), { LATER, ...more });
       // the answer as it is written (src/duckDraft.js, 2026-12-24)
-      if (path === '/duck/ask' && body && body.live) return streamed(ctx, cors, (LIVE) => duck(path, body, envOf({ LIVE }), now, ip, origin));
+      if (path === '/duck/ask' && body && body.live) return streamed(ctx, cors, (LIVE) => duck(path, body, envOf({ LIVE }), now, ip, origin), body.hb);
       try { const r = await duck(path, body, envOf(), now, ip, origin); if (r) return json(r[0], r[1]); } catch (e) { return json(503, { error: 'duck' }); }
     }
 

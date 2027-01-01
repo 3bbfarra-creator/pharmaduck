@@ -17,6 +17,21 @@ const ONLY = { duck_meta: "(k = 'lib' OR (k >= 'vec:' AND k < 'vec;'))" };
 const wr = (...a) => execFileSync('npx', ['--yes', 'wrangler@4', ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'inherit'] });
 const lit = (v) => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 
+// One row as statements D1 takes: it refuses one over 100,000 bytes, and the copy of 2027-01-01 stopped on such a row with a quarter of the prepared answers left
+const STMT = 90000, size = (s) => Buffer.byteLength(s);
+export function put(t, k, r, ignore) {
+  const one = (x) => `INSERT OR ${ignore ? 'IGNORE' : 'REPLACE'} INTO ${t} (${Object.keys(x).join(', ')}) VALUES (${Object.values(x).map(lit).join(', ')});`, whole = one(r);
+  if (size(whole) <= STMT) return [whole];
+  const x = { ...r }, more = [];
+  for (const c of Object.keys(r).filter((y) => y !== k && typeof r[y] === 'string' && size(r[y]) > 5000)) {
+    const bits = []; let b = '', n = 0;
+    for (const ch of r[c]) { const z = ch === "'" ? 2 : size(ch); if (n + z > STMT - 2000) { bits.push(b); b = ''; n = 0; } b += ch; n += z; }
+    bits.push(b); x[c] = '';
+    for (const y of bits) more.push(`UPDATE ${t} SET ${c} = ${c} || ${lit(y)} WHERE ${k} = ${lit(r[k])};`);
+  }
+  return [one(x), ...more];
+}
+
 // what makes b's tables a's: { sql, last (the library's name, written when all the rest is in), pieces: the ids that changed, n }
 export function diff(a, b) {
   const sql = [], last = [], pieces = [], n = {};
@@ -31,7 +46,7 @@ export function diff(a, b) {
     for (const [id, r] of A) {
       if (t === 'duck_fix' ? B.has(id) : same(r, B.get(id))) continue;
       n[t]++; if (t === 'duck_piece' && B.has(id)) pieces.push(id);
-      (t === 'duck_meta' && id === 'lib' ? last : sql).push(`INSERT OR ${t === 'duck_fix' ? 'IGNORE' : 'REPLACE'} INTO ${t} (${Object.keys(r).join(', ')}) VALUES (${Object.values(r).map(lit).join(', ')});`);
+      (t === 'duck_meta' && id === 'lib' ? last : sql).push(...put(t, k, r, t === 'duck_fix'));
     }
   }
   return { sql, last, pieces, n };
@@ -60,6 +75,8 @@ async function main(cmd) {
     if (!a.prepare("SELECT v FROM duck_meta WHERE k = 'lib'").get()) throw new Error('The test site has no library now: nothing copied');
     console.log(`Rows to write: ${rows} (${Object.entries(d.n).map(([t, n]) => `${t} ${n}`).join(', ')})`);
     b.exec([...d.sql, ...d.last].join('\n'));
+    const long = [...d.sql, ...d.last].filter((x) => size(x) > 100000).length;
+    if (long) throw new Error(`${long} statements are longer than D1 takes: nothing written`);
     const left = Object.values(diff(a, b).n).reduce((x, y) => x + y, 0);
     if (left) throw new Error(`After the copy ${left} rows still differ: nothing written`);
     if (cmd === 'dry') { for (const db of [FROM, TO]) console.log(db, wr('d1', 'info', db, '--json').replace(/"(?:uuid|database_id)": "[^"]*",?\s*/g, '')); console.log(`Tried on an empty database here: whole. The real one's library now: ${have == null ? 'no tables' : have || 'none'}`); return; }
@@ -74,6 +91,11 @@ async function main(cmd) {
     // in several files, so that the accounts and the leaderboard of the same database are never held for long
     const parts = []; for (let i = 0; i < d.sql.length; i += FILE_ROWS) parts.push(d.sql.slice(i, i + FILE_ROWS)); if (d.last.length) parts.push(d.last);
     for (const [i, p] of parts.entries()) { const f = path.join(dir, `put${i}.sql`); fs.writeFileSync(f, p.join('\n') + '\n'); wr('d1', 'execute', TO, '--remote', '--yes', `--file=${f}`); }
+    // what is there now is counted again: a copy that stopped halfway must not read as done
+    const n = (t) => a.prepare(`SELECT COUNT(*) AS n FROM ${t}${ONLY[t] ? ' WHERE ' + ONLY[t] : ''}`).get().n, T = Object.keys(PK).filter((t) => t !== 'duck_fix');
+    const now = ask(TO, `SELECT ${T.map((t) => `(SELECT COUNT(*) FROM ${t}${ONLY[t] ? ' WHERE ' + ONLY[t] : ''}) AS ${t}`).join(', ')}`)[0], short = T.filter((t) => now[t] < n(t) * 0.999);   // a few may have gone meanwhile (a reported answer)
+    console.log(`There now: ${T.map((t) => `${t} ${now[t]} of ${n(t)}`).join(', ')}`);
+    if (short.length) throw new Error(`The copy is not whole: ${short.join(', ')}`);
     console.log(rows ? `Written, in ${parts.length} files.` : 'The same already.');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

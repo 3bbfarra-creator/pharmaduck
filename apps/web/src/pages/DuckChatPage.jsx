@@ -11,7 +11,7 @@ import DuckWait from '@/components/DuckWait.jsx';
 import QuackDuck, { DuckWalk } from '@/components/QuackDuck.jsx';
 import { twIsDev, useTw, tweakCard } from '@/lib/tweaks';
 import { currentAccount } from '@/lib/account';
-import { askDuck, stopAsk, myKey, dayUse, isGuest, chapterAsk, chapters, stepsOf, shelf, wholeOf, placeOf, subjName, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
+import { askDuck, warmNotes, stopAsk, myKey, dayUse, isGuest, chapterAsk, chapters, stepsOf, shelf, wholeOf, placeOf, subjName, seePic, words, routeMsg, foldChat, readyQs, matchReady, readyOn, readyStart } from '@/lib/duck';
 import { attOf, docOf, hitsOf, takes, textOf, DOC_MAX } from '@/lib/duckAtt';
 import { cardsOf, cardOf, applyEdit } from '@/lib/duckEdit';
 import { deckAsk, newDeck } from '@/lib/duckDeck';
@@ -27,7 +27,7 @@ import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
-import { newId, enterChat, useChat, setMsgs, setChats, setCur, setBusy, setDeckRun, setDraft } from '@/lib/duckLive';
+import { newId, enterChat, useChat, setMsgs, setChats, setCur, showChat, setBusy, setDeckRun, setDraft } from '@/lib/duckLive';
 import { useBackClose } from '@/lib/backClose';
 import { flyIcon, scroller, whenLanded } from '@/lib/quackFly';
 import { useOnline, useInstall, promptInstall } from '@/lib/utils';
@@ -187,6 +187,8 @@ function Bar({ n, busy, draft, live, idle, strip, box, bar, onSubmit, children }
    A file (.pdf .pptx .docx .txt .md) is read here by lib/builder/read.js (text, OCR for scanned pages), the
    whole file, and goes as text (docOf in lib/duckAtt.js); the chat keeps its name only. */
 const PIC_SIDE = 1600;
+// the phone says its line is slow: a smaller picture, still readable, and a quarter of the bytes
+const slowLine = () => { const c = typeof navigator !== 'undefined' && navigator.connection; return !!c && (/2g|3g/.test(c.effectiveType || '') || (c.downlink > 0 && c.downlink < 1)); };
 const FILE_MAX = 30 * 1024 * 1024;
 // the whole file is read (owner, 2026-12-21: «خلي الملف يقرأ كله مش بس 25 صفحة»); what goes with a question: docOf (lib/duckAtt.js)
 const ACCEPT = 'image/*,.pdf,.pptx,.docx,.txt,.md';
@@ -272,9 +274,10 @@ export default function DuckChatPage() {
   const navigate = useNavigate();
   const from = (loc.state && loc.state.from) || '/';
   const [was] = useState(() => enterChat(loc.state && loc.state.chat));   // state.chat: back from signing in, the chat left for it
-  const { chats, cur, msgs, busy, deckRun, draft } = useChat();          // cur: the open chat's id, null = a new chat not saved yet; deckRun: a card is being written and says so itself, not «بفكر»
+  const { chats, cur, msgs, busy: now, deckRun, draft: words1, away } = useChat(); const busy = now || !!away, draft = away ? '' : words1;          // cur: the open chat's id, null = a new chat not saved yet; deckRun: a card is being written and says so itself, not «بفكر»
   const [more, setMore] = useState(false);        // the ⋯ menu
   const online = useOnline();
+  useEffect(() => { warmNotes(); }, []);
   const [hist, setHist] = useState(false);        // the chats list is open
   const [find, setFind] = useState('');
   const [att, setAtt] = useState(null);           // { k: 'img', n, img, th } | { k: 'doc', n, doc, cut, np, all } | { wait, say } | { bad }
@@ -380,8 +383,8 @@ export default function DuckChatPage() {
       if (!/[\p{L}\p{N}]/u.test(String(reply.a || '').replace(/\[\d{1,2}\]/g, ''))) reply = { a: t('duck.noAnswer'), by: 'duck', src: [], left: reply.left, chk: { v: 'none', no: 1, lines: ['out'], nums: [] } };
     } catch (x) {
       // the free second explanation is used up today: the right answer and why are already on the card
-      if (opt.mode === 'again' && x.code === 'limit') { setMsgs(base); setBusy(false); return; }
-      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed', 'long', 'stopped'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
+      if (opt.mode === 'again' && x.code === 'limit') { setMsgs(() => base); setBusy(false); return; }
+      reply = { err: ['limit', 'guest', 'ownout', 'day', 'net', 'short', 'closed', 'long', 'stopped', 'slow'].includes(x.code) ? x.code : 'busy', q: text, opt }; }
     // lv: he watched it being written, so it does not come in again line by line
     setMsgs((m) => [...m, drafted && reply.a ? { ...reply, lv: 1 } : reply]);
     setBusy(false);
@@ -453,7 +456,7 @@ export default function DuckChatPage() {
     try {
       if (isPic(file)) {
         setAtt({ wait: 1, say: t('duck.att.pic') });
-        let img = await shrink(file, PIC_SIDE, 0.85);
+        let img = await shrink(file, ...(slowLine() ? [1100, 0.7] : [PIC_SIDE, 0.85]));
         if (img.length > 1400000) img = await shrink(file, 1100, 0.7);
         setAtt({ k: 'img', f: file, n: file.name || 'image', img, th: await shrink(file, 160, 0.6) });
         return;
@@ -805,7 +808,7 @@ export default function DuckChatPage() {
     const t0 = Date.now();
     try { seen = await (a.seen || (a.seen = seePic(a.img))); } catch (x) {
       a.seen = null;   // the next question reads it again
-      setMsgs((m) => [...m, { err: ['limit', 'ownout', 'net'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
+      setMsgs((m) => [...m, { err: ['limit', 'ownout', 'net', 'slow'].includes(x.code) ? x.code : 'busy', q: text, opt: { img: a.img } }]);
       setBusy(false);
       return;
     }
@@ -869,13 +872,14 @@ export default function DuckChatPage() {
     if (o.img && !o.seen) withAtt(msgs[i].q, base.slice(0, -1), { k: 'img', img: o.img });
     else ask(msgs[i].q, base.slice(0, -1), o);
   };
-  const fresh = () => { if (!busy) { Object.values(atts.current).forEach(stopRead); setMsgs([]); setSeenN(0); setCur(null); setQ(''); setHist(false); howRef.current = ''; } };
-  const open = (c) => { if (busy) return; howRef.current = howOf(c.m); setCur(c.id); setMsgs(c.m); setSeenN(c.m.length); setHist(false); };
+  const fresh = () => { if (!deckRun) { if (!busy) Object.values(atts.current).forEach(stopRead); showChat(null); setSeenN(0); setQ(''); setHist(false); howRef.current = ''; } };
+  const open = (c) => { if (deckRun) return; howRef.current = howOf(c.m); showChat(c); setSeenN(c.m.length); setHist(false); };
   const pin = (c) => setChats((list) => list.map((x) => (x.id === c.id ? { ...x, pin: x.pin ? 0 : 1 } : x)));
   const drop = (c) => {
     if (!window.confirm(t('duck.delAsk'))) return;
+    if (now && c.id === (away || cur)) stopAsk();
     setChats((list) => list.filter((x) => x.id !== c.id));
-    if (c.id === cur) { setMsgs([]); setSeenN(0); setCur(null); howRef.current = ''; }
+    if (c.id === cur) { showChat(null); setSeenN(0); howRef.current = ''; }
   };
   const shown = (() => {
     const f = find.trim().toLowerCase();
@@ -934,7 +938,7 @@ export default function DuckChatPage() {
           <span><b>{t('duck.title')}</b><small className={status} role="status">{t('duck.status.' + status)}</small></span>
         </div>
         <span className="pd-dkc-side">
-          <button type="button" onClick={fresh} disabled={busy || !msgs.length} aria-label={t('duck.fresh')} title={t('duck.fresh')}><Plus size={24} /></button>
+          <button type="button" onClick={fresh} disabled={deckRun || !msgs.length} aria-label={t('duck.fresh')} title={t('duck.fresh')}><Plus size={24} /></button>
           <button type="button" onClick={() => { setHist(false); setMore((v) => !v); }} aria-label={t('duck.menu')} title={t('duck.menu')} aria-expanded={more} className={more ? 'on' : ''}><Ellipsis size={24} /></button>
         </span>
         {more && <>
@@ -966,7 +970,7 @@ export default function DuckChatPage() {
           <ul>
             {shown.map((c) => (
               <li key={c.id} className={(c.id === cur ? 'on ' : '') + (c.pin ? 'pin' : '')}>
-                <button type="button" className="pd-dkc-hist-go" onClick={() => open(c)} disabled={busy}>
+                <button type="button" className="pd-dkc-hist-go" onClick={() => open(c)} disabled={deckRun}>
                   <span dir="auto">{c.t || t('duck.title')}</span>
                   <small>{c.pin ? <Pin size={11} aria-hidden="true" /> : null}{when(c.at, en)} · {t('duck.msgs').replace('{q}', countQ(c.m.filter((x) => x.me).length, en))}</small>
                 </button>
@@ -1244,7 +1248,7 @@ export default function DuckChatPage() {
             <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(draft, null, t) }} />
           </div>
         ) : <DuckWalk label={t('duck.thinking')} />)}
-        {busy && !deckRun && !draft && <DuckWait say={stage ? t('duck.stage.' + stage) : t('duck.stage.think')} t={t} />}
+        {busy && !deckRun && !draft && <DuckWait say={away ? t('duck.stage.away') : stage ? t('duck.stage.' + stage) : t('duck.stage.think')} t={t} />}
         <p className="pd-dk-note">{t('duck.note')}</p>
       </div>
 

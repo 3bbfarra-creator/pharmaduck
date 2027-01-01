@@ -1,2 +1,2 @@
-test/fixed100.mjs whyjan2 9 9 ./jan1.json
-test/fixed100.mjs whyjan2 10 10 ./jan1.json
+test/slow.mjs
+test/slow.mjs old
