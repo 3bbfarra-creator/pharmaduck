@@ -34,7 +34,7 @@ for (let n = +from; n <= Math.min(+to, Q.length); n++) {
   });
   const out = [];
   try {
-    await p.goto('http://localhost:3111/ask-duck', { waitUntil: 'domcontentloaded' });
+    await p.goto('http://localhost:3111/ask-duck' + (/nocard/.test(dir) ? '?nocard' : ''), { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('.pd-dkc-box textarea'); await p.waitForTimeout(1200);
     for (const text of [msg].flat()) {
       const seen = out.reduce((s, x) => s + x.len, 0), t0 = Date.now(); let m = null, all = [], go = 0, quiet = 0;

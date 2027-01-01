@@ -3,15 +3,17 @@
 // alternative was found, though vancomycin is given there. The router's own reading comes only when a second model confirms it, so it can't be all there is.
 //   whole(q, hist, mean) → { q, about }   the question with its drug, and the patient it is still about · { ask } when nobody can tell which drug
 //   sureOf(q)                             «متأكد؟»: the question before it is answered again from the start, not defended
+import { brands } from './duckBrand.js';
 import { allergyOf, ar, found, isAllergen } from './duckFamily.js';
 import { condsOf, groupEn, groupsOf, illsOf, isSpecial, isGroupNote } from './duckGroup.js';
 import { latin } from './duckArab.js';
 import { weightOf } from './duckWeight.js';
 import { urgent } from './duckTold.js';
 import { optionsOf } from './duckParts.js';
+import { aboutOf, tells } from './duckCard.js';
 import { digits } from './duckTrust.js';
 
-export const named = (s) => latin(s, (w) => found(w).length > 0);
+export const named = (s) => latin(brands(s), (w) => found(w).length > 0);
 const drugsIn = (s) => { const al = allergyOf(s), m = new Map(); found(String(s || '')).forEach((d) => { if (!isAllergen(al, d)) m.set(d.id, d.cls || d.w); }); return Array.from(m.values()); };
 // he asks which one, or for another one: that is the question itself, and no drug is missing from it
 const WHICH = /(?<!\p{L})(?:شو|ايش|وش|اي|انو|انهي|مين|بديل\S*|بدايل|بدائل|بداله\S*|اشي|شي|غير\S*|تاني|ثاني|احسن|افضل|انسب)(?!\p{L})|\b(?:which|what (?!about|if)|alternatives?|instead|other|else|something|best)\b/iu;
@@ -95,6 +97,7 @@ const goesOn = (h) => { const x = ar(h).replace(/[؟?!.،,:]+/g, ' ').trim(), ws
   return HIM.test(h.replace(/[\u064B-\u0652\u0640]/g, '')) || /^(?:طيب|طب|واذا|اذا|ولو|لو|وبعدين|وشو|وقديش|وكم|وهل|what if|and|so|if|then)(?!\p{L})/iu.test(x) || ws.every((w) => GENERIC.test(w) || found(w).length > 0); };
 // asked why, or whether it is sure: of the answer, and the patient is still there after it
 const aside = (h) => h.length < 90 && /(?<!\p{L})(?:ليش|ليه|كيف|متاكد\S*|اكيد)(?!\p{L})|\bwhy\b|\bsure\b/iu.test(ar(h)) && !EXIT.test(ar(h));
+const STUDY = /(?<!\p{L})(?:ال)?الي(?:ه|ات)(?!\p{L})|كيف ب?[يت]شتغل|شو يعني|شو هو|شو هي|(?:ال)?فرق بين|تصنيف|عيله|mechanism|how does .{2,30} work|classif|what is (?:a |the )?\w+\??$/iu, OFHIM = /(?<!\p{L})(?:[اإ]?ل(?:ه|ها|هم)|الها|اله|عليه|عليها|معه|معها|عنده|عندها|هالمريض\S*|لهالمريض\S*|[نيت]?عطي\S*|ياخد\S*|تاخد\S*|him|her|this patient)(?!\p{L})/iu;
 const onDrug = (h) => h.length < 90 && (drugsIn(h).length > 0 || leans(h)) && (DOSE.test(ar(h)) || GIVE.test(ar(h)) || leans(h) || /^\s*(?:طيب|طب|و|and |what about|how about)/iu.test(h));
 function patientOf(q, hist) {
   if (isSpecial(q) && /(?<!\p{L})(?:مريض|طفل|حامل|مرضع)/u.test(ar(q)) && !/^\s*(?:طيب|طب|و|لو|and|what)/iu.test(q)) return '';   // another patient
@@ -124,14 +127,17 @@ function still(q, hist) {
   return '';
 }
 
-export function whole(q0, hist = [], mean = '') {
-  const q = String(q0 || '').trim(), it = its(q, hist);
-  if (it) return it.about ? it : { ...it, about: patientOf(q, hist) };
+// card: the patient's card (duckCard.js), which the page keeps; with it nothing is guessed from the turns before. undefined: an older page, or a test
+export function whole(q0, hist = [], mean = '', card = undefined) {
+  const q = String(q0 || '').trim(), it = its(q, hist), patient = (x) => (card === undefined ? patientOf(x, hist) : aboutOf(card, x));
+  if (it) return it.about ? it : { ...it, about: patient(q) };
   const sick = still(q, hist);
   if (sick) return { q: sick, about: '' };
   // «وTMP-SMX؟»: a drug's name alone
   const only = drugsIn(q).length === 1 && q.split(/\s+/).length <= 3 && !GIVE.test(ar(q)) && !DOSE.test(ar(q)) && /^\s*(?:طيب\s+|طب\s+)?(?:و|and |what about |how about )/iu.test(q) && /[؟?]\s*$/.test(q);
-  const his = onDrug(q) || only || goesOn(q) ? patientOf(q, hist) : '';
+  // «طيب شو آلية الـ paracetamol؟» in the middle of a patient's talk is about the drug alone (owner's five talks, 2027-01-01: «no alternative for this patient» came instead)
+  const study = card !== undefined && STUDY.test(ar(q)) && !OFHIM.test(ar(q)) && !tells(q);
+  const his = study ? '' : onDrug(q) || only || goesOn(q) || (card && tells(q)) ? patient(q) : '';
   if (only && his) return { q: isAr(q) ? `بنفع نعطي ${drugsIn(q)[0]}؟` : `Can ${drugsIn(q)[0]} be given?`, about: his };
   if (his && !leans(q)) return { q, about: his };
   if (!leans(q)) return { q };
@@ -145,7 +151,7 @@ export function whole(q0, hist = [], mean = '') {
   }
   for (let k = hist.length - 1; k >= 0 && !last; k--) { const h = named(hist[k].q); if (isSpecial(h)) last = h; else if (!leans(h)) break; }
   // told of one patient, then «شو الجرعة؟»: still of him
-  const about = his || (!own && last ? last : '');
+  const about = his || (card === undefined && !own && last ? last : '');
   if (ds.length !== 1) {
     // «شو علاج التهاب البول؟» ← «طيب والحامل؟»: the same question, for her
     const w = named((hist.at(-1) || { q: '' }).q).replace(/[\s؟?!.]+$/, '');

@@ -3162,6 +3162,27 @@ body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
 .pd-dkc-acct p{margin:0;font-size:15.5px;line-height:1.7;color:var(--pd-muted)}
 .pd-dkc-acct .pd-dkc-acts button{padding:0 18px;border-radius:14px;font-size:15px}
 .pd-dkc-bad .pd-dkc-acct{align-items:flex-start}
+.pd-dkc-note{width:100%;max-width:880px;margin:0 0 6px;padding:0 10px;color:var(--pd-muted);font-size:12.5px;line-height:1.5;text-align:center;text-wrap:balance}
+.pd-dkc-note.off{visibility:hidden}
+.pd-dkc-note button{position:relative;padding:0;border:0;background:none;color:var(--dkc-ac);font:inherit;font-weight:600;cursor:pointer}
+.pd-dkc-note button::after{content:'';position:absolute;inset:-12px -6px}
+.pd-dkc-note button:disabled{color:inherit;cursor:default}
+.pd-dkc-pt{box-sizing:border-box;width:100%;max-width:880px;margin-bottom:8px;animation:pdDkcUp .3s ease-out}
+.pd-dkc-pt.off{visibility:hidden;animation:none}
+.pd-dkc-pt p{margin:0 6px 4px;font-size:13px}
+.pd-dkc-pt .row,.pd-dkc-pt .in{display:flex;align-items:center;gap:6px;min-height:var(--dkc-tap);border:1px solid var(--pd-line-2);border-radius:18px;background:var(--dkc-soft);padding-inline-start:12px}
+.pd-dkc-pt .row>svg{flex:none;color:var(--dkc-ac)}
+.pd-dkc-pt ul{flex:1;min-width:0;display:flex;gap:6px;margin:0;padding:4px 0;list-style:none;overflow-x:auto;scrollbar-width:none}
+.pd-dkc-pt ul::-webkit-scrollbar{display:none}
+.pd-dkc-pt li{flex:none;display:flex;align-items:center;max-width:230px;border:1px solid var(--pd-line-2);border-radius:999px;background:var(--dkc-bg);padding-inline-start:12px;font-size:14px;line-height:1.3}
+.pd-dkc-pt li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-dkc-pt button{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:36px;padding:0 8px;border:0;border-radius:14px;background:none;color:var(--pd-muted);font:inherit;font-size:14px;cursor:pointer}
+.pd-dkc-pt .row>button{min-width:var(--dkc-tap);min-height:var(--dkc-tap)}
+.pd-dkc-pt .row>.new{min-width:0;padding:0 4px;font-size:13px;color:var(--dkc-ac);white-space:nowrap}
+.pd-dkc-pt .in .go{color:var(--dkc-ac);font-weight:600}
+.pd-dkc-pt button:disabled{opacity:.5;cursor:default}
+.pd-dkc-pt input{flex:1;min-width:0;height:var(--dkc-tap);border:0;outline:0;background:none;color:var(--pd-text);font:inherit;font-size:16px}
+.pd-dkc-pt .in:focus-within{border-color:var(--dkc-ac)}
 .pd-dkc-nudge{box-sizing:border-box;display:flex;width:100%;max-width:880px;height:calc(var(--dkc-tap) + 2px);margin-bottom:8px;border:1px solid var(--pd-line-2);border-radius:18px;background:var(--dkc-soft);animation:pdDkcUp .3s ease-out}
 .pd-dkc-nudge.off{visibility:hidden;animation:none}
 .pd-dkc-nudge button{display:flex;align-items:center;border:0;border-radius:18px;background:none;color:var(--pd-text);font:inherit;cursor:pointer}
@@ -3712,6 +3733,7 @@ body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
 .pd-dkc-hint{position:absolute;inset:0;padding:0 10px;color:var(--pd-muted);font-size:15.5px;line-height:var(--dkc-tap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:pdDkcUp .35s ease-out}
 .pd-dkc-peek{position:absolute;bottom:100%;right:24px;width:60px;height:34px;direction:ltr;overflow:hidden;pointer-events:none}
 .pd-dkc-nudge+.pd-dkc-box .pd-dkc-peek{bottom:calc(100% + var(--dkc-tap) + 11px)}   /* on the strip's edge, not over it */
+.pd-dkc-bar:has(.pd-dkc-pt,.pd-dkc-note) .pd-dkc-peek{display:none}   /* the patient's card is there: nothing over it */
 .pd-dkc-peek .pd-qd{transform:translateY(46px);transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
 .pd-dkc-box.focus:not(.busy) .pd-dkc-peek .pd-qd{transform:none}
 /* folded: the same row, narrower (width and not max-width: from 880px, half the motion passed unseen on a phone), its «+» gone; a tap on it is still a tap on the text field, so the keyboard opens */
