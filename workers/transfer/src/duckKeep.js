@@ -2,7 +2,7 @@
 // this is read on the way to the models, so an answer, an exam, a deck and the code's own line all leave it out.
 import { crOf } from './duckRow.js';
 import { groupsOf, illsOf, isOld, speaksOf } from './duckGroup.js';
-import { ar, inFam, allergyOf } from './duckFamily.js';
+import { ar, inFam, allergyOf, found } from './duckFamily.js';
 import { criticalOf } from './duckSoap.js';
 import { subsOf } from './duckNames.js';
 import { digits } from './duckTrust.js';
@@ -50,6 +50,19 @@ export function noMetformin(q, secs) {
 const DIG = /digoxin|digitalis|lanoxin|cardiac glycoside|د[يى]جوكس[يى]ن|د[يى]ج[يى]تال/i, TOXIC = /toxic|poison|overdos|intoxic|تسم[ّ]?م|سم[ّ]?ي|جرع[ةه] (?:زا[يئ]د[ةه]|عالي[ةه])/i;
 const digTox = (q) => DIG.test(q) && TOXIC.test(q);
 // a fit that goes on, not epilepsy treated every day; eclampsia has its own drug
+// the drug of a pregnant woman's question that harms the baby, with the source that says so: [name, source, statin]
+const HARMS = [[/^(?:methotrexate|mycophenol\w*|leflunomide)$/i, 'w-rheup'], [/^(?:\w+pril|warfarin|isotretinoin|acitretin|thalidomide|(?:doxy|mino|tetra)cycline)$/i, 'w-terat'], [/^\w+vastatin$/i, 'w-statp'], [/^\w+sartan$/i, 'w-htnp']];
+export const harmful = (q) => { if (!speaksOf(q, ['preg']) || /خارج الرحم|ectopic|مهاجر/i.test(ar(q)) || /بتخطط|planning/i.test(ar(q))) return null;
+  for (const d of found(q).filter((x) => !x.cls)) { const h = HARMS.find(([re]) => re.test(d.w)); if (h) return { w: d.w, id: d.id, src: h[1], statin: h[1] === 'w-statp' }; } return null; };
+/* the line for it, when the answer does not forbid it: { line, sec } */
+export function harmLine(q, a) {
+  const h = harmful(q); if (!h) return null;
+  if (String(a).split('\n').some((l) => found(l).some((d) => d.id === h.id) && /ممنوع|وق[ّ]?ف|يقاف|نوقف|توقف|تشوه|بيضر|بتضر|ما (?:بينعطى|بينفع|بتكمل|بناخد)|تجن[بّ]|contraindicat|stop|avoid|teratogen|discontinu|must not|harm/i.test(l))) return null;
+  const sec = adopted(q).find((d) => d.i === h.src); if (!sec) return null;
+  const en = !/[\u0600-\u06FF]/.test(q);
+  return { sec, line: (n) => (h.statin ? (en ? `⚠️ ${h.w}: most pregnant patients stop a statin, and the doctor decides for a very high risk. She sees the doctor now [${n}].` : `⚠️ الـ ${h.w}: أغلب الحوامل بيوقفوا الـ statin، والطبيب بيقرر إذا خطر القلب عندها عالي كتير. لازم تراجعه هلأ [${n}].`)
+    : en ? `⚠️ ${h.w} harms the baby and is not given in pregnancy. If she takes it, she sees the doctor now, who changes it: she does not simply stop it on her own [${n}].` : `⚠️ الـ ${h.w} بيضر الجنين وما بينعطى بالحمل. إذا بتاخده، لازم تراجع الطبيب هلأ ليبدّله، وما توقفه من حالها بدون بديل [${n}].`) };
+}
 const SEIZ = /(?:تشنج\S*|(?<!\p{L})(?:ال)?صرع\S*)[^؟?\n]{0,40}(?:من|ال(?:ه|ها)|صار ?ل\S*|لمده|بقال\S*|فوق|اكتر من|اكثر من)\s*(?:\d+\s*)?(?:دق|دقيق|دقاي|ربع ساعه|نص ساعه|ساعه)|عم [يت]تشنج|\bseizing\b|(?:seizure|convuls\w+|fit)\b[^?\n]{0,40}\b\d+\s*min|\b\d+[- ]?min\w*\s+(?:seizure|fit|convuls)/iu;
 // «نوبة» alone is asthma's, gout's, the heart's or a panic's too; and one that is over takes no drug
 const SEIZ_OVER = /(?<!ما )(?<!\p{L})(?:خلصت|وقفت|راحت|انتهت|هديت|صحي)(?!\p{L})|\b(?:stopped|ended|is over|had a seizure)\b/iu;
@@ -69,7 +82,18 @@ const BEERS = { k: 'web', s: 'AGS Beers Criteria 2023', url: 'https://pmc.ncbi.n
 const SLEEP = has(/insomnia|sleep|hypnotic|sedat|\bnous|نوم|[تين]نام|ارق|منوم|مهدي|zolpidem|zopiclone|zaleplon|azepam|azolam|antihistamin|hydramine|doxylamine|promethazine|hydroxyzine|chlorphen|هستامين|حساسيه|رشح|allerg|cold\b/i);
 const PAINQ = has(/\bpain|analges|painkiller|nsaid|gout|arthrit|headache|ibuprofen|diclofenac|naproxen|celecoxib|indomet|meloxicam|ketorolac|(?<!\p{L})(?:ال|ب|ل)?(?:وجع|الم(?!\p{L}{2})|صداع|مسكن|نقرس|مفاصل)|ايبوبروفين|ديكلوفيناك|بروفين/iu);
 const KIDNEYQ = has(/\bckd\b|e?gfr|crcl|(?<!ad)renal|kidney|dialysis|(?<!\p{L})(?:ال|ب|بال|لل)?(?:كلي|كلا(?:ه|ها|وي|ته|تها)|كليت(?:ه|ها)|الكلى|كلى|كلوي)|غسيل/iu);
-export const ageDays = (q) => { const m = ar(q).match(/(\d{1,3})\s*[- ]?\s*(?:(days?|يوم|ايام)|(weeks?|wks?|اسبوع|اسابيع)|(months?|شهر|شهور|اشهر))(?!\p{L})/iu), one = ar(q).match(/(?<!\p{L})(?:(اسبوعين)|(شهرين)|عمرها? (?:(اسبوع)|(شهر)))(?!\p{L})/u); return m ? +m[1] * (m[2] ? 1 : m[3] ? 7 : 30) : one ? (one[1] ? 14 : one[2] ? 60 : one[3] ? 7 : 30) : 0; };
+// «عمره سنة و3 شهور» was read as three months, and «عمره 5 سنين معه حرارة من 3 أيام» as three days: both got the emergency of a newborn with a fever (2027-01-01)
+const LONG_AGO = /(?:(?<!\p{L})(?:من|منذ|صار ?ل(?:ه|ها)?|ال(?:ه|ها)|بقال(?:ه|ها)|لمده|مده|كل|خلال|بعد|قبل|بال(?:اسبوع|شهر)?)|\b(?:for|since|every|past|last|after|over|in|within))\s*$/iu;
+const YEARS = /(?:(\d{1,3}(?:[.]\d)?)\s*[- ]?(?:سن[هين]\S*|سنوات|years?|yrs?|y\/?o)|(?<!\p{L})(?:(سنتين)|(سنه)))(?!\p{L})(?:\s*و\s*(?:(\d{1,2})\s*(?:شهر|شهور|اشهر)|(شهرين)|(شهر)|(نص|نصف)))?/iu;
+export const ageDays = (q) => ageOf(q).d, ageMonths = (q) => ageOf(q).m;
+function ageOf(q) {
+  const s = digits(ar(q)), y = s.match(YEARS);
+  if (y && !LONG_AGO.test(s.slice(0, y.index)) && !/(?<!ع)مر[هة]|مرات|بال/.test(s.slice(Math.max(0, y.index - 6), y.index))) { const m = Math.round((y[1] ? +y[1] : y[2] ? 2 : 1) * 12) + (y[4] ? +y[4] : y[5] ? 2 : y[6] ? 1 : y[7] ? 6 : 0); return { m, d: m * 30 }; }
+  for (const m of s.matchAll(/(\d{1,3})\s*[- ]?\s*(?:(days?|يوم|ايام)|(weeks?|wks?|اسبوع|اسابيع)|(months?|شهر|شهور|اشهر))(?!\p{L})/giu)) if (!LONG_AGO.test(s.slice(0, m.index))) { const d = +m[1] * (m[2] ? 1 : m[3] ? 7 : 30); return { m: Math.floor(d / 30), d }; }
+  const one = s.match(/(?<!\p{L})(?:(اسبوعين)|(شهرين)|عمرها? (?:(اسبوع)|(شهر)))(?!\p{L})/u);
+  const d = one && !LONG_AGO.test(s.slice(0, one.index)) ? (one[1] ? 14 : one[2] ? 60 : one[3] ? 7 : 30) : 0;
+  return { m: d ? Math.floor(d / 30) : null, d };
+}
 const FEVER = /fever|febrile|hot to touch|temperature|\b3[89](?:\.\d)?\b|\b4[01](?:\.\d)?\b|حراره|سخن|سخون|حميان|محموم/i, BABY = /infant|newborn|neonat|\bbaby|رضيع|مولود|بيبي|ابني|بنتي|طفل|(?:weeks?|days?|months?)[- ]old|عمر/i;
 export const babyFever = (q) => { const d = ageDays(q); return FEVER.test(ar(q)) && BABY.test(ar(q)) && ((d > 0 && d <= 90) || /newborn|neonat|مولود|حديث الولاده/i.test(ar(q))); };
 ADOPTED.push(
@@ -225,6 +249,13 @@ ADOPTED.push(
   { when: valvePreg, secs: [
     { i: 'w-warfp', k: 'web', s: 'Obstetrical & Gynecological Survey 2020 (review)', url: PMC(9299952), h: 'Mechanical heart valve in pregnancy: warfarin in the first trimester and before delivery', t: 'Pregnancy with a mechanical heart valve: continuing warfarin should be considered during the first trimester if the therapeutic dose is 5 mg a day or less.\nPregnancy, mechanical valve, LMWH: twice daily with monitoring of the peak anti-Xa level 4 to 6 hours after the dose.\nWarfarin is held at least a week before a scheduled delivery, and LMWH is given in its place.' },
     { i: 'w-warfp2', k: 'web', s: 'Case Reports in Cardiology 2017 (review of the ACC/AHA guideline)', url: PMC(5735605), h: 'Anticoagulation of a pregnant patient with a mechanical heart valve', t: 'The fetus is most vulnerable to the teratogenic effects of warfarin in the first trimester of pregnancy.\nPregnancy, mechanical valve, first trimester, warfarin above 5 mg a day: LMWH at least twice a day, or continuous IV UFH (heparin), takes its place.\nPregnancy, mechanical valve, warfarin 5 mg a day or less: it may be continued in the first trimester after full disclosure of the risks.\nPregnancy, LMWH (enoxaparin): started at 1 mg/kg twice daily and adjusted to an anti-Xa level of 0.8–1.2 IU/mL 4 to 6 hours after the dose; LMWH should not be given unless anti-Xa levels are monitored.\nA mechanical valve without anticoagulation: thrombotic events.\nBefore a planned vaginal delivery warfarin is stopped and IV heparin started.' }] },
+  // her own drug harms the baby: «no alternative was found» was all she was told, and nothing of stopping it (tried with written answers, 2027-01-01)
+{ when: (q) => (harmful(q) || {}).src === 'w-rheup', secs: [
+    { i: 'w-rheup', k: 'web', s: 'Obstetrics & Gynecology 2020 (review)', url: PMC(8928214), h: 'Methotrexate, mycophenolate and leflunomide in pregnancy, and what suits it', t: 'Methotrexate is contraindicated during pregnancy, and is stopped at least 3 months before conception.\nMycophenolate in pregnancy: an increased risk of congenital malformations; it should be stopped before pregnancy.\nLeflunomide in pregnancy causes significant minor and major abnormalities.\nRheumatic disease in pregnancy: hydroxychloroquine is continued in lupus (SLE), sulfasalazine is felt to be generally safe to continue, and azathioprine may be appropriate after discussion with the doctor.' }] },
+  { when: (q) => (harmful(q) || {}).src === 'w-terat', secs: [
+    { i: 'w-terat', k: 'web', s: 'Cureus 2023 (review of teratogenic drugs)', url: PMC(10786328), h: 'Drugs that harm the baby: ACE inhibitors, warfarin, isotretinoin, tetracyclines, thalidomide, leflunomide', t: 'ACE inhibitors are contraindicated in pregnancy, having caused skull hypoplasia.\nWarfarin is contraindicated in pregnancy (FDA category X).\nIsotretinoin and the retinoids are extremely potent teratogens (category X).\nThalidomide should not be used in pregnant patients (category X).\nTetracyclines are in pregnancy risk category D.' }] },
+  { when: (q) => (harmful(q) || {}).src === 'w-statp', secs: [
+    { i: 'w-statp', k: 'web', s: 'FDA Drug Safety Communication 2021 (statins in pregnancy)', url: 'https://www.fda.gov/drugs/drug-safety-and-availability/fda-requests-removal-strongest-warning-against-using-cholesterol-lowering-statins-during-pregnancy', h: 'Statins in pregnancy', t: 'Statins in pregnancy: statin therapy is discontinued in most pregnant patients; the needs of the individual patient are considered, particularly those at very high risk for cardiovascular events.' }] },
 );
 export const adopted = (asked) => ADOPTED.filter((x) => x.when(asked)).flatMap((x) => x.secs.map((d) => ({ c: '', r: '', en: '', ...d })));
 

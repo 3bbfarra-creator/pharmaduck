@@ -5,7 +5,7 @@ import { ar, allergyOf, isAllergen, found, roleAt, inFam } from './duckFamily.js
 import { groupsOf, illsOf, yesOf } from './duckGroup.js';
 import { weightOf } from './duckWeight.js';
 import { subsOf } from './duckNames.js';
-import { ageDays, SNAKE, adopted, seizing, valvePreg, badKidney, nearTerm } from './duckKeep.js';
+import { ageDays, ageMonths, SNAKE, adopted, seizing, valvePreg, badKidney, nearTerm } from './duckKeep.js';
 import { digits } from './duckTrust.js';
 import { crOf } from './duckRow.js';
 import { optionsOf } from './duckParts.js';
@@ -16,7 +16,7 @@ const MORE = /ليش|كيف|اشرح|اليه|اعراض|موانع|بديل|ف�
 // taken too much of it: a question on poisoning, never the usual dose
 const TOX = /سام[هة]?(?!\p{L})|سمي[هة]?(?!\p{L})|تسمم|زاي?ده|بلع|ابتلع|toxic|overdos|poison|swallow|ingest/iu;
 // his age in months; null when he does not say
-export const monthsOf = (q) => { const s = digits(ar(q)), m = s.match(/(\d{1,3})\s*[- ]?(?:شهر|شهور|اشهر|months?\b|mo\b)/i), y = s.match(/(\d{1,3})\s*[- ]?(?:سن[هين]\S*|سنوات|years?\b|yrs?\b|y\/?o\b)/i); return m ? +m[1] : y ? +y[1] * 12 : null; };
+export const monthsOf = (q) => ageMonths(q);
 
 const PREV = /وقا[يئء]|prophyla|prevent/i;
 // «he collapsed after a penicillin shot, what do we give him for his tonsils?»: the throat is what he asks about, in as many words
@@ -224,7 +224,7 @@ export const toldAlso = (q) => { const s = ar(q); if (/heparin|هيبارين/i.
 /* Three answers for a patient told of in the question or earlier in the talk (ten talks before publishing, 2027-01-01): a seizure of 6 minutes got ethosuximide, a
    pregnant woman on warfarin got antibiotics, and the reviewer turned «no diclofenac» with a CrCl of 18 into «with caution». By code, from the adopted source
    toldCase(q, about) → { t, l } or null */
-const ASKS = /(?<!\p{L})(?:شو|ايش|وش|كيف|قديش|كم)(?!\p{L})|جرع|بديل|علاج|وبعدين|what|which|how|dose|treat|alternative/iu, WHY = /ليش|ليه|اليه|اشرح|اعراض|اسباب|تعريف|شو يعني|الفرق|\b(?:why|mechanism|explain|symptoms|causes?|definition|difference)\b/iu;
+const ASKS = /(?<!\p{L})و?(?:اذا ما|شو|ايش|وش|كيف|قديش|كم)(?!\p{L})|جرع|بديل|علاج|وبعدين|what|which|how|dose|treat|alternative/iu, WHY = /ليش|ليه|اليه|اشرح|اعراض|اسباب|تعريف|شو يعني|الفرق|\b(?:why|mechanism|explain|symptoms|causes?|definition|difference)\b/iu;
 export function toldCase(q, about = '') {
   const x = about ? `${about} ${q}` : q, s = ar(x), s1 = ar(q), en = !/[\u0600-\u06FF]/.test(q), w = weightOf(q) || weightOf(x), ds = found(q).filter((d) => !d.cls), m = monthsOf(x);
   if (x.length > 420 || q.length > 260 || optionsOf(x).length || WHY.test(s1)) return null;
@@ -239,12 +239,13 @@ export function toldCase(q, about = '') {
   if (seizing(x) && only(/azolam|azepam/i) && !allergyOf(x).any && !/levetir|phenyt|valpro|absence/i.test(s1) && !(m === 0 || (ageDays(x) > 0 && ageDays(x) < 31))) {
     const kid = w ? w <= 40 : KID.test(s) || (m != null && m < 144), k = n2(w), cap = (a, top) => n2(Math.min(top, a * w)), big = !w && !kid || w > 40, im = w ? (w < 13 ? '' : w <= 40 ? 5 : 10) : big ? 10 : 0;
     const r = w ? [n2(Math.min(20, 0.3 * w)), n2(Math.min(20, 0.5 * w))] : null, rect = r && (r[0] === r[1] ? r[0] : `${r[0]}–${r[1]}`), lor = !w ? '' : w > 40 ? (en ? ', so 4 mg for this weight' : '، يعني 4 mg لهالوزن') : ` × ${k} kg = ${cap(0.1, 4)} mg`, dia = !w ? '' : 0.3 * w >= 20 ? (en ? ', so 20 mg for this weight' : '، يعني 20 mg لهالوزن') : ` = ${rect} mg`;
-    return out(adopted(x).filter((d) => d.i === 'w-se2'), en ? ['⚠️ If this is happening now: call the emergency services at once.', '**A seizure of 5 minutes or longer is status epilepticus: a benzodiazepine is given now, one of these** [1]:',
+    const next = (t) => (/(?:اذا|لو) (?:ما |ضل)|if (?:it|he|she) (?:does|still)/i.test(s1) ? [t[0], t[t.length - 1], ...t.slice(1, -1)] : t);
+    return out(adopted(x).filter((d) => d.i === 'w-se2'), next(en ? ['⚠️ If this is happening now: call the emergency services at once.', '**A seizure of 5 minutes or longer is status epilepticus: a benzodiazepine is given now, one of these** [1]:',
       im === '' ? '' : `- **Midazolam IM:** ${im ? `${im} mg` : '5 mg at 13–40 kg, 10 mg above 40 kg'}, one dose [1].`, `- **Lorazepam IV:** 0.1 mg/kg${lor} (4 mg at most), may be repeated once [1].`, `- **Rectal diazepam**, when there is no IV line: 0.3–0.5 mg/kg${dia} (20 mg at most) [1].`,
       '- Lay the patient on the side, and put nothing in the mouth.', '- Still seizing at 20 minutes: a second drug in hospital, such as levetiracetam, valproic acid or fosphenytoin [1].']
       : ['⚠️ إذا هاد صاير هلأ: اطلبوا الإسعاف فوراً.', '**نوبة 5 دقايق أو أكتر يعني status epilepticus، وبينعطى benzodiazepine هلأ، واحد من هدول** [1]:',
         im === '' ? '' : `- **الـ midazolam بالعضل (IM):** ${im ? `${im} mg` : '5 mg لوزن 13–40 kg، و10 mg فوق 40 kg'}، جرعة وحدة [1].`, `- **الـ lorazepam بالوريد (IV):** 0.1 mg/kg${lor} (4 mg كحد أقصى)، وممكن تنعاد مرة وحدة [1].`, `- **الـ diazepam بالشرج (rectal)** إذا ما في وريد: 0.3–0.5 mg/kg${dia} (20 mg كحد أقصى) [1].`,
-        '- المريض بينام على جنبه، وما تحطوا إشي بتمه.', '- إذا ضلت النوبة لـ 20 دقيقة: دوا تاني بالمستشفى، زي levetiracetam أو valproic acid أو fosphenytoin [1].']);
+        '- المريض بينام على جنبه، وما تحطوا إشي بتمه.', '- إذا ضلت النوبة لـ 20 دقيقة: دوا تاني بالمستشفى، زي levetiracetam أو valproic acid أو fosphenytoin [1].']));
   }
   if (valvePreg(x) && only(/warfarin|heparin|enoxaparin|dalteparin/i) && !allergyOf(x).any && !illsOf(q).length && !badKidney(x)) {
     // «how much enoxaparin?»: its line first

@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow, cdiStop } from './duckKeep.js';
+import { harmLine, keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow, cdiStop } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -1786,6 +1786,9 @@ export async function duck(path, body, env1, now, ip, origin) {
     }
     if (!inner && r && r[0] === 200 && path === '/duck/ask' && r[1].a && body && !body.mode) {
       const f = anaFirst(String(body.q || ''), r[1].a) || poisonNow(String(body.q || ''), r[1].a) || acuteNow(String(body.q || ''), r[1].a); if (f) r = [200, { ...r[1], a: `${f}\n${r[1].a}`, ...(r[1].chk ? { chk: { ...r[1].chk, lines: ['', ...(r[1].chk.lines || [])] } } : {}) }];
+      // the patient's own drug harms the baby, and the answer, or the «nothing found» in its place, does not say so
+      const pt = whole(String(body.q || ''), histOf(body.h, false)), hl = optionsOf(String(body.q || '')).length < 3 && !body.batch ? harmLine(`${pt.q} ${pt.about || ''}`, r[1].a) : null;
+      if (hl) { const src = r[1].src || [], at = src.findIndex((d) => d.i === hl.sec.i), n = at < 0 ? src.length + 1 : src[at].n; r = [200, { ...r[1], a: `${hl.line(n)}\n${r[1].a}`, src: at < 0 ? [...src, { ...srcOf([hl.sec])[0], n }] : src, chk: { ...(r[1].chk || { v: 'web', nums: [] }), lines: ['ok', ...((r[1].chk && r[1].chk.lines) || [])] } }]; }
       const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
@@ -2289,7 +2292,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v140|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v141|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
