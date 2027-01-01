@@ -27,6 +27,7 @@ import { paperDoc, lastInfo } from '@/lib/duckPaper';
 import { freshDes } from '@/lib/duckDesigns';
 import { hintOf } from '@/lib/duckHint';
 import DuckGot, { pickOf } from '@/components/DuckGot.jsx';
+import { backTo, leftOpen, NO_ANSWER } from '@/lib/duckBack';
 import { newId, enterChat, useChat, setMsgs, setChats, setCur, showChat, setBusy, setDeckRun, setDraft } from '@/lib/duckLive';
 import { useBackClose } from '@/lib/backClose';
 import { flyIcon, scroller, whenLanded } from '@/lib/quackFly';
@@ -59,7 +60,8 @@ const howOf = (m) => { const x = m.filter((y) => typeof y.how === 'string').pop(
 // the earlier turns as [{ q, a }] for the worker
 const turns = (m) => {
   const out = [];
-  m.forEach((x, i) => { const y = x.me && m[i + 1], a = y && !y.err && (y.a || (y.rev && reviewText(y.rev)) || (y.calc && calcText(y.calc, y.q))); if (a) out.push({ q: x.t, a, mm: x.mm }); });
+  m.forEach((x, i) => { const y = x.me && m[i + 1], a = y && !y.err && (y.a || (y.rev && reviewText(y.rev)) || (y.calc && calcText(y.calc, y.q))); if (a) out.push({ q: x.of || x.t, a, mm: x.mm }); });
+  const o = leftOpen(m); if (o && o.t) out.push({ q: o.t, a: NO_ANSWER });
   return recent(out);
 };
 /* The chat's hidden memory (owner, 2026-12-22: «الملخص خليه محتفظ فيه بذاكرته بدون ما يشوف الطالب»): once FOLD turns are open, all but
@@ -73,7 +75,7 @@ const withCard = (r) => (r && r.card !== undefined ? { card: r.card || 0, facts:
 const OF_HIM = new Set(['', 'talk', 'web', 'ddi', 'calc', 'calcx']);   // the questions that may be about a patient
 const memOf = (m) => { const x = m.filter((y) => y.mem).pop(); return x ? x.mem : ''; };
 // the same for the router, with the cards too: after a summary of beta blockers, «اعملي عليه كويز» is about them
-const turnsR = (m) => allTurns(m, 1500).slice(-2);
+const turnsR = (m) => { const o = leftOpen(m), l = allTurns(m, 1500); return (o && o.t ? [...l, { q: o.t, a: NO_ANSWER }] : l).slice(-2); };
 const allTurns = (m, max) => {
   const out = [];
   m.forEach((x, i) => {
@@ -90,7 +92,7 @@ const allTurns = (m, max) => {
       else if (y.ed && !y.ed.no) got.push('[changed the card]');
       else if (y.plan) got.push(`[chapter] ${y.plan.c || ''}`);
     }
-    if (got.length) out.push({ q: x.t, a: got.join(' '), mm: x.mm, me: x });
+    if (got.length) out.push({ q: x.of || x.t, a: got.join(' '), mm: x.mm, me: x });
   });
   return out;
 };
@@ -100,6 +102,19 @@ const DO = [['explain', BookOpen], ['exam', GraduationCap], ['file', FileText], 
    so it does not shiver between them. */
 const FAR = 90, NEAR = 24;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* His question goes to the top of the page and it stays there (owner, 2027-01-01: «لما يجاوب على سؤال ما تنزل الصفحة لنهاية الإجابة.. خلي كواك اللي
+   ينزل بالجواب تحت والصفحة تضل زي ماهي»): the answer is written under it, with Quack going down at its end. What is left of the screen under a short
+   answer is kept as empty room, which the answer takes as it grows, so nothing moves. */
+const chatList = () => document.querySelector('.pd-dkc-list');
+function keepRoom(bar) {
+  const l = chatList(), qs = l && bar ? l.querySelectorAll(':scope > .pd-dkc-me') : [], me = qs[qs.length - 1], end = l && l.lastElementChild;
+  if (!me || !end) return null;
+  const top = document.querySelector('.pd-dkc-head').getBoundingClientRect().bottom + 12, view = bar.getBoundingClientRect().top - top, q = me.getBoundingClientRect();
+  const from = Math.max(q.top, q.bottom - view * 0.35);   // a long question: its end, with room for the answer
+  l.style.paddingBottom = Math.max(14, Math.round(view - (end.getBoundingClientRect().bottom - from))) + 'px';
+  return from - top;
+}
+const noRoom = () => { const l = chatList(); if (l) l.style.paddingBottom = ''; };
 const toEnd = () => { const s = scroller(); s.scrollTo({ top: s.scrollHeight }); };
 // what can be asked, one line after another, while the box is empty and untouched; folded it says «اسأل كمان»
 function Hints({ t, mini }) {
@@ -141,16 +156,31 @@ function useNeedKey() {
 const linkKey = (e) => window.dispatchEvent(new CustomEvent('pd:duck-key', { detail: e.currentTarget }));
 /* The form at the bottom, which folds while the student reads further up. Folding and focus live here and not in the page:
    drawing the whole chat again for them held the motion back on a phone. */
-function Bar({ n, busy, draft, live, idle, strip, box, bar, onSubmit, children }) {
+function Bar({ n, chat, mine, busy, draft, idle, strip, box, bar, onSubmit, children }) {
   const [focus, setFocus] = useState(false);
   const [far, setFar] = useState(false);
   const going = useRef(false);                    // the page is on its way to the end by itself
-  const stay = useRef(true);                      // the student is at the end: the page follows what is written. He went up: it leaves him there
+  const held = useRef(false);                     // the page stands at his last question while it is answered
+  const was = useRef(chat);
   useLayoutEffect(() => {
-    if (!(n || busy) || (live && !busy && !stay.current)) return;
-    stay.current = going.current = true; setFar(false); toEnd();
-  }, [n, busy]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => { if (draft && stay.current) { going.current = true; toEnd(); } }, [draft]);
+    const other = was.current !== chat;
+    was.current = chat;
+    if (!(n || busy)) { held.current = false; noRoom(); return; }
+    if (mine) {
+      const y = keepRoom(bar.current);
+      if (y !== null) { held.current = going.current = true; setFar(false); scroller().scrollBy({ top: y }); return; }
+    }
+    if (held.current && !other) { keepRoom(bar.current); return; }
+    held.current = false; noRoom();
+    going.current = true; setFar(false); toEnd();
+  }, [n, busy, chat]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (draft && held.current) keepRoom(bar.current); }, [draft]);
+  useEffect(() => {
+    const f = () => { if (held.current) keepRoom(bar.current); };   // the phone's keyboard came or went
+    const v = window.visualViewport || window;
+    v.addEventListener('resize', f);
+    return () => v.removeEventListener('resize', f);
+  }, [bar]);
   useEffect(() => {
     let last = window.scrollY;
     // sending leaves the text field focused: a pull up by hand lets it go, so the box can fold. By hand only (a finger or a
@@ -161,11 +191,11 @@ function Bar({ n, busy, draft, live, idle, strip, box, bar, onSubmit, children }
     const on = () => {
       if (flyIcon()) return;                      // still the page under him
       const y = window.scrollY, left = document.documentElement.scrollHeight - window.innerHeight - y;
-      if (y < last - 2) stay.current = going.current = false;   // the student went up himself
+      if (y < last - 2) going.current = false;   // the student went up himself
       const el = box.current;
       if (y < last - 2 && left > FAR && hand && el && el === document.activeElement && !el.value) el.blur();
       last = y;
-      if (left < NEAR) { stay.current = true; going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
+      if (left < NEAR) { going.current = false; setFar(false); } else if (left > FAR && !going.current) setFar(true);
     };
     const evs = [['scroll', on], ['touchmove', pull], ['wheel', pull], ['focusin', rest]];
     evs.forEach(([k, f]) => window.addEventListener(k, f, { passive: true }));
@@ -586,15 +616,19 @@ export default function DuckChatPage() {
   const submit = () => { if (menu.length) pickCmd(menu[at]); else send(q); };
   const send = async (raw) => {
     const slash = readCommand(raw);
-    const typed = slash ? slash.text : String(raw).trim();
-    const a = att && (att.k === 'img' || att.k === 'doc') ? att : null;
+    const wrote = slash ? slash.text : String(raw).trim();
+    // «جاوب عالسؤال اللي قبل» after a question that got no answer: that question, with its picture, is asked (lib/duckBack.js)
+    const back = !slash && !att && backTo(wrote) ? leftOpen(msgs) : null, pic = back && back.att ? atts.current[back.att.id] : null;
+    const again = back && (back.t || pic) && !back.raw && (!back.att || pic) ? back : null;
+    const typed = again ? again.t : wrote;
+    const a = again ? pic : att && (att.k === 'img' || att.k === 'doc') ? att : null;
     if (busy || (att && att.wait) || (!a && typed.length < least)) return;
     if (slash && slash.cmd.need && !slash.rest && !a) return;
     const text = typed.length >= 2 || !a ? typed : t(a.k === 'img' ? 'duck.att.askPic' : 'duck.att.askDoc');
     const fid = a && a.f ? newId() : '';
     if (fid) { files.current[fid] = [a.f]; atts.current[fid] = a; }
     const had = a ? null : attOf(msgs, atts.current), hits = had ? hitsOf(typed, had.a, words) : [];
-    setMsgs((m) => [...m, { me: 1, t: typed, ...(slash ? { raw: String(raw).trim() } : {}), att: a ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.left ? undefined : a.all } : undefined }]);
+    setMsgs((m) => [...m, { me: 1, t: wrote, ...(again && again.t ? { of: again.t } : {}), ...(slash ? { raw: String(raw).trim() } : {}), att: a && !again ? { id: fid, k: a.k, n: a.n, th: a.th, all: a.left ? undefined : a.all } : undefined }]);
     sendFx();
     setQ('');
     setAtt(null);
@@ -1171,9 +1205,10 @@ export default function DuckChatPage() {
           }
           return (
             <div key={i} className={'pd-dkc-ans' + (i >= seenN && !m.lv ? ' new' : '')}>
-              {i === lastA ? <div className="pd-dkc-top"><QuackDuck mood={moodOf(m, i)} size={66} /><TrustChip chk={m.chk} t={t} /></div> : <TrustChip chk={m.chk} t={t} />}
+              <TrustChip chk={m.chk} t={t} />
               {m.calcNone && <p className="pd-dk-dim">{t('duck.calc.none')}</p>}
               <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(m.a, m.chk, t) }} />
+              {i === lastA && <div className="pd-dkc-low"><QuackDuck mood={moodOf(m, i)} size={66} /></div>}
               <TrustKey chk={m.chk} t={t} />
               {/* a dose no source has was left out (the worker's duckDose.js): the way to look for it, right under that line */}
               {webDose(m, i) && <div className="pd-dkc-acts">{webBtn(i, 'go')}</div>}
@@ -1252,8 +1287,9 @@ export default function DuckChatPage() {
         })}
         {busy && !deckRun && (draft ? (
           <div className="pd-dkc-ans" aria-busy="true">
-            <div className="pd-dkc-top"><DuckWalk label={t('duck.thinking')} /></div>
+            <div className="pd-dk-trust"><span className="pd-dk-chip">{t('duck.stage.draft')}</span></div>
             <div className="pd-dk-txt" dir="auto" dangerouslySetInnerHTML={{ __html: answerHtml(draft, null, t) }} />
+            <div className="pd-dkc-low"><DuckWalk label={t('duck.thinking')} /></div>
           </div>
         ) : <DuckWalk label={t('duck.thinking')} />)}
         {busy && !deckRun && !draft && <DuckWait say={away ? t('duck.stage.away') : stage ? t('duck.stage.' + stage) : t('duck.stage.think')} t={t} />}
@@ -1263,7 +1299,7 @@ export default function DuckChatPage() {
       {/* the box to write in, like Claude's (owner, 2026-12-21: «make the typing bar just like yours»): one rounded card
           with the attachment on top and one row under it: «+» to attach, the text, send (the owner's drawing, 2026-12-22) */}
       {/* folded far from the chat's end: the form keeps its full height, also while the box opens again, so nothing in the chat moves */}
-      <Bar n={msgs.length} busy={busy} draft={draft} live={!!(msgs.length && msgs[msgs.length - 1].lv)} idle={!q && !att} strip={strip || him.facts.length > 0} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
+      <Bar n={msgs.length} chat={cur} mine={!!(msgs.length && msgs[msgs.length - 1].me)} busy={busy} draft={draft} idle={!q && !att} strip={strip || him.facts.length > 0} box={box} bar={bar} onSubmit={submit}>{({ mini, focus, setFocus }) => (<>
         {/* under an open list or the folded box it keeps its place unseen, so nothing in the chat moves */}
         {strip && (
           <div className={'pd-dkc-nudge' + (mini || menu.length || offers.length || (cmdNow && !cmdNow.rest) ? ' off' : '')}>

@@ -3880,6 +3880,12 @@ await item(316, 'the last gate: a drug the code knows to be wrong for the patien
     whole: !/^(?!⛔).*diclofenac \d/m.test(r1.a) && /CrCl 18/.test(r1.facts.map((x) => x.t).join()) || JSON.stringify([r1.a, r1.facts]) });
 });
 
+await item(317, 'a question whose answer never came stays open: «جاوب عالسؤال اللي قبل» asks it, and an answered one is not asked twice (his trial, 2027-01-01)', async () => {
+  const { backTo, leftOpen } = await import(pathToFileURL(path.join(WEB, 'lib/duckBack.js'))), q = { me: 1, t: 'True or false: ciprofloxacin is a cephalosporin' };
+  const yes = ['جاوب عالسؤال اللي قبل', 'جاوب عاللي قبل', 'وين الجواب؟', 'ما جاوبتني', 'answer my last question'].filter((x) => !backTo(x)), no = ['جاوب عن warfarin', 'شو الجواب الصح للسؤال 3؟', 'رد الفعل التحسسي', 'جاوب بالعربي'].filter(backTo);
+  return all({ asks: !yes.length || yes.join(' | '), other: !no.length || no.join(' | '), hung: leftOpen([{ me: 1, t: 'a' }, { a: 'b' }, q]) === q, failed: leftOpen([q, { err: 'slow' }]) === q, done: leftOpen([q, { a: 'لا' }]) === null, twice: leftOpen([q, { err: 'slow' }, { me: 1, t: 'جاوب عاللي قبل', of: q.t }, { err: 'net' }]).t === q.t, none: leftOpen([]) === null });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

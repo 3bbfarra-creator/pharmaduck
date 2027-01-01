@@ -35,9 +35,15 @@ http.createServer((q, r) => {
     if (u === '/duck/see') return js({ text: 'aspirin 81 mg', fig: 0 });
     if (u !== '/duck/ask') return js({});
     if (on.ask === 'hang') return undefined;
+    hits.h = JSON.stringify((x.h || []).slice(-1)).slice(0, 160);
     const a = { a: `جواب عن: ${x.q} [1].`, by: 'kado', src: [{ n: 1, i: 'x', h: 'مصدر' }], chk: { v: 'site', lines: [], nums: [] } };
     if (!x.live) return setTimeout(js, on.wait, a);
     r.writeHead(200, { ...H, 'content-type': 'application/x-ndjson' }); r.flushHeaders();
+    if (on.long) {
+      const l = Array.from({ length: 24 }, (_, k) => `السطر رقم ${k + 1} من جواب طويل بيشرح كيف بيشتغل الدوا وشو بننتبه له مع المريض [1].\n`); let k = 0;
+      const go = setInterval(() => { if (k < l.length) { r.write(JSON.stringify({ d: l[k] }) + '\n'); k += 1; } else { clearInterval(go); r.end(JSON.stringify({ s: 200, r: { ...a, a: l.join('') } }) + '\n'); } }, 250);
+      return undefined;
+    }
     const t = x.hb ? setInterval(() => r.write('{"hb":1}\n'), 8000) : 0;
     return setTimeout(() => { clearInterval(t); r.end(JSON.stringify({ s: 200, r: a }) + '\n'); }, on.wait);
   });
@@ -63,6 +69,14 @@ if (!OLD) {
   console.log(`SHOT slow ${(await p.screenshot({ type: 'jpeg', quality: 40 })).toString('base64')}`);
   on.ask = 'ok'; await p.locator('button:has(svg.lucide-rotate-ccw)').last().click({ timeout: 5000 }).catch(() => say('no retry')); say('retry:', await until(/جواب عن: سؤال ما/, 30000));
   await p.setInputFiles('input[type=file]', { name: 'a.png', mimeType: 'image/png', buffer: await p.screenshot() }); await p.waitForTimeout(2500); await ask('شو هاد الدوا؟'); say('a picture:', await until(/جواب عن: شو هاد/, 40000));
+  // his next two asks: «جاوب عالسؤال اللي قبل» after one that hung, and the page that stays at the question while Quack goes down with the answer
+  on.ask = 'hang'; await ask('True or false: ciprofloxacin is a cephalosporin'); await p.waitForTimeout(3000); await p.locator('.pd-dkd-stop').click(); await p.waitForTimeout(800); on.ask = 'ok';
+  await ask('جاوب عالسؤال اللي قبل'); say('answer the one before:', await until(/جواب عن: True or false/, 30000), '| sent before it', hits.h);
+  on.long = 1; await ask('اشرحلي بالتفصيل'); const at = async () => p.evaluate(() => { const q = [...document.querySelectorAll('.pd-dkc-list>.pd-dkc-me')].pop().getBoundingClientRect(), d = [...document.querySelectorAll('.pd-dkc-list .pd-qwalk, .pd-dkc-low')].pop(); return [Math.round(scrollY), Math.round(q.top), d ? Math.round(d.getBoundingClientRect().top) : null]; });
+  const seen = []; for (let k = 0; k < 9; k++) { await p.waitForTimeout(900); seen.push(await at()); if (k === 2) console.log(`SHOT writing ${(await p.screenshot({ type: 'jpeg', quality: 40 })).toString('base64')}`); }
+  await p.waitForTimeout(1500); seen.push(await at()); on.long = 0;
+  say('the page while a long answer is written [scroll, question, duck]:', JSON.stringify(seen)); console.log(`SHOT done ${(await p.screenshot({ type: 'jpeg', quality: 40 })).toString('base64')}`);
+  await ask('وسؤال قصير'); await until(/جواب عن: وسؤال/, 20000); await p.waitForTimeout(500); say('a short one:', JSON.stringify(await at())); console.log(`SHOT short ${(await p.screenshot({ type: 'jpeg', quality: 40 })).toString('base64')}`);
   on.gone = 1; await ask('سؤال بعد ما نزلت نسخة جديدة'); say('open through an update:', await until(/جواب عن: سؤال بعد/, 30000));
 }
 clearInterval(eye); say('«offline» seconds', off, '| errors', JSON.stringify([...new Set(er)]), '| hits', JSON.stringify(hits));
