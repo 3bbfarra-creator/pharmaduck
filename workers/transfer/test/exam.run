@@ -1,3 +1,1 @@
-test/fixed100.mjs whyfive 1 2 ./jan1e.json
-test/fixed100.mjs whyfive 3 4 ./jan1e.json
-test/fixed100.mjs whyfive 5 5 ./jan1e.json
+test/card-page.mjs

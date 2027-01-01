@@ -3173,6 +3173,7 @@ body:has(.pd-dkc-dim) .pd-dock{visibility:hidden}
 .pd-dkc-pt li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pd-dkc-pt button{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:38px;min-height:36px;padding:0 8px;border:0;border-radius:14px;background:none;color:var(--pd-muted);font:inherit;font-size:14px;cursor:pointer}
 .pd-dkc-pt .row>button{min-width:var(--dkc-tap);min-height:var(--dkc-tap)}
+.pd-dkc-pt .row>.new{font-size:13px;color:var(--dkc-ac);white-space:nowrap}
 .pd-dkc-pt .in .go{color:var(--dkc-ac);font-weight:600}
 .pd-dkc-pt button:disabled{opacity:.5;cursor:default}
 .pd-dkc-pt input{flex:1;min-width:0;height:var(--dkc-tap);border:0;outline:0;background:none;color:var(--pd-text);font:inherit;font-size:16px}
@@ -3727,6 +3728,7 @@ body:has(.pd-dkc-dim,.pd-mt.open) #pd-test-tag{visibility:hidden}
 .pd-dkc-hint{position:absolute;inset:0;padding:0 10px;color:var(--pd-muted);font-size:15.5px;line-height:var(--dkc-tap);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:pdDkcUp .35s ease-out}
 .pd-dkc-peek{position:absolute;bottom:100%;right:24px;width:60px;height:34px;direction:ltr;overflow:hidden;pointer-events:none}
 .pd-dkc-nudge+.pd-dkc-box .pd-dkc-peek{bottom:calc(100% + var(--dkc-tap) + 11px)}   /* on the strip's edge, not over it */
+.pd-dkc-bar:has(.pd-dkc-pt) .pd-dkc-peek{display:none}   /* the patient's card is there: nothing over it */
 .pd-dkc-peek .pd-qd{transform:translateY(46px);transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
 .pd-dkc-box.focus:not(.busy) .pd-dkc-peek .pd-qd{transform:none}
 /* folded: the same row, narrower (width and not max-width: from 880px, half the motion passed unseen on a phone), its «+» gone; a tap on it is still a tap on the text field, so the keyboard opens */

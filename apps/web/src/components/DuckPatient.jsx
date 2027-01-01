@@ -31,13 +31,14 @@ export default function DuckPatient({ card, facts, en, off, busy, onCard }) {
           <input autoFocus value={v} maxLength={160} placeholder={x.box} aria-label={x.add} dir="auto" onChange={(e) => setV(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (v.trim()) set({ add: v.trim() }); } if (e.key === 'Escape') { e.stopPropagation(); shut(); } }} />
           <button type="button" className="go" disabled={wait || !v.trim()} onClick={() => set({ add: v.trim() })}>{wait ? <LoaderCircle size={16} className="pd-dk-spin" /> : x.ok}</button>
-          <button type="button" disabled={wait} onClick={() => { setOpen(false); onCard(0, []); }}>{x.fresh}</button>
           <button type="button" onClick={shut} aria-label={x.close}><X size={18} aria-hidden="true" /></button>
         </div>
       ) : (
         <div className="row">
           <UserRound size={18} aria-hidden="true" />
           <ul>{facts.map((f) => <li key={f.k}><span dir="auto">{f.t}</span><button type="button" disabled={wait || busy} onClick={() => set({ drop: f.k })} aria-label={x.off + f.t}><X size={15} aria-hidden="true" /></button></li>)}</ul>
+          {/* two patients one after the other are told apart by code; where it is not sure, this is one press away (owner, 2027-01-01) */}
+          <button type="button" className="new" disabled={wait || busy} onClick={() => onCard(0, [])}>{x.fresh}</button>
           <button type="button" ref={plus} disabled={wait || busy} onClick={() => setOpen(true)} aria-label={x.add} title={x.add}>{wait ? <LoaderCircle size={18} className="pd-dk-spin" /> : <Plus size={18} aria-hidden="true" />}</button>
         </div>
       )}
