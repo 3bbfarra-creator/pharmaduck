@@ -1,6 +1,5 @@
-test/fixed100.mjs whysrc 25 25
-test/fixed100.mjs whysrc 30 30
-test/fixed100.mjs whysrc 37 37
-test/fixed100.mjs whysrc 83 83
-test/fixed100.mjs whynew 1 1 ./new31.json
-test/fixed100.mjs whynew 4 5 ./new31.json
+test/fixed100.mjs whyjan 1 4 ./jan1.json
+test/fixed100.mjs whyjan 5 8 ./jan1.json
+test/fixed100.mjs whyjan 9 9 ./jan1.json
+test/fixed100.mjs whyjan 10 10 ./jan1.json
+test/fixed100.mjs whyjan 11 11 ./jan1.json
