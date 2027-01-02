@@ -42,7 +42,7 @@ window.PD_TRIP = {
           why: 'Tacrolimus بيتكسّر بإنزيمات CYP3A، وهون كانت على عددها العادي.' },
         { e: 1, er: 0.1, inh: 0, prop: 'herb', t: "بلّشت St. John's wort", s: 'عشبة أخدتها لحالها عشان مزاجها',
           why: "St. John's wort هي strong inducer لـ CYP3A: طلعت إنزيمات جديدة، فالمستوى نزل وخطر رفض الكلية زاد." },   // FDA: strong 3A inducer · TAC 7.2: lower troughs, higher risk of rejection
-        { e: 0.5, er: 0.14, inh: 0.46, drug: 'Clarithromycin', prop: 'pill', t: 'وقّفت العشبة، وبلّشت Clarithromycin', s: 'انكتبلها عشان التهاب بالصدر',
+        { e: 0.5, er: 0.14, inh: 0.37, drug: 'Clarithromycin', prop: 'pill', t: 'وقّفت العشبة، وبلّشت Clarithromycin', s: 'انكتبلها عشان التهاب بالصدر',
           why: 'Clarithromycin هو strong inhibitor لـ CYP3A: طلعة سريعة وحادّة بالمستوى.' }   // FDA: strong 3A inhibitor · TAC 5.11: rapid, sharp rise
       ],
       low: { t: 'جسم سلمى بلّش يرفض الكلية', s: 'المستوى ضل تحت 5 ng/mL، والمناعة رجعت تهاجم.' },
