@@ -1,0 +1,8 @@
+{
+ "signature": {"id": 653370, "slice": [0.005, 0.5], "role": "hit", "gain_db": -1, "fade_out": 0.2, "layers": [
+  {"id": 536551, "slice": [0.0, 2.2], "role": "chime", "gain_db": 4, "fade_out": 0.9},
+  {"id": 625192, "dt": 0.1, "slice": [0.005, 2.2], "role": "chime", "gain_db": 2, "fade_out": 0.9, "pan": 0.15},
+  {"id": 691805, "dt": 0.2, "slice": [0.0, 2.2], "role": "chime", "gain_db": 1, "fade_out": 0.9, "pan": -0.15}]},
+ "shine": {"id": 728679, "slice": [0.06, 0.66], "role": "chime", "gain_db": -2, "fade_out": 0.4},
+ "room": {"id": 329569, "slice": [10.0, 20.0], "role": "ambience", "bed": true, "level_dbfs": -64, "fade_in": 0.4, "fade_out": 0.8}
+}

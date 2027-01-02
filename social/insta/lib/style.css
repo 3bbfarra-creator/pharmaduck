@@ -11,7 +11,7 @@ canvas#gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
 .st i { position: relative; font-style: normal; color: #fff; }
 .st.hi i { color: #6EE7B7; }
 /* the closing lockup */
-#logo { position: absolute; left: 0; right: 0; top: 925px; text-align: center; transform-origin: 50% 40%; }
+#logo { position: absolute; left: 60px; right: 60px; top: 925px; text-align: center; transform-origin: 50% 40%; }
 #logo .row { position: relative; display: block; height: 196px; font-weight: 700; font-size: 196px; line-height: 196px; white-space: nowrap; }
 #logo .row > * { position: absolute; left: 0; right: 0; top: 0; line-height: 196px; }
 #logo .glow { color: #34D399; filter: blur(22px); opacity: .55; }

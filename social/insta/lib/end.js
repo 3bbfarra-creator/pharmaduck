@@ -13,7 +13,7 @@ export function makeEnd(host) {
     const on = t >= at;
     logo.style.visibility = url.style.visibility = on ? 'visible' : 'hidden';
     if (on) {
-      const k = 1 + 0.16 * (1 - outCubic((t - at) / 0.28)) , q = -0.07 * ring(t, land, 3.2, 7);
+      const k = 1 + 0.1 * (1 - outCubic((t - at) / 0.28)) , q = -0.07 * ring(t, land, 3.2, 7);
       logo.style.transform = `translateY(${-q * 120}px) scale(${k * (1 - q * 0.5)}, ${k * (1 + q)})`;
     }
     const u = prog(t, at + 0.55, at + 1.0);

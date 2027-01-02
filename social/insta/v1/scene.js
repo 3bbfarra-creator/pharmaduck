@@ -99,7 +99,7 @@ function duckPose(t) {
   const jump = (a, b, h, y0, y1) => { const u = (t - a) / (b - a); return lerp(y0, y1, clamp(u)) + (u > 0 && u < 1 ? h * 4 * u * (1 - u) : 0); };
   p.y += jump(T.take1, T.stomp, 1.5, 0, 0);
   const crouch = (a, b) => smooth(prog(t, a, b - 0.1)) * (1 - prog(t, b - 0.04, b + 0.06));
-  p.squash += 0.24 * crouch(T.crouch, T.take1) - 0.12 * smooth(prog(t, T.take1, T.take1 + 0.1)) * (1 - prog(t, T.stomp - 0.12, T.stomp)) + 0.26 * ring(t, T.stomp, 2.3, 6);
+  p.squash += 0.18 * crouch(T.crouch, T.take1) - 0.12 * smooth(prog(t, T.take1, T.take1 + 0.1)) * (1 - prog(t, T.stomp - 0.12, T.stomp)) + 0.26 * ring(t, T.stomp, 2.3, 6);
   const air = (a, b) => smooth(prog(t, a, a + 0.1)) * (1 - smooth(prog(t, b - 0.08, b + 0.04)));
   p.wing += air(T.take1, T.stomp) * (0.7 + 0.5 * Math.sin((t - T.take1) * 38));
   p.legs[0] += 0.5 * air(T.take1, T.stomp); p.legs[1] += -0.4 * air(T.take1, T.stomp);
@@ -113,7 +113,7 @@ function duckPose(t) {
     const u = prog(t, T.take2, T.land); p.y = GY - FLOOR + (u < 0.62 ? (rise + 1.35) * outCubic(u / 0.62) : rise + 1.35 * (1 - Math.pow((u - 0.62) / 0.38, 2)));
   }
   p.x += 0.02 * smooth(prog(t, T.take2, T.land));
-  p.squash += 0.26 * crouch(T.gather, T.take2) - 0.12 * smooth(prog(t, T.take2, T.take2 + 0.1)) * (1 - prog(t, T.land - 0.1, T.land)) + 0.2 * ring(t, T.land, 2.6, 6);
+  p.squash += 0.17 * crouch(T.gather, T.take2) - 0.12 * smooth(prog(t, T.take2, T.take2 + 0.1)) * (1 - prog(t, T.land - 0.1, T.land)) + 0.2 * ring(t, T.land, 2.6, 6);
   p.wing += air(T.take2, T.land) * (0.7 + 0.5 * Math.sin((t - T.take2) * 36)); p.legs[0] += 0.5 * air(T.take2, T.land); p.legs[1] += -0.4 * air(T.take2, T.land);
   p.swing += 0.2 * ring(t, T.land, 2.2, 3.2) + 0.03 * Math.sin(t * 2.6 + 1);
   p.blink = [1.95, 5.1, 7.02, 9.5, 11.5, 13.5, 14.9, 15.1].reduce((m, b) => Math.max(m, t > b - 0.06 && t < b + 0.1 ? 1 - Math.abs((t - b - 0.02) / 0.08) : 0), 0);

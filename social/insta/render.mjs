@@ -1,4 +1,4 @@
-// node render.mjs v1 [--still] [--safe] [--from a --to b] : frames by Playwright, film by ffmpeg, cues.json from the page.
+// node render.mjs v1 [--still] [--cover] [--safe] [--from a --to b] : frames by Playwright, film by ffmpeg, cues.json from the page.
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { once } from 'node:events';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -13,13 +13,16 @@ const first = await open(), dur = await first[1].evaluate(() => window.DUR);
 fs.writeFileSync(path.join(here, v, 'cues.json'), JSON.stringify((await first[1].evaluate(() => window.CUES)).map(([t, what, type, g]) => ({ t: +t.toFixed(4), type, g, what })), null, 1) + '\n');
 const arg = (f, d) => (has(f) ? +process.argv[process.argv.indexOf(f) + 1] : d);
 const pages = [first, ...await Promise.all(Array.from({ length: W - 1 }, open))];
-if (has('--still')) {                                     // one picture every half second (or --step)
+if (has('--cover')) {                                     // the cover: the hook's own frame, its title inside the centre square Instagram crops
+  const p = first[1]; await p.addStyleTag({ content: '.line{top:455px!important;}' }); await shot(p, 1.8); await p.screenshot({ path: path.join(out, 'cover.png') });
+} else if (has('--still')) {                                     // one picture every half second (or --step)
   const dir = path.join(out, 'still'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); const ts = []; for (let t = arg('--from', 0); t < arg('--to', dur); t += arg('--step', 0.5)) ts.push(+t.toFixed(3));
   let i = 0; await Promise.all(pages.map(async ([, p]) => { while (i < ts.length) { const n = i++; fs.writeFileSync(path.join(dir, String(n).padStart(3, '0') + `_${ts[n].toFixed(2)}.jpg`), await shot(p, ts[n])); } }));
 } else {                                                  // each page renders its own stretch, then the parts are joined
   const N = Math.round(dur * FPS), per = Math.ceil(N / W);
   await Promise.all(pages.map(async ([, p], w) => {
-    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p', '-c:v', 'libx264', '-crf', '15', '-preset', 'medium', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-r', FPS, path.join(out, `part${w}.mp4`)].map(String), { stdio: ['pipe', 'inherit', 'inherit'] });
+    // a little grain: without it the dark gradient shows steps
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,noise=c0s=3:c0f=t', '-c:v', 'libx264', '-crf', '18', '-maxrate', '16M', '-bufsize', '16M', '-preset', 'medium', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-r', FPS, path.join(out, `part${w}.mp4`)].map(String), { stdio: ['pipe', 'inherit', 'inherit'] });
     for (let f = w * per; f < Math.min(N, (w + 1) * per); f++) if (!ff.stdin.write(await shot(p, f / FPS))) await once(ff.stdin, 'drain');
     ff.stdin.end(); await once(ff, 'close');
   }));

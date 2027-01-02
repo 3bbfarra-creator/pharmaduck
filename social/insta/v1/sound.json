@@ -1,0 +1,22 @@
+{
+ "foot on the floor 1": {"id": 459965, "slice": [0.305, 0.2], "role": "foley", "gain_db": -3},
+ "foot on the floor 2": {"id": 459965, "slice": [0.57, 0.2], "role": "foley", "gain_db": -2, "pan": -0.1},
+ "foot on the floor 3": {"id": 459965, "slice": [1.08, 0.2], "role": "foley", "gain_db": -1, "pan": 0.1},
+ "foot on the floor 4": {"id": 459965, "slice": [1.805, 0.2], "role": "foley", "gain_db": -2},
+ "she brakes": {"id": 641386, "slice": [1.68, 0.46], "role": "foley", "gain_db": 0, "fade_out": 0.12},
+ "first booklet hits the floor": {"id": 178611, "slice": [0.54, 0.42], "anchor": "arrive", "role": "hit", "gain_db": -2, "pan": 0.1},
+ "she startles": {"id": 418509, "slice": [0.005, 0.22], "role": "cartoon", "gain_db": -2},
+ "booklet on the left": {"id": 272441, "slice": [0.59, 0.45], "anchor": "arrive", "role": "hit", "gain_db": -5, "pan": -0.3},
+ "loose sheets come down": {"id": 613296, "slice": [0.19, 0.7], "role": "paper", "gain_db": -3, "fade_out": 0.25},
+ "booklet on the pile": {"id": 641760, "slice": [0.0, 0.45], "anchor": "arrive", "role": "hit", "gain_db": -3, "pan": 0.15},
+ "sheet lands on her head": {"id": 205911, "slice": [0.335, 0.19], "role": "paper", "gain_db": 1, "fade_out": 0.06},
+ "she lands hard, papers jump": {"id": 653370, "slice": [0.005, 0.5], "role": "hit", "gain_db": -1, "fade_out": 0.2,
+  "layers": [{"id": 673424, "slice": [1.1, 0.6], "role": "hit", "gain_db": -5, "fade_out": 0.25}]},
+ "papers fly into three piles": {"id": 389441, "slice": [0.3, 0.6], "role": "paper", "gain_db": 1, "fade_in": 0.05, "fade_out": 0.25,
+  "layers": [{"id": 540142, "slice": [0.1, 0.35], "role": "whoosh", "gain_db": -3, "fade_in": 0.05, "fade_out": 0.12}]},
+ "card 1 turns": {"id": 397548, "slice": [0.195, 0.28], "role": "paper", "gain_db": 1, "pan": 0.1},
+ "card 2 turns": {"id": 119127, "slice": [0.565, 0.35], "role": "paper", "gain_db": 1},
+ "card 3 turns": {"id": 397551, "slice": [0.655, 0.19], "role": "paper", "gain_db": 4, "pan": -0.1},
+ "cards slam into the wordmark": "signature",
+ "light crosses the wordmark": "shine"
+}
