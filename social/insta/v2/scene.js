@@ -9,7 +9,7 @@ import { DUR, CAP0, T, LINES, CUES } from './timeline.js';
 const q = new URLSearchParams(location.search);
 if (q.has('safe')) document.getElementById('safe').style.display = 'block';
 const { renderer, scene, cam, tex, shadow, dust, capsules } = await makeStage();
-const GY = -3.6, MID = -3.0, LOW = -5.1, END_Y = 0.22;    // floors: the ward's, the middle's, beside the phone, on the wordmark
+const GY = -3.6, MID = -3.0, LOW = -3.78, END_Y = 0.22;    // floors: the ward's, the middle's, beside the phone, on the wordmark
 const d = makeDuck(); scene.add(d.duck); const duckSh = shadow(4, 1.9);
 
 // the entrance: a wall with a doorway, two swinging doors, the ward's light behind
@@ -37,33 +37,33 @@ const doors = [-1, 1].map((side) => {
 });
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(13, 13), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(512, 512, (g) => { const r = g.createRadialGradient(256, 256, 0, 256, 256, 256); r.addColorStop(0, 'rgba(167,243,208,1)'); r.addColorStop(0.45, 'rgba(52,211,153,.85)'); r.addColorStop(1, 'rgba(27,122,85,0)'); g.fillStyle = r; g.fillRect(0, 0, 512, 512); }) })); glow.position.set(0, -1.4, -7); glow.renderOrder = -2; scene.add(glow);
 
-const bits = [dust(7, T.hop + 0.3, 0, GY, 1.4), dust(7, T.land, 2.05, LOW, 1.0, 0.7), dust(9, T.hop1, 0, MID, 1.9), dust(7, T.hop2, 0, MID, 1.6), capsules(20, T.hop1, -2.4), capsules(22, T.logo, -1.2)];
+const bits = [dust(7, T.hop + 0.3, 0, GY, 1.4), dust(7, T.land, 0.42, LOW, 0.7, 0.5), dust(9, T.hop1, 0, MID, 1.9), dust(7, T.hop2, 0, MID, 1.6), capsules(20, T.hop1, -2.4), capsules(22, T.logo, -1.2)];
 
 // the phone: a window that moves over the captured screen. Every frame comes from out/v2/cap.
 const taps = await (await fetch('../out/v2/cap/taps.json')).json(), phone = document.getElementById('phone'), g2 = document.getElementById('screen').getContext('2d'), tapEl = document.getElementById('tap');
-const SW = 888, SH = 1332, CAPN = Math.round((T.drop + 0.6 - CAP0) * 30), cache = new Map();
+const SW = 820, SH = 980, CAPN = Math.round((T.drop + 0.6 - CAP0) * 30), cache = new Map();
 const frame = (n) => { if (!cache.has(n)) { const i = new Image(); i.src = `../out/v2/cap/${String(n).padStart(3, '0')}.jpg`; cache.set(n, i.decode().then(() => i)); if (cache.size > 40) cache.delete(cache.keys().next().value); } return cache.get(n); };
 // [time, centre x, centre y, zoom], in screen widths
-const VIEW = [[2.0, 0.5, 0.75, 1], [3.0, 0.5, 0.75, 1], [3.5, 0.5, 1.16, 1.04], [4.55, 0.5, 1.18, 1.05], [5.0, 0.51, 1.72, 1.04], [5.3, 0.52, 1.72, 1.06], [5.8, 0.6, 1.78, 1.14], [6.25, 0.6, 1.8, 1.14], [6.75, 0.62, 1.24, 1.2], [8.05, 0.63, 1.26, 1.28], [8.55, 0.5, 1.2, 1.12], [9.7, 0.5, 1.2, 1.18], [10.15, 0.5, 0.72, 1.08], [11.25, 0.5, 0.74, 1.14], [11.7, 0.5, 1.3, 1.02], [13.3, 0.5, 1.32, 1.05]];
+const VIEW = [[2.0, 0.5, 0.64, 1], [2.6, 0.5, 0.64, 1], [3.5, 0.5, 0.66, 1.02], [4.1, 0.5, 1.7, 1], [7.0, 0.5, 1.72, 1.02], [7.38, 0.5, 1.32, 1], [9.6, 0.5, 1.34, 1.02], [10.18, 0.5, 1.32, 1], [11.33, 0.5, 1.32, 1.02], [11.78, 0.5, 0.62, 1], [12.88, 0.5, 0.62, 1.03], [13.33, 0.5, 1.28, 1], [14.93, 0.5, 1.3, 1.03]];
 const axis = (n) => VIEW.map((k) => [k[0], k[n]]);
 async function phonePose(t) {
   const on = t > T.leave && t < T.drop + 0.55; phone.style.visibility = on ? 'visible' : 'hidden'; tapEl.style.opacity = 0; if (!on) return;
   const up = prog(t, T.leave + 0.05, T.phone), fall = inCubic(prog(t, T.drop, T.drop + 0.5));
   const y = 1500 * (1 - outCubic(up)) + 26 * ring(t, T.phone - 0.08, 2.4, 6) + 1700 * fall, hit = [T.drug, T.go, T.dose].reduce((m, a) => m + 0.008 * ring(t, a, 3.4, 9), 0);
   phone.style.transform = `translateY(${y}px) rotate(${(1 - outCubic(up)) * 9 + 1.1 * ring(t, T.phone - 0.1, 2, 5) - fall * 14 - 2 * smooth(prog(t, T.drop - 0.15, T.drop))}deg) scale(${1 - hit})`;
-  const z = keys(t, axis(3)), w = 1 / z, h = SH / SW / z, x = clamp(keys(t, axis(1)) - w / 2, 0, 1 - w), top = clamp(keys(t, axis(2)) - h / 2, 0, 2.41 - h);
   const img = await frame(clamp(Math.round((t - CAP0) * 30), 0, CAPN - 1)), K = img.width;
+  const z = keys(t, axis(3)), w = 1 / z, h = SH / SW / z, x = clamp(keys(t, axis(1)) - w / 2, 0, 1 - w), top = clamp(keys(t, axis(2)) - h / 2, 0, img.height / img.width - h);
   g2.imageSmoothingQuality = 'high'; g2.drawImage(img, x * K, top * K, w * K, h * K, 0, 0, SW, SH);
   [T.drug, T.go, T.dose].forEach((a, i) => {              // the finger: comes, presses beside the words, a ring spreads
     if (t < a - 0.35 || t > a + 0.3) return; const c = smooth(prog(t, a - 0.35, a - 0.1)), press = 1 - 0.28 * smooth(prog(t, a - 0.1, a)) + 0.75 * outCubic(prog(t, a, a + 0.3));
-    tapEl.style.opacity = c * (1 - prog(t, a + 0.08, a + 0.3)); tapEl.style.left = 20 + (taps[i][0] - [0.14, 0.13, 0.2][i] - x) * z * SW + 'px'; tapEl.style.top = 20 + (taps[i][1] - top) * z * SW + (1 - c) * 120 + 'px'; tapEl.style.transform = `scale(${press})`;
+    tapEl.style.opacity = c * (1 - prog(t, a + 0.08, a + 0.3)); tapEl.style.left = 20 + (taps[i][0] - [0.16, 0.2, 0.36][i] - x) * z * SW + 'px'; tapEl.style.top = 20 + (taps[i][1] + [0.04, 0, 0][i] - top) * z * SW + (1 - c) * 120 + 'px'; tapEl.style.transform = `scale(${press})`;
   });
 }
 
 const over = document.getElementById('over'), end = makeEnd(document.getElementById('under'), 'جرّبها ببلاش · <bdi>pharmaduck.com</bdi>');
 const say = (words, [at, out], o) => makeLine(over, words, { at, out, ...o });
 const lines = [say(['عندك', 'مريض.', '|', 'شو', 'بتعطيه؟'], LINES.hook, { hi: 1, from: 0.86, step: 0.09 }),
-  say(['سمير', 'عنده', 'ربو', 'وإنفلونزا'], LINES.who, { hi: 3, size: 78 }), say(['بتختار', 'الدوا', 'والجرعة'], LINES.pick, { hi: 1, size: 78 }), say(['والمونيتور', 'بيرجع', 'طبيعي'], LINES.see, { hi: 2, size: 78 }), say(['الحرارة', 'نزلت!'], LINES.ok, { hi: 1 })];
+  say(['سمير', 'عنده', 'ربو', 'وإنفلونزا'], LINES.who, { hi: 3, size: 78 }), say(['شو', 'بتوصي', 'إله؟'], LINES.pick, { hi: 1, size: 92 }), say(['قديش', 'الجرعة؟'], LINES.much, { hi: 1, size: 92 }), say(['والمونيتور', 'بيرجع', 'طبيعي'], LINES.see, { hi: 2, size: 78 }), say(['الحرارة', 'نزلت!'], LINES.ok, { hi: 1 })];
 
 const air = (t, a, b) => smooth(prog(t, a, a + 0.1)) * (1 - smooth(prog(t, b - 0.08, b + 0.04)));
 const arc = (t, a, b, h) => { const u = prog(t, a, b); return h * 4 * u * (1 - u); };
@@ -72,9 +72,9 @@ function duckPose(t) {
   const p = { breath: t * 2.6, legs: [0, 0], squash: 0, wing: 0, lean: 0, look: 0, swing: 0.03 * Math.sin(t * 2.6 + 1), wide: 0, turn: 0 };
   const hops = [[T.hop, T.hop + 0.3, 0.55], [T.leave, T.land, 1.2], [T.drop + 0.05, T.hop1, 1.5], [T.hop1 + 0.12, T.hop2, 0.8]];
   const to = smooth(prog(t, T.leave, T.land)), back = smooth(prog(t, T.drop + 0.05, T.hop1)), side = to * (1 - back);
-  const s = p.s = lerp(lerp(0.97, 0.55, to), 0.97, back);
+  const s = p.s = lerp(lerp(0.97, 0.34, to), 0.97, back);
   const ground = t < T.drop ? lerp(GY, LOW, to) : lerp(LOW, MID, back);
-  p.x = 2.05 * side + 0.72 * (1 - to) + 0.74 * to * back; p.z = -1.2 * (1 - to); p.y = ground - FLOOR * s;
+  p.x = 0.42 * side + 0.72 * (1 - to) + 0.74 * to * back; p.z = -1.2 * (1 - to); p.y = ground - FLOOR * s;
   for (const [a, b, h] of hops) {
     p.y += arc(t, a, b, h); const k = air(t, a, b); p.wing += k * (0.6 + 0.5 * Math.sin((t - a) * 38)); p.legs[0] += 0.45 * k; p.legs[1] -= 0.4 * k;
     p.squash += 0.2 * ring(t, b, 2.4, 6) - 0.08 * k; p.swing += 0.22 * ring(t, b, 2.2, 3.6);
@@ -84,13 +84,13 @@ function duckPose(t) {
   // beside the phone: watches it, pecks at every tap, bounces when the numbers come down
   p.look = side * (0.2 + 0.05 * Math.sin(t * 1.9)); p.turn = side * 0.12 * Math.sin(t * 1.3);
   for (const a of [T.drug, T.go, T.dose]) { const k = smooth(prog(t, a - 0.22, a - 0.02)) * (1 - smooth(prog(t, a + 0.02, a + 0.25))); p.lean += 0.2 * k; p.look -= 0.28 * k; p.swing += 0.14 * ring(t, a, 2.4, 4); }
-  p.y += arc(t, T.card, T.card + 0.32, 0.4) + arc(t, T.card + 0.42, T.card + 0.7, 0.25); p.wing += 0.9 * air(t, T.card, T.card + 0.75) * Math.abs(Math.sin((t - T.card) * 16)); p.squash += 0.1 * ring(t, T.card + 0.32, 2.4, 7) + 0.1 * ring(t, T.card + 0.7, 2.4, 7);
+  p.y += arc(t, T.card, T.card + 0.32, 0.2) + arc(t, T.card + 0.42, T.card + 0.7, 0.12); p.wing += 0.9 * air(t, T.card, T.card + 0.75) * Math.abs(Math.sin((t - T.card) * 16)); p.squash += 0.1 * ring(t, T.card + 0.32, 2.4, 7) + 0.1 * ring(t, T.card + 0.7, 2.4, 7);
   // onto the wordmark
   if (t > T.take) { const u = prog(t, T.take, T.lock), rise = END_Y - MID; p.y = MID - FLOOR * s + (u < 0.62 ? (rise + 1.35) * outCubic(u / 0.62) : rise + 1.35 * (1 - Math.pow((u - 0.62) / 0.38, 2))); }
   p.x -= 0.1 * smooth(prog(t, T.take, T.lock));
   const k = air(t, T.take, T.lock); p.squash += 0.17 * crouch(t, T.gather, T.take) - 0.1 * k + 0.2 * ring(t, T.lock, 2.6, 6);
   p.wing += k * (0.7 + 0.5 * Math.sin((t - T.take) * 36)); p.legs[0] += 0.5 * k; p.legs[1] -= 0.4 * k; p.swing += 0.2 * ring(t, T.lock, 2.2, 3.2);
-  p.blink = clamp(1.5 * [1.75, 3.6, 5.0, 7.0, 8.9, 12.4, 14.75, 16.9, 17.1].reduce((m, b) => Math.max(m, t > b - 0.06 && t < b + 0.1 ? 1 - Math.abs((t - b - 0.02) / 0.08) : 0), 0));
+  p.blink = clamp(1.5 * [1.75, 3.6, 5.2, 7.6, 8.7, 10.5, 14.0, 16.38, 18.5, 18.7].reduce((m, b) => Math.max(m, t > b - 0.06 && t < b + 0.1 ? 1 - Math.abs((t - b - 0.02) / 0.08) : 0), 0));
   p.ground = ground + (t > T.take ? (END_Y - MID) * prog(t, T.take, T.lock) : 0);
   return p;
 }

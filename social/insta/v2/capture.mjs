@@ -22,6 +22,8 @@ await beds.first().click(); await go(500); for (const d of first.ok) { await p.g
 if (first.dose) await p.locator('.hm-opt').filter({ hasText: first.dose }).click(); await go(7000); await p.locator('.hm-x').first().click(); await go(900);
 const sam = p.locator('.hm-bed', { hasText: 'سمير' }); if (!(await sam.count())) throw new Error('Samir is not in these beds: try another SEED');
 await p.addStyleTag({ content: '.pd-dk-fab{display:none!important}' });   // the site's floating button, over the game's text
+// small on a phone in a reel: the same page with its choices and questions in bigger letters
+await p.addStyleTag({ content: '.hm-drug,.hm-opt{font-size:24px!important;font-weight:600!important;min-height:76px!important;padding-inline:9px!important}.hm-opt{font-size:26px!important}.hm-case p,.hm-case li{font-size:16px!important}' });
 await sam.click(); await go(400); if (await p.locator('.hm-cbbar').count()) throw new Error('the timed bar is on');
 const taps = { [T.drug]: p.locator('.hm-drug', { hasText: 'Oseltamivir' }), [T.go]: p.locator('.hm-btn.main'), [T.dose]: p.locator('.hm-opt', { hasText: 'مرتين' }) };
 await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now()) + 1500)); const W = await p.evaluate(() => innerWidth);   // from here time moves only by runFor

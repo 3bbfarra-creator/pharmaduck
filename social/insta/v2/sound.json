@@ -16,6 +16,6 @@
  "she celebrates": {"id": 418509, "slice": [0.005, 0.22], "role": "cartoon", "gain_db": -2},
  "the wordmark hits": "signature",
  "light crosses the wordmark": "shine",
- "music": {"id": 650939, "why": "starts when the phone stops (2.45), 1.9% slower so its lift to C is on the wordmark (15.5); silent just before it",
-  "af": "atempo=0.98132,atrim=start=0.014,asetpts=PTS-STARTPTS,adelay=2450:all=1,asetnsamples=64,volume='if(lt(t,14.6),1,if(lt(t,14.69),(14.69-t)/0.09,if(lt(t,15.495),0,1)))':eval=frame,afade=t=out:st=17.0:d=1.5,volume=1dB"}
+ "music": {"id": 650939, "why": "starts when the phone stops (2.45), 1.9% slower so its lift to C is on the wordmark (17.13); one bar plays twice, joined on the beat at 6.94; silent just before it",
+  "af": "atempo=0.98132,atrim=start=0.014,asetpts=PTS-STARTPTS,asplit[x][y];[x]atrim=0:4.475[x1];[y]atrim=start=2.834,asetpts=PTS-STARTPTS[y1];[x1][y1]acrossfade=d=0.01,adelay=2450:all=1,asetnsamples=64,volume='if(lt(t,16.23),1,if(lt(t,16.32),(16.32-t)/0.09,if(lt(t,17.125),0,1)))':eval=frame,afade=t=out:st=18.63:d=1.5,volume=1dB"}
 }

@@ -36,61 +36,61 @@
   "what": "monitor alarm"
  },
  {
-  "t": 5.3,
+  "t": 6.12,
   "type": "tap",
   "g": 0.7,
   "what": "tap on the drug"
  },
  {
-  "t": 6.11,
+  "t": 6.94,
   "type": "tap",
   "g": 0.7,
   "what": "tap on propose"
  },
  {
-  "t": 7.74,
+  "t": 9.38,
   "type": "tap",
   "g": 0.7,
   "what": "tap on the dose"
  },
  {
-  "t": 8.4,
+  "t": 10.03,
   "type": "clock",
   "g": 0.5,
   "what": "two days pass"
  },
  {
-  "t": 11.42,
+  "t": 13.05,
   "type": "chime",
   "g": 0.8,
   "what": "the answer is right"
  },
  {
-  "t": 13.35,
+  "t": 14.98,
   "type": "whoosh",
   "g": 0.5,
   "what": "the phone drops away"
  },
  {
-  "t": 13.86,
+  "t": 15.49,
   "type": "step",
   "g": 0.7,
   "what": "she lands in the middle"
  },
  {
-  "t": 13.9,
+  "t": 15.53,
   "type": "quack",
   "g": 0.6,
   "what": "she celebrates"
  },
  {
-  "t": 15.5,
+  "t": 17.13,
   "type": "logo",
   "g": 1,
   "what": "the wordmark hits"
  },
  {
-  "t": 16.55,
+  "t": 18.18,
   "type": "shine",
   "g": 0.4,
   "what": "light crosses the wordmark"
