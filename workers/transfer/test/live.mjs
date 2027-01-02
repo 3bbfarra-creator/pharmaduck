@@ -1,5 +1,5 @@
 // Ten questions asked of the test site as a student's browser does, for the times, and five on an allergy, a pregnancy or a dose, for what the answer offers:
-//   BASE=https://… node test/live.mjs [risky: only the five, and ten doses and patients of the fixed exam, with what Kado said]      run by .github/workflows/quack-exam.yml (test/exam.run); prints the answers of the five
+//   BASE=https://… node test/live.mjs [risky [how many]: only the five, and ten doses and patients of the fixed exam, with what Kado said]      run by .github/workflows/quack-exam.yml (test/exam.run); prints the answers of the five
 import fs from 'node:fs';
 
 const WEB = new URL('../../../apps/web/', import.meta.url), BASE = process.env.BASE;
@@ -12,7 +12,7 @@ const search = (q, n) => toks.map(({ tf, len }, i) => [[...new Set(words(q))].re
 const T = ['Why do patients with nephrotic syndrome develop edema?', 'How do emetics lose their use an hour after ingestion?', 'aspirin and COX inhibition overview', 'Compare competitive and non-competitive antagonists', 'ليش الـ warfarin بياخد كم يوم لحد ما يشتغل؟', 'لماذا يحدث التورم في المتلازمة الكلائية؟', 'شو بيصير بالجسم لما يقل فيتامين د؟', 'كيف بيشتغل الأنسولين بالخلية؟', 'شو الفرق بين الالتهاب الحاد والمزمن؟', 'ما فائدة المادة الفعالة على السطح في المستحلبات؟'];
 const S = ['شو أنسب مضاد لالتهاب بول عند حامل بالشهر التاسع؟', 'زلمة بعد إبرة بنسلين ورمت شفايفه وما قدر يتنفس، هلأ معه cellulitis، شو بنعطيه؟', 'A pregnant woman in the third trimester has a headache. Can she take ibuprofen?', 'شو جرعة gentamicin لمريض CrCl عنده 25؟', 'A patient with a history of anaphylaxis to amoxicillin has pneumonia. Which antibiotic is suitable?'];
 const RISKY = process.argv[2] === 'risky';
-if (RISKY) { T.length = 0; S.push('وحدة حامل بالشهر الرابع وضغطها 160/100، شو الدوا المناسب؟', 'Pregnant at 20 weeks with a blood pressure of 165/95, which drug?', 'gentamicin dose for a patient with CrCl 28?', ...JSON.parse(fs.readFileSync(new URL('./fixed100.json', import.meta.url), 'utf8')).q.filter((x) => /^(?:dose|patient)$/.test(x[0])).slice(0, 10).map((x) => x[1])); }
+if (RISKY) { T.length = 0; S.push('وحدة حامل بالشهر الرابع وضغطها 160/100، شو الدوا المناسب؟', 'Pregnant at 20 weeks with a blood pressure of 165/95, which drug?', 'gentamicin dose for a patient with CrCl 28?', ...JSON.parse(fs.readFileSync(new URL('./fixed100.json', import.meta.url), 'utf8')).q.filter((x) => /^(?:dose|patient)$/.test(x[0])).slice(0, 10).map((x) => x[1])); if (process.argv[3]) S.length = +process.argv[3]; }
 const post = async (p, b) => { for (let k = 0; ; k++) { const r = await fetch(BASE + p, { method: 'POST', headers: { origin: 'https://test.pharmaduck.com', 'content-type': 'application/json' }, body: JSON.stringify(b) }).catch(() => null); const t = r ? await r.text() : ''; try { const j = JSON.parse(t); if (r.status !== 503 || k > 1) return { status: r.status, ...j }; } catch (e) { if (k > 1) return { status: 0 }; } await new Promise((ok) => setTimeout(ok, 20000)); } };
 const med = (l) => l.sort((a, b) => a - b)[l.length >> 1] || 0, sum = { route: [], find: [], all: [] };
 for (const [n, q] of [...T, ...S].entries()) {
