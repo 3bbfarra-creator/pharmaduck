@@ -25,7 +25,7 @@ const BY_N = [
   re(`\\b(${EN})\\s+(?:patient|case|one)\\b|\\b(?:patient|case)\\s*(?:no\\.?|number|#)?\\s*(\\d{1,2})\\b(?!\\s*-?\\s*(?:year|y\\/?o|kg|month|week))`)];
 const PREV = re(`${B}(?:و|ف)?(?:ال|لل|بال|عال)(?:${P})\\s+(?:(?:ال)(?:${LASTW})|(?:اللي|الي|يلي)\\s+(?:كان\\s+)?قبل\\S*|قبله|قبلها)${Z}|${B}${GO}\\s+(?:ل|الي|ع)\\s*(?:لل|ال|ل)?(?:${LASTW}|قبل\\S*|اللي قبل\\S*|الي قبل\\S*)${Z}|\\b(?:previous|earlier|last|prior)\\s+(?:patient|case|one)\\b`);
 // «والأول؟», «الأول بنفع ياخد ibuprofen؟»: the first patient, or the first drug of a list
-const BARE = re(`^(?:(?:طيب|طب|بس|هلا|بالنسبه|بخصوص)\\s+)*(?:و|ف)?(?:ال|لل)(${WORDS})${Z}(?=\\s*(?:[؟?،,.]|$|ب?[يت]?نفع|شو|كم|قديش|معه|معها|عنده|عندها|بياخ|بتاخ|بيقدر|بتقدر|ممكن|صار))`);
+const BARE = re(`^(?:و?(?:طيب|طب|بس|هلا|بالنسبه|بخصوص)\\s+)*(?:و|ف)?(?:ال|لل)(${WORDS})${Z}(?=\\s*(?:[؟?،,.]|$|ب?[يت]?نفع|شو|كم|قديش|معه|معها|عنده|عندها|بياخ|بتاخ|بيقدر|بتقدر|ممكن|صار))`);
 
 /* ---------- by what he is ---------- */
 const D = '(?:و|ف)?(?:ال|لل|عال|بال|هال|هاد ال|هاي ال|هديك ال|هداك ال)';
@@ -36,7 +36,7 @@ const y = (b) => (b ? 2 : 0);
 const KIND = [
   [`حامل|حبلي`, (c) => y(c.preg)], [`مرضع|مرضعه`, (c) => y(c.lact)],
   [`طفل|طفله|رضيع|رضيعه|مولود|بيبي|ولد|ولاد`, (c) => y(kid(c))],
-  [`ختيار|مسن|حج|زلمه الكبير`, (c) => (kid(c) || sexOf(c) === 'f' ? 0 : old(c) == null ? 1 : y(old(c)))], [`ختياره|عجوز|مسنه|حجه`, (c) => (kid(c) || c.preg || c.lact ? 0 : old(c) == null ? 1 : y(old(c)))],
+  [`كبير (?:ب?ال)?(?:سن|عمر)|كبيره (?:ب?ال)?(?:سن|عمر)`, (c) => (kid(c) ? 0 : old(c) == null ? 1 : y(old(c)))], [`ختيار|مسن|حج|زلمه الكبير|رجل الكبير`, (c) => (kid(c) || sexOf(c) === 'f' ? 0 : old(c) == null ? 1 : y(old(c)))], [`ختياره|عجوز|مسنه|حجه`, (c) => (kid(c) || c.preg || c.lact ? 0 : old(c) == null ? 1 : y(old(c)))],
   [`رجل|رجال|زلمه|شب|شاب|سيد`, (c) => (kid(c) || sexOf(c) === 'f' ? 0 : sexOf(c) === 'm' ? 2 : 1)],
   [`ست(?!\\s*(?:ساعات|ايام|سنين|شهور|اشهر|حبات|مرات|اسابيع))|سيده|مره(?= ال| اللي| الحامل|\\s*[؟?])|مرا|امراه|صبيه|شابه|بنت|مريضه(?=\\s*(?:[؟?،,.]|$|اللي|الي |يلي))`, (c) => (sexOf(c) === 'f' ? (kid(c) ? 1 : 2) : sexOf(c) === 'm' ? 0 : 1)],
 ].map(([w, fit]) => [re(`${B}${D}(?:${w})${Z}`), fit]);
@@ -47,7 +47,7 @@ const KIN_AR = { father: 'ابوي', dad: 'ابوي', mother: 'امي', mom: 'ا
 export const KIN_OF = (s) => { const m = KIN.exec(s), w = m ? (m[1] || m[2]).toLowerCase() : ''; return w === 'سيدي' ? 'جدي' : KIN_AR[w] || w; };
 // «مريض القلب», «تبع النقرس», «صاحب القرحة», «اللي بياخد warfarin», «اللي عمره 70», «the one on warfarin», «the gout patient»
 const STOP = '(?=\\s*(?:[،,؟?.:؛\\n]|$)|\\s+(?:شو|ايش|كم|قديش|هل|متي|كيف|ليش|ممكن|ب?[يتن]?نفع|[بيتن]*قدر|[بيتن]*صير|ب?[نيت]?عطي\\S*|بنعطي\\S*|نعطي\\S*|صار|صارت|لازم|في اشي|what|which|can|could|should|is|does|how|may|would)(?![\\p{L}]))';
-const OF = [re(`${B}(?:و|ف)?(?:(?:ل|ب|عن |مع |عند )?(?:مريض|مريضه|زبون|زبونه)\\s+(?=ال\\s*(?!${WORDS}|${LASTW})\\p{L}|[a-z])|(?:ال|لل|عال)(?:مريض|مريضه|زبون|زبونه)\\s+(?=ال\\s*(?!${WORDS}|${LASTW}|لي)\\p{L})|ل(?:مريض|مريضه)\\s+(?!${WORDS}|جديد|عمر|وزن|مع|عند|صار|بيا|بتا|كان))([^؟?،,]{2,60}?)${STOP}`),
+const OF = [re(`${B}(?:و|ف)?(?:(?:ل|ب|عن |مع |عند )?(?:مريض|مريضه|زبون|زبونه|زلمه|رجل|ست|شب)\\s+(?=ال\\s*(?!${WORDS}|${LASTW})\\p{L}|[a-z])|(?:ال|لل|عال)(?:مريض|مريضه|زبون|زبونه)\\s+(?=ال\\s*(?!${WORDS}|${LASTW}|لي)\\p{L})|ل(?:مريض|مريضه)\\s+(?!${WORDS}|جديد|عمر|وزن|مع|عند|صار|بيا|بتا|كان))([^؟?،,]{2,60}?)${STOP}`),
   re(`${B}(?:و|ف)?(?:ل|ال|لل)?(?:صاحب|صاحبه|ابو|ام|تبع|تبعت|تاع|تاعت|بتاع)\\s+(?=ال)([^؟?،,]{2,50}?)${STOP}`),
   re(`${B}(?:ل|ال)?(?:اللي|يلي|الي|للي)\\s+(?:كان\\s+|كانت\\s+)?((?:مع|عند)(?:ه|ها)|[بي]*[يت]اخ[دذ]|ماشي\\S*|علي|عمره|عمرها|وزنه|وزنها|حامل|مرضع)\\s*([^؟?،,]{0,50}?)${STOP}`),
   /\b(?:the|that)\s+(?:one|patient|man|woman|lady|guy|child|boy|girl|case)\s+((?:with|on|taking|who|that)\s+[^?,.]{2,60}?)(?=\s*(?:[?,.]|$)|\s+(?:what|which|can|could|should|is|does|how|may|would)\b)/iu,
@@ -61,6 +61,7 @@ export function fits(c, words) {
   if (f.age != null) return c.age == null ? 1 : Math.abs(c.age - f.age) < 12 ? 2 : 0;
   if (f.kg) return !c.kg ? 1 : c.kg === f.kg ? 2 : 0;
   if (f.cr) return !c.cr ? 1 : c.cr === f.cr ? 2 : 0;
+  if (f.old) return kid(c) ? 0 : old(c) == null ? 1 : y(old(c));
   if (f.preg && !c.preg) return 0; if (f.lact && !c.lact) return 0;
   if (f.al) return c.al && ([...f.al.f].some((k) => (c.al.f || []).includes(k)) || f.al.d.some((k) => (c.al.d || []).includes(k))) ? 2 : 0;
   if (/حساسي|allerg/.test(s) && !/موسم|season/.test(s)) return c.al ? 2 : 0;
@@ -113,7 +114,7 @@ export function refer(cur, prev, q0) {
     const at = m.index, end = at + m[0].length, near = marks.find((x) => x.at <= at && at - x.end < 3);
     // a patient with no «ال», and more than one thing told of him, is a new one
     if (!near && /^(?:و|ف)?(?:ل)?(?:مريض|مريضه|زبون|زبونه)\s+(?!ال)/u.test(m[0]) && (/^(?:و|ف)?(?:مريض|مريضه|زبون)/u.test(m[0]) || Object.keys(facts(s)).filter((k) => k !== 'sex').length > 1)) continue;
-    if (near) { const f = near.fit; near.end = end; near.fit = (c) => Math.min(f(c), fits(c, words)); near.d = 1; } else if (!marks.some((x) => at < x.end && x.at < end)) marks.push({ at, end, d: 1, fit: (c) => fits(c, words) }); }
+    if (near) { const f = near.fit; near.end = end; near.fit = (c) => Math.min(f(c), fits(c, words)); near.d = 1; } else if (!marks.some((x) => at < x.end && x.at < end)) marks.push({ at, end, d: 1, one: /^(?:و|ف)?(?:ب|عن |ال)?(?:مريض|زبون|زلمه|رجل|ست|شب|صاحب|ابو)/u.test(m[0]), fit: (c) => fits(c, words) }); }
   let unsure = null;
   for (const x of marks) {
     const here = cur ? x.fit(cur) : 0, yes = prev.filter((c) => x.fit(c) === 2), may = prev.filter((c) => x.fit(c) === 1);
@@ -125,7 +126,8 @@ export function refer(cur, prev, q0) {
     if (yes.length > 1) { unsure = yes; continue; }
     if (here === 1) continue;
     if (may.length) { unsure = may.length > 1 ? may : all; continue; }
-    if (back) unsure = all; }
+    // «مريض السبعين»: one of them, and no word of it is in a card
+    if (back || x.one) unsure = all; }
   if (to.length > 1) return { ask: to };
   if (to.length) return { to: to[0] };
   if (unsure) return { ask: unsure.length > 1 ? unsure : all };
