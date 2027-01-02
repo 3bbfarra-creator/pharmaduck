@@ -42,7 +42,7 @@ export function titleOf(t) {
 }
 function lineOf(t) {
   for (const l of String(t || '').split('\n').slice(0, 6)) {
-    const x = l.replace(/^[\s•▪◦●\-–*.\d)("”؟،»]+/, '').replace(/\s+/g, ' ').trim();
+    const x = l.replace(/^[\s•▪◦●\-–*.\d)("”؟،»]+/, '').replace(/\s+/g, ' ').trim().replace(/^([^()]+)\)$/, '$1');
     if (/^[^a-z\u0600-\u06FF]+$/.test(x)) { const w = x.split(' '); if (w.length > 1 && w.filter((y) => y.length <= 3).length / w.length >= 0.3) continue; }   // what OCR made of a logo: «PILAIR MLA CIE OTIC AIL»
     // «EEE)», «Oxidation:»: a bracket with no partner is a line cut off, and the title ends before its colon
     if (/^([A-Za-z])\1+\W*$/.test(x) || (x.includes(')') && !x.includes('('))) continue;

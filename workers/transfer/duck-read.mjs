@@ -23,7 +23,7 @@ import { promisify } from 'node:util';
 import { bridge, copies, pieceOf, q } from './duckRows.mjs';
 import { kindsOf } from './duckKind.mjs';
 import { buildIndex, PER_FILE } from './src/duckLib.js';
-import { arabicLines, badArabic, betterArabic, garbled, noMarks, notEnglish, oneHeader, opensChapter } from './duckArabic.mjs';
+import { mendTitle, arabicLines, badArabic, betterArabic, garbled, noMarks, notEnglish, oneHeader, opensChapter } from './duckArabic.mjs';
 
 const run = promisify(execFile);
 const ROOT = process.env.DUCK_ROOT || '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // the library folder (same as DuckText.gs)
@@ -176,25 +176,34 @@ async function pdfPages(file, dir) {
   if (pages.length > 1 && !pages[pages.length - 1].trim()) pages.pop();
   const out = [];
   let total = 0, ocr = 0;
+  const titles = new Map();   // a chapter's title page → its other reading
   for (let i = 0; i < pages.length && total < MAX_FILE_CHARS; i++) {
     let text = tidy(pages[i]);
     const scan = text.replace(/\s/g, '').length < SCAN, bad = !scan && badArabic(text);
     if (scan || bad) {
       const png = path.join(dir, 'p');
-      const see = async (l) => tidy((await run('tesseract', [png + '.png', '-', '-l', l, '--psm', '3'], { maxBuffer: 64 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: '1' } })).stdout);
+      const see = async (l, psm = '3') => tidy((await run('tesseract', [png + '.png', '-', '-l', l, '--psm', psm], { maxBuffer: 64 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: '1' } })).stdout);
       try {
         const draw = (r) => run('pdftoppm', ['-f', String(i + 1), '-l', String(i + 1), '-r', String(r), '-gray', '-png', '-singlefile', file, png]);
         if (!bad) await draw(200);
         // the English reader first on a scan: with Arabic beside it, it turns short English words into Arabic letters
         const t = bad ? '' : await see(OCR_LANG);
         if (t.replace(/\s/g, '').length > text.replace(/\s/g, '').length) { text = t; ocr++; }
-        if (bad || notEnglish(t)) { await draw(300); const x = await see(bad && !/[A-Za-z]{3}/.test(text) ? 'ara' : 'ara+eng'); if (betterArabic(x, bad ? text : '')) { text = x; ocr++; } else if (bad && garbled(text + ' ' + text)) { text = arabicLines(x); ocr++; } }
+        if (bad || notEnglish(t)) { await draw(300); const x = await see(bad && !/[A-Za-z]{3}/.test(text) ? 'ara' : 'ara+eng'); if (betterArabic(x, bad ? text : '')) { text = x; ocr++; } else if (bad && garbled(text)) { text = arabicLines(x); ocr++; }
+          // a chapter's title page in a drawn frame: read again without the frame, which hid the title itself («فلسطين بعد النكبة»)
+          if (opensChapter(text) && text.length < 1200 && (text.split('\n')[1] || '').length < 60) {
+            const [w, h] = (await run('pdfinfo', ['-f', String(i + 1), '-l', String(i + 1), file])).stdout.match(/size:\s+([\d.]+) x ([\d.]+)/).slice(1).map((v) => (v / 72) * 200);
+            await run('pdftoppm', ['-f', String(i + 1), '-l', String(i + 1), '-r', '200', ...Object.entries({ x: w * 0.18, y: h * 0.1, W: w * 0.64, H: h * 0.8 }).flatMap(([k, v]) => ['-' + k, String(Math.round(v))]), '-gray', '-png', '-singlefile', file, png]);
+            const y = await see('ara', '4');
+            if (opensChapter(y) && arabicLines(y).length > arabicLines(text).length * 0.9) { titles.set(i + 1, text); text = y; } else titles.set(i + 1, text);
+          } }
       } catch { /* a page that can't be drawn or read stays as it was */ }
     }
     total += text.length;
     out.push({ n: i + 1, text });
   }
-  return { pages: oneHeader(out), ocr };
+  const book = out.map((p) => p.text);
+  return { pages: oneHeader(out.map((p) => (titles.has(p.n) ? { ...p, text: mendTitle(p.text, titles.get(p.n), book) } : p))), ocr };
 }
 
 // pages or slides → pieces of about CHUNK characters, labelled by the pages they hold (DuckText.gs duckSlides_);
@@ -275,9 +284,9 @@ async function partsOf(f) {
 // ── commands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // stopped at the old limit: read again, whole
 const cutShort = (c) => !c.max && (c.parts || []).reduce((n, p) => n + String(p.text || '').length, 0) > WAS_MAX * 0.93;
-// Arabic read before the Arabic reader was here: a PDF with a broken piece is read again, once (ar). 2: what was still broken after the first time
-const AR = 2;
-const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => badArabic(p.text) || (!c.ar && notEnglish(p.text)));
+// Arabic read before the Arabic reader was here: a PDF with a broken piece is read again, once (ar). 3: what was still broken after the first time, and the books with chapters, for their names
+const AR = 3;
+const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => badArabic(p.text) || (c.ar ? p.text.split('\n').some(opensChapter) : notEnglish(p.text)));
 async function read() {
   if (!process.env.DUCK_SA_KEY) { console.error('duck-read: no DUCK_SA_KEY'); summary('Quack library: no `DUCK_SA_KEY` secret yet, nothing read.'); return; }
   const list = await walk();
