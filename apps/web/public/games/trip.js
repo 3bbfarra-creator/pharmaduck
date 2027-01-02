@@ -527,7 +527,7 @@
     star: '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/>', pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/>', gut: '<path d="M10 3v5a5 5 0 0 1-4 5 4 4 0 0 0 1 8h4a8 8 0 0 0 8-8V9a4 4 0 0 0-6-3.5"/>', liver: '<path d="M3 9c0-3 3-5 8-5h7c3 0 4 2 3 5-1 4-5 5-8 6-3 1-4 5-7 5-2 0-3-5-3-11ZM13 4v6"/>', blood: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3Z"/>', kidney: '<path d="M14 3C5 2 5 22 14 21c5-1 4-6 1-9 3-3 4-8-1-9Z"/>' };
   // the whole trip; only the liver is built so far
   var STAGES = [['pill', 'التجهيز'], ['gut', 'المعدة والأمعاء'], ['liver', 'الكبد', 1], ['blood', 'الدم والمستقبل'], ['kidney', 'الكلية']];
-  var css = '.pdt{position:fixed;inset:0;z-index:120;overflow:hidden;font-family:"Readex Pro",system-ui,sans-serif;direction:rtl;color:var(--pd-text);background:var(--pd-bg);--ok:var(--pd-accent)}'
+  var css = 'body.pdt-on .pd-dk-fab{display:none}.pdt{position:fixed;inset:0;z-index:120;overflow:hidden;font-family:"Readex Pro",system-ui,sans-serif;direction:rtl;color:var(--pd-text);background:var(--pd-bg);--ok:var(--pd-accent)}'
     + '.pdt *{box-sizing:border-box}.pdt button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.pdt svg{flex:none}'
     + '.pdt-pg{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px)}'
     + '.pdt-in{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}'
@@ -644,14 +644,14 @@
     opts = o || {}; load();
     if (!document.getElementById('pdt-css')) { var s = document.createElement('style'); s.id = 'pdt-css'; s.textContent = css; document.head.appendChild(s); }
     if (root) close();
-    root = document.createElement('div'); root.className = 'pdt'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'رحلة حبّة'); document.body.appendChild(root); document.body.style.overflow = 'hidden';
+    root = document.createElement('div'); root.className = 'pdt'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'رحلة حبّة'); document.body.appendChild(root); document.body.style.overflow = 'hidden'; document.body.classList.add('pdt-on');
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('resize', size); document.addEventListener('visibilitychange', onHide);
     var q = new URLSearchParams(location.search), p = q.get('p'); auto = opts.test && /^(good|flee|feed)$/.test(q.get('bot') || '') ? q.get('bot') : '';
     if (p && D.list.some(function (z) { return z.id === p; })) play(p); else menu();
   }
   function close() {
     if (!root) return; stop(); G = null; window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('resize', size); document.removeEventListener('visibilitychange', onHide);
-    root.remove(); root = null; document.body.style.overflow = '';
+    root.remove(); root = null; document.body.style.overflow = ''; document.body.classList.remove('pdt-on');
   }
   window.pdMini = window.pdMini || {};
   window.pdMini.trip = { open: open, close: close };
