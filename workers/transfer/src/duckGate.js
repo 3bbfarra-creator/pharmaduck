@@ -62,7 +62,7 @@ export const isWho = (k, w) => {
 let INDEX = null;
 const rowsOf = (d) => { if (!INDEX) { INDEX = new Map(); ROWS.forEach((x) => x[2].split(' ').forEach((n) => { const id = idOf(n.split(':')[0]); INDEX.set(id, [...(INDEX.get(id) || []), [x, n]]); })); } return INDEX.get(d.id) || []; };
 // an answer that already says it needs no second line
-const CAREFUL = /انتبه|بحذر|حذر|نتجنب|تجنب|ممنوع|مش (?:اول|افضل|مناسب)|ما بينتصح|ما بينفع|راقب|مراقبه|اسال|caution|careful|avoid|contraindicat|not (?:recommended|a first)|monitor|ask (?:first|whether)|(?:اذا|لو|if) .{0,25}(?:حساسي|allerg|sensitiv)/i;
+const CAREFUL = /انتبه|مش خيار|حسب الحاله|depends on the case|بحذر|حذر|نتجنب|تجنب|ممنوع|مش (?:اول|افضل|مناسب)|ما بينتصح|ما بينفع|راقب|مراقبه|اسال|caution|careful|avoid|contraindicat|not (?:recommended|a first)|monitor|ask (?:first|whether)|(?:اذا|لو|if) .{0,25}(?:حساسي|allerg|sensitiv)/i;
 const ABOUT = [[/^(?:cr|renal)/, /كلي|كلوي|renal|kidney|crcl|gfr|clearance/i], [/^liver/, /كبد|liver|hepatic|child|cirrhosis/i], [/^old/, /كبار|مسن|ختيار|elderly|older|beers/i], [/^(?:preg|t1|t23)/, /حمل|حامل|جنين|pregnan|fetal|trimester/i], [/^lact/, /رضاع|رضيع|مرضع|ترضع|breast|lactat|infant/i], [/^m/, /طفل|اطفال|عمر|سنه|سنين|شهر|child|age|year|infant/i], [/^hf/, HEARTF], [/^asthma/, /ربو|asthma|aspirin|nsaid/i], [/^qt/, /qt/i], [/^(?:angle|glaucoma)/, /glaucoma|جلوكوما|العين/i]];
 // two doses in one reply looked like a contradiction (owner, 2027-01-02): the higher one the answer gives him, with how often and whose it is
 // (the slides', or a page's of the web), to be told beside the label's. Only from lines on this drug alone
@@ -90,7 +90,16 @@ export function barOf(d, who, al = allergyOf(who.s)) {
 const OTHER = /بعد (?:ال)?ولاد|(?:مش|غير) (?:ال)?حامل|after (?:delivery|birth)|postpartum|not pregnant|non-pregnant/i;
 const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^⛔/, YES = /^\s*\**(?:نعم|اه|ايوا|اكيد|طبعا|yes|sure|ب?[يتن]?نفع|ممكن|عادي|مسموح|ب[يتن]?قدر\S*|بصير|[يت]مكن\S*|it (?:can|may) be|(?:he|she|you|they) (?:can|may)(?! not))(?!\p{L})/iu,
   IFTAKES = /(?:اذا|لو|if)\s+[^.؟?\n]{0,30}?(?:ب[يت]اخ[دذ]\S*|ماشي\S* علي|takes|is (?:on|taking))\s*(?:ال\S?\s*)?$/iu, ASKS = /(?<!\p{L})(?:ب?[يتن]?نفع(?:وا?|ش)?|[بيتن]*(?:قدر|اخد|عطي|ستخدم|ستعمل|مشي|كمل)\S*|ممكن|عادي|بصير|قديش|جرع\S*|كم)(?!\p{L})|\b(?:can|may|should|safe|dose|okay|how much|give|take)\b/iu;
+// a yes on a drug the table calls «nf» (not first, or only under a condition): the condition stands first and the yes goes (owner, 2027-01-02: «نعم، valproate 500 mg» to a
+// pregnant woman, with the line «انتبه» under it). NFHARD = the row's own words lean against it; the other rows only say what it depends on. Nothing else is cut
+const NFHARD = /only when|not recommend|does not recommend|rules it out|avoid|birth defects|harms? the baby|heart defects|baby's (?:hearing|bone)|must not|not (?:to )?(?:use|take) it|not in pregnancy|not (?:a|the) (?:first|best)|not first|not where we start|not started|no dose is|comes first|contraindicated in (?:pregnancy|myasthenia|liver cirrhosis|hepatic coma)|preferred|choice is better|choose another|in general not|stain the teeth|safer painkillers/i,
+  NFSOFT = /accepted|breastfeeding is stopped|not breastfeed|when the baby|unstable|moderate or severe symptoms|moderate to severe|dose is halved|ruled out when|for trichomoniasis|check the ECG|daily use|patches|on its own:|a low weekly dose/i;
+const YESWORD = /^(\s*\**)(?:نعم|ن?عم|آه|اه|أه|أيوه|ايوه|أيوا|ايوا|أكيد|اكيد|طبعاً?|أجل|yes|yeah|yep|sure|of course|certainly|okay|ok|ب?[يتن]{0,2}نفع|ممكن|عادي|مسموح|آمن[ةه]?|امن[ةه]?|safe|ب[يتن]?قدر\S*|بصير|بيصير|[يت]مكن\S*|it (?:can|may) be (?:given|used|taken)|(?:he|she|you|they|we|it) (?:can|may)(?! not|not))(?!\p{L})\**[\s،,.:!؛;]*/iu;
+const FORBIDQ = /ممنوع|خطر|[بيت]*ضر(?!\p{L})|بضر|[بيت]سبب|[بيت]عمل(?!\p{L})|[بيت]زيد|contraindicat|harm|danger|cause|unsafe|risk|[وا]قف|\bstop|switch/iu, HARMS = /ممنوع|خطر|يضر|بضر|تشوه|يسبب|ما ب|مش |غير |لا |contraindicat|harm|danger|not |avoid|never|unsafe/iu, FINE = /(?<!\p{L})(?:ب?[يتن]{1,2}نفع|امن[هة]?|مسموح|ب[يت]نعطي|ب[يت]نوخذ|ب[يت]نستخدم)(?!\p{L})|\b(?:can|may) be (?:given|used|taken)|\b(?:is|are) (?:safe|fine|okay|allowed)/iu;
 const SENT = /(?<=(?<!\b[A-Z])[.؟!؛;](?:\s*\[\d+\])*)\s+/;
+// the first line without its yes: a sentence that says nothing more goes too
+const noYes = (l) => { let [s0, ...rest] = l.split(SENT); for (let i = 0; i < 3 && YESWORD.test(s0); i++) s0 = s0.replace(YESWORD, '$1'); const w = s0.replace(/\[\d+\]/g, '').match(/\p{L}+/gu) || [];
+  if (!w.length || (!hasAmount(s0) && !/^\s*\**(?:بس|لكن|but|only)(?!\p{L})/iu.test(s0) && !CAREFUL.test(ar(s0)) && !/[:：]\s*$/.test(s0) && w.length < 9)) s0 = ''; return [s0 && !/[\u0600-\u06FF]/.test(s0) ? s0.replace(/^(\s*\**)([a-z])(?=[a-z]* )/, (m, a, b) => a + b.toUpperCase()) : s0, ...rest].filter(Boolean).join(' ').trim(); };
 export function gate(q, about, a0, src = [], chk = null) {
   const a = String(a0 || ''), who = whoOf(`${about || ''} ${q}`), al = allergyOf(who.s);
   if (!a || !(who.g.length || al.any || kidneys(who.s) || who.m != null || THIN.test(ar(who.s)) || [...new Set(ROWS.map((x) => x[1]))].some((k) => isWho(k, who)))) return null;
@@ -104,6 +113,13 @@ export function gate(q, about, a0, src = [], chk = null) {
   const open = ar(ls.find((l) => l.trim() && !/^⚠️/.test(l)) || '');
   if (/^⛔/.test(open) || (!YES.test(open) && asks.every((b) => says.has(b.d.id)))) asks.length = 0; else asks.forEach((b) => says.delete(b.d.id));
   const mine = asks;
+  const leadOf = () => {
+    const l0 = ls.find((l) => l.trim() && !/^⚠️/.test(l)) || '', s0 = l0.split(SENT)[0], o = ar(s0), qa = ar(q);
+    if (mine.length || !asked.length || !GIVEQ.test(qa) || FORBIDQ.test(qa.replace(/\b(?:in|with|for)\b.*$/i, '')) || WHYQ.test(qa) || OTHER.test(o) || !(YESWORD.test(s0) ? !HARMS.test(o) : FINE.test(o) && !HARMS.test(o) && !CAREFUL.test(o))) return [];
+    const on = asked.filter((d) => !d.cls && !barOf(d, who, al)).map((d) => { const ts = rowsOf(d).filter(([x]) => x[0] === 'nf' && isWho(x[1], who)).map((t) => ({ d, t, hard: NFHARD.test(t[0][4]) && !NFSOFT.test(t[0][4]) })); return ts.find((x) => x.hard) || ts[0]; }).filter((x) => x && (x.hard || !said([s0], x.t[0])));
+    const named = read(s0).filter((x) => !x.d.cls).map((x) => x.d.id);   // «نعم، lamotrigine» when he asked about two
+    return named.length && !on.some((x) => named.includes(x.d.id)) ? [] : on.slice(0, 2);
+  };
   const keep = []; let gone = false;
   ls.forEach((l, k) => {
     const bad = (x) => x.b && x.r !== 'ban' && !OTHER.test(ar(l)) && (says.has(x.d.id) ? x.r === 'offer' && hasAmount(l) : x.r === 'offer' || hasAmount(l)), named = rows[k].some((x) => !x.d.cls);
@@ -127,16 +143,19 @@ export function gate(q, about, a0, src = [], chk = null) {
   });
   mine.forEach(add);
   const bs = [...hit.values()].filter((b) => !says.has(b.d.id));
+  const lead = leadOf();
   // the table's other rows: a line under the answer, two at most, for a drug it offers or he asks about
-  const seen = new Set(rows.flat().filter((x) => x.b || x.r === 'ban').map((x) => x.d.id)), tips = [];
+  const seen = new Set([...rows.flat().filter((x) => x.b || x.r === 'ban').map((x) => x.d.id), ...lead.map((x) => x.d.id)]), tips = [];
   [...rows.flatMap((r, k) => r.filter((x) => x.r === 'offer' || hasAmount(ls[k])).map((x) => x.d)), ...asked].forEach((d) => { if (d.cls || seen.has(d.id) || barOf(d, who, al)) return; seen.add(d.id);
-    const t = rowsOf(d).find(([x]) => x[0] !== 'no' && !(x[0] === 'dose' && who.dial) && isWho(x[1], who) && !said(ls, x)); if (t) tips.push({ d, t, two: slideDose(ls, rows.map((r) => r.filter((x) => !x.d.cls).map((x) => x.d.id)), d, t[0], src, asked.some((x) => x.id === d.id) || rows.flat().every((x) => x.d.cls || x.d.id === d.id)) }); });
+    const t = rowsOf(d).find(([x]) => x[0] !== 'no' && !(x[0] === 'dose' && who.dial) && isWho(x[1], who) && !said(ls, x) && !ls.some((l) => l.includes(x[3]) || l.includes(x[4]))); if (t) tips.push({ d, t, two: slideDose(ls, rows.map((r) => r.filter((x) => !x.d.cls).map((x) => x.d.id)), d, t[0], src, asked.some((x) => x.id === d.id) || rows.flat().every((x) => x.d.cls || x.d.id === d.id)) }); });
   tips.sort((x, y) => (x.t[0][0] === 'dose') - (y.t[0][0] === 'dose')); tips.length = Math.min(tips.length, 2);
-  if (!bs.length && !tips.length && keep.length === ls.length && keep.every(([l], k) => l === ls[k])) return null;
+  if (!bs.length && !tips.length && !lead.length && keep.length === ls.length && keep.every(([l], k) => l === ls[k])) return null;
   const out = [...src], nOf = (i) => { const sec = i && secOf(i); if (!sec) return ''; const at = out.find((d) => d.i === i); if (at) return ` [${at.n}]`; out.push({ n: out.length + 1, i, k: sec.k || 'web', h: sec.h, s: sec.s, r: '', c: '', ...(sec.url ? { url: sec.url } : {}) }); return ` [${out.length}]`; };
   const name = (d) => (/trimoxazole/i.test(d.w) ? 'Co-trimoxazole' : /amoxiclav/i.test(d.w) ? 'Amoxicillin/clavulanate' : d.w[0].toUpperCase() + d.w.slice(1));
   const top = bs.map((b) => [en ? `⛔ ${name(b.d)} is not given here: ${b.en}${nOf(b.src)}.` : `⛔ الـ ${name(b.d)} ما بينعطى هون: ${b.ar}${nOf(b.src)}.`, b.src ? 'ok' : '']);
+  lead.forEach(({ d, hard, t: [x, n] }) => top.push([en ? `${name(d)} ${hard ? 'is not a first choice here' : 'depends on the case here'}: ${x[4]}${nOf(srcOf(x, n))}.` : `الـ ${name(d)} ${hard ? 'مش خيار أول هون' : 'حسب الحالة'}: ${x[3]}${nOf(srcOf(x, n))}.`, 'ok']));
   const body = keep.filter(([l], i) => l.trim() || (i && keep[i - 1][0].trim())), first = body.findIndex(([l]) => l.trim() && !/^⚠️/.test(l)), at = first < 0 ? body.length : first, old = (chk && chk.lines) || [];
+  if (lead.length && first >= 0) { const l = noYes(body[first][0]); if (l) body[first] = [l, body[first][1]]; else body.splice(first, 1); }
   const all = [...body.slice(0, at).map(([l, k]) => [l, old[k] || '']), ...top, ...body.slice(at).map(([l, k]) => [l, old[k] || '']), ...tips.map(({ d, two, t: [x, n] }) => [two ? (en ? `Note: two doses of ${name(d)}: ${two.t} by ${two.site ? 'the slides' : 'the source above'}; by the international references (US label): ${x[4]}${nOf(srcOf(x, n))}.` : `انتبه: في رقمين لجرعة الـ ${name(d)}: ${two.t} حسب ${two.site ? 'السلايدات' : 'المصدر اللي فوق'}، وحسب المراجع العالمية (النشرة الأمريكية): ${x[3]}${nOf(srcOf(x, n))}.`) : en ? `Note: ${name(d)}: ${x[4]}${nOf(srcOf(x, n))}.` : `انتبه: الـ ${name(d)}: ${x[3]}${nOf(srcOf(x, n))}.`, 'ok'])];
   return { a: all.map(([l]) => l).join('\n').trim(), src: out, chk: chk ? { ...chk, lines: all.map(([, c]) => c) } : chk, cut: bs.map((b) => b.d.w) };
 }
