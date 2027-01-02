@@ -4181,6 +4181,13 @@ await item(344, 'a correction of one sentence takes that sentence’s place, not
   return strict({ kept: (/60 mg تلات مرات/.test(r) && /الأقصى الموصى فيه بالفم وللإبر هو 120/.test(r) && !/200/.test(r)) || r, doubt: (/60 mg تلات مرات/.test(no) && !/200/.test(no)) || no, less: !/ibuprofen/.test(less) || less, whole: (/0\.25 mg/.test(whole1) && !/ 5 mg/.test(whole1)) || whole1 });
 });
 
+await item(355, 'two doses in one reply are told apart, the slides\' and the international references\': «75 mg» with «انتبه: 30 mg» under it read as a contradiction (his try on the real site, 2027-01-02)', async () => {
+  const { gate } = await import('../src/duckGate.js'), K = await import('../src/duckCard.js'), F = await import('../src/duckFollow.js'), N = [{ n: 1, i: 5, k: '' }, { n: 2, i: 'l:3', k: 'lib' }];
+  const go = (q0, a, src = N) => { const q = F.named(q0), r = gate(q, K.sayCard(K.fill(null, q)), F.named(a), src, null); return r ? r.a : a; }, Q = 'مريض CrCl 25 معه إنفلونزا، شو جرعة oseltamivir؟', A = 'الجرعة العادية 75 mg مرتين باليوم [1].\nالـ oseltamivir بتنزل لـ **75 mg** مرة باليوم مع CrCl أقل من 30 [1].';
+  const two = go(Q, A), en = go('Patient with CrCl 25 and influenza, what is the oseltamivir dose?', 'Oseltamivir 75 mg once daily when CrCl is under 30 [2].'), web = go(Q, A, [{ n: 1, i: 'w0', k: 'web' }]), less = go('مريض عمره 70 بنفع citalopram؟', 'نعم، citalopram 10 mg مرة باليوم [1].'), same = go(Q, 'oseltamivir 75 mg مرة باليوم حسب السلايد، و30 mg مرة باليوم حسب النشرة [1].');
+  return strict({ two: /75 mg مرة باليوم حسب السلايدات، وحسب المراجع العالمية \(النشرة الأمريكية\): .*30 mg مرة باليوم لـ 5 أيام \[3\]\.$/.test(two) || two, en: /75 mg once daily by the slides; by the international references .*30 mg once daily/.test(en) || en, web: !/السلايدات/.test(web) && /30 mg/.test(web) || web, less: !/رقمين/.test(less) || less, same: !/انتبه/.test(same) || same });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
