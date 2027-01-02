@@ -548,7 +548,8 @@
   if (window.PD_TRIP_GUT && D.gut) STG.gut = { list: D.gut, lead: 'إنت الكبسولة. طير من فوق الحمض لبوابة المعدة، وبعدها رش جزيئاتك عالزغابات لتوصل الدم.', tip: 'بالمعدة اسحب لورا واترك لتطير. الأكل بيغرق إذا طوّلت عليه. بالأمعاء اضغط وحرّك إصبعك عالزغابات: كل وحدة بتاخد 4 جزيئات بس.', E: window.PD_TRIP_GUT(KIT) };
   if (window.PD_TRIP_BLOOD && D.blood) STG.blood = { list: D.blood, lead: 'إنت جزيء واحد. لف شكلك لتركب بالمستقبل، قبل ما يمسكك الألبومين أو تسحبك الكلية.', tip: 'اسحب يمين وشمال لتلف الجزيء. لما أشكاله التلاتة تيجي فوق محلّاتها بتصير الدايرة خضرا: اترك إصبعك لينزل. إذا مسكك الألبومين لف بسرعة.', E: window.PD_TRIP_BLOOD(KIT) };
   if (window.PD_TRIP_KIDNEY && D.kidney) STG.kidney = { list: D.kidney, lead: 'الدوا وصل الكلية. ارسم بإصبعك حيطان: يا بتطلّعه بالبول، يا بترجّعه للدم.', tip: 'الأبواب عالجوانب بترجّع الدوا للدم. المستوى عالي؟ سكّرها بخط. قليل؟ ميّل الخط على باب. كل خط بيختفي بعد 4 ثواني.', E: window.PD_TRIP_KIDNEY(KIT) };
-  var cur = 'liver', E = STG.liver.E;
+  if (window.PD_TRIP_PILL && D.pill) STG.pill = { list: D.pill, lead: 'قبل الرحلة لازم تنعمل الحبة: اخلط، اكبس، غلّف، وشوف كيف بتطلّع الدوا.', tip: 'الشكل المظلّل فوق هو المطلوب: متى وقدّيش يطلع الدوا. gel بيبطّئ، disintegrant بيسرّع، والغلاف بيستنى الأمعاء.', E: window.PD_TRIP_PILL(KIT) };
+  var cur = STG.pill ? 'pill' : 'liver', E = STG[cur].E;
   var STAGES = [['pill', 'التجهيز'], ['gut', 'المعدة والأمعاء'], ['liver', 'الكبد'], ['blood', 'الدم والمستقبل'], ['kidney', 'الكلية']];
   var css = 'body.pdt-on .pd-dk-fab{display:none}.pdt{position:fixed;inset:0;z-index:120;overflow:hidden;font-family:"Readex Pro",system-ui,sans-serif;direction:rtl;color:var(--pd-text);background:var(--pd-bg);--ok:var(--pd-accent)}'
     + '.pdt *{box-sizing:border-box}.pdt button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.pdt svg{flex:none}'

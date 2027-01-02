@@ -212,5 +212,43 @@ window.PD_TRIP = {
       win: { t: 'تامر طلع من الخطر', s: 'الـ salicylate انحبس بالبول وطلع.' },
       real: 'بالحقيقة هاد شغل الطوارئ: alkalinization of the urine من أهم خطوات علاج تسمّم الـ salicylate.'
     }
+  ],
+
+  /* Stage 1, making the tablet (engine /games/trip-pill.js). band = [time, lowest, highest] share of the drug released; best = what the auto-player makes.
+     OND / MET / PAN = the US labels on DailyMed (`src`). */
+  pill: [
+    {
+      id: 'ond', drug: 'Ondansetron', who: 'هبة', age: 41, job: 'بتاخد chemotherapy وغثيانها قوي', organ: 'stomach', look: 'salma', col: { hijab: '#B7657C', gown: '#7C8FB8' }, env: 'tongue', best: { d: 1, F: 0.4, c: 0 },
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=52dc6871-47d3-11dc-99cc-f742b487c00e',
+      band: [[0, 0, 0.5], [0.12, 0.5, 1.03], [0.3, 0.88, 1.03], [1, 0.93, 1.03]],
+      ph: [
+        { prop: 'pill', t: 'هبة مش قادرة تبلع', s: 'بدها حبة تذوب عاللسان فوراً', why: 'حبة ODT فيها disintegrant وبتذوب عاللسان بثواني، وما بدها مي.' },   // OND: croscarmellose sodium; dissolve in seconds; does not require water
+        { prop: 'pill', t: 'الحبة صارت عاللسان', s: 'لازم تفتّت بسرعة', why: 'الكبس القاسي أو الـ gel بيبطّئوا التفتّت، والكبس الخفيف كتير بيكسرها قبل ما توصل. عشان هيك بتنشال بلطف: بتفتح الغلاف وما بتكبسها منه.' }   // OND: do not push through the foil; gently remove
+      ],
+      low: { t: 'هبة ضلّت غثيانة', s: 'الحبة ما طلّعت الدوا بالسرعة اللي بدها إياها.' }, high: { t: 'الحبة طلعت غير المطلوب', s: 'شوف الخلطة والكبس.' }, win: { t: 'هبة ارتاحت', s: 'ذابت عاللسان بدون مي.' },
+      real: 'بالحقيقة الصيدلي بيقول للمريض: إيدك ناشفة، قشّر الغلاف ولا تكبس الحبة منه.'
+    },
+    {
+      id: 'met', drug: 'Metformin ER', who: 'أبو سامي', age: 58, job: 'معه Type 2 diabetes', organ: 'blood', look: 'sami', col: { gown: '#5F87B5' }, best: { d: 0, F: 0.55, c: 0 },
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b163d1c-0bd6-4002-a954-b1b2cc8325bc',
+      band: [[0, 0, 0.14], [0.25, 0.14, 0.44], [0.5, 0.33, 0.66], [1, 0.58, 0.9]],
+      ph: [
+        { prop: 'pill', t: 'أبو سامي بده حبة وحدة باليوم', s: 'فلازم تطلّع الدوا شوي شوي', why: 'بالـ extended-release الـ hydrophilic polymer بيشرب مي وبيصير gel، والدوا بيطلع منه ببطء بالـ diffusion.' },   // MET: dual hydrophilic polymer matrix; released slowly by diffusion through the gel matrix
+        { prop: 'pill', t: 'نزلت الحبة عالمعدة', s: 'خلّيها ماسكة حالها', why: 'لو انكسرت أو انطحنت بيروح الـ matrix وبيطلع الدوا كله مرة وحدة، عشان هيك بتنبلع كاملة.' }   // MET: swallowed whole and never crushed or chewed
+      ],
+      low: { t: 'الدوا ضل محبوس', s: 'الحبة طلّعت أقل من اللي بده إياه أبو سامي.' }, high: { t: 'طلعت الجرعة كلها بسرعة', s: 'جرعة يوم كامل طلعت مرة وحدة.' }, win: { t: 'سكر أبو سامي ماشي منيح', s: 'الـ gel طلّع الدوا على مهله.' },
+      real: 'بالحقيقة ممكن يشوف المريض كتلة طرية بالبراز تشبه الحبة. هاد الـ gel الفاضي، والدوا طلع منه.'   // MET: eliminated in the feces as a soft, hydrated mass
+    },
+    {
+      id: 'pan', drug: 'Pantoprazole', who: 'لينا', age: 29, job: 'معها ارتجاع بالمريء', organ: 'stomach', look: 'salma', col: { hijab: '#6A8F7A', gown: '#C98AA0' }, labile: true, best: { d: 0.85, F: 0.5, c: 1 },
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=08098cb2-c048-4640-f387-6beec4a38936',
+      band: [[0, 0, 0.08], [0.5, 0, 0.12], [0.58, 0, 0.75], [0.76, 0.55, 1.03], [1, 0.8, 1.03]],
+      ph: [
+        { prop: 'pill', t: 'Pantoprazole بيخاف من الحمض', s: 'لازم يوصل الأمعاء سليم', why: 'كل ما نزل الـ pH بيتكسّر Pantoprazole أسرع: نصه بيروح بحوالي 2.8 ساعة على pH 5، و220 ساعة على pH 7.8.' },   // PAN: degradation half-life 2.8 h at pH 5, 220 h at pH 7.8
+        { prop: 'pill', t: 'نزلت الحبة بالحمض', s: 'هلأ بيبيّن شغل الغلاف', why: 'الـ enteric coat بيصمد بالمعدة وبيذوب بالأمعاء، فالامتصاص بيبلّش بس بعد ما الحبة تطلع من المعدة.' }   // PAN: absorption begins only after the tablet leaves the stomach
+      ],
+      low: { t: 'لينا ضل معها الحرقان', s: 'ما طلع دوا كفاية بالأمعاء.' }, high: { t: 'الحمض وصل للدوا', s: 'الغلاف ناقص، فطلع الدوا بالمعدة وتكسّر.' }, win: { t: 'لينا ارتاحت من الحرقان', s: 'الغلاف وصّل الدوا للأمعاء سليم.' },
+      real: 'بالحقيقة حبة الـ delayed-release ما بتنقسم ولا بتنمضغ ولا بتنطحن، عشان الغلاف يضل كامل.'   // PAN: do not split, chew, or crush
+    }
   ]
 };
