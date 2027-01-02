@@ -3814,7 +3814,7 @@ await item(310, '«افحص الموديلات» asks Kado, though it sends no d
     const e = env({ DB, KADO_API_KEY: 'k', DUCK_VERCEL: 'off', ADMIN_EMAILS: 'boss@x.co' }), rows = [];
     for (let from = 0, all = 1; from < all; from += 4) { const [code, r] = await D.duck('/duck/check', { from, token }, e, now, '1.1.1.1', 'https://x'); if (code !== 200) return `status ${code} ${JSON.stringify(r)}`; rows.push(...r.rows); all = r.all; }
     const st = (id) => (rows.find((r) => r.id === id) || {}).state;
-    return all({ kado: st('kado') === 'ok', vgoss: st('vgoss') === 'off', vggem: st('vggem') === 'off', asked: sent.length === 1 && /^u[0-9a-f]{32}$/.test(sent[0].safety_identifier) });
+    return all({ kado: st('kado') === 'ok', vgoss: st('vgoss') === 'off', vggem: st('vggem') === 'off', asked: sent.length === 1 && /^u[0-9a-f]{32}$/.test(sent[0].safety_identifier), rules: String((sent[0].messages[0] || {}).content || '').length > 500 });
   } finally { globalThis.fetch = g0; }
 });
 
@@ -4249,6 +4249,19 @@ await item(355, 'two doses in one reply are told apart, the slides\' and the int
   const go = (q0, a, src = N) => { const q = F.named(q0), r = gate(q, K.sayCard(K.fill(null, q)), F.named(a), src, null); return r ? r.a : a; }, Q = 'مريض CrCl 25 معه إنفلونزا، شو جرعة oseltamivir؟', A = 'الجرعة العادية 75 mg مرتين باليوم [1].\nالـ oseltamivir بتنزل لـ **75 mg** مرة باليوم مع CrCl أقل من 30 [1].';
   const two = go(Q, A), en = go('Patient with CrCl 25 and influenza, what is the oseltamivir dose?', 'Oseltamivir 75 mg once daily when CrCl is under 30 [2].'), web = go(Q, A, [{ n: 1, i: 'w0', k: 'web' }]), less = go('مريض عمره 70 بنفع citalopram؟', 'نعم، citalopram 10 mg مرة باليوم [1].'), same = go(Q, 'oseltamivir 75 mg مرة باليوم حسب السلايد، و30 mg مرة باليوم حسب النشرة [1].');
   return strict({ two: /75 mg مرة باليوم حسب السلايدات، وحسب المراجع العالمية \(النشرة الأمريكية\): .*30 mg مرة باليوم لـ 5 أيام \[3\]\.$/.test(two) || two, en: /75 mg once daily by the slides; by the international references .*30 mg once daily/.test(en) || en, web: !/السلايدات/.test(web) && /75 mg مرة باليوم حسب المصدر اللي فوق، .*30 mg/.test(web) || web, less: !/رقمين/.test(less) || less, same: !/انتبه/.test(same) || same });
+});
+
+await item(358, 'a share of the dose is never told as a bare number: the label of gentamicin has its title on two lines, and «30» percent came without its unit (live, 2027-01-02)', async () => {
+  const L = await import('../src/duckLabel.js'), T = `<table> <col/> <col/> <col/> <tbody> <tr> <td colspan="3"> <content>Table 4 Dosage Adjustment Guide for Patients with Renal Impairment</content> <content>(Dosage at Eight-Hour Intervals After the Usual Initial Dose)</content> </td> </tr> <tr> <td> <content>Serum Creatinine</content> <content>(mg %)</content> </td> <td> <content>Approximate Creatinine Clearance Rate </content> <content>(mL/min/1.73m <sup>2</sup>) </content> </td> <td> <content>Percent of Usual Doses Shown Above</content> </td> </tr> <tr> <td>&#x2264; 1 </td> <td>&gt; 100 </td> <td>100 </td> </tr> <tr> <td>1.1 to 1.3 </td> <td>70 to 100 </td> <td>80 </td> </tr> <tr> <td>1.4 to 1.6 </td> <td>55 to 70 </td> <td>65 </td> </tr> <tr> <td>1.7 to 1.9 </td> <td>45 to 55 </td> <td>55 </td> </tr> <tr> <td>2 to 2.2 </td> <td>40 to 45 </td> <td>50 </td> </tr> <tr> <td>2.3 to 2.5 </td> <td>35 to 40 </td> <td>40 </td> </tr> <tr> <td>2.6 to 3 </td> <td>30 to 35 </td> <td>35 </td> </tr> <tr> <td>3.1 to 3.5 </td> <td>25 to 30 </td> <td>30 </td> </tr> <tr> <td>3.6 to 4 </td> <td>20 to 25 </td> <td>25 </td> </tr> <tr> <td>4.1 to 5.1 </td> <td>15 to 20 </td> <td>20 </td> </tr> <tr> <td>5.2 to 6.6 </td> <td>10 to 15 </td> <td>15 </td> </tr> <tr> <td>6.7 to 8 </td> <td>&lt; 10 </td> <td>10 </td> </tr> </tbody> </table>`;
+  const say = (cr, h = T, en) => { const rows = L.kidneyRows({ dosage_and_administration_table: [h] }, cr, 'gentamicin'); return rows.length ? L.rowsSay(en ? `gentamicin dose, CrCl ${cr}` : `شو جرعة gentamicin لمريض CrCl ${cr}؟`, { rows }).a : ''; };
+  const a = say(28), e = say(25, T, 1), bare = T.replace('Percent of Usual Doses Shown Above', 'Dose');
+  return strict({ share: /- 30% من الجرعة العادية، كل 8 ساعات، بعد أول جرعة عادية/.test(a) || a, edge: (/CrCl 25 to 30: 30% of the usual dose, every 8 hours/.test(e) && /CrCl 20 to 25: 25%/.test(e)) || e, no: !/: 30 \[|3\.1/.test(a + e) || a, bare: say(28, bare) === '' || say(28, bare) });
+});
+await item(359, 'a pregnant woman at 160/100 is severe by the systolic alone, and it is said first («160/100 مش severe» was written of her, 2027-01-02)', async () => {
+  const K = await import('../src/duckKeep.js'), go = (q, a = 'x', about = '') => K.severeBp(q, a, K.adopted(`${q} ${about}`), about), q = 'وحدة حامل بالشهر الرابع وضغطها 160/100، شو الدوا المناسب؟';
+  const r = go(q, 'بنعطيها labetalol [1].\n\nبس انتبه: 160/100 مش severe hypertension، لأن الـ severe 160/110 [1].') || '';
+  return strict({ first: /^⚠️ ضغط 160\/100 شديد/.test(r) || r, gone: !/مش severe/.test(r) && /labetalol/.test(r) || r, open: !/Methyldopa أو/.test(go(q, 'Methyldopa أو Nifedipine من الخيارات للحامل [11][6].\nlabetalol IV هو الأنسب [11].') || 'Methyldopa أو') && /من الخيارات/.test(go(q, 'Labetalol أو Nifedipine من الخيارات للحامل [1].') || ''), src: /OR diastolic 110/.test(JSON.stringify(K.adopted(q))), dia: !!go('حامل ضغطها 150/112 شو نعطيها؟'), en: /^⚠️ 165\/95 is severe/.test(go('Pregnant, 20 weeks, blood pressure 165/95, what drug?') || ''), before: !!go('ضغطها 170/100 شو نعطيها؟', 'x', 'حامل بالشهر الخامس'),
+    not: ['حامل ضغطها 150/100 شو نعطيها؟', 'حامل ضغطها 120/80', 'مريض ضغطه 160/100 شو نعطيه؟', 'شو أدوية الضغط للحامل؟'].every((x) => !go(x)) });
 });
 
 const bad = rows.filter((r) => !r[2]);

@@ -20,7 +20,7 @@
 // Limits (owner, 2026-12-20): a guest DUCK_DEVICE_DAY questions a day per device (0 since 2026-12-29: an account comes first), a student signed in with «حسابي»
 // (body.token) DUCK_ACCOUNT_DAY per account, DUCK_DEVICE_MAX per device guest and accounts together, and for guests DUCK_IP_DAY per network (table duck_use). The answer carries `left`. Answers are kept for a
 // week (duckStore.js), so a question asked again costs nothing.
-import { harmLine, keep, nearTerm, offPage, adopted, ownRow, babyFirst, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow, cdiStop } from './duckKeep.js';
+import { harmLine, keep, nearTerm, offPage, adopted, ownRow, babyFirst, severeBp, tellSafe, noNit, nsaidHedge, opWait, qtFirst, vpaStop, wordFix, noAside, leftovers, wholeEnd, badKidney, kclCard, noMetformin, kclNote, metLow, cdiStop } from './duckKeep.js';
 import { words, sectionText, clean, fold } from './duckText.js';
 import { store } from './duckStore.js';
 import { REV_PART, REV_REFS, refsCheck, review } from './duckReview.js';
@@ -632,7 +632,7 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
 }
 // Kado is paid for by offers written into some replies: a reply held to a strict JSON schema never carries one (its docs, «Structured output»), so there is
 // no way here to ask it without the schema. `who`: the person, hashed, since its limits are for each one; its own web search is off, the notes are the source
-async function askKado(P, key, who, prompt, sys, max, wait) {
+async function askKado(P, key, who, prompt, sys = SYSTEM, max, wait) {
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, 'x-kado-web-search': 'off' },
@@ -1660,7 +1660,7 @@ const namesOf = (q, mean) => Array.from(new Set((drugsOf(q).length ? drugsOf(q) 
 // the family he is allergic to, as an English label writes it; not when the drug asked about is of that family itself
 const AL_EN = { pen: /penicillin/i, ceph: /cephalosporin/i, penem: /carbapenem/i, sulfa: /sul(?:f|ph)onamide|\bsulfa\b/i, quin: /quinolone/i, macro: /macrolide/i, tetra: /tetracycline/i, amino: /aminoglycoside/i, nsaid: /aspirin|NSAID/i };
 const allergyIn = (q, ds) => { const al = allergyOf(q), k = Array.from(al.fams).filter((f) => AL_EN[f]); return k.length === 1 && !ds.some((w) => drugsIn(w).some((d) => isAllergen(al, d))) ? AL_EN[k[0]] : null; };
-const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label8:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x), allergy: allergyIn(q, ds) }) })); };
+const labelOf = (cache, ds, q, mean) => { const x = mean && q.length < 40 ? `${q} ${mean}` : q; return cachedWeb(cache, `label9:${ds.join('+')}:${q}`, async () => ({ hits: await labelFind(ds, { q: `${q} ${mean}`, dose: doseAsked(x), groups: groupsOf(x), ill: illRe(x), allergy: allergyIn(q, ds) }) })); };
 const bareQ = (m) => m.replace(/^the student (?:is asking|asks|wants|needs|is looking)(?: to know)?(?: for| about| whether| if)?\s+/i, '');
 // the question is how much; the writer says it does not know; a drug is asked for as well
 const DOSE_Q = /جرع|القصوى|أقصى|الحد ال[أا]على|(?:قديش|كم)\s+(?:ب?[نتيا]?عطي|ب?[تي]?[اأ]خد|لازم)|\bdos(?:e|es|age|ing)\b|\bmax(?:imum)?\b|\bhow (?:much|many (?:mg|mcg|grams?|tablets?|units?))\b[^?؟]{2,70}\b(?:takes?|give[ns]?|needs?|be given)\b|\bhow much (?:\w+ ){1,3}(?:for (?:an?|the|my)|per day|a day|daily)\b|(?:قديش|كم)\s+(?:\S+\s+){1,3}(?:لازم|ب?[تي]?[اآأ]خد|ب?[نتيا]?عطي)/i;   // «how much folic acid should she take?» was no dose question (exam, 2026-12-29)
@@ -2357,7 +2357,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v152|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + (mode === 'teach' ? 't2|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v153|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + (mode === 'teach' ? 't2|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2851,6 +2851,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs, q); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(about ? `${q}\n${about}` : q, tr.a, src2 || secs, q); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(`${q}\n${about}`) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
+    if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = severeBp(q, tr.a, src2 || secs, about); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     // «2 tablets ثلاث مرات باليوم», of how many mg? (duckCount.js)
     if (['', 'web'].includes(mode) && !hints && !page.length && !file && !seen && optionsOf(q).length < 3 && doseAsked(q)) { const k = counted(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, '', isDoseNote), ls = lc.a.split('\n'); tr = { ...tr, a: lc.a, chk: tr.chk && { ...tr.chk, lines: lc.lines.map((x, i) => (isCount(ls[i]) ? 'ok' : x)) } }; } }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && (!mode || (mode === 'ddi' && !pairs.length)) && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
