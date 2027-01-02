@@ -17,7 +17,8 @@ export function tableOf(html, name = '') {
     Array.from(r[1].matchAll(/<(t[hd])([^>]*)>([\s\S]*?)<\/\1>/gi)).forEach((c) => { hold(); for (let k = 0; k < Math.min(8, span(c, 'col')); k++) { over[out.length] = { t: c[3], n: span(c, 'row') - 1 }; out.push(c[3]); } });
     hold();
     // a whole table in one row, its lines broken inside the cells («>50<br/>25–50», «8<br/>12»)
-    const parts = out.map((c) => c.split(/<br\s*\/?>|<\/(?:p|paragraph|div|li|content)>/i).map(txt).filter(Boolean)), n = parts.length > 1 ? parts[0].length : 1;
+    // (a cell across the whole row is the title, of however many lines: gentamicin's second line stood as every column's name, and «30» lost its «percent», 2027-01-02)
+    const parts = new Set(out).size === 1 ? [] : out.map((c) => c.split(/<br\s*\/?>|<\/(?:p|paragraph|div|li|content)>/i).map(txt).filter(Boolean)), n = parts.length > 1 ? parts[0].length : 1;
     return n > 1 && parts.every((x) => x.length === n) ? parts[0].map((_, k) => parts.map((x) => x[k])) : [out.map(txt)];
   }).filter((r) => r.some(Boolean));
   const title = rows.length && new Set(rows[0]).size === 1 ? rows.shift()[0] : '', head = rows.shift() || [];
@@ -27,6 +28,10 @@ export function tableOf(html, name = '') {
 export const rowsOf = (html, name) => tableOf(html, name).map((r) => `${r.name}. ${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + c).join(', ')}`.replace(/;/g, ','));
 /* The row of the patient's own kidney function, written by code (owner, 2026-12-27): with the right table before it, a model still gave «every 12 hours»
    for a clearance of 20, whose row says 24, and one run in three took the row beside */
+const PCT = (s) => /percent|%/i.test(String(s).replace(/mg\s*%/gi, ''));   // «mg %» is how an old label writes mg/dL
+// a bare number whose column names no unit: «30» was read as mg and was a share of the dose. Such a table goes to the model with its text, not told by code
+const UNIT = /percent|%|\b(?:mg|m?cg|µg|g|grams?|units?|ml|kg|hours?|hr|days?|daily|minutes?|number|times|frequency|interval)\b|serum creatinine/i;
+const bare = (r) => r.cells.some(([h, c]) => /^[\d.,\s–-]+(?:to\s*[\d.]+)?$/.test(c) && !UNIT.test(h));
 const KIDNEY = /creatinine|cr\s?cl|clearance|e?gfr|(?<!ad)renal|kidney/i;
 export function kidneyRows(x, cr, name = '') {
   return [].concat(x.dosage_and_administration_table || []).flatMap((h) => tableOf(h, name)).flatMap((r) => {
@@ -35,20 +40,28 @@ export function kidneyRows(x, cr, name = '') {
     const [lo, hi] = bandCell(r.cells[at][1]), title = r.name.slice(name.length).replace(/^[.\s]+/, ''), total = /\(as total (?:grams?|g)\b/i.test(r.name);
     if (cr < lo || cr > hi) return [];
     const cells = r.cells.filter((_, k) => k !== at).map(([h, c]) => [h, unitize(`${r.name}. ${c}`).slice(r.name.length + 2)]);
-    return cells.length ? [{ title, band: r.cells[at][1], cells, total }] : [];
+    return cells.length && !bare({ cells }) ? [{ title, band: r.cells[at][1], cells, total }] : [];
   }).slice(0, 6);
 }
 // the usual dose in the leaflet's own words, for a table that gives only a share of it
-const usualOf = (x) => Array.from(new Set(txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=\.)\s+(?=\p{Lu})/u).filter((u) => /\d\s*(?:mg|g|mcg)(?:\s*\/\s*kg)?\b[^.]*\bevery\s+\d{1,2}\s*(?:h|hours?)\b/i.test(u) && !/maximum|exceed|creatinine|dialysis|pediatric|neonat|child|birth to|months? (?:of age|to)/i.test(u)).map((u) => (u.length > 200 ? '…' + u.slice(-200).replace(/^\S*\s/, '') : u)))).slice(0, 3);
-const isPct = (rows) => rows.some((r) => r.cells.some(([h, c]) => /percent|%/i.test(h + c)));
+const usualOf = (x) => Array.from(new Set(txt([].concat(x.dosage_and_administration || []).join(' ')).split(/(?<=\.)\s+(?=\p{Lu})/u).filter((u) => /\d\s*(?:mg|g|mcg)(?:\s*\/\s*kg)?\b[^.]*\bevery\s+(?:\d{1,2}|four|six|eight|twelve)\s*(?:h|hours?)\b/i.test(u) && !/maximum|exceed|creatinine|dialysis|pediatric|neonat|child|birth to|months? (?:of age|to)/i.test(u)).map((u) => (u.length > 200 ? '…' + u.slice(-200).replace(/^\S*\s/, '') : u)))).slice(0, 3);
+const isPct = (rows) => rows.some((r) => r.cells.some(([h, c]) => PCT(h + c)));
+const NUM = { six: 6, eight: 8, twelve: 12 };
 // → { a, pct }: pct = a share of the usual dose, which has to be told too
 export function rowsSay(q, hit, n = 1) {
   const cr = crOf(q), en = !/[\u0600-\u06FF]/.test(q), t = (s) => (en ? s : s.replace(/\bevery (\d{1,2})\s*(?:h|hours?)\b/gi, (_, k) => `كل ${k} ${+k > 10 ? 'ساعة' : 'ساعات'}`)).replace(/[*†‡]+\s*$/, '').trim();
   const many = new Set(hit.rows.map((r) => r.title)).size > 1;
   // «Percent of Recommended Dose: 100%, Dosing Interval (hours): 24» read as a person says it
-  const share = (r) => { const p = r.cells.find(([h, c]) => /percent|%/i.test(h + c) && /^\d{1,3}\s*%?$/.test(c.trim())), h = r.cells.find(([x, c]) => /interval|every/i.test(x) && /^\d{1,2}(?:\s*h\w*)?$/.test(c.trim())); return p && h && r.cells.length === 2 ? [`- ${en ? `${parseInt(p[1], 10)}% of the usual dose, every ${parseInt(h[1], 10)} hours` : `${parseInt(p[1], 10)}% من الجرعة العادية، ${t(`every ${parseInt(h[1], 10)} hours`)}`} [${n}].`] : null; };
+  const bands = Array.from(new Set(hit.rows.map((r) => r.band.replace(/[*†‡]/g, '').trim())));
+  // the interval is a column, or said in the title («at Eight-Hour Intervals»); the creatinine beside it is the other name of his own row
+  const share = (r) => {
+    const p = r.cells.find(([h, c]) => PCT(h + c) && /^\d{1,3}\s*%?$/.test(c.trim())), h = r.cells.find(([x, c]) => /interval|every/i.test(x) && /^\d{1,2}(?:\s*h\w*)?$/.test(c.trim())), w = (r.title.match(/\b(six|eight|twelve|\d{1,2})-hour intervals/i) || [])[1];
+    const k = h ? parseInt(h[1], 10) : w ? NUM[w.toLowerCase()] || +w : 0, first = /after the usual initial dose/i.test(r.title);
+    if (!p || !k || !r.cells.every((c) => c === p || c === h || /serum creatinine/i.test(c[0]))) return null;
+    return [`- ${bands.length > 1 ? `CrCl ${r.band}: ` : ''}${parseInt(p[1], 10)}% ${en ? `of the usual dose, every ${k} hours` : `من الجرعة العادية، ${t(`every ${k} hours`)}`}${first ? (en ? ', after a usual first dose' : '، بعد أول جرعة عادية') : ''} [${n}].`];
+  };
   const ls = hit.rows.map((r) => share(r) || (isPct([r]) || r.cells.some(([h]) => !h) || r.cells.some(([, c]) => !/\d/.test(c)) ? [`- ${many ? r.title + ' — ' : ''}${r.cells.map(([h, c]) => (h ? `${h}: ` : '') + t(c)).join(en ? ', ' : '، ')} [${n}].`] : r.cells.map(([h, c]) => `- ${many ? r.title + ' — ' : ''}${h}: ${t(c)} [${n}].`)));
-  return { a: [en ? `From the official label, for a creatinine clearance of ${cr} mL/min (its row: ${hit.rows[0].band.replace(/[*†‡]/g, '').trim()}):` : `من النشرة الرسمية، لـ CrCl = ${cr} mL/min (سطر «${hit.rows[0].band.replace(/[*†‡]/g, '').trim()}» بالجدول):`, ...new Set(ls.flat()), ...((hit.usual || []).length ? [en ? 'The usual dose it is a share of, by infection, in the label\'s words:' : 'والجرعة العادية اللي بتنحسب منها، حسب الإصابة، بكلام النشرة:', ...hit.usual.map((u) => `- «${u}» [${n}].`)] : [])].join('\n'), pct: isPct(hit.rows) };
+  return { a: [en ? `From the official label, for a creatinine clearance of ${cr} mL/min (its row: ${bands.join(' / ')}):` : `من النشرة الرسمية، لـ CrCl = ${cr} mL/min (سطر «${bands.join(' / ')}» بالجدول):`, ...new Set(ls.flat()), ...((hit.usual || []).length ? [en ? 'The usual dose it is a share of, by infection, in the label\'s words:' : 'والجرعة العادية اللي بتنحسب منها، حسب الإصابة، بكلام النشرة:', ...hit.usual.map((u) => `- «${u}» [${n}].`)] : [])].join('\n'), pct: isPct(hit.rows) };
 }
 // the sentences that speak of what is asked, in their order, each with the one after it
 function part(t, re, max) {
