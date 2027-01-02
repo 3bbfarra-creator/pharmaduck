@@ -339,22 +339,22 @@
     var heave = P.id === 'theo' ? 1.6 + sick * 3.6 : 1.3, br = sin(t * (2 + (P.id === 'theo' ? sick * 5 : m * 1.5))) * heave, sway = P.id === 'phe' ? tox * 5 * sin(t * 1.9) : 0;
     var skin = mixc(mixc(SKIN[L], '#9DB4CF', cl(sick * 0.5, 0, 0.45)), P.id === 'theo' ? '#B9C47A' : '#EE8F7C', cl(tox * 0.6, 0, 0.55)), dk = shade(skin, -0.22);
     // gown
-    var gown = { sami: '#4F93B8', salma: '#5FA58D', khaled: '#7C83C4' }[L];
+    var pc = P.col || {}, gown = pc.gown || { sami: '#4F93B8', salma: '#5FA58D', khaled: '#7C83C4' }[L], hij = pc.hijab || '#9C4668';
     c.fillStyle = gown; c.beginPath(); c.moveTo(6, 104); c.bezierCurveTo(8, 78 - br * 0.5, 28, 73 - br, 50, 73 - br); c.bezierCurveTo(72, 73 - br, 92, 78 - br * 0.5, 94, 104); c.closePath(); c.fill();
     c.strokeStyle = shade(gown, 0.35); c.lineWidth = 2; c.beginPath(); c.moveTo(38, 75 - br); c.lineTo(50, 88 - br); c.lineTo(62, 75 - br); c.stroke();
     c.save(); c.translate(50, 74); c.rotate(sway * 0.035); c.translate(-50, -74);
-    if (L === 'salma') { c.fillStyle = '#9C4668'; c.beginPath(); c.moveTo(24, 47); c.bezierCurveTo(22, 15, 78, 15, 76, 47); c.bezierCurveTo(78, 62, 74, 72, 80, 84); c.bezierCurveTo(62, 92, 38, 92, 20, 84); c.bezierCurveTo(26, 72, 22, 62, 24, 47); c.fill(); }
+    if (L === 'salma') { c.fillStyle = hij; c.beginPath(); c.moveTo(24, 47); c.bezierCurveTo(22, 15, 78, 15, 76, 47); c.bezierCurveTo(78, 62, 74, 72, 80, 84); c.bezierCurveTo(62, 92, 38, 92, 20, 84); c.bezierCurveTo(26, 72, 22, 62, 24, 47); c.fill(); }
     else { c.fillStyle = dk; rr(c, 42, 60, 16, 18, 6); c.fill(); c.fillStyle = skin; c.beginPath(); c.ellipse(27.5, 48, 4, 6, 0, 0, TAU); c.ellipse(72.5, 48, 4, 6, 0, 0, TAU); c.fill(); }
     // head
     c.fillStyle = skin; c.beginPath(); c.moveTo(29, 42); c.bezierCurveTo(29, 18, 71, 18, 71, 42); c.bezierCurveTo(72, 60, 62, 72, 50, 72); c.bezierCurveTo(38, 72, 28, 60, 29, 42); c.fill();
     if (L === 'sami') {
-      c.fillStyle = '#B9BEC3'; c.beginPath(); c.moveTo(27, 45); c.bezierCurveTo(24, 20, 36, 13, 50, 14); c.bezierCurveTo(65, 13, 76, 20, 73, 45); c.bezierCurveTo(70, 37, 68, 31, 62, 28); c.bezierCurveTo(54, 31, 44, 30, 37, 28); c.bezierCurveTo(32, 32, 30, 38, 27, 45); c.fill();
+      c.fillStyle = pc.hair || '#B9BEC3'; c.beginPath(); c.moveTo(27, 45); c.bezierCurveTo(24, 20, 36, 13, 50, 14); c.bezierCurveTo(65, 13, 76, 20, 73, 45); c.bezierCurveTo(70, 37, 68, 31, 62, 28); c.bezierCurveTo(54, 31, 44, 30, 37, 28); c.bezierCurveTo(32, 32, 30, 38, 27, 45); c.fill();
       c.beginPath(); c.moveTo(38, 59.5); c.quadraticCurveTo(44, 53.5, 50, 57); c.quadraticCurveTo(56, 53.5, 62, 59.5); c.quadraticCurveTo(55, 60.5, 50, 59.5); c.quadraticCurveTo(45, 60.5, 38, 59.5); c.fill();
       c.strokeStyle = dk; c.lineWidth = 1; c.beginPath(); c.moveTo(42, 33); c.lineTo(58, 33); c.moveTo(44, 36); c.lineTo(56, 36); c.stroke();
     } else if (L === 'salma') {
-      c.fillStyle = '#9C4668'; c.beginPath(); c.moveTo(26, 50); c.bezierCurveTo(24, 16, 76, 16, 74, 50); c.bezierCurveTo(73, 33, 64, 27, 50, 27); c.bezierCurveTo(36, 27, 27, 33, 26, 50); c.fill();
+      c.fillStyle = hij; c.beginPath(); c.moveTo(26, 50); c.bezierCurveTo(24, 16, 76, 16, 74, 50); c.bezierCurveTo(73, 33, 64, 27, 50, 27); c.bezierCurveTo(36, 27, 27, 33, 26, 50); c.fill();
       c.beginPath(); c.moveTo(28, 52); c.bezierCurveTo(32, 74, 68, 74, 72, 52); c.bezierCurveTo(78, 74, 64, 84, 50, 84); c.bezierCurveTo(36, 84, 22, 74, 28, 52); c.fill();
-      c.strokeStyle = '#C4708F'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(34, 78); c.quadraticCurveTo(52, 80, 69, 68); c.moveTo(33, 24); c.quadraticCurveTo(50, 16, 67, 24); c.stroke();
+      c.strokeStyle = shade(hij, 0.3); c.lineWidth = 1.5; c.beginPath(); c.moveTo(34, 78); c.quadraticCurveTo(52, 80, 69, 68); c.moveTo(33, 24); c.quadraticCurveTo(50, 16, 67, 24); c.stroke();
     } else {
       c.fillStyle = '#2E2320'; c.beginPath(); c.moveTo(28, 42); c.bezierCurveTo(24, 16, 40, 12, 52, 13); c.bezierCurveTo(70, 12, 76, 26, 72, 42); c.bezierCurveTo(70, 33, 66, 30, 60, 30); c.bezierCurveTo(50, 33, 42, 27, 36, 30); c.bezierCurveTo(31, 32, 30, 36, 28, 42); c.fill();
       c.globalAlpha = 0.5; c.beginPath(); c.moveTo(30, 52); c.bezierCurveTo(32, 68, 42, 73, 50, 73); c.bezierCurveTo(58, 73, 68, 68, 70, 52); c.bezierCurveTo(66, 60, 60, 57, 50, 57); c.bezierCurveTo(40, 57, 34, 60, 30, 52); c.fill(); c.globalAlpha = 1;
@@ -403,6 +403,12 @@
     } else if (k === 'herb') {
       c.strokeStyle = '#4D9A4A'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(0, 24); c.quadraticCurveTo(3, 8, 0, -4); c.stroke(); c.fillStyle = '#5DB257'; [[-7, 12, -0.6], [8, 8, 0.6], [-6, 20, -0.5]].forEach(function (q) { c.beginPath(); c.ellipse(q[0], q[1], 7, 3, q[2], 0, TAU); c.fill(); });
       c.translate(0, -8); c.rotate(sin(t * 1.5) * 0.1); c.fillStyle = '#FACC15'; for (var i = 0; i < 5; i++) { c.save(); c.rotate(i * TAU / 5); c.beginPath(); c.ellipse(0, -9, 4.6, 8, 0, 0, TAU); c.fill(); c.restore(); } c.strokeStyle = '#B45309'; c.lineWidth = 1.2; for (i = 0; i < 9; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(cos(i * 0.7) * 6, sin(i * 0.7) * 6); c.stroke(); }
+    } else if (k === 'chew') {
+      capsule(c, -4, -6, 1, -0.5, 0.55, '#8B5CF6', '#F5D0FE'); for (i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#8B5CF6' : '#C4B5FD'; c.beginPath(); c.arc(-14 + (i * 13) % 32, 12 + (i * 7) % 12, 3, 0, TAU); c.fill(); }
+    } else if (k === 'noacid') {
+      c.fillStyle = '#F6A5A0'; c.beginPath(); c.moveTo(-6, -22); c.bezierCurveTo(-2, -8, 20, -16, 18, 4); c.bezierCurveTo(16, 24, -16, 24, -18, 8); c.bezierCurveTo(-10, 12, -4, 4, -10, -20); c.closePath(); c.fill(); c.strokeStyle = '#B4504E'; c.lineWidth = 2; c.stroke(); c.strokeStyle = '#EF4444'; c.lineWidth = 4; c.beginPath(); c.moveTo(-20, 20); c.lineTo(20, -20); c.stroke();
+    } else if (k === 'ca') {
+      [[-9, 4], [9, 8], [2, -12]].forEach(function (q) { c.fillStyle = '#F8FAFC'; c.beginPath(); c.ellipse(q[0], q[1], 13, 10, -0.3, 0, TAU); c.fill(); c.strokeStyle = '#94A3B8'; c.lineWidth = 2; c.stroke(); }); c.fillStyle = '#334155'; c.font = '700 11px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr'; c.fillText('Ca', 2, -12);
     } else { capsule(c, 0, 0, 1.25, -0.6 + 0.08 * sin(t * 2), 0, k === 'dose' ? '#F59E0B' : '#E11D74', '#FFF7F2'); if (k === 'dose') { c.strokeStyle = '#34D399'; c.lineWidth = 4; c.beginPath(); c.moveTo(19, 2); c.lineTo(19, -16); c.moveTo(13, -10); c.lineTo(19, -17); c.lineTo(25, -10); c.stroke(); } }
     c.restore();
   }
@@ -529,8 +535,13 @@
   var ic = function (d, s) { return '<svg viewBox="0 0 24 24" width="' + (s || 20) + '" height="' + (s || 20) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
   var I = { x: '<path d="M18 6 6 18M6 6l12 12"/>', pause: '<path d="M9 5v14M15 5v14"/>', on: '<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', off: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>', play: '<path d="m7 4 13 8-13 8z" fill="currentColor"/>',
     star: '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/>', pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/>', gut: '<path d="M10 3v5a5 5 0 0 1-4 5 4 4 0 0 0 1 8h4a8 8 0 0 0 8-8V9a4 4 0 0 0-6-3.5"/>', liver: '<path d="M3 9c0-3 3-5 8-5h7c3 0 4 2 3 5-1 4-5 5-8 6-3 1-4 5-7 5-2 0-3-5-3-11ZM13 4v6"/>', blood: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3Z"/>', kidney: '<path d="M14 3C5 2 5 22 14 21c5-1 4-6 1-9 3-3 4-8-1-9Z"/>' };
-  // the whole trip; only the liver is built so far
-  var STAGES = [['pill', 'التجهيز'], ['gut', 'المعدة والأمعاء'], ['liver', 'الكبد', 1], ['blood', 'الدم والمستقبل'], ['kidney', 'الكلية']];
+  // the whole trip. A stage is open when it has an engine in STG: { newGame, step, draw, makeArt, bot, chart, line, coach }
+  var KIT = { W: W, cl: cl, mix: mix, ease: ease, back: back, rr: rr, shade: shade, mixc: mixc, sprite: sprite, put: put, capsule: capsule, patient: patient, news: news, bubble: bubble, PAL: PAL, FONT: FONT };
+  var STG = { liver: { list: D.list, lead: 'إنت الدوا. سوق جزيئاتك بالكبد، وخلّي مستواك بدم المريض جوّا الشريط الآمن.', tip: 'فوق الشريط: قرّب من الإنزيمات عشان تاكل منك. تحته: اهرب منها. كريات الدم الحمرا بتخبّيك، وإذا رفعت إصبعك بتتفرّق الجزيئات وبتصير أسهل للأكل.',
+    E: { newGame: newGame, step: step, draw: draw, makeArt: makeArt, bot: bot, chart: chart, line: function (G) { return 'جوّا النافذة <b>' + G.pct + '%</b> من الوقت'; } } } };
+  if (window.PD_TRIP_GUT && D.gut) STG.gut = { list: D.gut, lead: 'إنت الكبسولة. طير من فوق الحمض لبوابة المعدة، وبعدها رش جزيئاتك عالزغابات لتوصل الدم.', tip: 'بالمعدة اسحب لورا واترك لتطير. الأكل بيغرق إذا طوّلت عليه. بالأمعاء اضغط وحرّك إصبعك عالزغابات: كل وحدة بتاخد 4 جزيئات بس.', E: window.PD_TRIP_GUT(KIT) };
+  var cur = 'liver', E = STG.liver.E;
+  var STAGES = [['pill', 'التجهيز'], ['gut', 'المعدة والأمعاء'], ['liver', 'الكبد'], ['blood', 'الدم والمستقبل'], ['kidney', 'الكلية']];
   var css = 'body.pdt-on .pd-dk-fab{display:none}.pdt{position:fixed;inset:0;z-index:120;overflow:hidden;font-family:"Readex Pro",system-ui,sans-serif;direction:rtl;color:var(--pd-text);background:var(--pd-bg);--ok:var(--pd-accent)}'
     + '.pdt *{box-sizing:border-box}.pdt button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.pdt svg{flex:none}'
     + '.pdt-pg{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px)}'
@@ -540,7 +551,7 @@
     + '.pdt-lead{font-size:15px;line-height:1.8;color:var(--pd-muted);margin:0}'
     + '.pdt-map{display:flex;align-items:flex-start;padding:14px 8px;border-radius:20px;background:var(--pd-bg-2);border:1px solid var(--pd-line)}'
     + '.pdt-st{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:11.5px;text-align:center;color:var(--pd-muted)}.pdt-st i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed var(--pd-line-2);background:var(--pd-bg);position:relative;z-index:1}'
-    + '.pdt-st+.pdt-st:before{content:"";position:absolute;top:20px;inset-inline-start:-50%;width:100%;border-top:2px dashed var(--pd-line-2)}.pdt-st.on{color:var(--pd-text);font-weight:700}.pdt-st.on i{border:0;background:var(--pd-cta);color:var(--pd-cta-ink);box-shadow:0 0 0 5px color-mix(in srgb,var(--pd-cta) 22%,transparent)}'
+    + '.pdt-st+.pdt-st:before{content:"";position:absolute;top:20px;inset-inline-start:-50%;width:100%;border-top:2px dashed var(--pd-line-2)}.pdt-st.on{color:var(--pd-text);font-weight:700}button.pdt-st{border:0;background:none;padding:0;min-height:64px}.pdt-st.op i{border:2px solid var(--pd-cta);color:var(--pd-cta)}.pdt-st.on i{border:0;background:var(--pd-cta);color:var(--pd-cta-ink);box-shadow:0 0 0 5px color-mix(in srgb,var(--pd-cta) 22%,transparent)}'
     + '.pdt-c{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:12px;border-radius:22px;background:var(--pd-bg-2);border:1px solid var(--pd-line-2);transition:transform .15s}.pdt-c:active{transform:scale(.98)}'
     + '.pdt-c canvas{width:88px;height:88px;border-radius:18px;flex:none}.pdt-c .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.pdt-c .t b{font-size:17px}.pdt-c .t span{font-size:13px;color:var(--pd-muted);line-height:1.6}.pdt-c .t em{font-style:normal;font-weight:700;font-size:14px;color:var(--ok)}'
     + '.pdt-go{width:46px;height:46px;border-radius:50%;background:var(--pd-cta);color:var(--pd-cta-ink);display:grid;place-items:center;flex:none}'
@@ -574,11 +585,11 @@
   function menu() {
     stop(); G = null;
     root.innerHTML = '<div class="pdt-pg"><div class="pdt-in"><div class="pdt-top"><button class="pdt-ib" data-x aria-label="رجوع">' + ic(I.x) + '</button><b>رحلة حبّة</b>' + sndBtn() + '</div>'
-      + '<p class="pdt-lead">إنت الدوا. سوق جزيئاتك بالكبد، وخلّي مستواك بدم المريض جوّا الشريط الآمن.</p>'
-      + '<div class="pdt-map">' + STAGES.map(function (s) { return '<div class="pdt-st' + (s[2] ? ' on' : '') + '"><i>' + ic(I[s[0]]) + '</i>' + s[1] + (s[2] ? '' : '<small>قريباً</small>') + '</div>'; }).join('') + '</div>'
-      + D.list.map(function (p) { var b = save.best[p.id]; return '<button class="pdt-c" data-p="' + p.id + '"><canvas data-c="' + p.id + '"></canvas><span class="t"><b>' + esc(p.who) + '، ' + p.age + '</b><span>' + ltr(p.job) + '</span><em><bdi dir="ltr">' + p.drug + '</bdi></em>' + (b ? '<span>' + stars(b.s) + ' ' + b.p + '%</span>' : '') + '</span><span class="pdt-go">' + ic(I.play) + '</span></button>'; }).join('')
+      + '<p class="pdt-lead">' + STG[cur].lead + '</p>'
+      + '<div class="pdt-map">' + STAGES.map(function (s) { return STG[s[0]] ? '<button class="pdt-st' + (s[0] === cur ? ' on' : ' op') + '" data-st="' + s[0] + '"' + (s[0] === cur ? ' aria-current="true"' : '') + '><i>' + ic(I[s[0]]) + '</i>' + s[1] + '</button>' : '<div class="pdt-st"><i>' + ic(I[s[0]]) + '</i>' + s[1] + '<small>قريباً</small></div>'; }).join('') + '</div>'
+      + STG[cur].list.map(function (p) { var b = save.best[p.id]; return '<button class="pdt-c" data-p="' + p.id + '"><canvas data-c="' + p.id + '"></canvas><span class="t"><b>' + esc(p.who) + '، ' + p.age + '</b><span>' + ltr(p.job) + '</span><em><bdi dir="ltr">' + p.drug + '</bdi></em>' + (b ? '<span>' + stars(b.s) + ' ' + b.p + '%</span>' : '') + '</span><span class="pdt-go">' + ic(I.play) + '</span></button>'; }).join('')
       + '</div></div>';
-    wire(); portraits(D.list.map(function (p, i) { return { el: root.querySelector('[data-c="' + p.id + '"]'), p: p, d: i * 1.7 }; }));
+    wire(); root.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { cur = b.getAttribute('data-st'); E = STG[cur].E; menu(); }; }); portraits(STG[cur].list.map(function (p, i) { return { el: root.querySelector('[data-c="' + p.id + '"]'), p: p, d: i * 1.7 }; }));
   }
 
   function size() {
@@ -587,16 +598,17 @@
     cv.parentNode.style.width = w + 'px'; view.s = s; view.q = view.q || min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(w * view.q); cv.height = Math.round(h * view.q);
     var nh = h / s, safe = parseFloat(getComputedStyle(root.querySelector('.pdt-bar')).top) || 0; G.cy += nh - G.H; G.mol.forEach(function (m) { m.y += nh - G.H; }); G.H = nh; G.top = (56 + safe) / s + 120;
-    A = makeArt(G.P, s * view.q, theme());
+    A = E.makeArt(G.P, s * view.q, theme());
   }
   function play(id) {
-    stop(); var P = D.list.find(function (p) { return p.id === id; }) || D.list[0];
+    stop(); Object.keys(STG).forEach(function (k) { if (STG[k].list.some(function (p) { return p.id === id; })) { cur = k; E = STG[k].E; } }); var P = STG[cur].list.find(function (p) { return p.id === id; }) || STG[cur].list[0];
     root.innerHTML = '<div class="pdt-stage"><canvas aria-label="اسحب بإصبعك لتسوق الدوا"></canvas><div class="pdt-bar"><button class="pdt-ib" data-menu aria-label="رجوع">' + ic(I.x) + '</button><div><b><bdi dir="ltr">' + P.drug + '</bdi></b>' + esc(P.who) + '</div>' + sndBtn() + '<button class="pdt-ib" data-pause aria-label="وقّف">' + ic(I.pause) + '</button></div></div>';
     wire(); root.querySelector('[data-pause]').onclick = function () { pause(true); };
-    cv = root.querySelector('canvas'); cx2 = cv.getContext('2d'); G = newGame(P, 820); inp = { dx: 0, dy: 0, kx: 0, ky: 0, down: false, tap: false }; size(); G.cy = G.H * 0.68; paused = false;
+    cv = root.querySelector('canvas'); cx2 = cv.getContext('2d'); G = E.newGame(P, 820); inp = { dx: 0, dy: 0, kx: 0, ky: 0, down: false, tap: false }; size(); G.cy = G.H * 0.68; paused = false;
     var px = 0, py = 0, pid = null, moved = 0;
-    cv.onpointerdown = function (e) { audio(); pid = e.pointerId; px = e.clientX; py = e.clientY; inp.down = true; inp.tap = true; try { cv.setPointerCapture(pid); } catch (x) { /* fine */ } };
-    cv.onpointermove = function (e) { if (e.pointerId !== pid) return; var dx = (e.clientX - px) / view.s * 1.25, dy = (e.clientY - py) / view.s * 1.25; px = e.clientX; py = e.clientY; inp.dx += dx; inp.dy += dy; moved += abs(dx) + abs(dy); };
+    function at(e) { var b = cv.getBoundingClientRect(); inp.px = (e.clientX - b.left) / view.s; inp.py = (e.clientY - b.top) / view.s; }
+    cv.onpointerdown = function (e) { audio(); pid = e.pointerId; px = e.clientX; py = e.clientY; at(e); inp.down = true; inp.tap = true; try { cv.setPointerCapture(pid); } catch (x) { /* fine */ } };
+    cv.onpointermove = function (e) { if (e.pointerId !== pid) return; at(e); var dx = (e.clientX - px) / view.s * 1.25, dy = (e.clientY - py) / view.s * 1.25; px = e.clientX; py = e.clientY; inp.dx += dx; inp.dy += dy; moved += abs(dx) + abs(dy); };
     cv.onpointerup = cv.onpointercancel = function (e) { if (e.pointerId === pid) { pid = null; inp.down = false; } };
     var last = performance.now(), slow = 0, beat = 0, hint = { k: '', t: 0, n: {}, a: 0 }, f = 0, first = save.n < 2, still = document.documentElement.classList.contains('pd-lowpower');
     function tell(k, txt, secs) { if (hint.n[k] || hint.t > 0) return; hint.n[k] = 1; hint.txt = txt; hint.t = secs || 3.2; }
@@ -605,13 +617,14 @@
       var ms = now - last; last = now; if (paused) return;
       if (ms > 24 && ms < 200) slow++; else if (slow) slow -= 0.5; if (slow > 50 && view.q > 1) { view.q = max(1, view.q - 0.35); slow = 0; still = true; size(); }   // a slower phone gets a lighter picture
       if (A.th !== theme()) size();
-      var dt = min(0.05, ms / 1000); if (auto && !(f++ % 8)) bot(G, auto, inp);
-      for (var left = dt; left > 1e-4; left -= 1 / 60) step(G, min(left, 1 / 60), inp);
+      var dt = min(0.05, ms / 1000); if (auto && !(f++ % 8)) E.bot(G, auto, inp);
+      for (var left = dt; left > 1e-4; left -= 1 / 60) E.step(G, min(left, 1 / 60), inp);
       G.shake *= 1 - min(1, dt * 5); var dz = max(G.tox, G.sick);
       G.ev.forEach(function (q) { sound(q[0], q[1]); if (q[0] === 'zone' && q[1]) G.shake = 0.35; if (q[0] === 'end' && q[1] !== 'win') G.shake = 1; if ((q[0] === 'end' || (q[0] === 'zone' && q[1])) && navigator.vibrate) try { navigator.vibrate(q[0] === 'end' ? 120 : 35); } catch (x) { /* not allowed */ } }); G.ev.length = 0;
       beat -= dt * G.ts; if (beat <= 0 && !G.over) { beat = 1.05 - dz * 0.6; sound('beat', 0.07 + dz * 0.25); }
       // the coach: a few short words, only while they are new
-      if (!G.ban && !G.over) {
+      if (!G.ban && !G.over && E.coach) { if (!save.best[P.id]) E.coach(G, tell); }
+      else if (!G.ban && !G.over) {
         if (first && G.t > 0.2 && moved < 50 && !auto) tell('drag', 'اسحب بإصبعك وين ما كان، والجزيئات بتلحقك', 4);
         if (!save.hd && G.up) { if (!hint.n.dose) { hint.t = 0; tell('dose', 'المريض بياخد حبة كل 9 ثواني، فالمستوى بيطلع', 4.5); save.hd = 1; keep(); } }
         if (first && G.eaten > 0) tell('eat', 'هاد ' + P.iso + '، الإنزيم اللي بياكل من دواك', 3.2);
@@ -619,26 +632,26 @@
         if (G.ph === 2 && P.ph[2].inh && G.zone > 0 && G.inh > 0.3) tell('plug', 'دوّر على إنزيم فمه فاضي', 3);
       }
       if (hint.t > 0) hint.t -= dt; hint.a += ((hint.t > 0 ? 1 : 0) - hint.a) * min(1, dt * 8);
-      cx2.setTransform(view.s * view.q, 0, 0, view.s * view.q, 0, 0); draw(cx2, G, A, { low: still, still: still, hint: hint.a > 0.02 ? hint.txt : '', ha: hint.a });
+      cx2.setTransform(view.s * view.q, 0, 0, view.s * view.q, 0, 0); E.draw(cx2, G, A, { low: still, still: still, hint: hint.a > 0.02 ? hint.txt : '', ha: hint.a });
       if (G.over && G.overT > 1.3) { cancelAnimationFrame(raf); ended(); }
     })(last);
   }
   function pause(v) {
     if (!G || G.over || v === paused) return; paused = v; var o = root.querySelector('.pdt-ov'); if (o) o.remove();
-    if (v) { o = document.createElement('div'); o.className = 'pdt-ov'; o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><div><h3>وقفة قصيرة</h3><p>فوق الشريط: قرّب من الإنزيمات عشان تاكل منك. تحته: اهرب منها. كريات الدم الحمرا بتخبّيك، وإذا رفعت إصبعك بتتفرّق الجزيئات وبتصير أسهل للأكل.</p></div></div><div class="pdt-b"><button class="p" data-r>كمّل</button><button data-menu>المرضى</button></div></div>'; root.firstChild.appendChild(o); wire(); o.querySelector('[data-r]').onclick = function () { pause(false); }; }
+    if (v) { o = document.createElement('div'); o.className = 'pdt-ov'; o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><div><h3>وقفة قصيرة</h3><p>' + STG[cur].tip + '</p></div></div><div class="pdt-b"><button class="p" data-r>كمّل</button><button data-menu>المرضى</button></div></div>'; root.firstChild.appendChild(o); wire(); o.querySelector('[data-r]').onclick = function () { pause(false); }; }
   }
   function ended() {
-    var P = G.P, how = G.over, r = P[how], old = save.best[P.id], i = D.list.indexOf(P), nx = D.list[(i + 1) % D.list.length];
+    var P = G.P, how = G.over, r = P[how], old = save.best[P.id], li = STG[cur].list, nx = li[(li.indexOf(P) + 1) % li.length];
     if (!auto) { save.n++; if (how === 'win' && (!old || G.stars > old.s || (G.stars === old.s && G.pct > old.p))) save.best[P.id] = { s: G.stars, p: G.pct }; keep(); }
     var o = document.createElement('div'); o.className = 'pdt-ov';
     o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><canvas data-c></canvas><div><h3>' + esc(r.t) + '</h3><p>' + ltr(r.s) + '</p></div></div>'
-      + '<div class="pdt-row"><span>جوّا النافذة <b>' + G.pct + '%</b> من الوقت</span>' + stars(G.stars, 24) + '</div><canvas class="cur"></canvas>'
+      + '<div class="pdt-row"><span>' + E.line(G) + '</span>' + stars(G.stars, 24) + '</div><canvas class="cur"></canvas>'
       + '<ol class="pdt-why">' + P.ph.slice(0, G.ph + 1).map(function (q, k) { return '<li><i>' + (k + 1) + '</i><span>' + ltr(q.why) + '</span></li>'; }).join('') + '</ol>'
       + '<div class="pdt-real">' + ltr(P.real) + '</div>'
       + '<div class="pdt-b"><button class="p" data-p="' + (how === 'win' ? nx.id : P.id) + '">' + (how === 'win' ? 'المريض الجاي' : 'جرّب كمان مرة') + '</button><button ' + (how === 'win' ? 'data-p="' + P.id + '">أعد الجولة' : 'data-menu>المرضى') + '</button></div>'
       + '<div class="pdt-src">المصادر: <a href="' + esc(P.src) + '" target="_blank" rel="noopener">نشرة <bdi dir="ltr">' + P.drug + '</bdi></a> · <a href="' + esc(D.fda) + '" target="_blank" rel="noopener">جدول <bdi dir="ltr">FDA</bdi> للـ <bdi dir="ltr">CYP</bdi></a></div></div>';
     root.firstChild.appendChild(o); wire();
-    var c = o.querySelector('.cur'), w = o.querySelector('.pdt-box').clientWidth - 36, x = c.getContext('2d'); c.width = w * 2; c.height = 300; c.style.height = '150px'; x.scale(2, 2); chart(x, G, PAL[theme()], 30, 8, w - 40, 118, true);
+    var c = o.querySelector('.cur'), w = o.querySelector('.pdt-box').clientWidth - 36, x = c.getContext('2d'); c.width = w * 2; c.height = 300; c.style.height = '150px'; x.scale(2, 2); E.chart(x, G, PAL[theme()], 30, 8, w - 40, 118, true);
     portraits([{ el: o.querySelector('[data-c]'), p: P, d: 0, tox: how === 'high' ? 0.95 : 0, sick: how === 'low' ? 0.95 : 0 }]);
   }
 
@@ -652,7 +665,7 @@
     root = document.createElement('div'); root.className = 'pdt'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'رحلة حبّة'); document.body.appendChild(root); document.body.style.overflow = 'hidden'; document.body.classList.add('pdt-on');
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('resize', size); document.addEventListener('visibilitychange', onHide);
     var q = new URLSearchParams(location.search), p = q.get('p'); auto = opts.test && /^(good|flee|feed)$/.test(q.get('bot') || '') ? q.get('bot') : '';
-    if (p && D.list.some(function (z) { return z.id === p; })) play(p); else menu();
+    if (p && Object.keys(STG).some(function (k) { return STG[k].list.some(function (z) { return z.id === p; }); })) play(p); else menu();
   }
   function close() {
     if (!root) return; stop(); G = null; window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('resize', size); document.removeEventListener('visibilitychange', onHide);

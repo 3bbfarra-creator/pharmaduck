@@ -69,5 +69,51 @@ window.PD_TRIP = {
       win: { t: 'خالد بدون ولا نوبة', s: 'مسكت دوا إنزيماته بتشبع بسرعة، وهاد أصعب واحد.' },
       real: 'بالحقيقة الجرعة بتزيد خطوات صغيرة مع قياس المستوى، وعند مريض الكبد بيقيسوا الـ free phenytoin.'   // PHE: monitor unbound levels in hepatic disease
     }
+  ],
+
+  /* Stage 2, the stomach and the gut (engine /games/trip-gut.js). Two doses a round (ph), the second with a mistake.
+     acidLabile: acid eats it · needAcid: it only dissolves in acid · coat 1 = an intact enteric coat · broken = chewed granules ·
+     acid = how strong the patient's acid is (1 = normal) · cola = a glass of non-diet cola comes · ca = calcium in the gut.
+     OME / ITR / LEV = the US labels on DailyMed (`src`). The 50% that «reach the blood» is the game's own mark, not a label's number. */
+  gut: [
+    {
+      id: 'ome', drug: 'Omeprazole', who: 'نور', age: 29, job: 'معها حرقة وGERD', look: 'salma', col: { hijab: '#3F6FA8', gown: '#C98A5B' }, acidLabile: true,
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b43f6b44-9de3-4efb-a467-487aee28f6a0',
+      ph: [
+        { coat: 1, prop: 'pill', t: 'نور بلعت الكبسولة كاملة', s: 'حبيباتها عليها غلاف',
+          why: 'Omeprazole بيخرب بالحمض، عشان هيك حبيباته مغلّفة (enteric-coated)، والامتصاص ببلّش بس تطلع من المعدة.' },   // OME: acid-labile; absorption begins only after the granules leave the stomach
+        { coat: 0, broken: true, prop: 'chew', t: 'هالمرة مضغتها!', s: 'الغلاف انكسر، والحبيبات مكشوفة',
+          why: 'لما مضغت الحبيبات راح الغلاف، فصار الحمض ياكل الدوا قبل ما يوصل الأمعاء.' }   // OME: swallowed whole; the pellets should not be chewed or crushed
+      ],
+      low: { t: 'رجعت الحرقة لنور', s: 'ما وصل دوا كفاية للدم.' },
+      win: { t: 'نور ارتاحت من الحرقة', s: 'وصّلت الدوا حتى وهو بدون غلاف.' },
+      real: 'بالحقيقة الحبيبات ما بتنط. الصيدلي بيقول للمريض يبلعها كاملة، وإذا ما بيقدر بيفتحها على ملعقة applesauce بدون مضغ.'   // OME: applesauce, no chewing
+    },
+    {
+      id: 'itr', drug: 'Itraconazole', who: 'أبو العبد', age: 63, job: 'معه التهاب فطري', look: 'sami', col: { gown: '#8A6FB0', hair: '#E8E8E6' }, needAcid: true,
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=68165d90-953c-e2f5-e053-2a91aa0ada25',
+      ph: [
+        { prop: 'pill', t: 'أبو العبد أخدها بعد الغدا', s: 'معدته مليانة أكل وحمض',
+          why: 'كبسولات Itraconazole بدها حمض لتذوب، وأحسن امتصاص إلها بعد وجبة كاملة مباشرة.' },   // ITR: bioavailability maximal immediately after a full meal; reduced with reduced gastric acidity
+        { acid: 0.12, cola: true, prop: 'noacid', t: 'صار ياخد دوا للحموضة', s: 'PPI نشّف الحمض من معدته',
+          why: 'الـ PPI وH2 blockers بيقلّلوا الحمض فبيقل امتصاصه، ومشروب حامض زي كولا عادية (مش دايت) بيساعد.' }   // ITR: absorption reduced with PPIs / H2 antagonists; increased with an acidic beverage such as non-diet cola
+      ],
+      low: { t: 'الفطريات ضلّت عند أبو العبد', s: 'الكبسولة ما ذابت كفاية، فما انمصّت.' },
+      win: { t: 'أبو العبد بلّش يتحسّن', s: 'عرفت إيمتى الحمض عدو وإيمتى صاحب.' },
+      real: 'بالحقيقة الصيدلي بيسأل عن أدوية الحموضة قبل Itraconazole capsules، وبيوصّي تنبلع كاملة بعد وجبة.'
+    },
+    {
+      id: 'lev', drug: 'Levothyroxine', who: 'هبة', age: 41, job: 'معها hypothyroidism', look: 'salma', col: { hijab: '#4F8F6B', gown: '#B8739A' },
+      src: 'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a55e735f-a5b0-4b85-9fd7-3a4b6723a81b',
+      ph: [
+        { prop: 'pill', t: 'هبة أخدتها عالريق', s: 'قبل الفطور بساعة',
+          why: 'Levothyroxine بينمص أغلبه بالـ jejunum وأول الـ ileum، وعالريق قبل الفطور بنص ساعة لساعة بيكون أحسن.' },   // LEV: majority absorbed from the jejunum and upper ileum; empty stomach, one-half to one hour before breakfast
+        { ca: true, prop: 'ca', t: 'أخدت معها حبة كالسيوم', s: 'Calcium carbonate بنفس الوقت',
+          why: 'Calcium carbonate بيمسك Levothyroxine بالأمعاء، فبيقل اللي بينمص. لازم بينهم 4 ساعات عالأقل.' }   // LEV: calcium carbonate may bind levothyroxine; at least 4 hours apart
+      ],
+      low: { t: 'هبة ضلّت تعبانة وبردانة', s: 'الكالسيوم مسك الدوا قبل ما يوصل للدم.' },
+      win: { t: 'هبة رجعتلها طاقتها', s: 'مرقت من بين الكالسيوم ووصلت للزغابات.' },
+      real: 'بالحقيقة ما في تصويب. الصيدلي بيفصل بين الدوائين 4 ساعات عالأقل.'
+    }
   ]
 };
