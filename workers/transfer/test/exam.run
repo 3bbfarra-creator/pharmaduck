@@ -1,1 +1,2 @@
-test/fixed100.mjs whynocard2 1 2 ./jan2a.json
+test/fixed100.mjs whynocard3 1 3 ./jan2b.json
+test/fixed100.mjs whycard3 1 3 ./jan2c.json
