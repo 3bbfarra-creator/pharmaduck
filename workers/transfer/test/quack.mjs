@@ -3118,12 +3118,12 @@ await item(220, '«it is preferable to avoid it during pregnancy» in a slide is
   return all({ slide: of(slide) === 'ginger', other: !of('Ginger is used. Alcohol should be avoided in pregnancy.'), named: !of('Ginger is used. Valerian and it: avoid valerian in pregnancy.'), run: !/iron/.test(c) }) === true || JSON.stringify([of(slide), c]);
 });
 
-await item(221, 'trusted sites had the dose and nobody was free to write it again: «busy», free, not «in no reliable source» (owner, 2026-12-27)', async () => {
+await item(221, 'trusted sites had the dose and nobody was free to write it again: said so, free, with no number, never «busy» nor «in no reliable source» (owner, 2026-12-27, 2027-01-02)', async () => {
   // (paracetamol until 2026-12-30: an adopted source has its dose since then, so it is no longer without one)
   const site = [{ url: 'https://bnfc.nice.org.uk/drug/cetirizine.html', title: 'Cetirizine BNFc', content: 'Cetirizine by mouth. Child 2-5 years: 0.25 mg/kg every 12 hours.' }];
   const go = (second) => { let n = 0; return ask({ q: 'كم جرعة cetirizine لطفل عمره 3 سنين؟', mean: 'cetirizine dose for a 3-year-old child', ids: near(/furosemide/i).slice(0, 2), study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الجرعة 7 g باليوم [1].' : n++ ? second : 'الجرعة 90 mg/kg كل ساعتين [1].') }, TV); };
   const out = await go(''), ok = await go('الـ Cetirizine: 0.25 mg/kg كل 12 ساعة [1].');
-  return all({ busy: out.status === 503 && out.error === 'busy', free: !out.used, ok: ok.status === 200 && /0\.25 mg\/kg/.test(ok.a || '') }) === true || JSON.stringify([out.status, out.a, out.used, ok.status, ok.a]);
+  return all({ said: out.status === 200 && /ما قدرت أأكد هالجرعة/.test(out.a || '') && !/\d\s*(?:mg|g)\b|ما لقيتها/.test(out.a), free: !out.used, ok: ok.status === 200 && /0\.25 mg\/kg/.test(ok.a || '') }) === true || JSON.stringify([out.status, out.a, out.used, ok.status, ok.a]);
 });
 
 await item(222, 'severities the owner raised, and high-dose methotrexate with aspirin (owner, 2026-12-27)', async () => {
@@ -4041,8 +4041,29 @@ await item(328, 'the last gate reads a question asked in general, with no patien
   // «بنفع بس بحذر» is a yes too, and «إذا المريض بياخد aspirin» offers none (live, 2027-01-02)
   const soft = g('بنفع نعطي ايبوبروفين لحد بياخد مميع؟', 'بنفع بس بحذر، لازم تنتبه: الـ ibuprofen بيعيق تأثير الـ aspirin عالصفائح [1].\n\nيعني إذا المريض بياخد Aspirin بجرعة صغيرة للقلب، ما تعطيه ibuprofen بدون ما تسأل الدكتور [1].\n\nإذا بدك تعطيه مسكن، اسأل الطبيب عن بديل آمن [1].');
   const mays = ['ممكن ينعطى ibuprofen بس بجرعة قليلة [1].', 'عادي، بس راقبه [1].', 'بيقدر ياخد ibuprofen مع الأكل [1].', 'It can be used with caution [1].'].filter((a) => { const r = g(/[ء-ي]/.test(a) ? 'بنفع نعطي ايبوبروفين لحد بياخد مميع؟' : 'Can we give ibuprofen to someone on a blood thinner?', a); return !/^⛔[^\n]+$/.test(r.trim()); });
-  const door = await go('بنفع نعطي ايبوبروفين لحد بياخد مميع؟', 'نعم، بينفع ibuprofen 400 mg كل 8 ساعات [1].');
+  const door = await go('بنفع ibuprofen لمريض قصور القلب؟', 'نعم، بينفع ibuprofen 400 mg كل 8 ساعات [1].');
   return strict({ soft: (/^⛔ الـ Ibuprofen/.test(soft) && !/بنفع بس|⛔ الـ Aspirin/.test(soft) && /بديل آمن/.test(soft)) || soft, mays: !mays.length || mays.join(' | '), study: !study.length || study.join(' | '), wide: !wide.length || wide.join(' | '), miss: !miss.length || miss.join(' | '), hurt: !hurt.length || hurt.join(' | '), door: /^⛔/.test(door) || door });
+});
+
+await item(329, 'a blood thinner with a painkiller, aspirin or an antiplatelet is told by code from the thinner’s own label: his pair only, a first word that fits the question, and one answer for «مميع» (his question, 2027-01-01)', async () => {
+  const D = await import('../src/duckDoac.js'), F = await import('../src/duckFollow.js'), { gate, openQ } = await import('../src/duckGate.js');
+  const say = (q0, about = '') => { const q = F.named(q0), r = D.toldThin(q, about && F.named(about)); if (!r) return ''; const g = openQ(q) && gate(q, '', r.t, r.l.map((x, i) => ({ n: i + 1, i: x.i })), { v: 'web', lines: [], nums: [] }); return g ? `GATED ${g.a}` : r.t; };
+  const may = [['بنفع نعطي ايبوبروفين لحد بياخد مميع؟', /ibuprofen/], ['بنفع ibuprofen مع Eliquis؟', /apixaban/], ['ketorolac و edoxaban بنفع سوا؟', /edoxaban/], ['Can I take naproxen with Xarelto?', /rivaroxaban/], ['Is aspirin safe with a blood thinner?', /heart doctor/], ['بنفع فولتارين مع كومادين؟', /warfarin/], ['بنفع مضادات الالتهاب مع apixaban؟', /بيزيدوا/], ['زبون بياخد Xarelto ومعه صداع، بنفع ibuprofen؟', /rivaroxaban/], ['ibuprofen او diclofenac بنفعوا مع pradaxa؟', /diclofenac بيزيدوا/], ['بنفع clopidogrel مع اليكويس؟', /طبيب القلب/]].filter(([q, re]) => { const s = say(q); return !(/^\*\*(?:لأ، مش بدون|No, not without)/.test(s) && re.test(s) && /\[1\]/.test(s.split('\n')[0]) && !/تداخل/.test(s)); }).map(([q]) => `${q} → ${say(q).slice(0, 90)}`);
+  const inter = ['هل في تداخل بين ibuprofen و apixaban؟', 'ايبوبروفين مع اليكويس', 'Xarelto + aspirin', 'clopidogrel مع apixaban', 'Does apixaban interact with clopidogrel?'].filter((q) => !/^\*\*(?:نعم، في تداخل|Yes, )/.test(say(q)));
+  const no = ['ليش ibuprofen ممنوع مع apixaban؟', 'شو البديل بدل ibuprofen للي بياخد apixaban؟', 'قارن warfarin و apixaban', 'شو جرعة apixaban؟', 'بنفع ibuprofen للصداع؟', 'بنفع ibuprofen مع مميع بلغم؟', 'حامل بتاخد enoxaparin بنفع ibuprofen؟', 'بنفع voltaren gel مع apixaban؟', 'مريض على apixaban وبنزف، بنفع aspirin؟', 'مريض بياخد apixaban ومعه وجع صدر، بنفع aspirin؟', 'تداخل apixaban مع ibuprofen و omeprazole؟', 'هل في تداخل بين warfarin و ibuprofen؟', 'apixaban مع paracetamol بنفع؟', 'بنفع apixaban مع warfarin؟', 'متى بنوقف apixaban قبل العملية؟', 'بنفع aspirin مع clopidogrel؟', 'طفل عمره 6 سنين بياخد warfarin، بنفع ibuprofen؟'].filter((q) => say(q));
+  const one = say('بنفع نعطي ايبوبروفين لحد بياخد مميع؟'), cox = say('بنفع celecoxib مع apixaban؟');
+  // three drugs: the thinner's pair beside the table's
+  const mix = DDI ? D.thinPair({ a: 'apixaban', b: 'Ibuprofen', q: 'تداخل' }) : { sev: 2 }, none = D.thinPair({ a: 'apixaban', b: 'Omeprazole', q: 'x' }) || D.thinPair({ a: 'Warfarin', b: 'Ibuprofen', q: 'x' });
+  const A = D.asked('هل في تداخل بين digoxin و amiodarone؟', 'لا، يوجد تداخل بين digoxin و amiodarone [1].\nالشدة: مش متأكد.\nالآلية: الـ amiodarone بيرفع مستوى الـ digoxin [1].\nنعم، في تداخل بين warfarin و aspirin [2].\nالشدة: خطير [2].'), B = 'لأ، ما في تداخل مهم بين digoxin و omeprazole [1].';
+  const live = await ask({ q: 'بنفع نعطي ايبوبروفين لحد بياخد مميع؟', ids: near(/ibuprofen|aspirin/i).slice(0, 3), qs: [], h: [] }, { main: 'x' }), ddi = await ask({ q: 'هل في تداخل بين ibuprofen و apixaban؟', mode: 'ddi', ids: [], qs: [], h: [] }, { main: 'x' });
+  return strict({ may: !may.length || may.join(' | '), inter: !inter.length || inter.join(' | '), no: !no.length || no.join(' | '), one: (one.split('\n')[0].match(/\[\d\]/g) || []).length === 5 || one, cox: (/بطانة المعدة/.test(cox) && !/الصفائح/.test(cox)) || cox, mix: (mix && mix.sev === 2) || 'no pair', none: !none,
+    tidy: (/^نعم، يوجد تداخل/.test(A) && !/مش متأكد|warfarin|خطير/.test(A) && /بيرفع/.test(A)) || A, same: D.asked('هل في تداخل بين digoxin و omeprazole؟', B) === B, live: (live.status === 200 && /^\*\*لأ، مش بدون الطبيب/.test(live.a) && live.src.length === 5) || JSON.stringify(live).slice(0, 300), ddi: (/^\*\*نعم، في تداخل/.test(ddi.a || '') && !/warfarin/.test(ddi.a)) || JSON.stringify(ddi).slice(0, 300) });
+});
+
+await item(330, 'a dose nobody could confirm is said so, with what the answer had right, never «مشغولة»: «البديل paracetamol، الجرعة مش بالمقاطع» was thrown away three times (live, 2027-01-01)', async () => {
+  const site = [{ url: 'https://bnfc.nice.org.uk/drug/cetirizine.html', title: 'Cetirizine BNFc', content: 'Cetirizine by mouth. Child 2-5 years: 0.25 mg/kg every 12 hours.' }], ids = near(/cetirizine/i).slice(0, 3);
+  let n = 0; const r = await ask({ q: 'شو جرعة cetirizine للحساسية الموسمية؟', mean: 'cetirizine dose for allergic rhinitis', ids, study: 1 }, { tavily: site, web0: 1, main: (us) => (!/نتائج بحث بالإنترنت/.test(us) ? 'الـ cetirizine من الجيل التاني، وما بينعّس كتير [1].\nالجرعة مش موجودة بالمقاطع.' : n++ ? '' : 'الجرعة 90 mg/kg كل ساعتين [1].') }, TV);
+  return strict({ ids: ids.length > 0, ok: (r.status === 200 && /ما قدرت أأكد هالجرعة/.test(r.a) && !/90|مشغول/.test(r.a)) || JSON.stringify([r.status, r.error, r.a]), kept: /cetirizine/i.test(r.a || '') || r.a, free: !r.used });
 });
 
 const bad = rows.filter((r) => !r[2]);
