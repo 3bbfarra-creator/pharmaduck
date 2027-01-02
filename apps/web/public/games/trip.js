@@ -262,6 +262,21 @@
     else if (id === 'tac') { c.beginPath(); for (var i = 0; i < 12; i++) { var a = i / 12 * TAU, r = i % 2 ? 6.2 : 4.9; c.lineTo(cos(a) * r, sin(a) * r * 0.86); } c.closePath(); c.stroke(); poly(-4.2, -4.4, 1.9, 6, 0); }   // one big ring
     else { poly(0, 2.4, 2.9, 5, TAU / 4); poly(-4, -3, 2.9, 6, 0); poly(4, -3, 2.9, 6, 0); }                                // two phenyls on a hydantoin
   }
+  // the liver's drawn cells and red cells (owner's picture, 2027-01-02), 3 x 2 squares of 256; until it loads the code's own drawing stands
+  var SHEET = new Image(); SHEET.onload = function () { if (cv && G && E === STG.liver.E) size(); }; SHEET.src = '/games/trip-liver.webp';
+  function cutArt(A, S, lt) {
+    var TINT = A.th === 'dark' ? '#E8A6AA' : A.th === 'dusk' ? '#E8A6BC' : 0;   // the cells are pale: darker where the blood is dark
+    var tile = function (c, i, x, y, w) { c.drawImage(SHEET, (i % 3) * 256, Math.floor(i / 3) * 256, 256, 256, x, y, w, w); };
+    var cut = function (i, w, tint) {
+      var q = sprite(S, w, function (c) { tile(c, i, -w / 2, -w / 2, w); if (tint) { c.globalCompositeOperation = 'multiply'; c.fillStyle = tint; c.fillRect(-w / 2, -w / 2, w, w); c.globalCompositeOperation = 'destination-in'; tile(c, i, -w / 2, -w / 2, w); } });
+      return sprite(S, w + 8, function (c) { c.shadowColor = 'rgba(0,0,0,' + (lt ? 0.2 : 0.5) + ')'; c.shadowBlur = 5 * S; c.shadowOffsetY = 2 * S; c.drawImage(q.c, -w / 2, -w / 2, w, w); });
+    };
+    A.cell = [0, 1, 2, 3, 0].map(function (i) { return cut(i, 66, TINT); }); A.rbc = cut(4, 45); A.rbc2 = cut(5, 46); A.pic = 1;
+    // cells far behind: drawn tiny and stretched, which is a blur on every browser
+    var n = newCanvas(50, 105), x = n.getContext('2d'); x.imageSmoothingQuality = 'high'; x.globalAlpha = lt ? 0.5 : 0.42;
+    for (var k = 0; k < 16; k++) { var px = k % 2 ? 44 + 2 * sin(k * 2) : 6 + 2 * sin(k * 3), py = (k >> 1) * 13.125 + (k % 2) * 6.5; for (var oy = -105; oy <= 105; oy += 105) x.drawImage(A.cell[(k * 7) % 4].c, px - 11, py + oy - 11, 22, 22); }
+    A.far = n;
+  }
   function makeArt(P, S, th) {
     var A = { S: S, th: th, c: PAL[th] }, L = PAL[th], lt = th === 'light', col = MOLC[P.id][lt ? 1 : 0];
     A.col = col;
@@ -289,6 +304,7 @@
     A.far = (function () {   // one tall tile of blurred tissue far behind, scrolled slower
       var w = 200, h = 420, c = newCanvas(w, h), x = c.getContext('2d'); for (var k = 0; k < 15; k++) { var px = (k * 73) % w, py = (k * 131) % h, r = 26 + (k * 17) % 26; for (var oy = -h; oy <= h; oy += h) { var g = x.createRadialGradient(px, py + oy, r * 0.3, px, py + oy, r); g.addColorStop(0, L.far); g.addColorStop(1, L.far.slice(0, 7) + '00'); x.fillStyle = g; x.fillRect(px - r, py + oy - r, r * 2, r * 2); } } return c;
     })();
+    if (SHEET.naturalWidth) cutArt(A, S, lt);
     A.plug = sprite(S, 26, function (c) { c.rotate(0.4); c.fillStyle = '#E11D74'; c.strokeStyle = '#FFD3E6'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-7, -4.5); c.lineTo(4, -6.5); c.lineTo(8, 0); c.lineTo(4, 6.5); c.lineTo(-7, 4.5); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#FFD3E6'; c.beginPath(); c.arc(0, 0, 1.9, 0, TAU); c.fill(); });
     A.ind = sprite(S, 24, function (c) { c.fillStyle = '#FACC15'; c.strokeStyle = lt ? '#854D0E' : '#FFF7CC'; c.lineWidth = 1.3; c.beginPath(); for (var k = 0; k < 10; k++) { var a = k / 10 * TAU, r = k % 2 ? 3.2 : 7; c.lineTo(cos(a) * r, sin(a) * r); } c.closePath(); c.fill(); c.stroke(); });
     A.lobe = {}; Object.keys(ISO).forEach(function (k) { A.lobe[k] = sprite(S, 62, function (c) { lobe(c, ISO[k], lt); }); });
@@ -483,13 +499,14 @@
     if (G.shake > 0.01 && !(o && o.still)) c.translate((rnd() - 0.5) * 9 * G.shake, (rnd() - 0.5) * 9 * G.shake);
     var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, L.bg1); g.addColorStop(0.55, L.bg0); g.addColorStop(1, L.bg1); c.fillStyle = g; c.fillRect(-8, -8, W + 16, H + 16);
     var fh = 840, fo = (G.cam * 0.3) % fh; for (var fy = -fh + fo; fy < H; fy += fh) c.drawImage(A.far, 0, fy, W, fh);
+    if (A.pic) { g = c.createLinearGradient(0, 0, W, 0); var lc = A.th === 'light' ? 'rgba(255,255,255,' : 'rgba(255,125,115,'; g.addColorStop(0.15, lc + '0)'); g.addColorStop(0.5, lc + '.17)'); g.addColorStop(0.85, lc + '0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     // plasma streaks: the flow you ride
     c.strokeStyle = A.th === 'light' ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.07)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); for (i = 0; i < 16; i++) { var sx = 60 + (i * 97) % 290 + 8 * sin(t + i), sy = (i * 211 + G.cam * (0.75 + (i % 4) * 0.12)) % (H + 80) - 40; c.moveTo(sx, sy); c.lineTo(sx, sy - 22 - (i % 3) * 10); } c.stroke();
 
     var vis = G.cells.filter(function (q) { return q.y > G.cam - 40 && q.y < G.cam + H + 40; });
     // the lining with its little windows, then the cells
     c.strokeStyle = L.lin; c.lineWidth = 2; c.setLineDash([7, 5]); c.beginPath(); vis.forEach(function (q) { if (!q.e) return; var y = SY(G, q.y), r = q.r + 5.5; if (q.e === 2) { [0, Math.PI].forEach(function (a) { a -= 0.72; c.moveTo(q.x + cos(a) * r, y + sin(a) * r); c.arc(q.x, y, r, a, a + 1.44); }); } else { var a = (q.x < 200 ? 0 : Math.PI) - 0.72; c.moveTo(q.x + cos(a) * r, y + sin(a) * r); c.arc(q.x, y, r, a, a + 1.44); } }); c.stroke(); c.setLineDash([]);
-    vis.forEach(function (q) { var y = SY(G, q.y), k = q.r / 27 * (1 + 0.02 * sin(t * 1.4 + q.ph)); c.save(); c.translate(q.x, y); c.scale(k * (1 + q.p * 0.09), k * (1 - q.p * 0.07)); c.rotate(q.a); put(c, A.cell[q.v], 0, 0); if (G.rise > 0.05) { c.globalAlpha = G.rise * (0.55 + 0.45 * sin(t * 5 + q.ph)); put(c, A.wake, sin(q.v * 3) * 4, cos(q.v * 2) * 4); c.globalAlpha = 1; } c.restore(); });
+    vis.forEach(function (q) { var y = SY(G, q.y), k = q.r / 27 * (1 + 0.02 * sin(t * 1.4 + q.ph)); c.save(); c.translate(q.x, y); c.scale(k * (1 + q.p * 0.09), k * (1 - q.p * 0.07)); c.rotate(A.pic ? 0.4 * sin(q.a) : q.a); put(c, A.cell[q.v], 0, 0); if (G.rise > 0.05) { c.globalAlpha = G.rise * (0.55 + 0.45 * sin(t * 5 + q.ph)); put(c, A.wake, sin(q.v * 3) * 4, cos(q.v * 2) * 4); c.globalAlpha = 1; } c.restore(); });
 
     // what the second drug sends around
     if (G.rise > 0.05) for (i = 0; i < 9; i++) { c.globalAlpha = G.rise; put(c, A.ind, (i * 131 + 40 * sin(t + i)) % 340 + 30, H - ((t * 130 + i * 97) % (H + 60)), 0.9 + 0.2 * sin(t * 5 + i)); }
@@ -498,7 +515,7 @@
 
     G.met.forEach(function (q) { c.globalAlpha = cl(1.5 - q.t, 0, 1) * 0.9; c.save(); c.translate(q.x, q.y); c.rotate(q.a); put(c, A.met, 0, 0, 0.85); c.restore(); }); c.globalAlpha = 1;
     G.enz.forEach(function (q) { drawEnz(c, G, A, q); });
-    G.rbc.forEach(function (b) { c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.scale(1 + b.sq * 0.14, 1 - b.sq * 0.16); put(c, A.rbc, 0, 0, b.r / 21); c.restore(); });
+    G.rbc.forEach(function (b) { c.save(); c.translate(b.x, b.y); c.rotate(A.pic ? 0.5 * sin(b.a) : b.a); c.scale(1 + b.sq * 0.14, 1 - b.sq * 0.16); put(c, A.pic && b.r > 19 ? A.rbc2 : A.rbc, 0, 0, b.r / 21); c.restore(); });
 
     // the swarm, with a halo that says where the level is
     var n = G.mol.length, R = 30 + 6 * sqrt(n), zc = z > 0 ? L.high : z < 0 ? L.low : L.ok;
