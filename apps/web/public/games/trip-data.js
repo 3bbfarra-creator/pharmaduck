@@ -54,14 +54,14 @@ window.PD_TRIP = {
       id: 'phe', drug: 'Phenytoin', iso: '2C9',               // FDA: CYP2C9 substrate · PHE: mainly CYP2C9, less by CYP2C19
       who: 'خالد', age: 45, job: 'معه epilepsy، وكبده تعبان', organ: 'brain', look: 'khaled',
       unit: 'mcg/mL', lo: 10, hi: 20, k: 0.25,                // PHE: clinically effective total level 10 to 20 mcg/mL
-      n0: 54, dose: 9, chew: 2.6, sick: true,                // PHE: hydroxylation is saturable at high levels; impaired liver function = early toxicity
+      n0: 50, dose: 10, chew: 2.1, sick: true,                // PHE: hydroxylation is saturable at high levels; impaired liver function = early toxicity
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db8c69b0-4697-433e-98c7-b0b2d2c52a83',
       ph: [
-        { e: 0.5, inh: 0, prop: 'pill', t: 'خالد ماشي عالعلاج', s: 'بس كبده تعبان، وإنزيماته بطيئة',
+        { e: 0.62, inh: 0, prop: 'pill', t: 'خالد ماشي عالعلاج', s: 'بس كبده تعبان، وإنزيماته بطيئة',
           why: 'CYP2C9 هو الأساسي بتكسير Phenytoin، وعند مريض الكبد السمّية بتبيّن أبكر.' },
-        { e: 0.5, inh: 0, dose: 12, prop: 'dose', t: 'الجرعة زادت شوي', s: 'زيادة صغيرة بس',
+        { e: 0.62, inh: 0, dose: 15, prop: 'dose', t: 'الجرعة زادت شوي', s: 'زيادة صغيرة بس',
           why: 'الإنزيم بيشبع: لما يكون كل فم مليان، زيادة صغيرة بالجرعة بتعمل طلعة كبيرة بالمستوى.' },   // PHE: small incremental doses may produce substantial increases
-        { e: 0.5, inh: 0.4, drug: 'Fluconazole', prop: 'pill', t: 'بلّش Fluconazole', s: 'انكتبله عشان التهاب فطري',
+        { e: 0.62, inh: 0.48, drug: 'Fluconazole', prop: 'pill', t: 'بلّش Fluconazole', s: 'انكتبله عشان التهاب فطري',
           why: 'Fluconazole هو inhibitor لـ CYP2C9 وCYP2C19: سكّر الأفواه اللي ضلّت فاضية.' }   // FDA: moderate 2C9, strong 2C19 inhibitor · PHE: raises levels
       ],
       low: { t: 'إجت خالد نوبة', s: 'المستوى ضل تحت 10 mcg/mL، فرجعت التشنّجات.' },

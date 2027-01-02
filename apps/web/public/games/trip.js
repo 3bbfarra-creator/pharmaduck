@@ -20,7 +20,7 @@
   function newGame(P, H) {
     var G = { P: P, H: H, t: 0, ts: 1, ph: -1, E: P.ph[0].e, E0: P.ph[0].e, inh: 0, dose: P.dose, cam: 0, v: 92, genY: -60, seg: 0, sx: rnd() * 9, sy: rnd() * 9,
       cells: [], enz: [], rbc: [], mol: [], met: [], fx: [], cx: 200, cy: H * 0.68, tight: 0, tox: 0, sick: 0, inWin: 0, out: 0, curve: [], cs: 0,
-      next: 4.5, feed: 0, feedT: 0, caps: null, over: null, ban: null, shake: 0, eaten: 0, slot: 0, ev: [], rise: 0, calm: 0 };
+      next: 4.5, feed: 0, feedT: 0, caps: null, over: null, ban: null, shake: 0, eaten: 0, doses: [], slot: 0, ev: [], rise: 0, calm: 0 };
     for (var i = 0; i < P.n0; i++) G.mol.push(newMol(G, G.cx + (rnd() - 0.5) * 60, G.cy + (rnd() - 0.5) * 60));
     for (i = 0; i < 6; i++) G.rbc.push({ x: 90 + rnd() * 220, y: rnd() * H, a: rnd() * 6, va: (rnd() - 0.5) * 0.7, vy: -14 - rnd() * 26, vx: 0, r: 17 + rnd() * 4, sq: 0 });
     gen(G);
@@ -123,9 +123,10 @@
     if (G.next <= 0 && !G.over) { G.next += 9; G.caps = { t: 0, x: cl(G.cx, 90, W - 90) }; say(G, 'dose'); }
     if (G.caps) {
       G.caps.t += dt;
-      if (G.caps.t > 0.75 && !G.caps.open) { G.caps.open = 1; G.feed = G.dose; say(G, 'open'); }
+      if (G.caps.t > 0.75 && !G.caps.open) { G.caps.open = 1; G.feed = G.dose; G.doses.push(G.t); G.up = { t: 0, x: G.caps.x, n: G.dose }; say(G, 'open'); }
       if (G.caps.t > 3) G.caps = null;
     }
+    if (G.up) { G.up.t += dt; if (G.up.t > 2.1) G.up = null; }
     if (G.feed > 0) {
       G.feedT -= dt;
       while (G.feedT <= 0 && G.feed > 0) { G.feedT += 0.055; G.feed--; if (G.mol.length < VMAX) { m = newMol(G, (G.caps ? G.caps.x : G.cx) + (rnd() - 0.5) * 20, G.H - 92); m.vy = -120; m.vx = (rnd() - 0.5) * 160; m.born = 1; G.mol.push(m); } }
@@ -423,6 +424,7 @@
       if (i) { c.strokeStyle = L.mut; c.globalAlpha = 0.6; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(t0), y); c.lineTo(X(t0), y + h); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
       if (full) { c.fillStyle = L.mut; c.textAlign = 'center'; c.font = '700 12px ' + FONT; c.fillText(String(i + 1), X(t0 + T / 6), y + h + 11); }
     }
+    (G.doses || []).forEach(function (t) { c.fillStyle = MOLC[P.id][L === PAL.light ? 1 : 0]; rr(c, X(t) - 2.2, y + h - 9, 4.4, 9, 2.2); c.fill(); });   // every dose taken
     c.lineWidth = full ? 3 : 2.6; c.lineJoin = 'round'; c.lineCap = 'round';
     var col = function (v) { return v > P.hi ? L.high : v < P.lo ? L.low : L.ok; }, k = G.curve;
     for (i = 1; i < k.length;) { var cc = col(k[i][1]); c.strokeStyle = cc; c.beginPath(); c.moveTo(X(k[i - 1][0]), Y(k[i - 1][1])); while (i < k.length && col(k[i][1]) === cc) { c.lineTo(X(k[i][0]), Y(k[i][1])); i++; } c.stroke(); }
@@ -485,6 +487,8 @@
     G.fx.forEach(function (f) { var q = f.t / 0.5; c.globalAlpha = 1 - q; c.strokeStyle = A.col; c.lineWidth = 2.4 * (1 - q); c.beginPath(); c.arc(f.x, f.y, 5 + 17 * ease(q), 0, TAU); c.stroke(); for (var k = 0; k < 5; k++) { var a = k * 1.257 + f.x; c.beginPath(); c.moveTo(f.x + cos(a) * (6 + 12 * q), f.y + sin(a) * (6 + 12 * q)); c.lineTo(f.x + cos(a) * (9 + 17 * q), f.y + sin(a) * (9 + 17 * q)); c.stroke(); } }); c.globalAlpha = 1;
     if (G.caps) { var q = G.caps, y0 = mix(H + 40, H - 92, ease(q.t / 0.7)); c.globalAlpha = cl((1.9 - q.t) * 1.6, 0, 1); capsule(c, q.x, y0, 1.7 + (q.open ? 0 : 0.1 * sin(q.t * 40)), q.t < 0.75 ? sin(q.t * 18) * 0.16 : 0, q.open ? ease((q.t - 0.75) / 0.5) : 0, A.col, '#FFF8F2'); c.globalAlpha = 1; }
 
+    if (G.up) { var u = G.up, uk = back(u.t / 0.3); c.save(); c.globalAlpha = cl((2.1 - u.t) * 2, 0, 1); c.translate(cl(u.x, 96, W - 96), H - 150 - 46 * ease(u.t / 1.6)); c.scale(uk, uk); c.font = '700 17px ' + FONT; c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; var uw = c.measureText('+ حبة جديدة').width + 30; c.fillStyle = L.hud; rr(c, -uw / 2, -18, uw, 36, 18); c.fill(); c.strokeStyle = A.col; c.lineWidth = 2; c.stroke(); c.fillStyle = L.tx; c.fillText('+ حبة جديدة', 0, 0.5); c.restore(); }
+
     // edges of the picture: calm, or the colour of the danger
     var dz = max(G.tox, G.sick); if (!lowq || dz > 0.15) { g = c.createRadialGradient(200, H * 0.55, H * 0.28, 200, H * 0.55, H * 0.66); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, L.vig); c.fillStyle = g; c.fillRect(-8, -8, W + 16, H + 16); }
     if (dz > 0.08) { c.globalAlpha = cl(dz * (0.5 + 0.3 * sin(t * (5 + dz * 5))), 0, 0.8); g = c.createRadialGradient(200, H * 0.55, H * 0.22, 200, H * 0.55, H * 0.62); var dc = G.tox > G.sick ? L.high : L.low; g.addColorStop(0, dc + '00'); g.addColorStop(1, dc); c.fillStyle = g; c.fillRect(-8, -8, W + 16, H + 16); c.globalAlpha = 1; }
@@ -517,8 +521,8 @@
   }
 
   /* ================= screens ================= */
-  var save = { snd: 1, best: {}, n: 0 }, root = null, opts = {}, G = null, A = null, raf = 0, paused = false, inp = null, cv = null, cx2 = null, view = {}, auto = '', demo = [];
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') save = { snd: s.snd === 0 ? 0 : 1, best: s.best && typeof s.best === 'object' ? s.best : {}, n: s.n || 0 }; } catch (e) { /* first time */ } }
+  var save = { snd: 1, best: {}, n: 0, hd: 0 }, root = null, opts = {}, G = null, A = null, raf = 0, paused = false, inp = null, cv = null, cx2 = null, view = {}, auto = '', demo = [];
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') save = { snd: s.snd === 0 ? 0 : 1, best: s.best && typeof s.best === 'object' ? s.best : {}, n: s.n || 0, hd: s.hd ? 1 : 0 }; } catch (e) { /* first time */ } }
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (q) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]; }); };
   var ltr = function (s) { return esc(s).replace(/[A-Za-z0-9][A-Za-z0-9 .'%\/-]*[A-Za-z0-9%]|[A-Za-z0-9]/g, '<bdi dir="ltr">$&</bdi>'); };
@@ -609,6 +613,7 @@
       // the coach: a few short words, only while they are new
       if (!G.ban && !G.over) {
         if (first && G.t > 0.2 && moved < 50 && !auto) tell('drag', 'اسحب بإصبعك وين ما كان، والجزيئات بتلحقك', 4);
+        if (!save.hd && G.up) { if (!hint.n.dose) { hint.t = 0; tell('dose', 'المريض بياخد حبة كل 9 ثواني، فالمستوى بيطلع', 4.5); save.hd = 1; keep(); } }
         if (first && G.eaten > 0) tell('eat', 'هاد ' + P.iso + '، الإنزيم اللي بياكل من دواك', 3.2);
         if (G.zone > 0) tell('hi', 'عالي! خلّي الإنزيمات تاكل منك', 3); if (G.zone < 0) tell('lo', 'قليل! ابعد عن الإنزيمات', 3);
         if (G.ph === 2 && P.ph[2].inh && G.zone > 0 && G.inh > 0.3) tell('plug', 'دوّر على إنزيم فمه فاضي', 3);
