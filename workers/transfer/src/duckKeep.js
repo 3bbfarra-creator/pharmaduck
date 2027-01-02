@@ -71,7 +71,22 @@ const SEIZ_OVER = /(?<!ما )(?<!\p{L})(?:خلصت|وقفت|راحت|انتهت|
 const CRAMP = /عضل|معد[هت]|بطن|رجل(?:ي|ه|ها)|قدم|ساق|قولون|مهبل|ظهر|رقب|حلق|\b(?:cramp|muscle|stomach|bowel)/iu;
 export const seizing = (q) => SEIZ.test(digits(ar(q))) && !CRAMP.test(ar(q)) && !SEIZ_OVER.test(ar(q)) && !groupsOf(q).includes('preg');
 export const valvePreg = (q) => /warfarin|coumadin|وارفارين|كومادين/i.test(ar(q)) && /صمام|valve/i.test(ar(q)) && groupsOf(q).includes('preg');
-const ADOPTED = [{ when: digTox, secs: [
+const LABEL = (id) => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${id}`;
+// a blood thinner with a painkiller or an antiplatelet: each label's own line, read on its page (2027-01-01); duckDoac.js tells it
+const ONTHIN = (re) => (q) => re.test(q) && (inFam('nsaid', String(q)) || /nsaid|ibuprofen|diclofenac|naproxen|ketorolac|celecoxib|meloxicam|aspirin|clopidogrel|ticagrelor|prasugrel|مضادات? الالتهاب|مسكن|interact|تداخل/i.test(q));
+const ADOPTED = [{ when: ONTHIN(/apixaban/i), secs: [
+    { i: 'w-apx', k: 'web', s: 'FDA label (Eliquis)', url: LABEL('19a60552-374d-4b8b-a8ce-ceae252ea5ba'), h: 'Apixaban with NSAIDs, aspirin and antiplatelets', t: 'Apixaban: co-administration of antiplatelet agents, fibrinolytics, heparin, aspirin, and chronic NSAID use increases the risk of bleeding.' }] },
+  { when: ONTHIN(/rivaroxaban/i), secs: [
+    { i: 'w-rvx', k: 'web', s: 'FDA label (Xarelto)', url: LABEL('7e9ab975-db2f-423c-a089-bc5a73313609'), h: 'Rivaroxaban with NSAIDs, aspirin and antiplatelets', t: 'Rivaroxaban: coadministration of enoxaparin, warfarin, aspirin, clopidogrel and chronic NSAID use may increase the risk of bleeding.\nRivaroxaban: signs or symptoms of blood loss are evaluated promptly.' }] },
+  { when: ONTHIN(/dabigatran/i), secs: [
+    { i: 'w-dbg', k: 'web', s: 'FDA label (Pradaxa, 2024)', url: 'https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/022512s047lbl.pdf', h: 'Dabigatran with NSAIDs, aspirin and antiplatelets', t: 'Dabigatran: risk factors for bleeding include anti-platelet agents, heparin, fibrinolytic therapy, and chronic use of NSAIDs.' }] },
+  { when: ONTHIN(/edoxaban/i), secs: [
+    { i: 'w-edx', k: 'web', s: 'FDA label (Savaysa)', url: LABEL('e77d3400-56ad-11e3-949a-0800200c9a66'), h: 'Edoxaban with NSAIDs, aspirin and antiplatelets', t: 'Edoxaban: co-administration of anticoagulants, antiplatelet drugs, thrombolytics and SSRIs or SNRIs may increase the risk of bleeding. Bleeding is carefully monitored in patients who need chronic treatment with low dose aspirin and/or NSAIDs.' }] },
+  // the site's own row of «تداخل ولا آمن؟», with its reference; only duckDoac.js asks for it
+  { when: () => false, secs: [
+    { i: 'w-wbl', k: 'web', s: 'PubMed 8672833 (تداخل ولا آمن؟)', url: 'https://pubmed.ncbi.nlm.nih.gov/8672833/', h: 'Warfarin with NSAIDs: bleeding', t: 'Warfarin: NSAIDs stop the platelets from working, so with warfarin the risk of bleeding rises.' },
+    { i: 'w-wba', k: 'web', s: 'StatPearls (تداخل ولا آمن؟)', url: 'https://www.ncbi.nlm.nih.gov/books/NBK567736/', h: 'Warfarin with aspirin: bleeding', t: 'Warfarin: both warfarin and aspirin raise the risk of bleeding, and aspirin displaces warfarin from its protein, so more of it is free.' }] },
+  { when: digTox, secs: [
   // a slide of year 3 gives KCl «even when K is normal» and says nothing of a high one (owner, 2026-12-28)
   { i: 'w-digk', k: 'web', s: 'European Journal of Emergency Medicine 2023 (consensus)', h: 'Digoxin toxicity: potassium (KCl) and digoxin immune Fab', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10599802/', t: 'Digoxin toxicity and potassium: additional potassium (KCl) is for severe hypokalaemia (serum potassium below 2.5 mmol/L), with potassium levels carefully monitored to avoid rebound hyperkalaemia. Hyperkalaemia is an indicator of disease severity, particularly in acute digoxin toxicity. Serum potassium above 6.5 mmol/L is a sign of life-threatening toxicity that requires immediate treatment with digoxin immune Fab. Mild-to-moderate hyperkalaemia should resolve after digoxin immune Fab without additional measures.' }] }, { when: (q) => /paracetamol|acetaminophen|tylenol|panadol|acamol|باراسيتامول|براسيتامول|بنادول|أكامول|اكامول|[أا]سيتامينوفين/i.test(q) && groupsOf(q).includes('liver'), secs: [
   { i: 'w-para1', k: 'web', s: 'American Journal of Medicine 2024', h: 'Paracetamol (acetaminophen) in liver disease and cirrhosis: maximum dose', url: 'https://pubmed.ncbi.nlm.nih.gov/37918778/', t: 'Adults with cirrhosis (liver disease): paracetamol (acetaminophen) is the preferred analgesic and is safe at 2 g a day (2 g/day, 2000 mg). Non-selective NSAIDs should be avoided in cirrhosis.' },
@@ -143,7 +158,6 @@ ADOPTED.push(
 );
 /* Emergency doses and a child's fever medicine (owner, 2026-12-30: the same question came back with the dose one time and without it the next). Each page or
    official label was opened; duckTold.js writes the plain question's answer from them, with the sums */
-const LABEL = (id) => `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${id}`;
 export const SNAKE = /لدغ|افعي|افعى|حيه(?!\p{L})|ثعبان|snake|viper/iu;
 const KIDDO = (q) => speaksOf(q, ['child']) || /طفل|رضيع|ابن|بنت|ولد|infant|toddler|\bboy\b|\bgirl\b|baby/i.test(ar(q));
 ADOPTED.push(

@@ -59,6 +59,7 @@ import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
 import { since, tells, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
+import { toldThin, thinPair, asked as asked4 } from './duckDoac.js';
 import { gate as lastGate, openQ } from './duckGate.js';
 import { again, askEn, named as plainNames, sureOf, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
@@ -173,7 +174,8 @@ export const headed = (s, hits) => String(s).split('[...]').map((x, i) => {
 const CANCER = /cancer|tumou?r|leuk|lymphoma|malignan|chemo|سرطان|ورم|أورام|كيماوي/i;
 export const notCancer = (s, q) => { const l = String(s).split('[...]'), k = CANCER.test(q) ? l : l.filter((x) => !/associated with cancer|cancer (?:therapy|patients)|tumou?r lysis/i.test(x.slice(0, 260))); return k.length ? k.join('[...]') : s; };
 export const headless = (s) => String(s).split('[...]').filter((x, i) => !i || !/^\s*\|/.test(x) || /-{3}\s*\|/.test(x)).join('[...]');
-const NO_DOSE = (q) => (isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
+// now: a source was there, and nobody was free to confirm the dose in it
+const NO_DOSE = (q, now) => (now ? (isEn(q) ? "I could not confirm this dose from a reliable source right now, so I am not writing one. Ask me again in a few minutes, or take it from the medicine's official label." : 'ما قدرت أأكد هالجرعة من مصدر موثوق هلأ، فما رح أكتبلك رقم. اسألني كمان كم دقيقة، أو خدها من نشرة الدوا الرسمية.') : isEn(q) ? "This dose is not in the site's notes, and I found no reliable source for it on the web." : 'هالجرعة مش موجودة بشرح الموقع، وما لقيتها بمصدر موثوق عالإنترنت.');
 const NO_ANSWER = (q, web) => (isEn(q)
   ? (web ? 'I found no reliable source for this on the web (social media and AI-written pages are left out).' : 'I could not find a reliable answer to this question.')
   : (web ? 'ما لقيت مصدر موثوق لهالسؤال عالإنترنت (مواقع التواصل وأجوبة الذكاء الاصطناعي ما بعتمد عليها).' : 'ما لقيت جواب موثوق لهالسؤال.'));
@@ -461,7 +463,7 @@ const MODES = {
   calcx: CALCX,
   calc: 'الطالب بدو حساب. اكتب: القانون، القيم من السؤال بوحداتها، الخطوات وحدة وحدة مع الوحدات، والجواب النهائي بسطر لحاله بيبدأ بـ «الجواب:». إذا ناقصة قيمة احكي شو ناقص وما تفترضها. نبّه إنه للدراسة ويتأكد من الأرقام. لحد 20 سطر.',
   // (owner, 2026-12-22) the pairs of «تداخل ولا آمن؟» come from their table, which also writes the first two lines (duckDdi.js)
-  ddi: 'الطالب بدو يعرف التداخل بين أدوية. جاوب بلغة سؤاله وبهالترتيب، كل وحدة بسطر لحاله ومن أول كلمة: «نعم، في تداخل بين … و …» أو «لأ، ما في تداخل مهم بين … و …» (إذا المقاطع ما بتحكي وإنت مش متأكد: «مش متأكد»)، بعدها «الشدة:»، بعدها «الآلية:» بجملة، بعدها «شو نعمل:» (متابعة شو، تغيير الجرعة، أو تجنّب الجمع). لسؤال إنجليزي: Yes/No, Severity, Mechanism, What to do. أكتر من تداخل: نفس الترتيب لكل زوج، والأخطر أول. لحد 20 سطر.',
+  ddi: 'الطالب بدو يعرف التداخل بين أدوية. جاوب بلغة سؤاله وبهالترتيب، كل وحدة بسطر لحاله ومن أول كلمة: «نعم، في تداخل بين … و …» أو «لأ، ما في تداخل مهم بين … و …» (إذا المقاطع ما بتحكي وإنت مش متأكد: «مش متأكد»)، بعدها «الشدة:»، بعدها «الآلية:» بجملة، بعدها «شو نعمل:» (متابعة شو، تغيير الجرعة، أو تجنّب الجمع). لسؤال إنجليزي: Yes/No, Severity, Mechanism, What to do. أكتر من دواين: نفس الترتيب لكل زوج من اللي سأل عنهم بس، والأخطر أول، وما تكتب عن دوا ما سماه. لحد 20 سطر.',
   // only «how do I write one / which reference style»: a research about a topic is written by duckPaper.js
   report: 'الطالب بيسأل كيف يكتب تقرير أو بحث أو عن صيغة المراجع. اعطيه الهيكل بعناوين أقسامه وشو بينكتب بكل قسم بجملة، وصيغة المراجع مع مثال مكتوب جنبه إنه مثال شكل بس، مش مرجع يستعمله. لحد 60 سطر.',
   soap: 'الطالب بدو تحليل حالة بنظام SOAP: اكتب S (subjective) و O (objective) و A (assessment: المشكلة الأساسية والمشاكل الدوائية) و P (plan: العلاج المقترح، monitoring، وتثقيف المريض)، كل قسم بنقاط. للدراسة بس. لحد 25 سطر.',
@@ -2241,6 +2243,9 @@ async function duckOf(path, body, env, now, ip, origin) {
   const pg = pageOf(body.q), withCase = (x) => (pg.head.length > 80 && !(subsOf(x).size && x.length > 60) ? `${x} ${pg.head.slice(0, 400)}` : x);
   const typed = mode || deck || hints || file ? [] : pg.items, page = typed.length || mode || deck || hints || file || seen.includes(PICKED) ? typed : pageOf(seen).items;
   let pairs = [], open = [], which = null, asDdi = false;
+  // a blood thinner with a painkiller or an antiplatelet: one line of the thinner's official label, by code (duckDoac.js)
+  const th = ['', 'ddi'].includes(mode) && !img && !body.pin && !page.length && !file && !seen && !hints ? toldThin(q, about) : null;
+  if (th) { const { no, left } = await count(), lc = lineCheck(th.t, th.l, '', isDoseNote); return no || [200, { a: th.t, by: 'told', src: srcOf(th.l), chk: { lines: lc.lines.map((x) => (['weak', 'none'].includes(x) ? 'ok' : x)), v: 'web', nums: [] }, left, cached: false, ms: { find: Date.now() - now } }]; }
   if (!img && !body.pin && !page.length && (mode === 'ddi' || !mode)) {
     const T = await ddiTable(origin), mine = ddiNames(q, T);
     which = whichOne(q, hist, T);
@@ -2257,7 +2262,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (which) mean = '';   // the router's reading picked one of them
     // the pairs the table does not have: from the official leaflets, and what is not there either is said, never passed over (owner, 2026-12-27)
     if ((mode === 'ddi' || asDdi) && !which) {
-      const miss = ddiMissing(q, T), ds = Array.from(new Set(miss.flatMap((p) => [p.a, p.b])));
+      const miss = ddiMissing(q, T).filter((p) => { const x = thinPair({ ...p, q }); if (x) pairs.push(x); return !x; }), ds = Array.from(new Set(miss.flatMap((p) => [p.a, p.b])));
       const ls = Object.fromEntries(await Promise.all(ds.map(async (d) => [d, ((await cachedWeb(store, `inter1:${d.toLowerCase()}`, async () => { const x = await interOf(d); return { hits: x ? [x] : [] }; }).catch(() => null)) || { hits: [] }).hits[0]])));
       miss.forEach((p) => { const x = pairIn({ ...p, q }, ls[p.a], ls[p.b]); if (x) pairs.push(x); else open.push({ ...p, read: ls[p.a] ? p.a : ls[p.b] ? p.b : '' }); });
       pairs.sort((x, y) => y.sev - x.sev);
@@ -2675,6 +2680,12 @@ async function duckOf(path, body, env, now, ip, origin) {
       if (why === 'drug') return noDrug();
       // «not in a reliable source» would not be true: paracetamol for a child, with NICE's row in hand (2026-12-27)
       if (mine()) return null;
+      // the web had pages, the only writer's answer was cut and no second one was free: what he wrote and its passage says, and that the dose was not confirmed;
+      // «مشغولة» three times over «the alternative is paracetamol» (live, 2027-01-01)
+      if (mute && asksDose) {
+        const ls = String(a || '').split('\n').filter((l) => hasRefs(l) && !hasAmount(l) && !UNSURE.test(l) && !NOT_IN.test(l) && subsOf(l).size).slice(0, 4), lc = ls.length ? lineCheck([...ls, NO_DOSE(q, 1)].join('\n'), secs, '', isDoseNote) : null, left = await back();
+        return [200, lc ? { a: lc.a, by: got.by, src, chk: { lines: lc.lines, v: lc.v, nums: [] }, cached: false, left } : { ...none(q), a: NO_DOSE(q, 1), left }];
+      }
       if (mute) { await back(); return [503, { error: 'busy' }]; }
       // «what do we give him?» of an allergic patient: that no drug was found is what he is told, not that a dose is missing
       const n = none(q); return [200, { ...n, a: asksDrug(q) && allergyOf(qx).any ? banFirst(q, noAlt(qx)) : asksDose ? NO_DOSE(q) : n.a, left: await back() }];
@@ -2766,7 +2777,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!hints && ['', 'ddi', 'web'].includes(mode) && !hollow(tr.a, tr.a, q, isDoseNote)) {
       const own = [seen, file ? file.t : ''].filter(Boolean).join('\n'), at = src2 || secs;
       let b = pairs.length && !src2 && !tableSays ? withAdvice(q, pairs, noStop(tr.a, secs)) : tr.a;
-      if (mode === 'ddi' && !pairs.length && !tableSays) b = wholeDdi(tidyRefs(raw), b);
+      if (mode === 'ddi' && !pairs.length && !tableSays) b = asked4(q, wholeDdi(tidyRefs(raw), b));
       if (open.length && !tableSays) b = withOpen(q, open, b);
       // a page's questions are counted in code: the review takes out a line it doubts, and the question went with it (owner, 2026-12-24)
       const told = (x, t) => answered(x, t, (l) => isGroupNote(l) && !asksDrug(x.t)), gone = page.filter((x) => !told(x, blockOf(page, b, x)));
