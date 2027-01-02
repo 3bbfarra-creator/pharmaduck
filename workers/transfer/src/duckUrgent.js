@@ -37,7 +37,8 @@ export function urgentCase(q0, about = '') {
   const out = (l, t, up) => { const ls = t.filter(Boolean), k = up ? ls.findIndex((y) => up.test(y)) : -1, h = ls.findIndex((y) => /^- /.test(y)); return { l, t: (k > h && h > 0 ? [...ls.slice(0, h), ls[k], ...ls.filter((_, i) => i >= h && i !== k)] : ls).join('\n') }; };
   const worse = WORSE.test(s1), dose = /جرع|قديش|\bdose|how much/i.test(s1);
 
-  const sugar = num(s, /(?:سكر\S*|glucose|sugar)(?!\s*(?:تراكمي|نوع|type))\s*(?:\S+\s+){0,2}?(\d{2,3})(?!\s*(?:%|سن|عام|يوم|mg\b|year|[.\d]))/i);
+  // the number of his sugar, and nothing else's: «مريض سكري عمره 60» and «سكري CrCl تبعه 25» were told as a hypoglycemia (live, 2027-01-02)
+  const sugar = num(s, /(?:(?<!\p{L})[وف]?(?:ال|ب)?(?:ال)?سكر(?:ه|ها|ي(?= (?:هلا|هسا|صار|نزل|طلع|كان)))?(?!\p{L})|\bglucose|\b(?:blood )?sugar)(?!\s*(?:تراكمي|نوع|type))\s*[:=]?\s*(?:(?:تبع(?:ه|ها|و)|عند(?:ه|ها|و)|مع(?:ه|ها)|ب?الدم|هلا|هسا|حاليا|اليوم|و?(?:صار|طلع|كان|نزل|وصل|هبط)|نازل|هابط|واطي|ل|لل|ع|عال|علي|الجهاز|حوالي|تقريبا|قراءته|قياسه|هو|level|is|was|of|at|to|reading|now|dropped|fell|about|around|only|his|her)\s+){0,4}?ل?(\d{2,3})(?!\s*(?:%|سن|عام|يوم|شهر|كيلو|كغ|kg|mg\b|year|y\/?o|[.\d]))/iu);
   if ((/هبوط\S* (?:ب?ال)?سكر|سكر\S* (?:نازل|واطي|هابط|نزل)|نزل\S* (?:ال)?سكر|hypoglyc|low (?:blood )?sugar/i.test(s) || (sugar != null && sugar < 70)) && !/تراكمي|hba1c|mmol/i.test(s) && only(/glucagon|glucose|dextrose/i) && !OPI.test(x)) {
     const asleep = OUT.test(s), half = w ? w < 25 : m != null && m < 72, full = w ? w > 25 : m != null ? m >= 72 : !kid, d = half ? P('0.5 mg', '0.5 mg') : full ? '1 mg' : P('1 mg فوق 25 kg (أو من عمر 6 سنين)، و0.5 mg تحت 25 kg', '1 mg above 25 kg (or from 6 years), 0.5 mg under 25 kg');
     const l = ['w-hypo', 'w-gluc', 'w-gluc2', 'w-gluc3'].map(secOf).map((y) => ({ c: '', r: '', en: '', ...y })).concat(SEC.aid);
