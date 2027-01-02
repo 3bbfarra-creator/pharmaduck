@@ -2,6 +2,7 @@
 // this is read on the way to the models, so an answer, an exam, a deck and the code's own line all leave it out.
 import { crOf } from './duckRow.js';
 import { groupsOf, illsOf, isOld, speaksOf } from './duckGroup.js';
+import { tableSec } from './duckTable.js';
 import { ar, inFam, allergyOf, found } from './duckFamily.js';
 import { criticalOf } from './duckSoap.js';
 import { subsOf } from './duckNames.js';
@@ -258,7 +259,7 @@ ADOPTED.push(
     { i: 'w-statp', k: 'web', s: 'FDA Drug Safety Communication 2021 (statins in pregnancy)', url: 'https://www.fda.gov/drugs/drug-safety-and-availability/fda-requests-removal-strongest-warning-against-using-cholesterol-lowering-statins-during-pregnancy', h: 'Statins in pregnancy', t: 'Statins in pregnancy: statin therapy is discontinued in most pregnant patients; the needs of the individual patient are considered, particularly those at very high risk for cardiovascular events.' }] },
 );
 // one adopted source by its id, for a check that knows which it needs (duckGate.js)
-export const secOf = (i) => ADOPTED.flatMap((x) => x.secs).find((d) => d.i === i) || null;
+export const secOf = (i) => ADOPTED.flatMap((x) => x.secs).find((d) => d.i === i) || tableSec(i);
 export const adopted = (asked) => ADOPTED.filter((x) => x.when(asked)).flatMap((x) => x.secs.map((d) => ({ c: '', r: '', en: '', ...d })));
 
 // KCl in digoxin toxicity never goes out without its warning, first in the answer, from the section above; '' when it is not about that
@@ -303,7 +304,7 @@ const NS = '(?:nsaids?|ibuprofen|diclofenac|naproxen|مضادات الالتها
 const HAS = new RegExp(NS, 'i'), UNLESS = new RegExp(`(?:إذا|اذا|لو)[^\\n،,.]{0,40}${NS}[^\\n،,.]{0,40}[،,]\\s*|\\bif[^\\n,.]{0,30}${NS}[^\\n,.]{0,40},\\s*`, 'gi');
 // stage 4 or 5, a clearance under 30, dialysis; in stage 3 a short course is the source's own word
 export const badKidney = (q) => { const s = String(q).replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)); const n = s.match(/(?:e?gfr|crcl|clearance|تصفية)\D{0,20}(\d{1,3})/i);
-  return /(?:stage|grade|ckd|g|مرحلة|المرحلة|درجة)\s*-?\s*(?:4|5|iv\b|v\b|four|five|(?:ال)?رابعة|(?:ال)?خامسة)|dialysis|غسيل|ديلزة|end[- ]stage|esrd/i.test(s) || Boolean(n && +n[1] < 30); };
+  return /(?:(?<![a-z])(?:stage|grade|ckd|g)|مرحلة|المرحلة|درجة)\s*-?\s*(?:4|5|iv\b|v\b|four|five|(?:ال)?رابعة|(?:ال)?خامسة)|dialysis|غسيل|ديلزة|end[- ]stage|esrd/i.test(s) || Boolean(n && +n[1] < 30); };
 export const nsaidHedge = (a) => String(a).split('\n').map((l) => { if (!HAS.test(l)) return l;
   return l.replace(UNLESS, '').split(/(?<=[.!؟?](?:\s*\[\d+\])*)\s+/).map((x) => { if (!HAS.test(x) || !HEDGE.test(x) || /ممنوع|تجن[بّ]|avoid|contraindicated/i.test(x) && !/فترة قصيرة|[إا]ن أمكن|خط (?:علاج )?أول|short|if possible|first[- ]line/i.test(x)) return x; const m = x.match(/(?:ال)?بديل(?:\s+(?:هو|هي|هم|المناسب))?[^.]*|(?:the )?alternatives?\b[^.]*/i); return m && !HAS.test(m[0]) ? `${m[0].trim()}.` : ''; }).filter(Boolean).join(' ').replace(/^[a-z]/, (c) => c.toUpperCase()); }).filter((l, i, t) => l.trim() || !HAS.test(String(a).split('\n')[i])).join('\n');
 // «does metformin lower the sugar a lot?» began with what a patient with a low sugar takes (everyday round, 2026-12-31)
@@ -393,7 +394,7 @@ export const wholeEnd = (a) => { const t = String(a).trimEnd(); if (t.length < 6
 
 /* A patient who already has a long QT is offered none of the drugs that lengthen it («azithromycin is the safer of the two, choose it», 2026-12-30).
    The families are those of the site's own section on a drug's long QT; the patient has it, or the question is on the drugs only */
-const LONGQT = /(?:long|prolonged)[- ]?qt|qtc?(?:\s+(?:is|عنده|عندها|عندي|تبعه|تبعها|الها|اله))?\s*(?:prolonged|طويل|مطول)|\blqts\b|طول\S* (?:ال)?qt/i, HASQT = /\b(?:patient|man|woman|child|boy|girl|he|she|has|with)\b|مريض|مريضه|عند(?:ه|ها|ي)|معه|معها|طفل|ختيار|حامل/i;
+export const LONGQT = /(?:long|prolonged)[- ]?qt|qtc?(?:\s+(?:is|عنده|عندها|عندي|تبعه|تبعها|الها|اله))?\s*(?:prolonged|طويل|مطول)|\blqts\b|طول\S* (?:ال)?qt/i, HASQT = /\b(?:patient|man|woman|child|boy|girl|he|she|has|with)\b|مريض|مريضه|عند(?:ه|ها|ي)|معه|معها|طفل|ختيار|حامل/i;
 const QTDRUG = /(?:azithro|clarithro|erythro)mycin|(?:levo|moxi|cipro|o|gati)floxacin|[اأ]?زيثروما?[يى]س[يى]ن|كلاريثروما?[يى]س[يى]ن|[اإ]ريثروما?[يى]س[يى]ن|ليفوفلوكساسين|موكسيفلوكساسين|سيبروفلوكساسين|amiodarone|sotalol|ondansetron|methadone|haloperidol/gi;
 export function qtFirst(q, a, secs) {
   if (!LONGQT.test(ar(q)) || !HASQT.test(ar(q))) return null;
