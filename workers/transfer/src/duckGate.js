@@ -11,15 +11,17 @@ import { digits } from './duckTrust.js';
 const has = (g) => (w) => w.g.includes(g), late = (w) => w.g.includes('preg') && (w.wk >= 20 || w.mo >= 6 || nearTerm(w.s));
 const nsaid = (d) => inFam('nsaid', d.w) && !/aspirin/i.test(d.w), re = (x) => (d) => x.test(d.w);
 // a blood thinner he takes, by its name or by what it does; a stent or a valve has aspirin beside it on purpose, so aspirin is stopped only without them
-export const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|\b(?:takes?|taking|is on|on)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
+export const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|(?<!\p{L})مع(?!\p{L})|\b(?:takes?|taking|is on|on|with)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
+// said of somebody in general, in words the lists of patients do not have (2027-01-02)
+const kidneys = (s) => badKidney(s) || /فشل\s+(?:ب?ال)?كل(?:وي|ي|يه|ى)|(?:kidney|renal) failure/iu.test(ar(s)), HEARTF = /(?:قصور|فشل|ضعف)\s+(?:(?:ب|في\s+)?(?:ال)?عضله?\s+)?(?:ب?ال)?قلب|heart failure/iu, LASTM = /(?:اخر|الثلث)\s+(?:3|تلات\S*|ثلاث\S*|الاخير|الثالث|التالت)\s*(?:شهور|اشهر|شهر)?|(?:third|last|3rd)\s+trimester/iu;
 // [which drug, for whom, the source's id in duckKeep.js ('' = his own word or the site's notes), why in Arabic, why in English]
 export const BARS = [
   [(d, w) => !!harmful(`${d.w} ${w.p}`) && !/statin$/i.test(d.w) && !(/warfarin/i.test(d.w) && valvePreg(`warfarin ${w.s}`)), has('preg'), (d, w) => harmful(`${d.w} ${w.p}`).src, 'بيضر الجنين بالحمل', 'it harms the baby in pregnancy'],
   [(d, w) => /statin$/i.test(d.w) && !/nystatin/i.test(d.w) && !!harmful(`${d.w} ${w.p}`), has('preg'), 'w-statp', 'أغلب الحوامل بيوقفوا الـ statins', 'most pregnant patients stop statins'],
   [nsaid, late, 'w-nsp', 'بعد الأسبوع 20 من الحمل، الـ NSAIDs بتضر كلى الجنين وقلبه', 'past week 20 of pregnancy, NSAIDs harm the baby\'s kidneys and heart'],
   [re(/nitrofur|macrobid/i), (w) => w.g.includes('preg') && nearTerm(w.s), 'w-utip', 'ممنوع قريب الولادة', 'it is contraindicated near the birth'],
-  [nsaid, (w) => badKidney(w.s), 'w-beers2', 'مع ضعف الكلى الشديد، الـ NSAIDs بتزيد الكلى سوء', 'in severe kidney disease, NSAIDs make the kidneys worse'],
-  [re(/^metformin/i), (w) => badKidney(w.s), '', 'مع ضعف الكلى الشديد بيتراكم وممكن يعمل lactic acidosis', 'in severe kidney disease it accumulates and may cause lactic acidosis'],
+  [nsaid, (w) => kidneys(w.s), 'w-beers2', 'مع ضعف الكلى الشديد، الـ NSAIDs بتزيد الكلى سوء', 'in severe kidney disease, NSAIDs make the kidneys worse'],
+  [re(/^metformin/i), (w) => kidneys(w.s), '', 'مع ضعف الكلى الشديد بيتراكم وممكن يعمل lactic acidosis', 'in severe kidney disease it accumulates and may cause lactic acidosis'],
   [(d) => nsaid(d) || /glitazone$/i.test(d.w), has('hf'), (d) => (nsaid(d) ? 'w-hfn' : ''), 'مع قصور القلب بيحبس السوائل وبيزيده سوء', 'in heart failure it holds fluid back and makes it worse'],
   [re(/nitrofur|dapsone|primaquine|tafenoquine|rasburicase|pegloticase|methylene blue/i), has('g6pd'), '', 'مع نقص G6PD بيكسّر كريات الدم', 'in G6PD deficiency it breaks the red cells down'],
   [re(/^(?:aspirin|acetylsalicylic)/i), (w) => (w.g.includes('child') || (w.m != null && w.m < 192)) && !/kawasaki|كاواساكي/i.test(w.s), '', 'عند الأطفال ممكن يعمل Reye\'s syndrome', 'in children it may cause Reye\'s syndrome'],
@@ -28,7 +30,12 @@ export const BARS = [
   [re(/^codeine/i), (w) => w.m != null && w.m < 144 && /كحه|سعال|cough/i.test(w.s), 'w-cough', 'للكحة ممنوع تحت عمر 12 سنة', 'for a cough it is not used under 12 years'],
 ];
 const whoOf = (about) => { const s = ar(digits(about)), n = (x) => { const m = s.match(x); return m ? +m[1] : 0; }, M = ['اول', 'ثاني', 'ثالث', 'رابع', 'خامس', 'سادس', 'سابع', 'ثامن', 'تاسع'], k = M.findIndex((w) => new RegExp(`شهر\\S*\\s*(?:ال)?${w.replace('ث', '[ثت]')}`).test(s));
-  return { s: about, p: 'حامل', g: groupsOf(about), m: ageMonths(about), wk: n(/(?:اسبوع|week)\S*\s*(\d{1,2})/i) || n(/(\d{1,2})\s*(?:weeks?|اسبوع|اسابيع)/i), mo: k >= 0 ? k + 1 : n(/شهر\S*\s*(?:ال)?(\d)(?!\d)/) }; };
+  return { s: about, p: 'حامل', g: [...new Set([...groupsOf(about), ...(HEARTF.test(s) ? ['hf'] : [])])], m: ageMonths(about), wk: (LASTM.test(s) ? 30 : 0) || n(/(?:اسبوع|week)\S*\s*(\d{1,2})/i) || n(/(\d{1,2})\s*(?:weeks?|اسبوع|اسابيع)/i), mo: k >= 0 ? k + 1 : n(/شهر\S*\s*(?:ال)?(\d)(?!\d)/) }; };
+// a question with no patient told, in general («بنفع نعطي ايبوبروفين لحد بياخد مميع؟», the owner's own, 2027-01-01): the gate reads it too when it asks
+// whether a drug is given, and not why, how it works, or which of two
+const WHYQ = /(?<!\p{L})(?:متي|ليش|ليه|لماذا|اليه|الي[هة]|كيف ب?[يت]|اشرح|قارن|مقارن\S*|(?:ال)?فرق|شو يعني|تعريف|تصنيف)(?!\p{L})|\b(?:why|when|explain|compar\w*|difference|versus|vs|mechanism|define|classif\w*)\b/iu;
+const GIVEQ = /(?<!\p{L})(?:ب?[يتن]?نفع|[بيتنا]*(?:قدر|اخد|اخذ|عطي|ستخدم|ستعمل|وصف|صرف)\S*|ممكن|عادي|بصير|[بيت]*صير|مسموح|امن\S?|ممنوع|يجوز|بضر|[بيت]*ضر|خطر|ينفع)(?!\p{L})|\b(?:can|could|may|safe|give|given|take|use|allowed|okay|ok|contraindicated)\b/iu;
+export const openQ = (q) => String(q).length < 260 && GIVEQ.test(ar(q)) && !WHYQ.test(ar(q));
 export function barOf(d, who, al = allergyOf(who.s)) {
   if (d.cls) return null;
   if (al.any && isAllergen(al, d)) return { d, src: '', ar: `بسبب ${al.name(false)[0].replace(/^ل/, '')}${al.severe ? ' الشديدة' : ''}`, en: `because of the ${al.severe ? 'severe ' : ''}${al.name(true)[0]}` };
@@ -41,7 +48,7 @@ const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^
 const SENT = /(?<=(?<!\b[A-Z])[.؟!؛;](?:\s*\[\d+\])*)\s+/;
 export function gate(q, about, a0, src = [], chk = null) {
   const a = String(a0 || ''), who = whoOf(`${about || ''} ${q}`), al = allergyOf(who.s);
-  if (!a || !(who.g.length || al.any || badKidney(who.s) || who.m != null || THIN.test(ar(who.s)))) return null;
+  if (!a || !(who.g.length || al.any || kidneys(who.s) || who.m != null || THIN.test(ar(who.s)))) return null;
   const hit = new Map(), says = new Set(), en = !/[\u0600-\u06FF]/.test(q), add = (b) => { if (!hit.has(b.d.id)) hit.set(b.d.id, b); };
   const read = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((d, i) => ({ d, r: r[i], b: barOf(d, who, al) })); };
   const ls = a.split('\n'), rows = ls.map(read);
