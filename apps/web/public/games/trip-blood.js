@@ -3,12 +3,13 @@
    have to sit in the three sockets. Receptors are drawn from above: seven helices in a ring. Albumin grabs the molecule until it is spun loose,
    and the kidney keeps taking molecules from the stock.
    What is drawn on top is the share of receptors held by the drug: each hit adds, and the drug lets go again with time.
-   Patients, rules and sources: PD_TRIP.blood in trip-data.js (q.rival, q.b2, q.alb, q.stock). The numbers of the curve are the game's own. */
+   Patients, rules and sources: PD_TRIP.blood in trip-data.js (q.rival, q.b2, q.alb, q.stock). The numbers of the curve are the game's own.
+   The full journey (trip-journey.js) plays it in one part and P.T seconds, with P.enz (the target is an enzyme, not seven helices) and P.lb (the two names). */
 window.PD_TRIP_BLOOD = function (K) {
   'use strict';
-  var W = K.W, TAU = Math.PI * 2, T = 64, NEED = 50, TOL = 0.42, GR = [0, 1.9, 3.9];   // where the three groups stand on the molecule
+  var W = K.W, TAU = Math.PI * 2, LONG = 64, NEED = 50, TOL = 0.42, GR = [0, 1.9, 3.9];   // where the three groups stand on the molecule
   var cl = K.cl, mix = K.mix, ease = K.ease, back = K.back, rr = K.rr, shade = K.shade, rnd = Math.random, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
-  var COL = { nal: ['#7CF5C4', '#047857'], mto: ['#FFC76B', '#B45309'], los: ['#8FD3FF', '#0369A1'] };
+  var COL = { theo: ['#86FBD0', '#067A55'], nal: ['#7CF5C4', '#047857'], mto: ['#FFC76B', '#B45309'], los: ['#8FD3FF', '#0369A1'] };
   var PALB = { dark: { m0: '#3B1226', m1: '#16060F', lip: '#D98A93' }, dusk: { m0: '#3C1C58', m1: '#160C24', lip: '#C58ACB' }, light: { m0: '#FFF0EB', m1: '#F9CFC8', lip: '#E39A92' } };
   var PART = ['#F87171', '#FBBF24', '#818CF8'];   // round, three-cornered and square group: each has its socket
   var nrm = function (a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
@@ -23,11 +24,11 @@ window.PD_TRIP_BLOOD = function (K) {
   function target(G) { var y = MY(G), b = null, d = 1e9; G.rec.forEach(function (r) { if (r.hit) return; var e = abs(r.y - y + 14); if (e < d) { d = e; b = r; } }); return b; }
 
   function step(G, dt, inp) {
-    var P = G.P, i, r, raw = dt;
+    var P = G.P, i, r, raw = dt, T = P.T || LONG, np = P.ph.length;
     if (G.ban) { G.ban.t += dt; G.ts += (0.05 - G.ts) * min(1, dt * 8); if (G.ban.t > G.ban.max || (inp.tap && G.ban.t > 0.8)) { G.ban = null; inp.down = false; G.held = false; } inp.dx = inp.dy = 0; }
     else if (G.over) G.ts += (0.12 - G.ts) * min(1, dt * 3); else G.ts += (1 - G.ts) * min(1, dt * 5);
     inp.tap = false; dt *= G.ts; G.t += dt;
-    var ph = min(1, Math.floor(G.t / (T / 2))); if (ph !== G.ph && !G.over) { G.ph = ph; G.q = P.ph[ph]; G.stock = G.q.stock; G.ban = { t: 0, max: 3.4, p: G.q, i: ph }; say(G, 'news', ph); }
+    var ph = min(np - 1, Math.floor(G.t / (T / np))); if (ph !== G.ph && !G.over) { G.ph = ph; G.q = P.ph[ph]; G.stock = G.q.stock; G.ban = { t: 0, max: 3.4, p: G.q, i: ph }; say(G, 'news', ph); }
     var q = G.q; if (G.over) { G.overT += raw; }
     /* the hand: sideways turns it, letting go sends it down */
     var da = 0; if (!G.over && !G.ban) { da = inp.dx * 0.021 + (inp.kx || 0) * 3.4 * dt; if (inp.ky > 0 && !G.kd) { G.kd = true; G.go = true; } else if (!inp.ky) G.kd = false; if (inp.down && !inp.kx && !inp.ky) G.held = true; else if (G.held) { G.held = false; G.go = true; } } inp.dx = inp.dy = 0;
@@ -48,7 +49,7 @@ window.PD_TRIP_BLOOD = function (K) {
       if (G.z >= 1) {
         var ok = r && abs(r.y - MY(G)) < 48 && abs(nrm(r.a - G.a)) < TOL; G.mode = 'back';
         if (ok) {
-          r.hit = 0.001; r.was = r.rival; G.a = r.a; G.stock--; G.eaten++; if (r.b2) { G.occ2 = min(100, G.occ2 + 24); G.combo = 0; say(G, 'zone', 1); G.shake = 0.35; } else { G.combo++; G.occ = min(100, G.occ + (q.gain || 15) + (r.rival ? 4 : 0) + min(4, G.combo)); say(G, 'open'); } r.rival = false;
+          r.hit = 0.001; r.was = r.rival; G.a = r.a; G.stock--; G.eaten++; if (r.b2) { G.occ2 = min(100, G.occ2 + 24); G.combo = 0; G.bad = (G.bad || 0) + 1; say(G, 'zone', 1); G.shake = 0.35; } else { G.combo++; G.occ = min(100, G.occ + (q.gain || 15) + (r.rival ? 4 : 0) + min(4, G.combo)); say(G, 'open'); } r.rival = false;
           for (i = 0; i < 10; i++) G.fx.push({ x: r.x, y: r.y, a: i / 10 * TAU, t: 0, c: r.b2 ? 1 : 0 }); if (r.was) G.fx.push({ k: 'out', x: r.x, y: r.y, t: 0, l: 1 });
         } else { G.combo = 0; G.shake = 0.3; say(G, 'zone', -1); G.fx.push({ k: 'no', x: G.x, y: MY(G), t: 0, l: 0.5 }); }
       }
@@ -82,7 +83,14 @@ window.PD_TRIP_BLOOD = function (K) {
       for (var i = 0; i < 7; i++) { var a = i / 7 * TAU + 0.2, x = cos(a) * 50, y = sin(a) * 50, g = c.createRadialGradient(x - 5, y - 6, 2, x, y, 20); g.addColorStop(0, shade(col, 0.5)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.45)); c.strokeStyle = shade(col, -0.25); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 50, a, a + TAU / 7); c.stroke(); c.fillStyle = g; c.beginPath(); c.arc(x, y, 17, 0, TAU); c.fill(); c.strokeStyle = shade(col, lt ? -0.5 : -0.6); c.lineWidth = 1.3; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 9, a, a + 3.9); c.stroke(); }
       var g2 = c.createRadialGradient(0, 0, 4, 0, 0, 36); g2.addColorStop(0, '#1a0710'); g2.addColorStop(1, 'rgba(26,7,16,.55)'); c.fillStyle = g2; c.beginPath(); c.arc(0, 0, 35, 0, TAU); c.fill();
     }); };
-    A.r1 = A.ring(P.rc || '#E0637A'); A.r2 = A.ring('#7C83E8');
+    A.enz = function (col) { return K.sprite(S, 150, function (c) {   // an enzyme from above: one folded lump with a cleft that leads to its pocket
+      c.fillStyle = lt ? 'rgba(120,40,50,.16)' : 'rgba(0,0,0,.34)'; c.beginPath(); c.ellipse(0, 6, 64, 58, 0, 0, TAU); c.fill();
+      [[-26, 20, 42, 4], [28, 18, 40, 2], [0, -20, 48, 7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); var g = c.createRadialGradient(-12, -14, 4, 0, 0, q[2]); g.addColorStop(0, shade(col, 0.5)); g.addColorStop(0.55, col); g.addColorStop(1, shade(col, -0.4)); c.fillStyle = g; K.blob(c, q[2], 9, 0.06, q[3]); c.fill(); c.strokeStyle = shade(col, lt ? -0.4 : -0.5); c.lineWidth = 1.6; c.stroke(); c.restore(); });
+      c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 3; c.lineCap = 'round'; [[-40, -24, 2.6], [36, -30, 4.2], [-44, 26, 1.6], [44, 24, 5.6]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 9, q[2], q[2] + 2.4); c.stroke(); });
+      c.fillStyle = 'rgba(26,7,16,.75)'; c.beginPath(); c.moveTo(-15, 24); c.quadraticCurveTo(-10, 50, -20, 66); c.lineTo(20, 66); c.quadraticCurveTo(10, 50, 15, 24); c.closePath(); c.fill();
+      var g2 = c.createRadialGradient(0, 0, 4, 0, 0, 36); g2.addColorStop(0, '#1a0710'); g2.addColorStop(1, 'rgba(26,7,16,.75)'); c.fillStyle = g2; c.beginPath(); c.arc(0, 0, 35, 0, TAU); c.fill();
+    }); };
+    A.r1 = (P.enz ? A.enz : A.ring)(P.rc || '#E0637A'); A.r2 = A.ring('#7C83E8');
     A.lip = K.newCanvas(200, 200); var x = A.lip.getContext('2d'); for (var i = 0; i < 64; i++) { var px = (i % 8) * 25 + (Math.floor(i / 8) % 2) * 12.5 + 12.5, py = Math.floor(i / 8) * 25 + 12; for (var o = -200; o <= 200; o += 200) { var g = x.createRadialGradient(px + o - 3, py - 3, 1, px + o, py, 10); g.addColorStop(0, shade(A.q.lip, 0.35)); g.addColorStop(1, A.q.lip); x.globalAlpha = lt ? 0.35 : 0.16; x.fillStyle = g; x.beginPath(); x.arc(px + o, py, 9.5, 0, TAU); x.fill(); } }   // heads of the membrane's lipids
     return A;
   }
@@ -103,7 +111,7 @@ window.PD_TRIP_BLOOD = function (K) {
       K.put(c, r.b2 ? A.r2 : A.r1, 0, 0); c.rotate(r.a);
       if (!r.hit) { GR.forEach(function (w, k) { part(c, k, cos(w) * 25, sin(w) * 25, 9.5, w, 'rgba(0,0,0,.35)', PART[k]); }); if (r.rival) { c.rotate(0.5); c.fillStyle = '#8B5E3C'; c.strokeStyle = '#E7C8A4'; c.lineWidth = 2; c.globalAlpha = 0.92; K.blob(c, 15, 8, 0.16, 2); c.fill(); c.stroke(); c.globalAlpha = 1; } }
       c.restore(); if (r.hit) molecule(c, A, r.x, r.y, r.a, 0.9, true);
-      if (P.b) { c.font = '700 13px ' + K.FONT; c.direction = 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = A.th === 'light' ? '#fff' : L.lab; var nm = r.b2 ? 'β2' : 'β1'; c.strokeText(nm, r.x + 58, r.y - 46); c.fillStyle = r.b2 ? (A.th === 'light' ? '#4338CA' : '#C7CBFF') : (A.th === 'light' ? '#BE123C' : '#FFC2CC'); c.fillText(nm, r.x + 58, r.y - 46); }
+      if (P.b) { c.font = '700 13px ' + K.FONT; c.direction = 'ltr'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = A.th === 'light' ? '#fff' : L.lab; var nm = (P.lb || ['β1', 'β2'])[r.b2 ? 1 : 0]; c.strokeText(nm, r.x + 58, r.y - 46); c.fillStyle = r.b2 ? (A.th === 'light' ? '#4338CA' : '#C7CBFF') : (A.th === 'light' ? '#BE123C' : '#FFC2CC'); c.fillText(nm, r.x + 58, r.y - 46); }
     });
     // the kidney waits under the blood with what it has taken
     if (G.fx.length) G.fx.forEach(function (f) { var z = f.t / (f.l || 0.7); c.globalAlpha = 1 - z; if (f.k === 'out') { c.save(); c.translate(f.x + 150 * z, f.y - 90 * z); c.rotate(z * 6); c.fillStyle = '#8B5E3C'; c.strokeStyle = '#E7C8A4'; c.lineWidth = 2; K.blob(c, 15, 8, 0.16, 2); c.fill(); c.stroke(); c.restore(); } else if (f.k === 'no') { c.strokeStyle = L.high; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(f.x - 12, f.y - 62); c.lineTo(f.x + 12, f.y - 38); c.moveTo(f.x + 12, f.y - 62); c.lineTo(f.x - 12, f.y - 38); c.stroke(); } else { c.fillStyle = f.c ? L.high : L.ok; c.beginPath(); c.arc(f.x + cos(f.a) * (40 + 60 * ease(z)), f.y + sin(f.a) * (40 + 60 * ease(z)), 4 * (1 - z) + 1, 0, TAU); c.fill(); } }); c.globalAlpha = 1;
@@ -124,10 +132,10 @@ window.PD_TRIP_BLOOD = function (K) {
     hud(c, G, A, TP - 122); K.news(c, G, A);
   }
   function chart(c, G, L, x, y, w, h, full) {
-    var X = function (t) { return x + w * t / T; }, Y = function (v) { return y + h - h * v / 104; }, i, k = G.curve;
+    var np = G.P.ph.length, T = G.P.T || LONG, X = function (t) { return x + w * min(t, T) / T; }, Y = function (v) { return y + h - h * v / 104; }, i, k = G.curve;
     c.fillStyle = L.band; c.fillRect(x, Y(100), w, Y(NEED) - Y(100)); c.strokeStyle = L.ok; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, Y(NEED)); c.lineTo(x + w, Y(NEED)); c.stroke(); c.setLineDash([]); c.font = '600 ' + (full ? 11 : 10) + 'px ' + K.FONT; c.direction = 'ltr'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = L.mut; c.fillText(NEED + '%', x - 3, Y(NEED));
-    if (full || G.t > T / 2) { c.strokeStyle = L.mut; c.globalAlpha = 0.6; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(T / 2), y); c.lineTo(X(T / 2), y + h); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
-    if (full) { c.fillStyle = L.mut; c.textAlign = 'center'; c.font = '700 12px ' + K.FONT; c.fillText('1', X(T / 4), y + h + 11); c.fillText('2', X(T * 3 / 4), y + h + 11); }
+    if (np > 1 && (full || G.t > T / 2)) { c.strokeStyle = L.mut; c.globalAlpha = 0.6; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(T / 2), y); c.lineTo(X(T / 2), y + h); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
+    if (np > 1 && full) { c.fillStyle = L.mut; c.textAlign = 'center'; c.font = '700 12px ' + K.FONT; c.fillText('1', X(T / 4), y + h + 11); c.fillText('2', X(T * 3 / 4), y + h + 11); }
     c.lineWidth = full ? 3 : 2.6; c.lineJoin = c.lineCap = 'round'; if (G.P.b && k.length) { c.strokeStyle = '#818CF8'; c.setLineDash([5, 5]); c.beginPath(); k.forEach(function (q) { c.lineTo(X(q[0]), Y(q[2])); }); c.stroke(); c.setLineDash([]); }
     for (i = 1; i < k.length;) { var lo = k[i][1] < NEED; c.strokeStyle = lo ? L.low : L.ok; c.beginPath(); c.moveTo(X(k[i - 1][0]), Y(k[i - 1][1])); while (i < k.length && (k[i][1] < NEED) === lo) { c.lineTo(X(k[i][0]), Y(k[i][1])); i++; } c.stroke(); }
     c.fillStyle = G.occ < NEED ? L.low : L.ok; c.beginPath(); c.arc(X(min(T, G.t)), Y(G.occ), 4, 0, TAU); c.fill();
@@ -137,11 +145,11 @@ window.PD_TRIP_BLOOD = function (K) {
     c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 14; c.fillStyle = L.hud; rr(c, x, y, w, h, 20); c.fill(); c.restore(); c.strokeStyle = z ? zc : L.hl; c.globalAlpha = z ? 0.55 + 0.4 * sin(G.t * 8) : 1; c.lineWidth = z ? 2 : 1; rr(c, x, y, w, h, 20); c.stroke(); c.globalAlpha = 1;
     c.save(); c.translate(x + w - 102, y + 8); c.scale(0.96, 0.96); K.patient(c, P, { tox: G.tox, sick: G.sick, t: G.t + (G.overT || 0) }, A.th); c.restore(); K.organ(c, P.organ, x + w - 96, y + h - 18, max(G.tox, G.sick), G.tox > G.sick ? L.high : L.low, L);
     chart(c, G, L, x + 34, y + 32, w - 34 - 118, h - 44, false);
-    c.direction = 'ltr'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = zc; c.font = '700 17px ' + K.FONT; c.fillText(v + '%', x + 12, y + 17); var vw = c.measureText(v + '%').width; c.direction = 'rtl'; c.font = '500 10.5px ' + K.FONT; c.fillStyle = L.mut; c.fillText(P.b ? 'من β1 مسكتهم' : 'مستقبلات مسكتها', x + 17 + vw, y + 18.5);
+    c.direction = 'ltr'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = zc; c.font = '700 17px ' + K.FONT; c.fillText(v + '%', x + 12, y + 17); var vw = c.measureText(v + '%').width; c.direction = 'rtl'; c.font = '500 10.5px ' + K.FONT; c.fillStyle = L.mut; c.fillText(P.b ? 'من ' + (P.lb || ['β1'])[0] + ' مسكتهم' : 'مستقبلات مسكتها', x + 17 + vw, y + 18.5);
   }
   function coach(G, tell) {
     if (!G.q) return; tell('turn', 'اسحب يمين وشمال لتلف، واترك لتنزل', 4.5); var t = target(G);
-    if (G.t > 7) tell('fit', 'لمّا الدايرة تصير خضرا اترك إصبعك', 3.2); if (G.mode === 'bound') tell('alb', 'الألبومين مسكك! لف بسرعة لتفلت', 3); if (t && t.b2 && t.y > G.top + 60) tell('b2', 'هاد β2 بالرئة، خليه يمرق', 3); if (t && t.rival && G.t > 9) tell('riv', G.P.rival + ' قاعد محلّك، اطرده', 3); if (G.stock < 3) tell('kid', 'الكلية سحبتك، استنى الجرعة', 2.4);
+    if (G.t > 7) tell('fit', 'لمّا الدايرة تصير خضرا اترك إصبعك', 3.2); if (G.mode === 'bound') tell('alb', 'الألبومين مسكك! لف بسرعة لتفلت', 3); if (t && t.b2 && t.y > G.top + 60) tell('b2', G.P.pass || 'هاد β2 بالرئة، خليه يمرق', 3); if (t && t.rival && G.t > 9) tell('riv', G.P.rival + ' قاعد محلّك، اطرده', 3); if (G.stock < 3 && G.P.ph.length > 1) tell('kid', 'الكلية سحبتك، استنى الجرعة', 2.4);
   }
   return { newGame: newGame, step: step, draw: draw, makeArt: makeArt, bot: bot, chart: chart, coach: coach, line: function (G) { return 'المستقبلات معك <b>' + G.pct + '%</b> من الوقت'; } };
 };

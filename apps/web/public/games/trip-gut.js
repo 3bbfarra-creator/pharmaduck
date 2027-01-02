@@ -2,7 +2,8 @@
    A round is two doses; the second one comes with a mistake. Each dose has two ways of playing:
      stomach = a sling: pull back anywhere and let go, and the capsule flies from one piece of food to the next up to the pylorus,
      gut     = a spray: hold, and the molecules shoot where the finger is; each villus takes only a few, so the spray has to keep moving.
-   Patients, rules and sources: PD_TRIP.gut in trip-data.js (q.coat, q.acid, q.cola, q.ca). N molecules a capsule; PASS % of them must reach the blood. */
+   Patients, rules and sources: PD_TRIP.gut in trip-data.js (q.coat, q.acid, q.cola, q.ca). N molecules a capsule; PASS % of them must reach the blood.
+   The full journey (trip-journey.js) plays it with one dose (ph), its own number of molecules (P.n) and its own space between the villi (q.vil). */
 window.PD_TRIP_GUT = function (K) {
   'use strict';
   var W = K.W, TAU = Math.PI * 2, N = 40, PASS = 50, GR = 640, R = 13;
@@ -12,14 +13,14 @@ window.PD_TRIP_GUT = function (K) {
     dusk: { a: '#4B2266', b: '#1A0D2A', wall: '#B5629F', wall2: '#64306F', acid: '#D6DC5A', acid2: '#6E6A1C', g0: '#3B1B55', g1: '#150C22', villi: '#CF7AB6', villi2: '#74397F' },
     light: { a: '#FFE9E2', b: '#F9C9C0', wall: '#F0A097', wall2: '#D2716F', acid: '#C6DE55', acid2: '#8FAE24', g0: '#FFF1EC', g1: '#FBD0C8', villi: '#F4A9A0', villi2: '#DB7D7B' }
   };
-  var COL = { ome: ['#C9A7FF', '#6D28D9'], itr: ['#8EE3FF', '#0369A1'], lev: ['#FFB4D9', '#BE185D'] }, CAPS = { ome: ['#8B5CF6', '#F5D0FE'], itr: ['#0EA5E9', '#F0F9FF'], lev: ['#EC4899', '#FDF2F8'] };
+  var COL = { theo: ['#86FBD0', '#067A55'], ome: ['#C9A7FF', '#6D28D9'], itr: ['#8EE3FF', '#0369A1'], lev: ['#FFB4D9', '#BE185D'] }, CAPS = { theo: ['#10B981', '#ECFDF5'], ome: ['#8B5CF6', '#F5D0FE'], itr: ['#0EA5E9', '#F0F9FF'], lev: ['#EC4899', '#FDF2F8'] };
 
-  function newGame(P, H) { return { P: P, H: H, top: 176, t: 0, ts: 1, ph: -1, part: 'stom', pt: 0, pill: { x: 90, y: 200, vx: 0, vy: 0, a: 0, air: 1 }, aim: null, food: [], n: N, coat: 0, diss: 1, acid: 1, cola: 0, abs: 0, res: [], curve: [[], []], cs: 0, shots: [], vil: [], ion: [], fx: [], cam: 0, vy0: 0, ev: [], tox: 0, sick: 0, shake: 0, over: null, ban: null, fade: 0, wait: 0, zone: 0, eaten: 0, mol: [], gate: 0 }; }
+  function newGame(P, H) { return { P: P, H: H, top: 176, t: 0, ts: 1, ph: -1, part: 'stom', pt: 0, pill: { x: 90, y: 200, vx: 0, vy: 0, a: 0, air: 1 }, aim: null, food: [], N: P.n || N, n: P.n || N, coat: 0, diss: 1, acid: 1, cola: 0, abs: 0, res: [], curve: P.ph.map(function () { return []; }), cs: 0, shots: [], vil: [], ion: [], fx: [], cam: 0, vy0: 0, ev: [], tox: 0, sick: 0, shake: 0, over: null, ban: null, fade: 0, wait: 0, zone: 0, eaten: 0, mol: [], gate: 0 }; }
   var say = function (G, k, a) { G.ev.push([k, a]); };
   var gy = function (G) { return G.top + (G.H - G.top) * 0.36; }, ay = function (G, x) { return G.top + (G.H - G.top) * 0.66 + 5 * sin(G.t * 1.7 + x / 38) + 3 * sin(G.t * 2.6 - x / 21); };
 
   function dose(G, i) {
-    var q = G.P.ph[i]; G.ph = i; G.q = q; G.part = 'stom'; G.pt = 0; G.n = N; G.coat = q.coat || 0; G.diss = G.P.needAcid ? 0 : 1; G.acid = q.acid === undefined ? 1 : q.acid; G.cola = 0; G.abs = 0; G.shots = []; G.ion = []; G.vil = []; G.cam = 0; G.vn = 0; G.aim = null; G.last = 0;
+    var q = G.P.ph[i]; G.ph = i; G.q = q; G.part = 'stom'; G.pt = 0; G.n = G.N; G.coat = q.coat || 0; G.diss = G.P.needAcid ? 0 : 1; G.acid = q.acid === undefined ? 1 : q.acid; G.cola = 0; G.abs = 0; G.shots = []; G.ion = []; G.vil = []; G.cam = 0; G.vn = 0; G.aim = null; G.last = 0;
     G.pill = { x: 84, y: G.top + 24, vx: 30, vy: 40, a: -0.6, air: 1 };
     G.food = [0, 1, 2, 3].map(function (k) { return { x: 84 + k * 82, k: (k + i) % 4, w: 32, hp: 1, s: 0, ph: k * 1.9 }; });
     G.ban = { t: 0, max: 3.4, p: q, i: i }; say(G, 'news', i);
@@ -41,8 +42,8 @@ window.PD_TRIP_GUT = function (K) {
     for (i = G.fx.length; i--;) { f = G.fx[i]; f.t += dt; f.x += (f.vx || 0) * dt; f.y += (f.vy || 0) * dt; if (f.t > (f.l || 0.5)) G.fx.splice(i, 1); }
     if (G.wait > 0) { G.wait -= raw; if (G.wait <= 0) next(G); return; }
     if (G.part === 'stom') stom(G, dt, inp, p); else gut(G, dt, inp, p);
-    G.sick = cl(G.sick + (G.part === 'stom' && G.n < N * 0.6 ? 0.3 : -0.3) * dt, 0, 0.8);
-    G.cs -= dt; if (G.cs <= 0 && !G.ban && !(G.wait > 0)) { G.cs = 0.2; G.curve[G.ph].push([G.part === 'stom' ? min(1, G.pt / 28) * 0.4 : 0.4 + 0.6 * min(1, G.pt / 17), G.abs / N * 100]); }
+    G.sick = cl(G.sick + (G.part === 'stom' && G.n < G.N * 0.6 ? 0.3 : -0.3) * dt, 0, 0.8);
+    G.cs -= dt; if (G.cs <= 0 && !G.ban && !(G.wait > 0)) { G.cs = 0.2; G.curve[G.ph].push([G.part === 'stom' ? min(1, G.pt / 28) * 0.4 : 0.4 + 0.6 * min(1, G.pt / 17), G.abs / G.N * 100]); }
   }
   function stom(G, dt, inp, p) {
     var i, f, P = G.P;
@@ -76,7 +77,7 @@ window.PD_TRIP_GUT = function (K) {
     var i, j, s, v, q = G.q, H = G.H;
     if (G.pt < 0.05) { G.ready = Math.round(G.n * G.diss); p.x = 200; p.y = G.top - 20; }
     G.cam += 84 * dt; p.x += (200 + 34 * sin(G.pt * 0.9) - p.x) * min(1, dt * 5); p.y += (G.top + (H - G.top) * 0.27 - p.y) * min(1, dt * 3); p.a = 0.5 * sin(G.pt * 1.4);
-    while (G.vn * 52 < G.cam + H) { var sd = G.vn % 2 ? 1 : -1; G.vil.push({ y: 260 + G.vn * 52, s: sd, l: 62 + 40 * abs(sin(G.vn * 1.7)), got: 0, g: 0 }); G.vn++; }
+    var gap = q.vil || 52; while (G.vn * gap < G.cam + H) { var sd = G.vn % 2 ? 1 : -1; G.vil.push({ y: 260 + G.vn * gap, s: sd, l: 62 + 40 * abs(sin(G.vn * 1.7)), got: 0, g: 0 }); G.vn++; }
     var Y = function (y) { return G.top + y - G.cam; };
     for (i = G.vil.length; i--;) if (Y(G.vil[i].y) < G.top - 60) G.vil.splice(i, 1); else G.vil[i].g = max(0, G.vil[i].g - dt * 1.5);
     while (G.ion.length < (q.ca ? 15 : 3)) G.ion.push({ x: 130 + rnd() * 140, y: G.cam + (G.ion.length < 3 ? 420 : 300) + rnd() * (H - 100), r: q.ca ? 11 : 17, ca: !!q.ca, w: rnd() * 6 });
@@ -93,10 +94,10 @@ window.PD_TRIP_GUT = function (K) {
     }
     if (G.pt > 20 || (G.pt > 1 && !G.ready && !G.shots.length)) finish(G);
   }
-  function finish(G) { G.res[G.ph] = Math.round(G.abs / N * 100); G.curve[G.ph].push([1, G.res[G.ph]]); G.wait = 0.9; say(G, G.res[G.ph] >= PASS ? 'open' : 'zone', -1); }
+  function finish(G) { G.res[G.ph] = Math.round(G.abs / G.N * 100); G.curve[G.ph].push([1, G.res[G.ph]]); G.wait = 0.9; say(G, G.res[G.ph] >= PASS ? 'open' : 'zone', -1); }
   function next(G) {
     if (G.res[G.ph] < PASS) return end(G, 'low');
-    if (G.ph === 0) { dose(G, 1); G.fade = 1; } else end(G, 'win');
+    if (G.ph < G.P.ph.length - 1) { dose(G, G.ph + 1); G.fade = 1; } else end(G, 'win');
   }
   function end(G, how) { G.over = how; G.overT = 0; G.pct = Math.round(G.res.reduce(function (a, b) { return a + b; }, 0) / G.res.length); G.stars = how !== 'win' ? 0 : G.pct >= 85 ? 3 : G.pct >= 70 ? 2 : 1; say(G, 'end', how); }
 
@@ -115,7 +116,8 @@ window.PD_TRIP_GUT = function (K) {
   /* ================= drawing ================= */
   function glyph(c, id) {
     var ring = function (x, y, r, n, a) { c.beginPath(); for (var i = 0; i < n; i++) c.lineTo(x + cos(a + i * TAU / n) * r, y + sin(a + i * TAU / n) * r); c.closePath(); c.stroke(); };
-    if (id === 'ome') { ring(-4.4, 1, 2.8, 6, TAU / 12); ring(-0.4, 1, 2.3, 5, 0); ring(5, -1.4, 2.8, 6, 0); }
+    if (id === 'theo') { ring(-2.3, 0, 3.5, 6, TAU / 12); ring(3.1, 0, 2.8, 5, TAU / 10); }
+    else if (id === 'ome') { ring(-4.4, 1, 2.8, 6, TAU / 12); ring(-0.4, 1, 2.3, 5, 0); ring(5, -1.4, 2.8, 6, 0); }
     else if (id === 'itr') { ring(-5.6, 2, 2.2, 5, 0); ring(-1.8, 0, 2.3, 6, 0); ring(2.2, 0, 2.3, 6, 0); ring(5.9, -2, 2.2, 5, 0); }
     else { ring(-3, 1.6, 2.9, 6, TAU / 12); ring(3.2, -1.6, 2.9, 6, TAU / 12); c.fillStyle = '#8B5CF6'; [[-6.8, 4], [-3, 6.2], [3.2, -6.2], [7, -4]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], 1.4, 0, TAU); c.fill(); }); }   // thyroxine and its four iodines
   }
@@ -187,19 +189,19 @@ window.PD_TRIP_GUT = function (K) {
   }
   // two doses side by side: how much of each reached the blood
   function chart(c, G, L, x, y, w, h, full) {
-    var Y = function (v) { return y + h - h * v / 105; }, i, hw = (w - 10) / 2;
+    var Y = function (v) { return y + h - h * v / 105; }, i, n = G.P.ph.length, hw = (w - 10 * (n - 1)) / n;
     c.fillStyle = L.band; c.fillRect(x, Y(100), w, Y(PASS) - Y(100)); c.strokeStyle = L.ok; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, Y(PASS)); c.lineTo(x + w, Y(PASS)); c.stroke(); c.setLineDash([]);
     c.font = '600 ' + (full ? 11 : 10) + 'px ' + K.FONT; c.direction = 'ltr'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = L.mut; c.fillText(PASS + '%', x - 3, Y(PASS));
     c.lineWidth = full ? 3.2 : 2.8; c.lineJoin = c.lineCap = 'round';
-    for (i = 0; i < 2; i++) { var q = G.curve[i], x0 = x + i * (hw + 10); if (i) { c.strokeStyle = L.mut; c.globalAlpha = 0.5; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 - 5, y); c.lineTo(x0 - 5, y + h); c.stroke(); c.globalAlpha = 1; c.lineWidth = full ? 3.2 : 2.8; } if (full) { c.fillStyle = L.mut; c.textAlign = 'center'; c.font = '700 12px ' + K.FONT; c.fillText(String(i + 1), x0 + hw / 2, y + h + 11); } if (!q.length) continue; var e = q[q.length - 1]; c.strokeStyle = e[1] >= PASS ? L.ok : L.low; c.beginPath(); q.forEach(function (z) { c.lineTo(x0 + hw * z[0], Y(z[1])); }); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(x0 + hw * e[0], Y(e[1]), 4, 0, TAU); c.fill(); }
+    for (i = 0; i < n; i++) { var q = G.curve[i], x0 = x + i * (hw + 10); if (i) { c.strokeStyle = L.mut; c.globalAlpha = 0.5; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 - 5, y); c.lineTo(x0 - 5, y + h); c.stroke(); c.globalAlpha = 1; c.lineWidth = full ? 3.2 : 2.8; } if (full) { c.fillStyle = L.mut; c.textAlign = 'center'; c.font = '700 12px ' + K.FONT; c.fillText(String(i + 1), x0 + hw / 2, y + h + 11); } if (!q.length) continue; var e = q[q.length - 1]; c.strokeStyle = e[1] >= PASS ? L.ok : L.low; c.beginPath(); q.forEach(function (z) { c.lineTo(x0 + hw * z[0], Y(z[1])); }); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(x0 + hw * e[0], Y(e[1]), 4, 0, TAU); c.fill(); }
   }
   function hud(c, G, A, y) {
-    var L = A.c, x = 10, w = W - 20, h = 112, v = Math.round(G.abs / N * 100), P = G.P;
+    var L = A.c, x = 10, w = W - 20, h = 112, v = Math.round(G.abs / G.N * 100), P = G.P;
     c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 14; c.fillStyle = L.hud; rr(c, x, y, w, h, 20); c.fill(); c.restore(); c.strokeStyle = L.hl; c.lineWidth = 1; rr(c, x, y, w, h, 20); c.stroke();
     c.save(); c.translate(x + w - 102, y + 8); c.scale(0.96, 0.96); K.patient(c, P, { tox: 0, sick: G.sick, t: G.t + (G.overT || 0) }, A.th); c.restore();
     chart(c, G, L, x + 34, y + 32, w - 34 - 118, h - 44, false);
     c.direction = 'ltr'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = v >= PASS ? L.ok : L.tx; c.font = '700 17px ' + K.FONT; c.fillText(v + '%', x + 12, y + 17); var vw = c.measureText(v + '%').width; c.direction = 'rtl'; c.textAlign = 'left'; c.font = '500 10.5px ' + K.FONT; c.fillStyle = L.mut; c.fillText('وصل الدم', x + 17 + vw, y + 18.5);
-    var lb = G.part === 'gut' ? ['ضايل', (G.ready || 0) / N] : P.needAcid ? ['ذاب', G.diss] : G.coat > 0 ? ['الغلاف', G.coat] : ['الدوا', G.n / N], cx = x + w - 130, cy = y + 17;
+    var lb = G.part === 'gut' ? ['ضايل', (G.ready || 0) / G.N] : P.needAcid ? ['ذاب', G.diss] : G.coat > 0 ? ['الغلاف', G.coat] : ['الدوا', G.n / G.N], cx = x + w - 130, cy = y + 17;
     c.fillStyle = L.hl; rr(c, cx - 38, cy - 6, 42, 12, 6); c.fill(); c.save(); rr(c, cx - 38, cy - 6, 42, 12, 6); c.clip(); c.fillStyle = lb[1] < 0.35 && !P.needAcid && G.part === 'stom' ? L.high : A.col; c.fillRect(cx - 38, cy - 6, 42 * lb[1], 12); c.restore(); c.strokeStyle = L.mut; c.lineWidth = 1; rr(c, cx - 38, cy - 6, 42, 12, 6); c.stroke(); c.textAlign = 'right'; c.fillStyle = L.mut; c.fillText(lb[0], cx - 44, cy + 0.5);
   }
   function coach(G, tell) {   // [once per round: key, words, seconds]

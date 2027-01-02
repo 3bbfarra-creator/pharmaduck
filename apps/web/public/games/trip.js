@@ -4,8 +4,9 @@
    Induction = new enzymes really sprout from the cells; inhibition = plugs really sit in their mouths.
    This file holds stage 3 (the liver) and the shell of all five (menu, loop, end card); the others are trip-pill, -gut, -blood and -kidney.js.
    Facts and sources: /games/trip-data.js.
+   «الرحلة الكاملة» (one patient through the five) is trip-journey.js: it starts rounds here with start(P, job).
    API: window.pdMini.trip = { open({ onClose, test }), close() }. Save: localStorage pd_trip. Works offline (sw.js).
-   Test site only: /pill-journey?p=<patient id>&bot=good|flee|feed plays by itself (bot() below). */
+   Test site only: /pill-journey?p=<patient id>&bot=good|flee|feed plays by itself (bot() below); ?p=journey is the full journey. */
 (function () {
   'use strict';
   var D = window.PD_TRIP || { list: [] }, KEY = 'pd_trip';
@@ -540,8 +541,8 @@
   }
 
   /* ================= screens ================= */
-  var save = { snd: 1, best: {}, n: 0, hd: 0 }, root = null, opts = {}, G = null, A = null, raf = 0, paused = false, inp = null, cv = null, cx2 = null, view = {}, auto = '', demo = [];
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') save = { snd: s.snd === 0 ? 0 : 1, best: s.best && typeof s.best === 'object' ? s.best : {}, n: s.n || 0, hd: s.hd ? 1 : 0 }; } catch (e) { /* first time */ } }
+  var save = { snd: 1, best: {}, n: 0, hd: 0 }, root = null, opts = {}, G = null, A = null, raf = 0, paused = false, inp = null, cv = null, cx2 = null, view = {}, auto = '', demo = [], job = null;
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') save = { snd: s.snd === 0 ? 0 : 1, best: s.best && typeof s.best === 'object' ? s.best : {}, n: s.n || 0, hd: s.hd ? 1 : 0, j: s.j && typeof s.j === 'object' ? s.j : null }; } catch (e) { /* first time */ } }
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode */ } }
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (q) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]; }); };
   var ltr = function (s) { return esc(s).replace(/[A-Za-z0-9][A-Za-z0-9 .'%\/-]*[A-Za-z0-9%]|[A-Za-z0-9]/g, '<bdi dir="ltr">$&</bdi>'); };
@@ -582,6 +583,10 @@
     + '.pdt-real{padding:11px 13px;border-radius:16px;font-size:13.5px;line-height:1.75;background:color-mix(in srgb,var(--pd-accent) 12%,transparent)}'
     + '.pdt-src{font-size:12px;color:var(--pd-muted)}.pdt-src a{color:inherit;text-decoration:underline;display:inline-block;padding:6px 4px}'
     + '.pdt-b{display:flex;gap:10px}.pdt-b button{flex:1;min-height:50px;border-radius:16px;font-weight:700;font-size:15px;border:1px solid var(--pd-line-2);background:transparent}.pdt-b button.p{border:0;background:var(--pd-cta);color:var(--pd-cta-ink)}';
+  // the full journey borrows the shell: start(P, job) plays a round of its own patient, and job.tick / job.ended take the place of the end card
+  var JN = window.PD_TRIP_JOURNEY && D.journey ? window.PD_TRIP_JOURNEY(KIT, { D: D, STG: STG, STAGES: STAGES, I: I, save: function () { return save; }, keep: keep, root: function () { return root; }, auto: function () { return auto; },
+    start: function (stage, P, j) { cur = stage; E = STG[stage].E; start(P, j); }, menu: function () { menu(); }, stop: function () { stop(); G = null; job = null; }, wire: function () { wire(); }, portraits: function (l) { portraits(l); }, theme: theme, sound: function (k, a) { sound(k, a); }, ic: ic, ltr: ltr, esc: esc, stars: function (n, s) { return stars(n, s); } }) : null;
+  css += JN ? JN.css : '';
   var stars = function (n, s) { var h = ''; for (var i = 0; i < 3; i++) h += '<span class="' + (i < n ? 'y' : '') + '">' + ic(I.star, s || 17) + '</span>'; return '<span class="pdt-ss" role="img" aria-label="' + n + ' من 3 نجوم">' + h + '</span>'; };
   var sndBtn = function () { return '<button class="pdt-ib" data-snd aria-label="الصوت">' + ic(save.snd ? I.on : I.off) + '</button>'; };
 
@@ -592,6 +597,7 @@
     root.querySelectorAll('[data-snd]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); save.snd = save.snd ? 0 : 1; keep(); b.innerHTML = ic(save.snd ? I.on : I.off); if (save.snd) sound('zone', 0); }; });
     root.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { audio(); play(b.getAttribute('data-p')); }; });
     root.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { cur = b.getAttribute('data-st'); E = STG[cur].E; menu(); }; });
+    if (JN) JN.wire();
   }
   // the portraits on the menu and the end card are alive
   function portraits(list) {
@@ -600,13 +606,13 @@
     (function go(now) { if (!demo.length || !root) return; raf = requestAnimationFrame(go); demo.forEach(function (q) { var c = q.el.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 100, 100); patient(c, q.p, { tox: q.tox || 0, sick: q.sick || 0, t: (now - t0) / 1000 + q.d }, th); }); })(t0);
   }
   function menu() {
-    stop(); G = null;
+    stop(); G = null; job = null;
     root.innerHTML = '<div class="pdt-pg"><div class="pdt-in"><div class="pdt-top"><button class="pdt-ib" data-x aria-label="رجوع">' + ic(I.x) + '</button><b>رحلة حبّة</b>' + sndBtn() + '</div>'
-      + '<p class="pdt-lead">' + STG[cur].lead + '</p>'
-      + '<div class="pdt-map">' + STAGES.map(function (s) { return STG[s[0]] ? '<button class="pdt-st' + (s[0] === cur ? ' on' : ' op') + '" data-st="' + s[0] + '"' + (s[0] === cur ? ' aria-current="true"' : '') + '><i>' + ic(I[s[0]]) + '</i>' + s[1] + '</button>' : '<div class="pdt-st"><i>' + ic(I[s[0]]) + '</i>' + s[1] + '<small>قريباً</small></div>'; }).join('') + '</div>'
+      + (JN ? JN.card() + '<p class="pdt-lead pdt-or">أو تدرّب على مرحلة لحالها:</p>' : '')
+      + '<div class="pdt-map">' + STAGES.map(function (s) { return STG[s[0]] ? '<button class="pdt-st' + (s[0] === cur ? ' on' : ' op') + '" data-st="' + s[0] + '"' + (s[0] === cur ? ' aria-current="true"' : '') + '><i>' + ic(I[s[0]]) + '</i>' + s[1] + '</button>' : '<div class="pdt-st"><i>' + ic(I[s[0]]) + '</i>' + s[1] + '<small>قريباً</small></div>'; }).join('') + '</div><p class="pdt-lead">' + STG[cur].lead + '</p>'
       + STG[cur].list.map(function (p) { var b = save.best[p.id]; return '<button class="pdt-c" data-p="' + p.id + '"><canvas data-c="' + p.id + '"></canvas><span class="t"><b>' + esc(p.who) + '، ' + p.age + '</b><span>' + ltr(p.job) + '</span><em><bdi dir="ltr">' + p.drug + '</bdi></em>' + (b ? '<span>' + stars(b.s) + ' ' + b.p + '%</span>' : '') + '</span><span class="pdt-go">' + ic(I.play) + '</span></button>'; }).join('')
       + '</div></div>';
-    wire(); portraits(STG[cur].list.map(function (p, i) { return { el: root.querySelector('[data-c="' + p.id + '"]'), p: p, d: i * 1.7 }; }));
+    wire(); portraits(STG[cur].list.map(function (p, i) { return { el: root.querySelector('[data-c="' + p.id + '"]'), p: p, d: i * 1.7 }; }).concat(JN ? JN.faces() : []));
   }
 
   function size() {
@@ -618,8 +624,12 @@
     A = E.makeArt(G.P, s * view.q, theme());
   }
   function play(id) {
-    stop(); Object.keys(STG).forEach(function (k) { if (STG[k].list.some(function (p) { return p.id === id; })) { cur = k; E = STG[k].E; } }); var P = STG[cur].list.find(function (p) { return p.id === id; }) || STG[cur].list[0];
-    root.innerHTML = '<div class="pdt-stage"><canvas aria-label="اسحب بإصبعك لتسوق الدوا"></canvas><div class="pdt-bar"><button class="pdt-ib" data-menu aria-label="رجوع">' + ic(I.x) + '</button><div><b><bdi dir="ltr">' + P.drug + '</bdi></b>' + esc(P.who) + '</div>' + sndBtn() + '<button class="pdt-ib" data-pause aria-label="وقّف">' + ic(I.pause) + '</button></div></div>';
+    Object.keys(STG).forEach(function (k) { if (STG[k].list.some(function (p) { return p.id === id; })) { cur = k; E = STG[k].E; } }); var P = STG[cur].list.find(function (p) { return p.id === id; }) || STG[cur].list[0];
+    start(P);
+  }
+  function start(P, j) {
+    stop(); job = j || null;
+    root.innerHTML = '<div class="pdt-stage"><canvas aria-label="اسحب بإصبعك لتسوق الدوا"></canvas><div class="pdt-bar"><button class="pdt-ib" data-menu aria-label="رجوع">' + ic(I.x) + '</button><div><b><bdi dir="ltr">' + P.drug + '</bdi></b>' + esc(job ? job.name : P.who) + '</div>' + sndBtn() + '<button class="pdt-ib" data-pause aria-label="وقّف">' + ic(I.pause) + '</button></div></div>';
     wire(); root.querySelector('[data-pause]').onclick = function () { pause(true); };
     cv = root.querySelector('canvas'); cx2 = cv.getContext('2d'); G = E.newGame(P, 820); inp = { dx: 0, dy: 0, kx: 0, ky: 0, down: false, tap: false }; size(); G.cy = G.H * 0.68; paused = false;
     var px = 0, py = 0, pid = null, moved = 0;
@@ -634,6 +644,7 @@
       var ms = now - last; last = now; if (paused) return;
       if (ms > 24 && ms < 200) slow++; else if (slow) slow -= 0.5; if (slow > 50 && view.q > 1) { view.q = max(1, view.q - 0.35); slow = 0; still = true; size(); }   // a slower phone gets a lighter picture
       if (A.th !== theme()) size();
+      if (job && !G.over && job.tick(G)) return;   // a question is on the screen
       var dt = min(0.05, ms / 1000); if (auto && !(f++ % 8)) E.bot(G, auto, inp);
       for (var left = dt; left > 1e-4; left -= 1 / 60) E.step(G, min(left, 1 / 60), inp);
       G.shake *= 1 - min(1, dt * 5); var dz = max(G.tox, G.sick);
@@ -642,7 +653,7 @@
       if (G.part !== hint.part) { hint.part = G.part; hint.t = 0; }   // the part before's word goes with it
       if (G.extra && !hint.n.late) { hint.t = 0; tell('late', 'رجّع المستوى للشريط', 8); }
       // the coach: a few short words, only while they are new
-      if (!G.ban && !G.over && E.coach) { if (!save.best[P.id]) E.coach(G, tell); }
+      if (!G.ban && !G.over && E.coach) { if (job ? !(save.j && save.j.best) : !save.best[P.id]) E.coach(G, tell); }
       else if (!G.ban && !G.over) {
         if (first && G.t > 0.2 && moved < 50 && !auto) tell('drag', 'اسحب بإصبعك وين ما كان، والجزيئات بتلحقك', 4);
         if (!save.hd && G.up) { if (!hint.n.dose) { hint.t = 0; tell('dose', 'المريض بياخد حبة كل 9 ثواني، فالمستوى بيطلع', 4.5); save.hd = 1; keep(); } }
@@ -656,10 +667,11 @@
     })(last);
   }
   function pause(v) {
-    if (!G || G.over || v === paused) return; paused = v; var o = root.querySelector('.pdt-ov'); if (o) o.remove();
-    if (v) { o = document.createElement('div'); o.className = 'pdt-ov'; o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><div><h3>وقفة قصيرة</h3><p>' + STG[cur].tip + '</p></div></div><div class="pdt-b"><button class="p" data-r>كمّل</button><button data-menu>المرضى</button></div></div>'; root.firstChild.appendChild(o); wire(); o.querySelector('[data-r]').onclick = function () { pause(false); }; }
+    if (!G || G.over || v === paused) return; paused = v; var o = root.querySelector('.pdt-ov:not(.pdt-q)'); if (o) o.remove();
+    if (v) { o = document.createElement('div'); o.className = 'pdt-ov'; o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><div><h3>وقفة قصيرة</h3><p>' + STG[cur].tip + '</p></div></div><div class="pdt-b"><button class="p" data-r>كمّل</button><button data-menu>' + (job ? 'القائمة' : 'المرضى') + '</button></div></div>'; root.firstChild.appendChild(o); wire(); o.querySelector('[data-r]').onclick = function () { pause(false); }; }
   }
   function ended() {
+    if (job) return job.ended(G);
     var P = G.P, how = G.over, r = how === 'late' ? { t: 'خلصت الجولة والمستوى لسا ' + (G.late > 0 ? 'عالي' : 'قليل'), s: 'ضل ' + (G.late > 0 ? 'فوق' : 'تحت') + ' الشريط حتى بعد الوقت الإضافي.' } : P[how], old = save.best[P.id], li = STG[cur].list, nx = li[li.indexOf(P) + 1], st = STAGES[STAGES.findIndex(function (s) { return s[0] === cur; }) + 1];
     if (!auto) { save.n++; if (G.stars && (!old || G.stars > old.s || (G.stars === old.s && G.pct > old.p))) save.best[P.id] = { s: G.stars, p: G.pct }; keep(); }
     var o = document.createElement('div'); o.className = 'pdt-ov';
@@ -684,6 +696,7 @@
     root = document.createElement('div'); root.className = 'pdt'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'رحلة حبّة'); document.body.appendChild(root); document.body.style.overflow = 'hidden'; document.body.classList.add('pdt-on');
     window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey); window.addEventListener('resize', size); document.addEventListener('visibilitychange', onHide);
     var q = new URLSearchParams(location.search), p = q.get('p'); auto = opts.test && /^(good|flee|feed)$/.test(q.get('bot') || '') ? q.get('bot') : '';
+    if (p === 'journey' && JN) return JN.play();
     if (p && Object.keys(STG).some(function (k) { return STG[k].list.some(function (z) { return z.id === p; }); })) play(p); else menu();
   }
   function close() {

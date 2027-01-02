@@ -5,7 +5,7 @@ window.PD_TRIP_PILL = function (K) {
   'use strict';
   var W = K.W, TAU = Math.PI * 2, TT = 11, DW = 104, DH = 168;
   var cl = K.cl, mix = K.mix, back = K.back, rr = K.rr, shade = K.shade, rnd = Math.random, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, hyp = Math.hypot;
-  var COL = { ond: '#F59E0B', met: '#3B82F6', pan: '#EC4899' }, GEL = '#2DD4BF', DIS = '#F8FAFC', COAT = '#D9A441';
+  var COL = { theo: '#10B981', ond: '#F59E0B', met: '#3B82F6', pan: '#EC4899' }, GEL = '#2DD4BF', DIS = '#F8FAFC', COAT = '#D9A441';
   var STEP = { fill: 'الخلطة', press: 'الكبس', coat: 'الغلاف', test: 'التجربة' }, ORD = ['fill', 'press', 'coat', 'test'];
   var say = function (G, k, a) { G.ev.push([k, a]); };
   var dieY = function (G) { return G.top + (G.H - G.top) * 0.42; }, jars = function (G) { var y = G.H - 118; return [{ k: 'g', x: 96, y: y }, { k: 'd', x: W - 96, y: y }]; };
