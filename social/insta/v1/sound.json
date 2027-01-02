@@ -16,7 +16,7 @@
   "layers": [{"id": 540142, "slice": [0.1, 0.35], "role": "whoosh", "gain_db": -3, "fade_in": 0.05, "fade_out": 0.12}]},
  "card 1 turns": {"id": 397548, "slice": [0.195, 0.28], "role": "paper", "gain_db": 1, "pan": 0.1},
  "card 2 turns": {"id": 119127, "slice": [0.565, 0.35], "role": "paper", "gain_db": 1},
- "card 3 turns": {"id": 397551, "slice": [0.655, 0.19], "role": "paper", "gain_db": 4, "pan": -0.1},
+ "card 3 turns": {"id": 397551, "slice": [0.655, 0.19], "role": "paper", "gain_db": 10, "pan": -0.1},
  "cards slam into the wordmark": "signature",
  "light crosses the wordmark": "shine",
  "music": {"id": 650939, "why": "1.6% faster, so a beat is on the stomp (6.3) and its lift to C is on the wordmark (12.6); silent just before it",
