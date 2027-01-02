@@ -18,5 +18,7 @@
  "card 2 turns": {"id": 119127, "slice": [0.565, 0.35], "role": "paper", "gain_db": 1},
  "card 3 turns": {"id": 397551, "slice": [0.655, 0.19], "role": "paper", "gain_db": 4, "pan": -0.1},
  "cards slam into the wordmark": "signature",
- "light crosses the wordmark": "shine"
+ "light crosses the wordmark": "shine",
+ "music": {"id": 650939, "why": "1.6% faster, so a beat is on the stomp (6.3) and its lift to C is on the wordmark (12.6); silent just before it",
+  "af": "atempo=1.01635,atrim=start=0.014,asetpts=PTS-STARTPTS,asetnsamples=64,volume='if(lt(t,11.7),1,if(lt(t,11.79),(11.79-t)/0.09,if(lt(t,12.595),0,1)))':eval=frame,afade=t=out:st=14.9:d=1.5,volume=1dB"}
 }
