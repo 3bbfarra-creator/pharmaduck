@@ -75,9 +75,8 @@ const turns = (m) => {
 const FOLD = 5;
 const recent = (out) => out.slice(-Math.min(4, Math.max(2, out.filter((x) => !x.mm).length)));
 // the patient's card as the last message left it: null, the chat never had one; 0, emptied by hand (components/DuckPatient.jsx)
-// CARD: on the test site until it is done (owner, 2027-01-01: «خليها مش منشورة»). Without it the server reads the student's own messages (qs), nothing is
-// shown, and a line over the box asks for a chat for each patient. To publish the card: CARD = true, and the line (pd-dkc-note) goes
-const CARD = !!import.meta.env.VITE_TEST_SITE && !/[?&]nocard/.test(window.location.search);   // test.pharmaduck.com/ask-duck?nocard shows the page as pharmaduck.com has it
+// CARD: the patient's card over the box (on both sites since 2027-01-02). Without it the server reads the student's own messages (qs) and nothing is shown
+const CARD = !/[?&]nocard/.test(window.location.search);   // ?nocard: the page with no card, for the exams
 const saidOf = (m) => (CARD ? undefined : m.filter((x) => x.me && (x.of || x.t)).slice(-24).map((x) => String(x.of || x.t).slice(0, 700)));
 const himOf = (m) => { if (!CARD) return { card: undefined, facts: [] }; const x = m.filter((y) => y.card !== undefined).pop(); return x ? { card: x.card, facts: x.facts || [] } : { card: null, facts: [] }; };
 const withCard = (r) => (r && r.card !== undefined ? { card: r.card || 0, facts: r.facts || [] } : {});
