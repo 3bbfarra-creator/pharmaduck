@@ -262,8 +262,23 @@
     else if (id === 'tac') { c.beginPath(); for (var i = 0; i < 12; i++) { var a = i / 12 * TAU, r = i % 2 ? 6.2 : 4.9; c.lineTo(cos(a) * r, sin(a) * r * 0.86); } c.closePath(); c.stroke(); poly(-4.2, -4.4, 1.9, 6, 0); }   // one big ring
     else { poly(0, 2.4, 2.9, 5, TAU / 4); poly(-4, -3, 2.9, 6, 0); poly(4, -3, 2.9, 6, 0); }                                // two phenyls on a hydantoin
   }
-  // the liver's drawn cells and red cells (owner's picture, 2027-01-02), 3 x 2 squares of 256; until it loads the code's own drawing stands
-  var SHEET = new Image(); SHEET.onload = function () { if (cv && G && E === STG.liver.E) size(); }; SHEET.src = '/games/trip-liver.webp';
+  // the owner's pictures (2027-01-02); until one loads the code's own drawing stands. liver, enz, sami: 3 x 2 squares; organs: cut by ORG
+  var PIC = {}; ['liver', 'enz', 'sami', 'organs', 'body'].forEach(function (n) { var i = PIC[n] = new Image(); i.onload = function () { if (cv && G) size(); }; i.src = '/games/trip-' + n + '.webp'; });
+  var SHEET = PIC.liver, ORG = { wall: [0, 0, 254, 537], vil0: [258, 0, 245, 310], vil1: [507, 0, 248, 288], glo: [0, 541, 333, 254], air0: [337, 541, 223, 223], air1: [564, 541, 223, 223], air2: [0, 799, 223, 223], kid: [227, 799, 162, 209], cel: [393, 799, 144, 197] };
+  // one organ at w x h, turned by a and tinted for the theme; null = not loaded
+  function cutOrg(S, n, w, h, a, tint) {
+    var im = PIC.organs, r = ORG[n], d = Math.abs(sin(a || 0)) > 0.5; if (!im.naturalWidth) return null;
+    var c = newCanvas((d ? h : w) * S, (d ? w : h) * S), x = c.getContext('2d'), put1 = function () { x.save(); x.translate(c.width / 2, c.height / 2); x.rotate(a || 0); x.scale(S, S); x.drawImage(im, r[0], r[1], r[2], r[3], -w / 2, -h / 2, w, h); x.restore(); };
+    x.imageSmoothingQuality = 'high'; put1(); if (tint) { x.globalCompositeOperation = 'multiply'; x.fillStyle = tint; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; put1(); } return c;
+  }
+  // the enzyme in six states (open, half, chewing, asleep, blocked, just made), its orange turned into the colour of its CYP
+  var ENZ = {};
+  function enzSheet(iso) {
+    if (ENZ[iso] || iso === '1A2') return ENZ[iso] || PIC.enz;
+    var im = PIC.enz, c = newCanvas(im.naturalWidth, im.naturalHeight), x = c.getContext('2d'), v = parseInt(ISO[iso].slice(1), 16), t = [v >> 16 & 255, v >> 8 & 255, v & 255], m = max(t[0], t[1], t[2]); x.drawImage(im, 0, 0);
+    var D = x.getImageData(0, 0, c.width, c.height), p = D.data; for (var i = 0; i < p.length; i += 4) { var r = p[i], g = p[i + 1], b = p[i + 2]; if (!p[i + 3] || r < g || g <= b) continue; var k = cl(((g - b) / (r - b) - 0.17) * 7, 0, 1), w = cl((b / r - 0.2) / 0.8, 0, 1); for (var j = 0; j < 3; j++) p[i + j] = mix(p[i + j], r * mix(t[j] / m, 1, w), k); }
+    x.putImageData(D, 0, 0); return (ENZ[iso] = c);
+  }
   function cutArt(A, S, lt) {
     var TINT = A.th === 'dark' ? '#E8A6AA' : A.th === 'dusk' ? '#E8A6BC' : 0;   // the cells are pale: darker where the blood is dark
     var tile = function (c, i, x, y, w) { c.drawImage(SHEET, (i % 3) * 256, Math.floor(i / 3) * 256, 256, 256, x, y, w, w); };
@@ -308,6 +323,7 @@
     A.plug = sprite(S, 26, function (c) { c.rotate(0.4); c.fillStyle = '#E11D74'; c.strokeStyle = '#FFD3E6'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-7, -4.5); c.lineTo(4, -6.5); c.lineTo(8, 0); c.lineTo(4, 6.5); c.lineTo(-7, 4.5); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#FFD3E6'; c.beginPath(); c.arc(0, 0, 1.9, 0, TAU); c.fill(); });
     A.ind = sprite(S, 24, function (c) { c.fillStyle = '#FACC15'; c.strokeStyle = lt ? '#854D0E' : '#FFF7CC'; c.lineWidth = 1.3; c.beginPath(); for (var k = 0; k < 10; k++) { var a = k / 10 * TAU, r = k % 2 ? 3.2 : 7; c.lineTo(cos(a) * r, sin(a) * r); } c.closePath(); c.fill(); c.stroke(); });
     A.lobe = {}; Object.keys(ISO).forEach(function (k) { A.lobe[k] = sprite(S, 62, function (c) { lobe(c, ISO[k], lt); }); });
+    if (PIC.enz.naturalWidth) { A.face = {}; Object.keys(ISO).forEach(function (k) { var im = enzSheet(k); A.face[k] = [0, 1, 2, 3, 4, 5].map(function (i) { return sprite(S, 70, function (c) { c.imageSmoothingQuality = 'high'; c.drawImage(im, (i % 3) * 208, Math.floor(i / 3) * 208, 208, 208, -35, -35, 70, 70); }); }); }); }
     return A;
   }
   // half of an enzyme: a shell hinged at (0,0), opening along +x; the other half is its mirror
@@ -329,6 +345,8 @@
     c.strokeStyle = shade(ISO[e.iso], 0.15); c.lineWidth = 2 * k; c.stroke();
     var a = Math.atan2(e.hy + e.dy * 30, e.hx + e.dx * 30), flip = cos(a) < -0.01 ? -1 : 1, open = e.open, squash = e.st === 'chew' ? 1 + 0.07 * sin(e.t * 26) : 1;
     c.save(); c.translate(px, py); c.rotate(a); c.scale(k * squash, k * flip / squash); if (!e.mine) c.globalAlpha = 0.62;
+    if (A.face) { put(c, A.face[e.iso][!e.mine ? 3 : e.plug > 0.5 ? 4 : e.st === 'chew' ? 2 : e.g < 1 || G.rise > 0.5 ? 5 : open > 0.4 ? 0 : 1], 6, 0); if (e.plug > 0 && e.plug <= 0.5) put(c, A.plug, mix(70, 24, ease(e.plug)), mix(-30, 0, ease(e.plug)), 1); }
+    else {
     // the pocket, with the heme at its back
     c.fillStyle = 'rgba(20,4,10,.82)'; c.beginPath(); c.moveTo(-5, 0); c.lineTo(cos(open) * 23, -sin(open) * 23); c.quadraticCurveTo(15, 0, cos(open) * 23, sin(open) * 23); c.closePath(); c.fill();
     c.fillStyle = '#F97316'; c.beginPath(); c.ellipse(2.5, 0, 2.6, 2 + 7 * open, 0, 0, TAU); c.fill(); c.fillStyle = '#FFF1C2'; c.beginPath(); c.arc(2.7, 0, 1.3, 0, TAU); c.fill();
@@ -342,7 +360,8 @@
       if (shut) { c.strokeStyle = '#1c0a10'; c.lineWidth = 1.7; c.beginPath(); c.arc(q[0], q[1] - 0.5, q[2] * 0.75, 0.25, 2.9); c.stroke(); return; }
       c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0], q[1], q[2], 0, TAU); c.fill(); c.fillStyle = '#1c0a10'; c.beginPath(); c.arc(q[0] + lk, q[1] + 0.8, q[2] * 0.52, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(q[0] + lk - 0.8, q[1] - 0.3, 0.8, 0, TAU); c.fill();
     });
-    c.restore(); c.restore();
+    c.restore(); }
+    c.restore();
     // its name, always upright
     c.globalAlpha = (e.mine ? 1 : 0.6) * e.g; c.font = '700 9.5px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
     var ny = py + (e.dy > 0.5 ? 27 : e.dy < -0.5 ? -31 : 24); c.lineWidth = 3; c.strokeStyle = L.lab; if (A.th === 'light') { c.strokeStyle = '#ffffffdd'; } c.strokeText(e.iso, px, ny); c.fillStyle = A.th === 'light' ? shade(ISO[e.iso], -0.5) : shade(ISO[e.iso], 0.35); c.fillText(e.iso, px, ny); c.globalAlpha = 1;
@@ -351,6 +370,13 @@
   /* ---------- the patient ---------- */
   var SKIN = { sami: '#D9A07A', salma: '#EDBE9C', khaled: '#D8AE74' };
   function mixc(a, b, t) { var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), f = function (s) { return Math.round(mix(x >> s & 255, y >> s & 255, t)); }; return '#' + ((1 << 24) + (f(16) << 16) + (f(8) << 8) + f(0)).toString(16).slice(1); }
+  // أبو سامي from the owner's picture: calm, glad, short of breath, blue lips, sick to his stomach, racing heart
+  function face(c, tox, sick, t) {
+    var i = sick > tox ? (sick > 0.62 ? 3 : sick > 0.25 ? 2 : 0) : tox > 0.62 ? 5 : tox > 0.25 ? 4 : t % 7 > 5 ? 1 : 0, br = sin(t * (2 + sick * 5)) * (0.5 + sick * 1.3), hb = max(0, sin(t * (tox > 0.25 ? 9 + 6 * tox : 6)));
+    c.imageSmoothingQuality = 'high'; c.drawImage(PIC.sami, (i % 3) * 256, Math.floor(i / 3) * 256, 256, 256, -2, -3 - br, 104, 104 + br);
+    if (i !== 1 && i !== 5 && t % 3.4 < 0.13) { c.fillStyle = ['#D9A683', 0, '#CFA080', '#B9A3A4', '#B4B48D'][i]; [42.1, 58.9].forEach(function (x) { c.beginPath(); c.ellipse(x, 41.3 - br * 0.7, 4.6, 3, 0, 0, TAU); c.fill(); c.strokeStyle = '#5A3A2C'; c.lineWidth = 1.1; c.beginPath(); c.arc(x, 39.8 - br * 0.7, 4, 0.5, 2.64); c.stroke(); }); }
+    c.translate(68, 89 - br); c.scale(1 + hb * 0.35, 1 + hb * 0.35); c.fillStyle = '#FF5A6E'; c.globalAlpha = 0.35 + 0.65 * cl(tox * 1.6, 0, 1); c.beginPath(); c.moveTo(0, 5); c.bezierCurveTo(-9, -2, -5, -8, 0, -3.5); c.bezierCurveTo(5, -8, 9, -2, 0, 5); c.fill();
+  }
   // a 100×100 portrait; s: { tox, sick, t, over }
   function patient(c, P, s, th) {
     var tox = s.tox, sick = s.sick, t = s.t, L = P.look, m = max(tox, sick), lt = th === 'light';
@@ -360,6 +386,7 @@
     if (m > 0.25) { c.globalAlpha = (m - 0.25) * (0.45 + 0.25 * sin(t * (5 + 6 * m))); c.fillStyle = tox > sick ? '#E11D48' : '#2563EB'; c.fillRect(0, 0, 100, 100); c.globalAlpha = 1; }
     c.fillStyle = lt ? '#fff' : '#DDE9E4'; rr(c, 9, 20, 82, 74, 20); c.fill(); c.fillStyle = 'rgba(20,60,60,.10)'; rr(c, 15, 27, 70, 60, 16); c.fill();   // pillow
     c.translate(shk * sin(t * 47), shk * 0.6 * cos(t * 53));
+    if (P.who === 'أبو سامي' && PIC.sami.naturalWidth) { face(c, tox, sick, t); c.restore(); return; }
     var heave = P.id === 'theo' ? 1.6 + sick * 3.6 : 1.3, br = sin(t * (2 + (P.id === 'theo' ? sick * 5 : m * 1.5))) * heave, sway = P.id === 'phe' ? tox * 5 * sin(t * 1.9) : 0;
     var skin = mixc(mixc(SKIN[L], '#9DB4CF', cl(sick * 0.5, 0, 0.45)), P.id === 'theo' ? '#B9C47A' : '#EE8F7C', cl(tox * 0.6, 0, 0.55)), dk = shade(skin, -0.22);
     // gown
@@ -567,7 +594,7 @@
   var I = { x: '<path d="M18 6 6 18M6 6l12 12"/>', pause: '<path d="M9 5v14M15 5v14"/>', on: '<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', off: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>', play: '<path d="m7 4 13 8-13 8z" fill="currentColor"/>',
     star: '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/>', pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/>', gut: '<path d="M10 3v5a5 5 0 0 1-4 5 4 4 0 0 0 1 8h4a8 8 0 0 0 8-8V9a4 4 0 0 0-6-3.5"/>', liver: '<path d="M3 9c0-3 3-5 8-5h7c3 0 4 2 3 5-1 4-5 5-8 6-3 1-4 5-7 5-2 0-3-5-3-11ZM13 4v6"/>', blood: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3Z"/>', kidney: '<path d="M14 3C5 2 5 22 14 21c5-1 4-6 1-9 3-3 4-8-1-9Z"/>' };
   // the whole trip. A stage is open when it has an engine in STG: { newGame, step, draw, makeArt, bot, chart, line, coach }
-  var KIT = { W: W, last: last, cl: cl, mix: mix, ease: ease, back: back, rr: rr, shade: shade, mixc: mixc, sprite: sprite, put: put, capsule: capsule, patient: patient, news: news, bubble: bubble, organ: organ, blob: blob, newCanvas: function (w, h) { return newCanvas(w, h); }, PAL: PAL, FONT: FONT };
+  var KIT = { cutOrg: cutOrg, W: W, last: last, cl: cl, mix: mix, ease: ease, back: back, rr: rr, shade: shade, mixc: mixc, sprite: sprite, put: put, capsule: capsule, patient: patient, news: news, bubble: bubble, organ: organ, blob: blob, newCanvas: function (w, h) { return newCanvas(w, h); }, PAL: PAL, FONT: FONT };
   var STG = { liver: { list: D.list, lead: 'إنت الدوا. سوق جزيئاتك بالكبد، وخلّي مستواك بدم المريض جوّا الشريط الآمن.', tip: 'فوق الشريط: قرّب من الإنزيمات عشان تاكل منك. تحته: اهرب منها. كريات الدم الحمرا بتخبّيك، وإذا رفعت إصبعك بتتفرّق الجزيئات وبتصير أسهل للأكل.',
     E: { newGame: newGame, step: step, draw: draw, makeArt: makeArt, bot: bot, chart: chart, line: function (G) { return 'جوّا النافذة <b>' + G.pct + '%</b> من الوقت'; } } } };
   if (window.PD_TRIP_GUT && D.gut) STG.gut = { list: D.gut, lead: 'إنت الكبسولة. طير من فوق الحمض لبوابة المعدة، وبعدها رش جزيئاتك عالزغابات لتوصل الدم.', tip: 'بالمعدة اسحب لورا واترك لتطير. الأكل بيغرق إذا طوّلت عليه. بالأمعاء اضغط وحرّك إصبعك عالزغابات: كل وحدة بتاخد 4 جزيئات بس.', E: window.PD_TRIP_GUT(KIT) };
