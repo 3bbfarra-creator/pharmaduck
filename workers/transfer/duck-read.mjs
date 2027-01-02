@@ -23,7 +23,7 @@ import { promisify } from 'node:util';
 import { bridge, copies, pieceOf, q } from './duckRows.mjs';
 import { kindsOf } from './duckKind.mjs';
 import { buildIndex, PER_FILE } from './src/duckLib.js';
-import { badArabic, betterArabic, noMarks, notEnglish, oneHeader } from './duckArabic.mjs';
+import { arabicLines, badArabic, betterArabic, garbled, noMarks, notEnglish, oneHeader, opensChapter } from './duckArabic.mjs';
 
 const run = promisify(execFile);
 const ROOT = process.env.DUCK_ROOT || '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // the library folder (same as DuckText.gs)
@@ -188,7 +188,7 @@ async function pdfPages(file, dir) {
         // the English reader first on a scan: with Arabic beside it, it turns short English words into Arabic letters
         const t = bad ? '' : await see(OCR_LANG);
         if (t.replace(/\s/g, '').length > text.replace(/\s/g, '').length) { text = t; ocr++; }
-        if (bad || notEnglish(t)) { await draw(300); const x = await see(bad && !/[A-Za-z]{3}/.test(text) ? 'ara' : 'ara+eng'); if (betterArabic(x, bad ? text : '')) { text = x; ocr++; } }
+        if (bad || notEnglish(t)) { await draw(300); const x = await see(bad && !/[A-Za-z]{3}/.test(text) ? 'ara' : 'ara+eng'); if (betterArabic(x, bad ? text : '')) { text = x; ocr++; } else if (bad && garbled(text + ' ' + text)) { text = arabicLines(x); ocr++; } }
       } catch { /* a page that can't be drawn or read stays as it was */ }
     }
     total += text.length;
@@ -208,6 +208,7 @@ function byUnit(units, mark) {
     if (total >= MAX_FILE_CHARS) break;
     const s = String(u.text || '').replace(/\n{2,}/g, '\n').trim();
     if (!s) continue;
+    if (buf && opensChapter(s)) flush();
     total += s.length;
     if (s.length > CHUNK * 1.5) {
       flush();
@@ -274,9 +275,9 @@ async function partsOf(f) {
 // ── commands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // stopped at the old limit: read again, whole
 const cutShort = (c) => !c.max && (c.parts || []).reduce((n, p) => n + String(p.text || '').length, 0) > WAS_MAX * 0.93;
-// Arabic read before the Arabic reader was here: a PDF with a broken piece is read again, once (ar)
-const AR = 1;
-const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => badArabic(p.text) || notEnglish(p.text));
+// Arabic read before the Arabic reader was here: a PDF with a broken piece is read again, once (ar). 2: what was still broken after the first time
+const AR = 2;
+const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => badArabic(p.text) || (!c.ar && notEnglish(p.text)));
 async function read() {
   if (!process.env.DUCK_SA_KEY) { console.error('duck-read: no DUCK_SA_KEY'); summary('Quack library: no `DUCK_SA_KEY` secret yet, nothing read.'); return; }
   const list = await walk();

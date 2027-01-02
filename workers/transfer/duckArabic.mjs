@@ -17,6 +17,10 @@ export const notEnglish = (t) => { const ws = (String(t).match(/[A-Za-z]{2,}/g) 
 // the picture's reading is taken when it is Arabic that reads well. was: a page whose own text is known to be broken, so a short one or a
 // list of names (few common words) is taken too, as long as not much is lost
 export const betterArabic = (ocr, was) => { const ws = wordsOf(ocr); return isArabic(ocr) && (was ? ws.length >= 3 && ws.length >= wordsOf(was).length * 0.4 && (garbled(was) || ws.length < 15 || common(ws) >= 0.05) : ws.length >= 8 && common(ws) >= 0.05); };
+// a page with a map or a picture: its reading is half junk, so only the Arabic lines of it are kept, in the place of letters known to be wrong
+export const arabicLines = (t) => String(t).split('\n').filter((l) => isArabic(l) && wordsOf(l).length > 1).join('\n');
+// a page that opens a chapter: «الفصل الثاني» on a line of its own, or nearly
+export const opensChapter = (t) => /^(?:الفصل|الباب|الوحدة)\s+(?:ال[أا]ول[ىي]?|الثاني[ةه]?|الثالث[ةه]?|الرابع[ةه]?|الخامس[ةه]?|السادس[ةه]?|السابع[ةه]?|الثامن[ةه]?|التاسع[ةه]?|العاشر[ةه]?)(?![\u0621-\u064A])/.test(String(t).trim()) && String(t).trim().split('\n')[0].length < 60;
 export const noMarks = (t) => String(t).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '');
 // a book's running title, on top of every page: kept on the first page that has it, or every part of the book is called by it
 // (the picture's reading of it differs a little from page to page, so a line is the same when most of its pairs of letters are)

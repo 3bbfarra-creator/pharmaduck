@@ -42,7 +42,7 @@ export function titleOf(t) {
 }
 function lineOf(t) {
   for (const l of String(t || '').split('\n').slice(0, 6)) {
-    const x = l.replace(/^[\s•▪◦●\-–*.\d)(]+/, '').replace(/\s+/g, ' ').trim();
+    const x = l.replace(/^[\s•▪◦●\-–*.\d)("”؟،»]+/, '').replace(/\s+/g, ' ').trim();
     if (/^[^a-z\u0600-\u06FF]+$/.test(x)) { const w = x.split(' '); if (w.length > 1 && w.filter((y) => y.length <= 3).length / w.length >= 0.3) continue; }   // what OCR made of a logo: «PILAIR MLA CIE OTIC AIL»
     // «EEE)», «Oxidation:»: a bracket with no partner is a line cut off, and the title ends before its colon
     if (/^([A-Za-z])\1+\W*$/.test(x) || (x.includes(')') && !x.includes('('))) continue;
@@ -52,6 +52,8 @@ function lineOf(t) {
   }
   return '';
 }
+// a whole heading before a sentence of an Arabic page cut short
+const nameOf = (ts) => ts.find((x) => x && !/[\u0600-\u06FF].*…$/.test(x)) || ts.find(Boolean);
 const spanOf = (hs) => { const m = hs.map((h) => String(h).match(/^(\S+)\s+(\d+)(?:–(\d+))?$/)).filter(Boolean); if (!m.length) return ''; const a = Math.min(...m.map((x) => +x[2])), z = Math.max(...m.map((x) => +(x[3] || x[2]))); return a === z ? `${m[0][1]} ${a}` : `${m[0][1]} ${a}–${z}`; };
 
 const JUNK = /assignment|\breports?\b|homework|تقرير|واجب|بحث|作业|project|بروبوزال|proposal/i, SUM = /elaine|𝓔𝓵|تلخيص|ملخص|summary|انترو/i;
@@ -86,7 +88,7 @@ export function splitCourse(f, rows) {
   const starts = cut || Array.from({ length: n }, (_, k) => { const i = Math.round(k * size); return { i, c: '', nums: [] }; });
   return starts.map((x, k) => {
     const l = rows.slice(x.i, k + 1 < starts.length ? starts[k + 1].i : rows.length), sp = spanOf(l.map((p) => p.h));
-    const name = x.c || l.slice(0, 4).map((p) => titleOf(p.t)).find(Boolean) || `${f.c} ${k + 1}`;
+    const name = x.c || nameOf(l.slice(0, 4).map((p) => titleOf(p.t))) || `${f.c} ${k + 1}`;
     return l.length ? { s: f.s, r: f.r, c: name + (sp ? ` (${sp})` : ''), at: [[l[0].id, l.at(-1).id]], n: l.length, nums: x.nums, last: f.last || 0, of: f.c } : null;
   }).filter(Boolean);
 }
