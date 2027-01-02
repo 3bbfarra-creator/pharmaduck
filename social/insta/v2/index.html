@@ -1,0 +1,11 @@
+<!doctype html><html lang="ar"><meta charset="utf-8"><link rel="stylesheet" href="../lib/style.css">
+<style>
+#phone { position: absolute; left: 76px; top: 520px; width: 928px; height: 1372px; border-radius: 84px; background: #07120D; padding: 20px; box-shadow: 0 0 0 5px #D1FAE5, 0 40px 90px rgba(3,14,9,.6); transform-origin: 50% 100%; }
+#phone canvas { display: block; border-radius: 64px; }
+#tap { position: absolute; width: 130px; height: 130px; margin: -65px; border-radius: 50%; background: rgba(7,18,13,.28); border: 6px solid #fff; box-shadow: 0 0 0 4px rgba(7,18,13,.55); }
+.line { white-space: nowrap; }
+#url span { direction: rtl; }
+</style>
+<script type="importmap">{"imports":{"three":"/social/insta/node_modules/three/build/three.module.min.js"}}</script>
+<body><div id="bg"></div><div id="under"><div id="phone"><canvas id="screen" width="888" height="1332"></canvas><div id="tap"></div></div></div><canvas id="gl" width="1080" height="1920"></canvas><div id="over"></div><div id="safe"></div>
+<script type="module" src="scene.js"></script></body></html>

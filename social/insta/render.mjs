@@ -14,7 +14,7 @@ fs.writeFileSync(path.join(here, v, 'cues.json'), JSON.stringify((await first[1]
 const arg = (f, d) => (has(f) ? +process.argv[process.argv.indexOf(f) + 1] : d);
 const pages = [first, ...await Promise.all(Array.from({ length: W - 1 }, open))];
 if (has('--cover')) {                                     // the cover: the hook's own frame, its title inside the centre square Instagram crops
-  const p = first[1]; await p.addStyleTag({ content: '.line{top:455px!important;}' }); await shot(p, 1.8); await p.screenshot({ path: path.join(out, 'cover.png') });
+  const p = first[1]; await p.addStyleTag({ content: '.line{top:455px!important;}' }); await shot(p, await p.evaluate(() => window.COVER ?? 1.8)); await p.screenshot({ path: path.join(out, 'cover.png') });
 } else if (has('--still')) {                                     // one picture every half second (or --step)
   const dir = path.join(out, 'still'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); const ts = []; for (let t = arg('--from', 0); t < arg('--to', dur); t += arg('--step', 0.5)) ts.push(+t.toFixed(3));
   let i = 0; await Promise.all(pages.map(async ([, p]) => { while (i < ts.length) { const n = i++; fs.writeFileSync(path.join(dir, String(n).padStart(3, '0') + `_${ts[n].toFixed(2)}.jpg`), await shot(p, ts[n])); } }));
