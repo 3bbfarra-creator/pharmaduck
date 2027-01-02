@@ -1,0 +1,22 @@
+@font-face { font-family: 'Readex Pro'; src: url('/apps/web/public/fonts/ReadexPro.ttf'); font-weight: 160 700; }
+:root { --pd-shine: linear-gradient(115deg, #0E8F66 0%, #34D399 28%, #D1FAE5 50%, #34D399 72%, #0E8F66 100%); --ink: #07120D; }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1080px; height: 1920px; overflow: hidden; background: #07120D; font-family: 'Readex Pro'; direction: rtl; }
+#bg { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 62% at 50% 52%, #1B7A55 0%, #125A3E 38%, #0A2C1F 72%, #07120D 100%); }
+canvas#gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+/* headline: one line at a time, each word pops by itself */
+.line { position: absolute; left: 60px; right: 60px; top: 330px; text-align: center; font-weight: 700; font-size: 132px; line-height: 1.25; }
+.line span { display: inline-block; margin: 0 .12em; will-change: transform; }
+.st { position: relative; display: inline-block; white-space: nowrap; }
+.st i { position: relative; font-style: normal; color: #fff; }
+.st.hi i { color: #6EE7B7; }
+/* the closing lockup */
+#logo { position: absolute; left: 0; right: 0; top: 925px; text-align: center; transform-origin: 50% 40%; }
+#logo .row { position: relative; display: block; height: 196px; font-weight: 700; font-size: 196px; line-height: 196px; white-space: nowrap; }
+#logo .row > * { position: absolute; left: 0; right: 0; top: 0; line-height: 196px; }
+#logo .glow { color: #34D399; filter: blur(22px); opacity: .55; }
+#logo .fill { color: transparent; background: var(--pd-shine); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; padding: 40px 0; top: -40px; }
+#url { position: absolute; left: 0; right: 0; top: 1382px; text-align: center; direction: ltr; }
+#url span { display: inline-block; font-weight: 600; font-size: 62px; color: #D1FAE5; letter-spacing: .01em; }
+.star { position: absolute; width: 74px; height: 74px; fill: #fff; filter: drop-shadow(0 0 10px #D1FAE5); }
+#safe { position: absolute; left: 0; top: 285px; width: 1080px; height: 1350px; outline: 4px dashed #f0f; display: none; }

@@ -1,0 +1,10 @@
+node_modules/
+out/
+library/
+*.mp4
+*.wav
+*.mp3
+*.ogg
+*.flac
+*.png
+*.jpg
