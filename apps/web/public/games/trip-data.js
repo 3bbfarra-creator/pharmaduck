@@ -253,9 +253,10 @@ window.PD_TRIP = {
     }
   ],
 
-  /* «الرحلة الكاملة» (engine /games/trip-journey.js): one patient and one drug through the five stages. To add another journey, add an entry here
-     (and its colour to COL / CAPS / MOLC of the five engines). Each stage is a patient entry of that stage's own kind; the liver's is `like` one of `list`.
-     ask = the pharmacist's question, by part of the round: o[0] is the right one (the screen shuffles them), ok / bad change the round at once.
+  /* «الرحلة الكاملة» (engine /games/trip-journey.js): one patient and one drug through the body: the liver is the long stage (its own engine), the others are short ones of trip-swim.js. To add another journey, add an entry here
+     (and its colour to MOLC, and to COL of trip-blood.js). Each stage is a patient entry of that stage's own kind; the liver's is `like` one of `list`.
+     ask = the pharmacist's decision, two doors inside the round: s the situation, g [the right door, the wrong one], y why in one short line, at = seconds into the round,
+     mood = how ill he looks meanwhile; ok / bad change the round at once. r and why (the whole answer) are for the report.
      Every n0, dose, stock, speed and villus here is a number of the game, never of the label, and no dose is ever shown to the student.
      THEO = the same US label as above, each row opened and read 2027-01-02. */
   journey: [
@@ -263,60 +264,59 @@ window.PD_TRIP = {
       id: 'theo', drug: 'Theophylline', who: 'أبو سامي', age: 58, job: 'معه ربو، ومدخّن', look: 'sami', mins: 'حوالي 4 دقايق',
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b0d5d1cd-c79b-4229-929c-2eb3e4f43298',
       pill: {
-        organ: 'lung', best: { d: 0, F: 0.55, c: 0 }, band: [[0, 0, 0.14], [0.25, 0.14, 0.44], [0.5, 0.33, 0.66], [1, 0.58, 0.9]],
+        organ: 'lung', T: 18,
         ph: [
-          { prop: 'pill', t: 'أبو سامي بده extended-release', s: 'حبة تطلّع الدوا على مهلها' },   // THEO: matrix tablet, hypromellose among its inactive ingredients
-          { prop: 'pill', t: 'نزلت الحبة عالمعدة', s: 'خلّيها ماسكة حالها',
-            ask: { s: 'الحبة كبيرة على أبو سامي، وبيسأل: «بطحنها؟»', q: 'شو بتقترح عليه؟',
-              o: ['ما تنطحن ولا تنمضغ، وممكن تنقسم عالخط', 'تنطحن عادي، بس لازم يشربها فوراً مع مي', 'يمضغها منيح، وبعدها يشرب كاسة مي كبيرة'],
+          { prop: 'pill', t: 'أبو سامي وحبة extended-release', s: 'بتطلّع الدوا على مهلها',   // THEO: extended-release tablet
+            ask: { s: 'الحبة كبيرة على أبو سامي، وبيسأل: «بطحنها؟»', g: ['لا، بيبلعها بدون طحن', 'اه، ومعها كاسة مي'],
+              r: 'ما تنطحن ولا تنمضغ، وممكن تنقسم عالخط', y: 'الطحن بيطلّع الدوا بسرعة، وممكن يعمل تسمّم.',
               why: 'الطحن أو المضغ ممكن يطلّع Theophylline بسرعة ويعمل تسمّم. والحبة اللي عليها خط ممكن تنقسم.',   // THEO: not to be chewed or crushed, rapid release with the potential for toxicity; the scored tablet may be split
-              bad: function (G) { G.k *= 1.55; G.fast = 1; } } }
-        ],
-        low: { t: 'الدوا ضل محبوس بالحبة', s: 'طلع أقل من اللي بده إياه أبو سامي.' }, high: { t: 'الحبة طلّعت الدوا بسرعة', s: 'المفروض يطلع شوي شوي على مدار اليوم.' }
+              bad: function (G) { G.crushed = G.fast = 1; G.tab = 0; } } }
+        ]
       },
       gut: {
+        organ: 'lung', T: 25,
         ph: [
-          { prop: 'pill', t: 'الحبة بمعدة أبو سامي', s: 'ولازم توصل الأمعاء',
-            ask: { s: 'يوم بياخد الحبة عالريق، ويوم بعد الأكل.', q: 'شو بتقترح عليه؟',
-              o: ['يثبت على طريقة وحدة، والأحسن مع الأكل', 'يبدّل بينهم عادي، المهم ما ينسى ولا حبة', 'ياخدها عالريق بس باليوم اللي نفَسه ضايق'],
+          { prop: 'pill', t: 'وصلنا الأمعاء', s: 'والزغابات هي باب الدم',
+            ask: { s: 'يوم بياخد الحبة عالريق، ويوم بعد الأكل.', g: ['كل يوم بنفس الطريقة', 'عادي، يبدّل بينهم'],
+              r: 'يثبت على طريقة وحدة، والأحسن مع الأكل', y: 'يا دايماً مع الأكل يا دايماً عالريق. والأحسن مع الأكل.',
               why: 'النشرة بتوصّي تنأخذ مع الأكل، والأهم تكون كل مرة بنفس الطريقة: يا دايماً مع الأكل، يا دايماً عالريق.',   // THEO: recommended with meals; consistently with food or consistently fasted
-              ok: function (G, q) { q.vil = 47; }, bad: function (G, q) { q.vil = 68; } } }
+              bad: function (G) { G.far = 1; } } }
         ],
         low: { t: 'ما وصل دوا كفاية للدم', s: 'أغلب الجزيئات مرقت عن الزغابات.' }
       },
       liver: {
         like: 'theo', ph: [{ e: 1.5 }, { e: 0.9 }, { e: 0.9, inh: 0.62 }],   // the label's own share: a week without tobacco, 40% less. Higher than the liver stage's, so a weak dose from the gut is felt here
         ask: {
-          1: { s: 'أبو سامي صارله أسبوع بدون ولا سيجارة.', q: 'شو بتوصّي الفريق؟',
-            o: ['يقيسوا المستوى، وممكن الجرعة لازم تنزل', 'يزيدوا الجرعة، لأن رئته صارت أنضف', 'يضلّوا على نفس الجرعة وبدون أي قياس'],
+          1: { s: 'أبو سامي صارله أسبوع بدون ولا سيجارة.', g: ['نقيس، وممكن تنزل الجرعة', 'نزيد الجرعة'],
+            r: 'يقيسوا المستوى، وممكن الجرعة لازم تنزل', y: 'أسبوع بدون دخان بينزّل الـ clearance حوالي 40%‎.',
             why: 'أسبوع بدون دخان بينزّل الـ clearance حوالي 40%، فالمستوى بيطلع. النشرة بتطلب ننتبه لتنزيل الجرعة ونقيس المستوى كتير.',   // THEO: one week of abstinence, about 40% less clearance; careful attention to dose reduction and frequent monitoring
             ok: function (G) { if (G.C > 12) G.dose = Math.round(G.dose * 0.77); } },   // the team measured first: a level that is already low keeps its dose
-          2: { s: 'انكتبله Ciprofloxacin عشان التهاب.', q: 'شو بتوصّي الفريق؟',
-            o: ['نبلّغ الطبيب، ونقيس المستوى، وتتعدّل الجرعة', 'ياخد الدوائين، بس يكون بينهم ساعتين عالأقل', 'تزيد جرعة Theophylline طول فترة الالتهاب'],
+          2: { s: 'انكتبله Ciprofloxacin عشان التهاب.', g: ['نبلّغ الطبيب ونقيس المستوى', 'نخلّي بينهم ساعتين وبس'],
+            r: 'نبلّغ الطبيب، ونقيس المستوى، وتتعدّل الجرعة', y: 'Ciprofloxacin بيسكّر CYP1A2، فالمستوى بيطلع.',
             why: 'Ciprofloxacin بيسكّر CYP1A2، فالمستوى بيزيد حوالي 40%. والنشرة بتطلب قياس المستوى لما ينضاف دوا بيغيّر الـ clearance.',   // THEO table II: 40% increase; measure when a drug of table II is added
             ok: function (G) { if (G.C > 12) G.dose = Math.round(G.dose * 0.8); } }
         }
       },
       blood: {
-        organ: 'lung', T: 32, start: 54, enz: true, b: true, rc: '#E59A4B', lb: ['PDE III', 'Adenosine'], pass: 'هاد مستقبل Adenosine، خليه يمرق',
+        organ: 'lung', T: 28, start: 54, enz: true, rc: '#E59A4B', lb: ['PDE III', 'Adenosine'],
         ph: [
-          { kid: 0.06, off: 3.7, every: 1.5, v: 138, b2: 0.22, gain: 17, prop: 'pill', t: 'الهدف: إنزيم PDE III', s: 'بعضلات القصبات',   // THEO: studies in animals suggest bronchodilation through PDE III and, less, PDE IV
-            ask: { s: 'أبو سامي بيستفرغ من الصبح، وكذا مرة.', q: 'شو بتوصّي الفريق؟',
-              o: ['تتوقّف الجرعة الجاي، وينقاس المستوى فوراً', 'تنعاد الجرعة اللي استفرغها، ونكمّل عادي', 'ياخد دوا للغثيان، ويضل على نفس الجرعة'],
-              why: 'الاستفراغ المتكرر ممكن يكون علامة تسمّم، حتى لو شاكّين بسبب تاني. عشان هيك بتتوقّف الجرعات وبينقاس المستوى فوراً.',   // THEO: repetitive vomiting, even if another cause may be suspected: withhold additional doses, measure the level immediately
-              ok: function (G, q) { q.b2 = 0.18; }, bad: function (G, q) { q.b2 = 0.45; } } }   // THEO: some adverse effects go with PDE III inhibition and adenosine antagonism
+          { off: 4.5, b2: 0.3, gain: 15, prop: 'pill', t: 'الهدف: إنزيم PDE III', s: 'بعضلات القصبات',   // THEO: studies in animals suggest bronchodilation through PDE III and, less, PDE IV
+            ask: { at: 9, mood: 0.45, s: 'أبو سامي بيستفرغ من الصبح، وكذا مرة.', g: ['نوقّف الجرعة الجاي ونقيس', 'نعيد الجرعة اللي طلعت'],
+            r: 'تتوقّف الجرعة الجاي، وينقاس المستوى فوراً', y: 'الاستفراغ المتكرر ممكن يكون علامة تسمّم.',
+            why: 'الاستفراغ المتكرر ممكن يكون علامة تسمّم، حتى لو شاكّين بسبب تاني. عشان هيك بتتوقّف الجرعات وبينقاس المستوى فوراً.',   // THEO: repetitive vomiting, even if another cause may be suspected: withhold additional doses, measure the level immediately
+              ok: function (G, q) { q.b2 = 0.22; }, bad: function (G, q) { q.b2 = 0.55; G.tox = 0.45; } } }   // THEO: some adverse effects go with PDE III inhibition and adenosine antagonism
         ],
         low: { t: 'ضاق نفَس أبو سامي', s: 'ما مسكت PDE III كفاية، فالقصبات ما توسّعت.' },
         high: { t: 'أبو سامي تعب', s: 'مسكت مستقبلات Adenosine كتير، وهي مربوطة بأعراض جانبية.' }
       },
       kidney: {
-        organ: 'lung', calm: true, T: 30, n0: 40,
+        organ: 'lung', T: 20,
         ph: [
-          { f: 2.3, pull: 0.45, prop: 'kid', t: 'آخر محطة: الكلية', s: 'أغلبهم نواتج الكبد الرمادية',   // THEO: about 10% excreted unchanged, the remainder mainly as metabolites
-            ask: { s: 'الـ creatinine عند أبو سامي طلع عالي شوي.', q: 'شو بتوصّي الفريق؟',
-              o: ['ما في تعديل لهالسبب لحاله عند الكبار', 'تنزل جرعة Theophylline للنص من اليوم', 'يتوقّف Theophylline لحد ما ينزل الرقم'],
-              why: 'حوالي 10% بس من Theophylline بيطلع زي ما هو بالبول، فالنشرة ما بتطلب تعديل الجرعة لضعف الكلى عند الكبار.',   // THEO: no dosage adjustment for renal insufficiency in adults and children over 3 months
-              bad: function (G, q) { q.pull = 1; } } }
+          { pull: 1, prop: 'kid', t: 'آخر محطة: الكلية', s: 'أغلبهم نواتج الكبد الرمادية',   // THEO: about 10% excreted unchanged, the remainder mainly as metabolites
+            ask: { at: 4, s: 'الـ creatinine عند أبو سامي طلع عالي شوي.', g: ['الجرعة زي ما هي', 'ننزّلها للنص'],
+            r: 'ما في تعديل لهالسبب لحاله عند الكبار', y: 'حوالي 10% بس بيطلع زي ما هو بالبول.',
+            why: 'حوالي 10% بس من Theophylline بيطلع زي ما هو بالبول، فالنشرة ما بتطلب تعديل الجرعة لضعف الكلى عند الكبار.',   // THEO: no dosage adjustment for renal insufficiency in adults and children over 3 months
+              bad: function (G, q) { q.pull = 1.5; } } }
         ]
       }
     }
