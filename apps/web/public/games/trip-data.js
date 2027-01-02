@@ -187,7 +187,7 @@ window.PD_TRIP = {
     {
       id: 'dig', drug: 'Digoxin', who: 'أبو ماهر', age: 74, job: 'معه ضعف بعضلة القلب', organ: 'kidney', look: 'sami', col: { gown: '#6C9A7B' }, unit: 'ng/mL', dp: 2, lo: 0.5, hi: 0.9, k: 0.0125, n0: 54, dose: 21,   // the HFrEF target, 0.5 to 0.9 ng/mL (`src2`) · DIG: below 0.5 diminished efficacy, above 2 ng/mL toxicity
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9f5f6254-2b3a-46ce-9b55-e5826caeed91',
-      src2: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8971068/', 'مراجعة عن هدف Digoxin بضعف القلب'],   // Cureus 2022: 0.5 to 0.9 ng/mL in HFrEF; toxicity may be seen above 2
+      src2: ['https://www.ccjm.org/content/91/8/489', 'مراجعة عن هدف Digoxin بضعف القلب'],   // Cleve Clin J Med 2024;91(8):489, table 1: 0.5 to 0.9 ng/mL in HFrEF (from the AHA/ACC guidelines); PMC8971068 says the same
       ph: [
         { f: 0.2, pull: 0.5, prop: 'pill', t: 'أبو ماهر ماشي على Digoxin', s: 'وكليته شغّالة منيح',
           why: '50 لـ 70% من Digoxin بيطلع زي ما هو بالبول، والـ clearance تبعه بيمشي مع الـ creatinine clearance.' },   // DIG: 50 to 70% excreted unchanged; renal clearance proportional to creatinine clearance
