@@ -1,0 +1,27 @@
+name: Card page check
+on:
+  push:
+    branches: [claude/quack-card-check]
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node apps/web/tools/build-duck-index.mjs > /dev/null
+      - uses: oven-sh/setup-bun@v2
+      - run: |
+          bun install --frozen-lockfile > /dev/null
+          npm i --no-save --prefix /tmp/pw playwright@1 > /dev/null && /tmp/pw/node_modules/.bin/playwright install --with-deps chromium > /dev/null
+          echo "NODE_PATH=/tmp/pw/node_modules" >> "$GITHUB_ENV"
+          cd apps/web && (VITE_TRANSFER_URL=https://transfer.test nohup npx vite --port 3111 > /tmp/vite.log 2>&1 &)
+          for k in $(seq 1 60); do curl -s -o /dev/null http://localhost:3111/ask-duck && break; sleep 1; done
+      - run: node test/card-page.mjs 2>&1
+        working-directory: workers/transfer
+      - if: always()
+        run: tail -5 /tmp/vite.log

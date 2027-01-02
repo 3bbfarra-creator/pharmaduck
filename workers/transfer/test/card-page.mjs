@@ -28,6 +28,7 @@ for (const [w, h, dark, talk] of [[390, 800, 0, ['حامل بالأسبوع 30 �
   const shot = async (n) => console.log(`SHOT ${n} ${(await p.screenshot({ type: 'jpeg', quality: 40 })).toString('base64')}`), chips = async () => (await p.locator('.pd-dkc-pt li span').allInnerTexts()).join(' · ');
   await p.goto('http://localhost:3111/ask-duck', { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('.pd-dkc-box textarea'); await p.waitForTimeout(1500);
+  console.log(`NOTE ${await p.locator('.pd-dkc-note').count()} TESTSITE no`);
   for (const t of talk) { if (t === '@new') await p.getByText('مريض جديد').last().click(); else if (/^@\d/.test(t)) { await shot('who'); await p.locator('.pd-dkc-chips button').nth(+t[1]).click(); } else { await p.fill('.pd-dkc-box textarea', t); await p.click('.pd-dkc-send'); } await p.waitForTimeout(3500); console.log(`CARD ${w} ${t.slice(0, 40)} → [${await chips()}] ${(await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('pd_duck_chats') || '[]')[0]; const l = m ? m.m[m.m.length - 1] : {}; return `${l.a || ''} ${(l.quick || []).join(' | ')}`; })).replace(/\n+/g, ' / ').slice(0, 200)}`); }
   await shot(`${w}-${h}-${dark}`);
   if (w === 390 && !dark && h === 800) {
