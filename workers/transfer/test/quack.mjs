@@ -3996,6 +3996,17 @@ await item(327, '«شو البديل وكم جرعته؟» for pain on a blood t
   return strict({ pick, yes: !yes.length || yes.join(' | '), no: !no.length || no.join(' | '), inr: /INR/.test(say([], 'زبون بياخد كومادين ومعه وجع ركبة، شو مسكن بنعطيه؟')) && !/INR/.test(say([X], 'شو البديل؟')), live: (live.status === 200 && good(live.a) && live.src.length > 0) || JSON.stringify(live).slice(0, 400) });
 });
 
+await item(328, 'the Arabic books of Drive: a page whose letters are wrong inside is seen, its picture\'s reading is taken, and a part of a book is called by its heading («فنگد اگرفظ نم گرا علگا گذه» was a chapter\'s name, 2027-01-02)', async () => {
+  const A = await import('../duckArabic.mjs'), S = await import('../src/duckShelf.js');
+  const broken = 'دس ػ ػػنق دس ػ ػػرئر د ػ ػػبلد نمم ػ ػػرـ رج ػ ػػح فلس ػ ػػطنف ي ػ ػزرن ف ػ ػػف نمدنمػ نم دى ن نمدنمػ نم ردن نمفجطن نم ردن فنس إما سجريؽ ندمنن نفنرطح نسيؿ إدنروير دؿ نمارـ نألورنؾ رجح ذه نمونزنرح';
+  const good = 'سادساً: المجتمع الفلسطيني قبل النكبة\nأسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع للميلاد وحتى القرن السادس عشر ثم الدولة العثمانية، وقد خضعت عبر تاريخها الطويل لعدة تقسيمات إدارية';
+  const turned = good.replace('الإسلامية', 'اإلسالمية'), slide = 'Warfarin inhibits the synthesis of vitamin K dependent clotting factors (مميع دم) and is used for the prevention of stroke', scan = 'dul gayi Libel aig el alk oye gles ae pill oli sul yl abl ols dll jal wal';
+  const see = { broken: A.garbled(broken) && A.badArabic(broken), good: !A.badArabic(good), turned: A.badArabic(turned) && !A.garbled(turned), slide: !A.badArabic(slide) && !A.notEnglish(slide), scan: A.notEnglish(scan), take: A.betterArabic(good, broken) && A.betterArabic(good) && !A.betterArabic(broken) && !A.betterArabic('فلسطين', good) };
+  const pages = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, text: `الفصل الأول\n${i} ${i % 2 ? 'نلسطين' : 'فلسطين'} التاريخية والأطماع الخارجية\n${good.split(' ').slice(i * 2, i * 2 + 3).join(' ')} كلام الصفحة` })), one = A.oneHeader(pages);
+  const ps = Array.from({ length: 60 }, (_, i) => ({ id: 1000 + i, h: 'ص ' + (i + 1), t: i % 20 ? good : `الفصل ${['الأول', 'الثاني', 'الثالث'][i / 20]}\nالمقاومة الفلسطينية\nنص` }));
+  return all({ ...see, head: /الأول/.test(one[0].text) && !/الأول|التاريخية/.test(one[5].text) && /كلام الصفحة/.test(one[5].text), title: S.titleOf('أسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع\n' + good) === 'سادساً: المجتمع الفلسطيني قبل النكبة', course: S.splitCourse({ s: 'x', c: 'كتاب' }, ps).map((x) => x.c).join() === 'شابتر 1: المقاومة الفلسطينية (ص 1–20),شابتر 2: المقاومة الفلسطينية (ص 21–40),شابتر 3: المقاومة الفلسطينية (ص 41–60)' });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);

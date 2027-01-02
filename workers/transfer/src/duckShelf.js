@@ -32,8 +32,15 @@ export const fileName = (c) => String(c).replace(/[\u200e\u200f\u2066-\u2069]/g,
   .replace(/\(\d\)|\[\d\]/g, ' ').replace(/[-–\s]*(?<!\d)\d{1,2}[-/]\d{1,2}[-/]\d{4}(?!\d)/g, ' ').replace(/[\p{Extended_Pictographic}\ufe0e\ufe0f♡♥☻]/gu, ' ').replace(/_+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.\-–,:]+|[\s.\-–,:]+$/g, '').trim();
 const LABEL = new Set(words('chapter chap ch lecture lec unit file part شابتر الشابتر فصل الفصل محاضرة وحدة جزء slides سلايدات copy').concat([...ORD.keys()].map(fold)));
 const says = (name) => words(digits(name)).filter((w) => !LABEL.has(w) && !/^\d+$/.test(w) && w.length > 2);
+// A book's page in Arabic starts in the middle of a sentence: its title is the first heading on it («أولاً: …», «المبحث الثاني: …», «2. …»)
+const AR_HEAD = /^(?:(?:[أا]ولا?|ثانيا?|ثالثا?|رابعا?|خامسا?|سادسا?|سابعا?|ثامنا?|تاسعا?|عاشرا?)[ًَ]?[اً]*\s*[:.\-–]|(?:ال)?(?:مبحث|مطلب|درس|محور|فرع)\s|(?:\d{1,2}|[أ-ي])\s?[.\-–)]\s*[\u0621-\u064A]{2})/;
+const arHead = (t) => { const l = String(t || '').split('\n').map((x) => x.replace(/\s+/g, ' ').trim()), i = l.findIndex((x) => x.length > 7 && x.length < 64 && AR_HEAD.test(x) && !/[.،؛»]$/.test(x)); if (i < 0) return ''; const x = l[i].replace(/^(?:\d{1,2}|[أ-ي])\s?[.\-–)]\s*/, ''); return (/^المبحث\s+\S+$/.test(x) && l[i + 1] && l[i + 1].length < 60 ? `${x}: ${l[i + 1]}` : x).replace(/[\s:]+$/, ''); };
 // a slide's title: its first line that says something
 export function titleOf(t) {
+  const x = lineOf(t), long = /[\u0621-\u064A]/.test(x) && (x.endsWith('…') || x.length > 50 || /[.،؛»]$/.test(x));
+  return (long && arHead(t)) || x;
+}
+function lineOf(t) {
   for (const l of String(t || '').split('\n').slice(0, 6)) {
     const x = l.replace(/^[\s•▪◦●\-–*.\d)(]+/, '').replace(/\s+/g, ' ').trim();
     if (/^[^a-z\u0600-\u06FF]+$/.test(x)) { const w = x.split(' '); if (w.length > 1 && w.filter((y) => y.length <= 3).length / w.length >= 0.3) continue; }   // what OCR made of a logo: «PILAIR MLA CIE OTIC AIL»
@@ -64,15 +71,17 @@ export function filesOf(rows) {
 const inOrder = (l) => l.sort((a, z) => a.last - z.last || (a.nums[0] || 99) - (z.nums[0] || 99) || a.at[0][0] - z.at[0][0]);
 export const chapterOf = (x) => ({ s: x.s, r: x.r, c: x.c, at: x.at, n: x.n });
 
+// what comes after «الفصل الثالث»; a page's number or the scraps of a drawn title on the same line are left out
+const afterMark = (t) => { const [a, ...l] = t.slice(0, 700).split('\n'); return /^\s*[\d٠-٩]+\s|[[\]|]/.test(a) && /[\u0621-\u064A]/.test(t) ? l.join('\n') : [a, ...l].join('\n'); };
 // a whole course's file → its chapters, by the titles on its slides; one with none is cut into parts named by their first slide
 export function splitCourse(f, rows) {
   const marks = [];
   rows.forEach((p, i) => {
     const top = String(p.t).slice(0, 200), m = digits(top).match(HEAD), ns = m && m.index < 90 ? numsOf(top) : [];
     const last = marks.at(-1);
-    if (ns.length && ns[0] <= 30 && (!last || (ns[0] > last.n && ns[0] <= last.n + 3)) && (last || ns[0] <= 2)) marks.push({ n: ns[0], i, t: titleOf(top.slice(m.index + m[0].length)) || titleOf(top) });
+    if (ns.length && ns[0] <= 30 && (!last || (ns[0] > last.n && ns[0] <= last.n + 3)) && (last || ns[0] <= 2)) marks.push({ n: ns[0], i, t: titleOf(afterMark(String(p.t).slice(m.index + m[0].length))) || titleOf(top) });
   });
-  const cut = marks.length >= 3 && marks[0].i <= rows.length / 3 ? marks.map((m, k) => ({ i: k ? m.i : 0, c: `${/[\u0600-\u06FF]/.test(m.t) ? 'شابتر' : 'Ch'} ${m.n}${m.t ? ': ' + m.t : ''}`, nums: [m.n] })) : null;
+  const cut = marks.length >= 3 && marks[0].i <= rows.length / 3 ? marks.map((m, k) => ({ i: k ? m.i : 0, c: `${/[\u0600-\u06FF]/.test(m.t) ? 'شابتر' : 'Ch'} ${m.n}${m.t && !/[\u0600-\u06FF].*…$/.test(m.t) ? ': ' + m.t : ''}`, nums: [m.n] })) : null;
   const n = Math.max(2, Math.round(rows.length / PART)), size = rows.length / n;
   const starts = cut || Array.from({ length: n }, (_, k) => { const i = Math.round(k * size); return { i, c: '', nums: [] }; });
   return starts.map((x, k) => {
@@ -123,7 +132,7 @@ async function files(env, now) {
   return shelf;
 }
 const at = (l) => (Array.isArray(l) ? l : []).slice(0, 45).map((x) => (Array.isArray(x) ? x.map((y) => Math.floor(+y)) : [])).filter(([a, b]) => a >= 0 && b >= a && Math.floor(a / PER_FILE) === Math.floor(b / PER_FILE));
-async function piecesIn(env, l, cut = 220) {
+async function piecesIn(env, l, cut = 700) {
   const out = [];
   for (const [a, b] of l) out.push(...((await env.DB.prepare('SELECT id, h, SUBSTR(t, 1, ?) AS t, LENGTH(t) AS n FROM duck_piece WHERE id BETWEEN ? AND ? ORDER BY id').bind(cut, a, b).all()).results || []));
   return out;

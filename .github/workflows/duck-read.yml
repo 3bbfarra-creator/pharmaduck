@@ -57,7 +57,7 @@ jobs:
         if: steps.on.outputs.on
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng unzip
+          sudo apt-get install -y -qq --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara unzip
           sudo apt-get install -y -qq --no-install-recommends libreoffice-writer libreoffice-impress || echo "::warning::No LibreOffice: old .doc/.ppt files are skipped"
 
       - name: What was read before
@@ -89,7 +89,8 @@ jobs:
         run: node test/notes-src.mjs
 
       - name: Into Quack (test site's D1)
-        if: steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
+        # from staging only: main keeps a cache of its own, with other numbers for the files, and the two would load the whole library over each other
+        if: github.ref == 'refs/heads/staging' && steps.on.outputs.on && env.CLOUDFLARE_API_TOKEN != ''
         run: |
           set -eo pipefail
           W="npx --yes wrangler@4"
@@ -114,7 +115,8 @@ jobs:
             bash duck-back.sh save
             # D1's free day is 100,000 rows written for all the databases, and the students' questions need some of them: a load that does not fit waits
             # for a later run (every 6 hours on main, any push on staging); what was read stays in the cache (2026-12-31, the whole-course files)
-            rows=$(wc -l < duck-lib.sql); used=$($W d1 info pharmaduck-test --json 2>/dev/null | jq -r '.rows_written_24h // 0' 2>/dev/null || echo 0)
+            # statements, not lines: a piece's text has lines of its own, and 12,000 rows were counted as 367,000, so nothing was loaded for two days
+            rows=$(grep -cE '^(INSERT|UPDATE|DELETE) ' duck-lib.sql); used=$($W d1 info pharmaduck-test --json 2>/dev/null | jq -r '.rows_written_24h // 0' 2>/dev/null || echo 0)
             echo "Quack library: $rows rows to write, $used written in the last 24 hours, $(du -h duck-lib.sql | cut -f1) of text" | tee -a "$GITHUB_STEP_SUMMARY"
             if [ $((rows + ${used%.*})) -gt 85000 ]; then echo "::warning::Quack library: not loaded now, it would pass D1's free day"; exit 0; fi
             [ "$DUCK_LOAD" = yes ] || { echo "Counted only: nothing deleted, nothing loaded."; exit 0; }
