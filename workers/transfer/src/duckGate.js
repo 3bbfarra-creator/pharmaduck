@@ -94,11 +94,15 @@ const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^
 // pregnant woman, with the line «انتبه» under it). NFHARD = the row's own words lean against it; the other rows only say what it depends on. Nothing else is cut
 const NFHARD = /only when|not recommend|does not recommend|rules it out|avoid|birth defects|harms? the baby|heart defects|baby's (?:hearing|bone)|must not|not (?:to )?(?:use|take) it|not in pregnancy|not (?:a|the) (?:first|best)|not first|not where we start|not started|no dose is|comes first|contraindicated in (?:pregnancy|myasthenia|liver cirrhosis|hepatic coma)|preferred|choice is better|choose another|in general not|stain the teeth|safer painkillers/i,
   NFSOFT = /accepted|breastfeeding is stopped|not breastfeed|when the baby|unstable|moderate or severe symptoms|moderate to severe|dose is halved|ruled out when|for trichomoniasis|check the ECG|daily use|patches|on its own:|a low weekly dose/i;
+// and the other way: «بنفع ibuprofen لمريض ربو؟» came out a flat «لأ» (live, 2027-01-02) where the label only asks a question first. NFCARE = the rows that let it be given with care:
+// a no for that one reason, to a patient with nothing else told, opens on the row too. Every other no stands
+const NFCARE = /ask first|caution|with care|accepted|check the type|ECG|adjusted to/i, NFBAN = /breastfeeding is stopped|contraindicated (?!$)(?!on its own)/i;
+const NOWORD = /^(\s*\**)(?:لأ|لا|كلا|no|nope)(?!\p{L})\**[\s،,.:!؛;]*(?:(?:ما|مش)\s+[^\s،,.]+[\s،,.]*)?(?:(?:لأن|لان|عشان|because|since)\s*)?/iu;
 const YESWORD = /^(\s*\**)(?:نعم|ن?عم|آه|اه|أه|أيوه|ايوه|أيوا|ايوا|أكيد|اكيد|طبعاً?|أجل|yes|yeah|yep|sure|of course|certainly|okay|ok|ب?[يتن]{0,2}نفع|ممكن|عادي|مسموح|آمن[ةه]?|امن[ةه]?|safe|ب[يتن]?قدر\S*|بصير|بيصير|[يت]مكن\S*|it (?:can|may) be (?:given|used|taken)|(?:he|she|you|they|we|it) (?:can|may)(?! not|not))(?!\p{L})\**[\s،,.:!؛;]*/iu;
 const FORBIDQ = /ممنوع|خطر|[بيت]*ضر(?!\p{L})|بضر|[بيت]سبب|[بيت]عمل(?!\p{L})|[بيت]زيد|contraindicat|harm|danger|cause|unsafe|risk|[وا]قف|\bstop|switch/iu, HARMS = /ممنوع|خطر|يضر|بضر|تشوه|يسبب|ما ب|مش |غير |لا |contraindicat|harm|danger|not |avoid|never|unsafe/iu, FINE = /(?<!\p{L})(?:ب?[يتن]{1,2}نفع|امن[هة]?|مسموح|ب[يت]نعطي|ب[يت]نوخذ|ب[يت]نستخدم)(?!\p{L})|\b(?:can|may) be (?:given|used|taken)|\b(?:is|are) (?:safe|fine|okay|allowed)/iu;
 const SENT = /(?<=(?<!\b[A-Z])[.؟!؛;](?:\s*\[\d+\])*)\s+/;
 // the first line without its yes: a sentence that says nothing more goes too
-const noYes = (l) => { let [s0, ...rest] = l.split(SENT); for (let i = 0; i < 3 && YESWORD.test(s0); i++) s0 = s0.replace(YESWORD, '$1'); const w = s0.replace(/\[\d+\]/g, '').match(/\p{L}+/gu) || [];
+const noYes = (l) => { let [s0, ...rest] = l.split(SENT); s0 = s0.replace(NOWORD, '$1'); for (let i = 0; i < 3 && YESWORD.test(s0); i++) s0 = s0.replace(YESWORD, '$1'); const w = s0.replace(/\[\d+\]/g, '').match(/\p{L}+/gu) || [];
   if (!w.length || (!hasAmount(s0) && !/^\s*\**(?:بس|لكن|but|only)(?!\p{L})/iu.test(s0) && !CAREFUL.test(ar(s0)) && !/[:：]\s*$/.test(s0) && w.length < 9)) s0 = ''; return [s0 && !/[\u0600-\u06FF]/.test(s0) ? s0.replace(/^(\s*\**)([a-z])(?=[a-z]* )/, (m, a, b) => a + b.toUpperCase()) : s0, ...rest].filter(Boolean).join(' ').trim(); };
 export function gate(q, about, a0, src = [], chk = null) {
   const a = String(a0 || ''), who = whoOf(`${about || ''} ${q}`), al = allergyOf(who.s);
@@ -115,6 +119,11 @@ export function gate(q, about, a0, src = [], chk = null) {
   const mine = asks;
   const leadOf = () => {
     const l0 = ls.find((l) => l.trim() && !/^⚠️/.test(l)) || '', s0 = l0.split(SENT)[0], o = ar(s0), qa = ar(q);
+    if (NOWORD.test(s0) && asked.length === 1 && found(q).length === 1 && !al.any && !mine.length && GIVEQ.test(qa) && !FORBIDQ.test(qa) && !WHYQ.test(qa) && !barOf(asked[0], who, al) && read(s0).every((x) => x.d.id === asked[0].id) && !/ممنوع|contraindicat|(?<!\p{L})(?:شديد|حاد|نوب[هة])|severe|acute|attack/iu.test(`${qa} ${ar(a)}`)) {
+      const ts = rowsOf(asked[0]).filter(([x]) => isWho(x[1], who)), [x] = ts[0] || [], top = x && ((ABOUT.find(([y]) => y.test(x[1])) || [])[1] || (HAS.find((y) => y[0] === x[1]) || [])[1]);
+      if (ts.length === 1 && x[0] === 'nf' && NFCARE.test(x[4]) && (/^ask first/.test(x[4]) || !NFBAN.test(x[4])) && top && top.test(o) && !CAREFUL.test(ar(s0.replace(NOWORD, '')))) return [{ d: asked[0], t: ts[0], hard: false }];
+      return [];
+    }
     if (mine.length || !asked.length || !GIVEQ.test(qa) || FORBIDQ.test(qa.replace(/\b(?:in|with|for)\b.*$/i, '')) || WHYQ.test(qa) || OTHER.test(o) || !(YESWORD.test(s0) ? !HARMS.test(o) : FINE.test(o) && !HARMS.test(o) && !CAREFUL.test(o))) return [];
     const on = asked.filter((d) => !d.cls && !barOf(d, who, al)).map((d) => { const ts = rowsOf(d).filter(([x]) => x[0] === 'nf' && isWho(x[1], who)).map((t) => ({ d, t, hard: NFHARD.test(t[0][4]) && !NFSOFT.test(t[0][4]) })); return ts.find((x) => x.hard) || ts[0]; }).filter((x) => x && (x.hard || !said([s0], x.t[0])));
     const named = read(s0).filter((x) => !x.d.cls).map((x) => x.d.id);   // «نعم، lamotrigine» when he asked about two
