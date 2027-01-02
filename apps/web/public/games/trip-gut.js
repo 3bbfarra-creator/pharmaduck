@@ -42,7 +42,7 @@ window.PD_TRIP_GUT = function (K) {
     if (G.wait > 0) { G.wait -= raw; if (G.wait <= 0) next(G); return; }
     if (G.part === 'stom') stom(G, dt, inp, p); else gut(G, dt, inp, p);
     G.sick = cl(G.sick + (G.part === 'stom' && G.n < N * 0.6 ? 0.3 : -0.3) * dt, 0, 0.8);
-    G.cs -= dt; if (G.cs <= 0 && !G.ban) { G.cs = 0.2; G.curve[G.ph].push([G.part === 'stom' ? min(1, G.pt / 28) * 0.4 : 0.4 + 0.6 * min(1, G.pt / 17), G.abs / N * 100]); }
+    G.cs -= dt; if (G.cs <= 0 && !G.ban && !(G.wait > 0)) { G.cs = 0.2; G.curve[G.ph].push([G.part === 'stom' ? min(1, G.pt / 28) * 0.4 : 0.4 + 0.6 * min(1, G.pt / 17), G.abs / N * 100]); }
   }
   function stom(G, dt, inp, p) {
     var i, f, P = G.P;

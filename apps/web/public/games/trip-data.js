@@ -164,5 +164,53 @@ window.PD_TRIP = {
       win: { t: 'ضغط أبو خالد نزل', s: 'فلتّ من الألبومين ومسكت AT1.' },
       real: 'بالحقيقة الارتباط بيفك وبيرجع كل الوقت: كل ما طلع جزيء حر من الدم، الألبومين بيترك غيره.'
     }
+  ],
+
+  /* Stage 5, the kidney (engine /games/trip-kidney.js). Two halves (ph): f = share of the blood's molecules filtered each second,
+     pull = how hard the doors take molecules back, ion = the urine is alkaline and the drug is charged. n0, dose in molecules, k as in the liver.
+     LIT / DIG / SAL = the US labels on DailyMed (`src`). */
+  kidney: [
+    {
+      id: 'lit', drug: 'Lithium', who: 'ريم', age: 32, job: 'معها bipolar disorder', organ: 'brain', look: 'salma', col: { hijab: '#55709A', gown: '#B98F5A' }, unit: 'mEq/L', dp: 2, lo: 0.6, hi: 1.2, k: 0.02, n0: 44, dose: 13,   // LIT: maintenance 0.6 to 1.2 mEq/L
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5e18d105-662d-4729-aa81-00be7472adde',
+      ph: [
+        { f: 0.19, pull: 0.55, prop: 'pill', t: 'ريم ماشية على Lithium', s: 'كله تقريباً بيطلع من الكلية',
+          why: 'Lithium ما بيتكسّر بالكبد، وطريقه للخروج هو البول، فالكلية هي اللي بتحدد مستواه.' },   // LIT: primarily excreted in urine
+        { f: 0.12, pull: 1.35, prop: 'pill', t: 'بلّشت diuretic للضغط', s: 'فخسر جسمها صوديوم',
+          why: 'الـ diuretic بيخسّر الجسم صوديوم، فبيقل الـ clearance تبع Lithium وبيرجع منه أكتر للدم.' }   // LIT: diuretic-induced sodium loss may reduce the renal clearance of lithium
+      ],
+      low: { t: 'مزاج ريم رجع يتقلّب', s: 'المستوى ضل تحت 0.6 mEq/L.' },
+      high: { t: 'ريم تسمّمت', s: 'من 1.5 mEq/L بتبلّش السمّية: رجفة، إسهال، استفراغ، ونعس.' },   // LIT: toxic at or above 1.5 mEq/L; diarrhea, vomiting, drowsiness, lack of coordination
+      win: { t: 'ريم مستقرة', s: 'مسكت المستوى حتى مع الـ diuretic.' },
+      real: 'بالحقيقة المسافة بين العلاج والسمّ قصيرة. الصيدلي بيوصّي يقيسوا المستوى أول ما يبلّش diuretic أو NSAID.'   // LIT: toxic close to therapeutic; monitor with diuretics, NSAIDs
+    },
+    {
+      id: 'dig', drug: 'Digoxin', who: 'أبو ماهر', age: 74, job: 'معه ضعف بعضلة القلب', organ: 'kidney', look: 'sami', col: { gown: '#6C9A7B' }, unit: 'ng/mL', dp: 1, lo: 0.5, hi: 2, k: 0.035, n0: 34, dose: 15,   // DIG: below 0.5 diminished efficacy, above 2 ng/mL toxicity
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9f5f6254-2b3a-46ce-9b55-e5826caeed91',
+      ph: [
+        { f: 0.2, pull: 0.5, prop: 'pill', t: 'أبو ماهر ماشي على Digoxin', s: 'وكليته شغّالة منيح',
+          why: '50 لـ 70% من Digoxin بيطلع زي ما هو بالبول، والـ clearance تبعه بيمشي مع الـ creatinine clearance.' },   // DIG: 50 to 70% excreted unchanged; renal clearance proportional to creatinine clearance
+        { f: 0.05, pull: 0.5, prop: 'kid', t: 'كليته ضعفت', s: 'نص الفلاتر وقفت، والجرعة نفسها',
+          why: 'لما الفلترة تقل، Digoxin بيضل بالدم وبيتراكم مع كل حبة، عشان هيك جرعته بتكون أقل مع ضعف الكلى.' }   // DIG: impaired renal function requires smaller than usual maintenance doses
+      ],
+      low: { t: 'قلب أبو ماهر ضعف', s: 'تحت 0.5 ng/mL مفعول Digoxin بيقل.' },
+      high: { t: 'أبو ماهر تسمّم', s: 'فوق 2 ng/mL: فقدان شهية، استفراغ، تغيّر بالنظر، وعدم انتظام بالقلب.' },   // DIG: anorexia, nausea, vomiting, visual changes, cardiac arrhythmias
+      win: { t: 'قلب أبو ماهر ماشي منيح', s: 'طلّعت Digoxin حتى والفلتر تعبان.' },
+      real: 'بالحقيقة ما في مين يرسم حيطان. الصيدلي بيحسب الـ creatinine clearance وبيوصّي بجرعة أقل.'
+    },
+    {
+      id: 'sal', drug: 'Aspirin (salicylate)', who: 'تامر', age: 24, job: 'أخد جرعة Aspirin كبيرة', organ: 'brain', look: 'khaled', col: { gown: '#C07A5A' }, unit: 'mcg/mL', lo: 0, hi: 300, k: 6, n0: 76, dose: 0, tox0: 0.1,   // SAL: above 300 mcg/mL clearly toxic
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e85a2ba8-9d8a-4921-8a6d-5c04a0604926',
+      ph: [
+        { f: 0.075, pull: 1.3, prop: 'dose', t: 'تامر وصل متسمّم', s: 'المستوى فوق 300، وبوله حامضي',
+          why: 'بالبول الحامضي الـ salicylate بيضل بدون شحنة، فبيرجع للدم: أقل من 5% من الـ clearance بيكون عن طريق الكلية.' },   // SAL: renal clearance of free salicylate <5% at low pH
+        { f: 0.075, pull: 0, ion: true, prop: 'bic', t: 'أعطوه Sodium bicarbonate', s: 'فصار البول قلوي',
+          why: 'لما pH البول يطلع فوق 6.5 الـ salicylate بيصير مشحون وما بيقدر يرجع (ion trapping)، فالـ clearance بيطلع من أقل من 5% لأكتر من 80%.' }   // SAL: above pH 6.5, from <5% to >80%; alkalinization is a key concept in overdose
+      ],
+      low: { t: 'تامر تعب', s: '' },
+      high: { t: 'تامر دخل بخطر', s: 'المستوى ضل فوق 300 mcg/mL، وفوق 400 السمّية بتكون شديدة.' },   // SAL: severe toxic effects above 400
+      win: { t: 'تامر طلع من الخطر', s: 'الـ salicylate انحبس بالبول وطلع.' },
+      real: 'بالحقيقة هاد شغل الطوارئ: alkalinization of the urine من أهم خطوات علاج تسمّم الـ salicylate.'
+    }
   ]
 };
