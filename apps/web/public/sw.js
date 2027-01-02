@@ -7,7 +7,7 @@
    unregisters itself and reloads the page, so the site behaves as if this file never existed.
    (One visitor can also open https://pharmaduck.com/?nosw to remove it from their own browser.) */
 const KILL = false;
-const VERSION = 'v104g';   // v104g (2027-01-02): Quack — الكتب العربية بتنقرا صح، وشباترها بأسمائها
+const VERSION = 'v104x';   // v104x (2027-01-02): أيقونة الأنستا جنب الكتكوت · v104g (2027-01-02): Quack — الكتب العربية بتنقرا صح، وشباترها بأسمائها
 
 const PAGES = `pd-pages-${VERSION}`;
 const ASSETS = `pd-assets-${VERSION}`;

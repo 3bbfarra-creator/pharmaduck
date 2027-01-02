@@ -4,7 +4,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { useChickState } from '@/hooks/useChickState';
 import { inventoryService } from '@/services/inventoryService';
 import EditableText from './EditableText';
-import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck, PencilRuler, FileSearch } from 'lucide-react';
+import { Home, Library, Trophy, Star, Pill, LayoutDashboard, Pencil, Gamepad2, BookOpen, Calculator, Bird, Medal, Smartphone, Bell, UserRound, GraduationCap, ShieldCheck, PencilRuler, FileSearch, Instagram } from 'lucide-react';
 import { useFavCount } from './FileCard';
 import { drTitle, saveGender } from '@/lib/gender';
 import { BookLogo, ArrowBack } from './PdUi';
@@ -325,6 +325,11 @@ const Header = ({ onHomeClick }) => {
           </nav>
         )}
         <span className="pd-top-sp" />
+        {/* the site's Instagram, beside the chick (owner, 2027-01-02); the line under it hides on phones when the bar is full */}
+        <a className="pd-top-ig" href="https://www.instagram.com/pharmaduck7" target="_blank" rel="noopener noreferrer" aria-label={language === 'en' ? 'Follow us on Instagram' : 'تابعونا عالأنستا'}>
+          <Instagram size={22} strokeWidth={2} aria-hidden="true" />
+          <span>{language === 'en' ? 'Follow us' : 'تابعونا عالأنستا'}</span>
+        </a>
         {/* the chick's show/hide button, across from the site's name (owner, 2026-12-16); the menu keeps its own */}
         <button type="button" className={`pd-top-ic pd-top-chick${chickVisible ? '' : ' off'}`} data-no-fe onClick={toggleChick} aria-pressed={chickVisible} aria-label={chickVisible ? (language === 'en' ? 'Hide the chick' : 'خبّي الكتكوت') : (language === 'en' ? 'Show the chick' : 'رجّع الكتكوت')} title={chickVisible ? (language === 'en' ? 'Hide the chick' : 'خبّي الكتكوت') : (language === 'en' ? 'Show the chick' : 'رجّع الكتكوت')}>
           {/* the 3D hatching chick, as in the owner's picture (2026-12-16); same image as the floating chick */}

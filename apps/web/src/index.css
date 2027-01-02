@@ -1556,6 +1556,10 @@ html.pd-light body::after{background:linear-gradient(#F3FAF6,rgba(243,250,246,0)
 html .pd .pd-top-ic.pd-top-chick,html.pd-light .pd .pd-top-ic.pd-top-chick{border-color:transparent !important;background:none !important;background-image:none !important;box-shadow:none !important}
 .pd .pd-top-chick-img{width:28px;height:28px;display:block;object-fit:contain;pointer-events:none;transition:filter .2s,opacity .2s}
 .pd .pd-top-chick.off .pd-top-chick-img{opacity:.45;filter:grayscale(1)}
+.pd .pd-top-ig{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:44px;min-height:44px;padding:0 4px;color:var(--pd-text);font-size:11px;font-weight:500;line-height:1.3;white-space:nowrap;text-decoration:none}
+.pd .pd-top-ig svg{color:var(--pd-accent)}
+@media (max-width:440px){.pd .pd-top:has(.pd-top-inst,.pd-top-back){gap:4px}.pd .pd-top:has(.pd-top-inst,.pd-top-back) .pd-top-ig span,.pd .pd-top:has(.pd-top-inst):has(.pd-top-back) .pd-top-ig{display:none}}
+@media (max-width:359px){.pd .pd-top-ig span{display:none}}
 /* ===== bottom bar folds into a small capsule while scrolling down; a tap on the capsule opens it again (2026-11-19) ===== */
 .pd-bcap{display:none}
 @media (max-width:768px){
