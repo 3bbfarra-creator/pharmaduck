@@ -4002,13 +4002,25 @@ await item(327, '«شو البديل وكم جرعته؟» for pain on a blood t
 
 await item(340, 'the Arabic books of Drive: a page whose letters are wrong inside is seen, its picture\'s reading is taken, and a part of a book is called by its heading («فنگد اگرفظ نم گرا علگا گذه» was a chapter\'s name, 2027-01-02)', async () => {
   const A = await import('../duckArabic.mjs'), S = await import('../src/duckShelf.js');
+  // a line drawn from the shapes themselves: «١٩٢٠/٤/٤م», read by Tesseract as «9170/5/5 ١م»
+  const D = await import('../duckDigits.mjs');
+  const drawn = (word, odd) => {
+    const im = { w: 700, h: 100, d: Buffer.alloc(70000, 255) };
+    [...word].forEach((l, i) => {
+      const z = D.SHAPES.find((q) => q.l === l && q.h > 28 && q.h < 60) || { w: 10, h: 10, g: Array(192).fill(1) }, x0 = 200 + i * 31 - (z.w >> 1), y0 = 50 - (z.h >> 1);
+      for (let y = 0; y < z.h; y++) for (let x = 0; x < z.w; x++) if (i === odd ? x > 3 && y % 9 < 5 : z.g[Math.floor((y / z.h) * 16) * 12 + Math.floor((x / z.w) * 12)] > 0.5) im.d[(y0 + y) * 700 + x0 + x] = 0;
+    });
+    return im;
+  };
+  const row = (x, w, n, t) => ['5', 1, 1, 1, 1, n, x, 30, w, 42, 90, t].join('\t');
+  const date = (im) => D.fixDigits('في 9170/5/5 ١م، ضد', ['level', row(560, 40, 1, 'في'), row(300, 170, 2, '9170/5/5'), row(160, 130, 3, '١م،'), row(60, 60, 4, 'ضد')].join('\n'), im);
   const broken = 'دس ػ ػػنق دس ػ ػػرئر د ػ ػػبلد نمم ػ ػػرـ رج ػ ػػح فلس ػ ػػطنف ي ػ ػزرن ف ػ ػػف نمدنمػ نم دى ن نمدنمػ نم ردن نمفجطن نم ردن فنس إما سجريؽ ندمنن نفنرطح نسيؿ إدنروير دؿ نمارـ نألورنؾ رجح ذه نمونزنرح';
   const good = 'سادساً: المجتمع الفلسطيني قبل النكبة\nأسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع للميلاد وحتى القرن السادس عشر ثم الدولة العثمانية، وقد خضعت عبر تاريخها الطويل لعدة تقسيمات إدارية';
   const turned = good.replace('الإسلامية', 'اإلسالمية'), slide = 'Warfarin inhibits the synthesis of vitamin K dependent clotting factors (مميع دم) and is used for the prevention of stroke', scan = 'dul gayi Libel aig el alk oye gles ae pill oli sul yl abl ols dll jal wal';
   const see = { broken: A.garbled(broken) && A.badArabic(broken), good: !A.badArabic(good), turned: A.badArabic(turned) && !A.garbled(turned), slide: !A.badArabic(slide) && !A.notEnglish(slide), scan: A.notEnglish(scan), take: A.betterArabic(good, broken) && A.betterArabic(good) && !A.betterArabic(broken) && !A.betterArabic('فلسطين', good) };
   const pages = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, text: `الفصل الأول\n${i} ${i % 2 ? 'نلسطين' : 'فلسطين'} التاريخية والأطماع الخارجية\n${good.split(' ').slice(i * 2, i * 2 + 3).join(' ')} كلام الصفحة` })), one = A.oneHeader(pages);
   const ps = Array.from({ length: 60 }, (_, i) => ({ id: 1000 + i, h: 'ص ' + (i + 1), t: i % 20 ? good : `الفصل ${['الأول', 'الثاني', 'الثالث'][i / 20]}\nالمقاومة الفلسطينية\nنص` }));
-  return all({ ...see, head: /الأول/.test(one[0].text) && !/الأول|التاريخية/.test(one[5].text) && /كلام الصفحة/.test(one[5].text), title: S.titleOf('أسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع\n' + good) === 'سادساً: المجتمع الفلسطيني قبل النكبة', course: S.splitCourse({ s: 'x', c: 'كتاب' }, ps).map((x) => x.c).join() === 'شابتر 1: المقاومة الفلسطينية (ص 1–20),شابتر 2: المقاومة الفلسطينية (ص 21–40),شابتر 3: المقاومة الفلسطينية (ص 41–60)' ,
+  return all({ ...see, dates: date(drawn('1920/4/4')) === 'في 1920/4/4م، ضد' || date(drawn('1920/4/4')), unsure: date(drawn('1920/4/4', 2)) === 'في 9170/5/5 ١م، ضد' || date(drawn('1920/4/4', 2)), head: /الأول/.test(one[0].text) && !/الأول|التاريخية/.test(one[5].text) && /كلام الصفحة/.test(one[5].text), title: S.titleOf('أسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع\n' + good) === 'سادساً: المجتمع الفلسطيني قبل النكبة', course: S.splitCourse({ s: 'x', c: 'كتاب' }, ps).map((x) => x.c).join() === 'شابتر 1: المقاومة الفلسطينية (ص 1–20),شابتر 2: المقاومة الفلسطينية (ص 21–40),شابتر 3: المقاومة الفلسطينية (ص 41–60)' ,
     // the names of the chapters, drawn letters read twice (2027-01-02)
     mend: A.mendTitle('الفصل الأول\nفلسطين وتاريخها والأطمام\n(التسوبة)\nالأطمام', 'الأطماع والتاريخ', Array(6).fill('الأطماع التسوية وكل الأطماع')) === 'الفصل الأول\nفلسطين وتاريخها والأطمام\n(التسوية)\nالأطمام' && A.mendTitle('الأطمام', 'الأطماع', Array(6).fill('الأطماع')) === 'الأطماع' && A.mendTitle('اختبار', 'اختبار', Array(9).fill('اختيار')) === 'اختبار',
     glued: A.garbled('الغصلىالثاني المػاومظىالغلدطونوظ فلدطونىبطدىالنكبظ'), chapters: /الفصل الثالث/.test(A.oneHeader(Array.from({ length: 12 }, (_, i) => ({ n: i, text: `الفصل ${i < 6 ? 'الثاني' : 'الثالث'}\nكلام ${i}` })))[6].text),
@@ -4260,7 +4272,10 @@ await item(358, 'a share of the dose is never told as a bare number: the label o
 await item(359, 'a pregnant woman at 160/100 is severe by the systolic alone, and it is said first («160/100 مش severe» was written of her, 2027-01-02)', async () => {
   const K = await import('../src/duckKeep.js'), go = (q, a = 'x', about = '') => K.severeBp(q, a, K.adopted(`${q} ${about}`), about), q = 'وحدة حامل بالشهر الرابع وضغطها 160/100، شو الدوا المناسب؟';
   const r = go(q, 'بنعطيها labetalol [1].\n\nبس انتبه: 160/100 مش severe hypertension، لأن الـ severe 160/110 [1].') || '';
-  return strict({ first: /^⚠️ ضغط 160\/100 شديد/.test(r) || r, gone: !/مش severe/.test(r) && /labetalol/.test(r) || r, open: !/Methyldopa أو/.test(go(q, 'Methyldopa أو Nifedipine من الخيارات للحامل [11][6].\nlabetalol IV هو الأنسب [11].') || 'Methyldopa أو') && /من الخيارات/.test(go(q, 'Labetalol أو Nifedipine من الخيارات للحامل [1].') || ''), src: /OR diastolic 110/.test(JSON.stringify(K.adopted(q))), dia: !!go('حامل ضغطها 150/112 شو نعطيها؟'), en: /^⚠️ 165\/95 is severe/.test(go('Pregnant, 20 weeks, blood pressure 165/95, what drug?') || ''), before: !!go('ضغطها 170/100 شو نعطيها؟', 'x', 'حامل بالشهر الخامس'),
+  return strict({ first: /^⚠️ ضغط 160\/100 شديد/.test(r) || r, gone: !/مش severe/.test(r) && /labetalol/.test(r) || r, open: !/Methyldopa أو/.test(go(q, 'Methyldopa أو Nifedipine من الخيارات للحامل [11][6].\nlabetalol IV هو الأنسب [11].') || 'Methyldopa أو') && /الدوا الأول: labetalol/.test(go(q, 'Labetalol أو Nifedipine من الخيارات للحامل [1].') || ''), src: /OR diastolic 110/.test(JSON.stringify(K.adopted(q))), dia: !!go('حامل ضغطها 150/112 شو نعطيها؟'), en: /^⚠️ 165\/95 is severe/.test(go('Pregnant, 20 weeks, blood pressure 165/95, what drug?') || ''), before: !!go('ضغطها 170/100 شو نعطيها؟', 'x', 'حامل بالشهر الخامس'),
+    list: /الدوا الأول: labetalol بالوريد/.test(go(q, '- بالحمل: methyldopa، labetalol، hydralazine، nifedipine [1].\nانتبه: «Asthma and a slow heart rate are relative contraindications to labetalol.» [1]')) && !/methyldopa|انتبه: «Asthma/.test(go(q, '- بالحمل: methyldopa، labetalol، hydralazine، nifedipine [1].\nانتبه: «Asthma and a slow heart rate are relative contraindications to labetalol.» [1]')),
+    once: !/الدوا الأول:/.test(go(q, 'labetalol IV هو الأنسب، ولازم ينزل خلال 30–60 دقيقة [1].')) && !/preferred first drug/.test(go('Pregnant, BP 165/95, what drug?', 'IV labetalol is the preferred first-line drug [1].')),
+    ban: /ممنوع/.test(go(q, 'الـ ACE inhibitors ممنوعة بالحمل [1].')), asthma: /الأنسب إلها هون hydralazine/.test(go('حامل معها ربو وضغطها 170/100 شو نعطيها؟', 'labetalol IV [1].')) && /الدوا الأول: labetalol/.test(go('حامل ما عندها ربو وضغطها 170/100 شو نعطيها؟')), al: !/labetalol/.test(go('حامل عندها حساسية من labetalol وضغطها 170/100 شو نعطيها؟').split('\n').slice(1).join('')),
     not: ['حامل ضغطها 150/100 شو نعطيها؟', 'حامل ضغطها 120/80', 'مريض ضغطه 160/100 شو نعطيه؟', 'شو أدوية الضغط للحامل؟'].every((x) => !go(x)) });
 });
 
