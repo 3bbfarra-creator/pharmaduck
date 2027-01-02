@@ -115,5 +115,54 @@ window.PD_TRIP = {
       win: { t: 'هبة رجعتلها طاقتها', s: 'مرقت من بين الكالسيوم ووصلت للزغابات.' },
       real: 'بالحقيقة ما في تصويب. الصيدلي بيفصل بين الدوائين 4 ساعات عالأقل.'
     }
+  ],
+
+  /* Stage 4, the blood and the receptor (engine /games/trip-blood.js). Two halves (ph):
+     stock = molecules to spend, kid = how many a second the kidney takes, off = how fast the receptors let go, every / v = how often and
+     how fast receptors pass, rival = share of receptors already taken by the other molecule, b2 = share of β2 among them, alb = seconds between
+     albumins, sway = receptors turn. NAL / MET / LOS = the US labels on DailyMed (`src`). The 50% mark and the speeds are the game's own. */
+  blood: [
+    {
+      id: 'nal', drug: 'Naloxone', who: 'وائل', age: 37, job: 'جرعة Morphine زيادة، ونفسه بيوقف', organ: 'lung', look: 'khaled', col: { gown: '#5F8F9E' }, rival: 'Morphine', rc: '#3FA88A', start: 0, sick0: 0.3,
+      src: 'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c7fa8d4f-28a7-4ef5-aef8-cbd4328ce599',
+      ph: [
+        { stock: 14, kid: 0.1, off: 3.6, every: 1.7, v: 135, rival: 0.85, gain: 17, prop: 'pill', t: 'وائل وصل الطوارئ', s: 'Morphine ماسك مستقبلاته',
+          why: 'Naloxone هو opioid antagonist: بينافس Morphine على نفس المستقبلات (أهمها mu) وبيطرده، فبيرجع التنفّس.' },   // NAL: competes for the mu, kappa and sigma receptor sites; reverses respiratory depression
+        { stock: 14, kid: 0.3, off: 5.6, every: 1.6, v: 145, rival: 1, gain: 16, sway: 0.5, prop: 'dose', t: 'المفعول بيخلص، وهاي جرعة تانية', s: 'وMorphine لسا بالدم',
+          why: 'مفعول الـ opioid ممكن يطوّل أكتر من Naloxone، فبيضل المريض تحت المراقبة وبيتكرر إعطاؤه حسب الحاجة.' }   // NAL: duration of some opioids may exceed naloxone's; continued surveillance, repeated doses
+      ],
+      low: { t: 'رجع نفَس وائل يوقف', s: 'Morphine رجع مسك المستقبلات قبلك.' },
+      high: { t: 'وائل تعب', s: '' },
+      win: { t: 'وائل فتّح عينيه وبيتنفّس', s: 'طردت Morphine وضلّيت ماسك محلّه.' },
+      real: 'بالحقيقة ما بيكفي إنه يصحى. الفريق بيراقبه، لأنه Naloxone بيخلص وMorphine ممكن يرجع يمسك.'
+    },
+    {
+      id: 'met', drug: 'Metoprolol', who: 'منى', age: 61, job: 'بعد احتشاء قلب (MI)', organ: 'lung', look: 'salma', col: { hijab: '#7A6A58', gown: '#6E8FB5' }, b: true, start: 55,
+      src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d62a972a-bc45-4582-9701-bed27a1a9e4d',
+      ph: [
+        { stock: 14, kid: 0.1, off: 3.6, every: 1.55, v: 140, b2: 0.3, gain: 16, prop: 'pill', t: 'منى ماشية على Metoprolol', s: 'بيهدّي قلبها من مستقبلات β1',
+          why: 'Metoprolol بيفضّل β1 بالقلب (cardioselective)، فبيبطّئ النبض.' },   // MET 12.1: beta1-selective; slows the sinus rate
+        { stock: 20, kid: 0.1, off: 4, every: 1.25, v: 165, b2: 0.5, gain: 17, sway: 0.4, prop: 'pill', t: 'بلّشت Paroxetine', s: 'فصار Metoprolol بدمها ضعف تقريباً',
+          why: 'Paroxetine هو CYP2D6 inhibitor، فمستوى Metoprolol بيتضاعف تقريباً، ومع العالي بتقل الانتقائية وبيمسك β2 اللي بالقصبات.' }   // MET 7.3: strong CYP2D6 inhibitors such as paroxetine about double levels, less cardioselectivity; 12.1: also inhibits beta2, chiefly bronchial and vascular
+      ],
+      low: { t: 'قلب منى رجع يسرّع', s: 'ما مسكت β1 كفاية.' },
+      high: { t: 'ضاق نفَس منى', s: 'مسكت β2 كتير، فالقصبات ما قدرت ترتخي.' },
+      win: { t: 'قلب منى هادي ونفَسها مرتاح', s: 'مسكت β1 وتركت β2.' },
+      real: 'بالحقيقة الانتقائية مش مطلقة. عشان هيك بيتجنّبوا الـ beta-blockers بشكل عام مع أمراض تشنّج القصبات، وبينتبهوا لـ CYP2D6 inhibitors.'   // MET 5.3
+    },
+    {
+      id: 'los', drug: 'Losartan', who: 'أبو خالد', age: 55, job: 'ضغطه عالي', organ: 'kidney', look: 'sami', col: { hair: '#6B6560', gown: '#A5785A' }, rival: 'Angiotensin II', rc: '#5E8FE0', start: 50,
+      src: 'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=d6ba182e-b768-4913-8688-7f29676b05c9',
+      ph: [
+        { stock: 14, kid: 0.1, off: 3.4, every: 1.7, v: 130, rival: 0.3, alb: 7, gain: 16, prop: 'pill', t: 'أبو خالد أخد Losartan', s: 'لازم يسكّر AT1 قبل Angiotensin II',
+          why: 'Losartan بيمسك مستقبل AT1، فما بيقدر Angiotensin II يضيّق الأوعية ولا يطلّع aldosterone.' },   // LOS 12.1
+        { stock: 15, kid: 0.14, off: 3.9, every: 1.6, v: 140, rival: 0.6, alb: 3.4, gain: 17, sway: 0.4, prop: 'alb', t: 'الألبومين حواليك من كل جهة', s: 'بس 1.3% من Losartan بيضل حر',
+          why: 'Losartan مرتبط كتير ببروتينات الدم وأهمها الألبومين، والحر حوالي 1.3% بس. والحر لحاله هو اللي بيوصل المستقبل.' }   // LOS 12.3: highly bound, primarily albumin; free fraction 1.3%
+      ],
+      low: { t: 'ضغط أبو خالد رجع طلع', s: 'Angiotensin II سبقك على المستقبلات.' },
+      high: { t: 'أبو خالد تعب', s: '' },
+      win: { t: 'ضغط أبو خالد نزل', s: 'فلتّ من الألبومين ومسكت AT1.' },
+      real: 'بالحقيقة الارتباط بيفك وبيرجع كل الوقت: كل ما طلع جزيء حر من الدم، الألبومين بيترك غيره.'
+    }
   ]
 };
