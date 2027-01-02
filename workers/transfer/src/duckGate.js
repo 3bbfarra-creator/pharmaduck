@@ -11,7 +11,7 @@ import { digits } from './duckTrust.js';
 const has = (g) => (w) => w.g.includes(g), late = (w) => w.g.includes('preg') && (w.wk >= 20 || w.mo >= 6 || nearTerm(w.s));
 const nsaid = (d) => inFam('nsaid', d.w) && !/aspirin/i.test(d.w), re = (x) => (d) => x.test(d.w);
 // a blood thinner he takes, by its name or by what it does; a stent or a valve has aspirin beside it on purpose, so aspirin is stopped only without them
-export const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|(?<!\p{L})مع(?!\p{L})|\b(?:takes?|taking|is on|on|with)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
+export const THIN = /(?:اخ[دذ]\S*|ماشي\S* علي|(?<!\p{L})علي(?!\p{L})|ستعمل\S*|ستخدم\S*|(?<!\p{L})مع(?!\p{L})|\b(?:takes?|taking|is on|on|with)\b)\s+(?:[^\s.؟?]+\s+){0,3}?(?:[^\s.؟?]*(?:warfarin|xaban|dabigatran|enoxaparin|heparin)|(?:ال)?(?:مميع|مسيل|سيوله)(?!\s+(?:ال|لل)?بلغم)|(?:an?\s+)?(?:blood thinner|anticoagulant))/iu, HEART = /دعام|شبكي|صمام|stent|valve|\bacs\b|\bpci\b/i;
 // said of somebody in general, in words the lists of patients do not have (2027-01-02)
 const kidneys = (s) => badKidney(s) || /فشل\s+(?:ب?ال)?كل(?:وي|ي|يه|ى)|(?:kidney|renal) failure/iu.test(ar(s)), HEARTF = /(?:قصور|فشل|ضعف)\s+(?:(?:ب|في\s+)?(?:ال)?عضله?\s+)?(?:ب?ال)?قلب|heart failure/iu, LASTM = /(?:اخر|الثلث)\s+(?:3|تلات\S*|ثلاث\S*|الاخير|الثالث|التالت)\s*(?:شهور|اشهر|شهر)?|(?:third|last|3rd)\s+trimester/iu;
 // [which drug, for whom, the source's id in duckKeep.js ('' = his own word or the site's notes), why in Arabic, why in English]
@@ -34,7 +34,7 @@ const whoOf = (about) => { const s = ar(digits(about)), n = (x) => { const m = s
 // a question with no patient told, in general («بنفع نعطي ايبوبروفين لحد بياخد مميع؟», the owner's own, 2027-01-01): the gate reads it too when it asks
 // whether a drug is given, and not why, how it works, or which of two
 const WHYQ = /(?<!\p{L})(?:متي|ليش|ليه|لماذا|اليه|الي[هة]|كيف ب?[يت]|اشرح|قارن|مقارن\S*|(?:ال)?فرق|شو يعني|تعريف|تصنيف)(?!\p{L})|\b(?:why|when|explain|compar\w*|difference|versus|vs|mechanism|define|classif\w*)\b/iu;
-const GIVEQ = /(?<!\p{L})(?:ب?[يتن]?نفع|[بيتنا]*(?:قدر|اخد|اخذ|عطي|ستخدم|ستعمل|وصف|صرف)\S*|ممكن|عادي|بصير|[بيت]*صير|مسموح|امن\S?|ممنوع|يجوز|بضر|[بيت]*ضر|خطر|ينفع)(?!\p{L})|\b(?:can|could|may|safe|give|given|take|use|allowed|okay|ok|contraindicated)\b/iu;
+const GIVEQ = /(?<!\p{L})(?:ب?[يتن]?نفع(?:وا?|ش)?|[بيتنا]*(?:قدر|اخد|اخذ|عطي|ستخدم|ستعمل|وصف|صرف)\S*|ممكن|عادي|بصير|[بيت]*صير|مسموح|امن\S?|ممنوع|يجوز|بضر|[بيت]*ضر|خطر|ينفع)(?!\p{L})|\b(?:can|could|may|safe|give|given|take|use|allowed|okay|ok|contraindicated)\b/iu;
 export const openQ = (q) => String(q).length < 260 && GIVEQ.test(ar(q)) && !WHYQ.test(ar(q));
 export function barOf(d, who, al = allergyOf(who.s)) {
   if (d.cls) return null;
@@ -45,7 +45,7 @@ export function barOf(d, who, al = allergyOf(who.s)) {
 // said of another time or another patient: «بعد الولادة بيرجع», «لو مش حامل»
 const OTHER = /بعد (?:ال)?ولاد|(?:مش|غير) (?:ال)?حامل|after (?:delivery|birth)|postpartum|not pregnant|non-pregnant/i;
 const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^⛔/, YES = /^\s*\**(?:نعم|اه|ايوا|اكيد|طبعا|yes|sure|ب?[يتن]?نفع|ممكن|عادي|مسموح|ب[يتن]?قدر\S*|بصير|[يت]مكن\S*|it (?:can|may) be|(?:he|she|you|they) (?:can|may)(?! not))(?!\p{L})/iu,
-  IFTAKES = /(?:اذا|لو|if)\s+[^.؟?\n]{0,30}?(?:ب[يت]اخ[دذ]\S*|ماشي\S* علي|takes|is (?:on|taking))\s*(?:ال\S?\s*)?$/iu, ASKS = /(?<!\p{L})(?:ب?[يتن]?نفع|[بيتن]*(?:قدر|اخد|عطي|ستخدم|ستعمل|مشي|كمل)\S*|ممكن|عادي|بصير|قديش|جرع\S*|كم)(?!\p{L})|\b(?:can|may|should|safe|dose|okay|how much|give|take)\b/iu;
+  IFTAKES = /(?:اذا|لو|if)\s+[^.؟?\n]{0,30}?(?:ب[يت]اخ[دذ]\S*|ماشي\S* علي|takes|is (?:on|taking))\s*(?:ال\S?\s*)?$/iu, ASKS = /(?<!\p{L})(?:ب?[يتن]?نفع(?:وا?|ش)?|[بيتن]*(?:قدر|اخد|عطي|ستخدم|ستعمل|مشي|كمل)\S*|ممكن|عادي|بصير|قديش|جرع\S*|كم)(?!\p{L})|\b(?:can|may|should|safe|dose|okay|how much|give|take)\b/iu;
 const SENT = /(?<=(?<!\b[A-Z])[.؟!؛;](?:\s*\[\d+\])*)\s+/;
 export function gate(q, about, a0, src = [], chk = null) {
   const a = String(a0 || ''), who = whoOf(`${about || ''} ${q}`), al = allergyOf(who.s);

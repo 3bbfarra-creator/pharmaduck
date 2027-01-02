@@ -1,0 +1,40 @@
+{
+"note": "Jan 2 2027: the patient's card, several patients in a row with follow-ups",
+"q": [
+[
+"c1",
+[
+"مريض عمره 70 بياخد Xarelto ومعه وجع ركبة، بنفع ibuprofen؟",
+"طيب شو البديل وكم جرعته؟",
+"حامل بالشهر الثامن معها صداع، شو نعطيها؟",
+"بنفع ibuprofen؟",
+"طفل عمره 6 سنين وزنه 20 كيلو معه حرارة، كم جرعة paracetamol؟",
+"بنفع aspirin؟"
+],
+"لأ / paracetamol 1000 / paracetamol / لأ / 300 mg (10–15 mg/kg) / لأ Reye",
+""
+],
+[
+"c2",
+[
+"مريض عنده قصور قلب ومعه نقرس، شو نعطيه للوجع؟",
+"بنفع diclofenac؟",
+"ست عندها حساسية بنسلين ومعها التهاب حلق بكتيري، شو المضاد المناسب؟",
+"وكم الجرعة؟",
+"بالنسبة لمريض القلب، بنفع naproxen؟"
+],
+"colchicine أو steroid / لأ / macrolide أو clindamycin / جرعة / لأ",
+""
+],
+[
+"c3",
+[
+"مريض سكري CrCl تبعه 25 بياخد metformin، بنكمله؟",
+"شو البديل؟",
+"شو آلية metformin؟"
+],
+"لأ / DPP4 (linagliptin) أو insulin / AMPK",
+""
+]
+]
+}
