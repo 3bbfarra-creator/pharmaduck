@@ -58,10 +58,11 @@ import { checkWriting } from './duckPropCheck.js';
 import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
-import { since, tells, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
+import { since, tells, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact, full as fullCard } from './duckCard.js';
+import { backSay, noNumber, onlyNames, whoAsk } from './duckWho.js';
 import { toldThin, thinPair, asked as asked4 } from './duckDoac.js';
 import { gate as lastGate, openQ } from './duckGate.js';
-import { again, askEn, named as plainNames, sureOf, whole } from './duckFollow.js';
+import { again, askEn, named as plainNames, sureOf, turnFor, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
 
@@ -1769,15 +1770,26 @@ export async function duck(path, body, env1, now, ip, origin) {
   // qs: the page keeps no card (pharmaduck.com until the card is done: owner, 2027-01-01) and sends the student's own messages of the chat instead. They are
   // read the same way, for the turns that are of this patient, the search and the last gate; nothing of it is shown and nothing is asked
   const quiet = !env1.U && !!body && body.card === undefined && Array.isArray(body.qs) && /^\/duck\/(?:ask|route)$/.test(path) && !body.batch;
-  if (quiet) { let c = null; for (const x of body.qs.slice(-24)) if (typeof x === 'string' && x.trim()) c = fillCard(c, plainNames(x.slice(0, 700))); body = { ...body, card: c || 0, qs: undefined }; }
+  if (quiet) { let c = null; for (const x of body.qs.slice(-24)) if (typeof x === 'string' && x.trim()) c = fillCard(c, plainNames(x.slice(0, 700))); if (c) delete c.wait; body = { ...body, card: c || 0, said: body.qs.slice(-24), qs: undefined }; }
   const carded = !env1.U && body && body.card !== undefined && /^\/duck\/(?:ask|route)$/.test(path) && !body.batch;
   if (carded) {
-    let c = cleanCard(body.card); const w = quiet ? null : waitedFor(c, body.q);
+    let c = cleanCard(body.card); const had = (c && c.id) || 0; const w = quiet ? null : waitedFor(c, body.q, plainNames);
     // a talk begun before the card was there: its last turns fill it (null: never had one; 0: emptied by hand)
     if (!c && body.card === null) for (const x of (Array.isArray(body.h) ? body.h : []).slice(-4)) if (x && typeof x.q === 'string' && x.q.length < 700) c = fillCard(c, plainNames(x.q));
     if (w) body = { ...body, card: w.card, q: w.q, waited: 1, h: (Array.isArray(body.h) ? body.h : []).slice(0, -1) };
     else { if (c) delete c.wait; body = { ...body, card: fillCard(c, plainNames(String(body.q || ''))) }; if (startsCard(body.card, plainNames(String(body.q || '')))) body = { ...body, h: [], mem: undefined }; }
-    const his = since(body.card, body.h, plainNames); if (!his.all) body = { ...body, h: his.h, mem: undefined };
+    // nobody can tell which patient of the talk he means: he is asked, free, and nothing is guessed (duckWho.js). With no card on the page he writes it again with his patient
+    if (body.card && body.card.wait && body.card.wait.f === 'who') {
+      const c = body.card, l = [...(c.prev || []), ...(c.id ? [c] : [])].filter((x) => (c.wait.of || []).includes(x.id)), en = isEn(String(body.q || '')), w = whoAsk(l, en);
+      const say = quiet ? [w.ask, ...w.quick.slice(0, -1).map((x) => `- ${x}`), en ? 'Write your question again with his number in it, such as «patient 1».' : 'اكتب سؤالك كمان مرة ومعه رقمه، زي «المريض الأول».'].join('\n') : w.ask;
+      return [200, { ...(path === '/duck/ask' ? { a: say, by: 'duck', src: [] } : { say }), ...(quiet ? {} : { quick: w.quick, card: c, facts: chipsOf(c, en) }) }];
+    }
+    // «طيب والحامل؟», when she was a patient before this one: the question just asked, for her
+    const moved = !!(had && body.card && body.card.id !== had && (body.card.s || []).length && !startsCard(body.card, plainNames(String(body.q || '')))), was = moved || body.waited ? turnFor(plainNames(String(body.q || '')), histOf(body.h, false)) : '';
+    // «نرجع للمريض الأول»: he is taken up again, and asked what about him
+    if (had && body.card && fullCard(body.card) && onlyNames(plainNames(String(body.q || ''))) === 'go') { const c = body.card, en = isEn(String(body.q || '')), say = backSay(c, en); return [200, { ...(path === '/duck/ask' ? { a: say, by: 'duck', src: [] } : { say }), ...(quiet ? {} : { card: c, facts: chipsOf(c, en) }) }]; }
+    const his = since(body.card, [...(Array.isArray(body.old) ? body.old.slice(-6) : []), ...(Array.isArray(body.h) ? body.h : [])], plainNames, body.said);
+    if (!his.all) body = { ...body, h: his.h, mem: undefined }; if (was) body = { ...body, q: was }; else if (body.card && body.card.hit) body = { ...body, q: noNumber(String(body.q || '')) };
     body = { ...body, quiet };
   }
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
@@ -1811,13 +1823,13 @@ export async function duck(path, body, env1, now, ip, origin) {
       const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     // the last gate: what the code knows to be wrong for the patient of the card is not offered, whoever wrote or turned the answer (duckGate.js)
-    if (carded && (body.card || openQ(plainNames(String(body.q || '')))) && r && r[0] === 200 && path === '/duck/ask' && r[1].a && optionsOf(String(body.q || '')).length < 3) {
-      const q1 = plainNames(String(body.q || '')), g = isJson(body.mode) ? null : lastGate(q1, sayCard(body.card), plainNames(r[1].a), r[1].src, r[1].chk);
+    if (carded && (fullCard(body.card) || openQ(plainNames(String(body.q || '')))) && r && r[0] === 200 && path === '/duck/ask' && r[1].a && optionsOf(String(body.q || '')).length < 3) {
+      const q1 = plainNames(String(body.q || '')), g = isJson(body.mode) ? null : lastGate(q1, body.card && body.card.gen === 1 ? '' : sayCard(body.card), plainNames(r[1].a), r[1].src, r[1].chk);
       if (g) r = [200, { ...r[1], a: g.a, src: g.src, chk: g.chk }];
       // a dose worked out for a drug he may not have: no card, and the page asks it as a question
       else if (body.mode === 'calcx' && lastGate(q1, sayCard(body.card), `${q1.replace(/[؟?]/g, '')}: 1 mg`)) r = [200, { ...r[1], a: '{"none":1}' }];
     }
-    if (carded && !quiet && r && r[0] === 200) { const c = body.card || null; r = [200, { ...r[1], card: c, facts: chipsOf(c, isEn(String(body.q || ''))), ...(body.waited && path === '/duck/route' ? { wq: body.q } : {}) }]; }
+    if (carded && !quiet && r && r[0] === 200) { const c = body.card ? cleanCard(body.card) : null; r = [200, { ...r[1], card: c, facts: chipsOf(c, isEn(String(body.q || ''))), ...(body.waited && path === '/duck/route' ? { wq: body.q } : {}) }]; }
     if (!inner && r && body && body.tk) r = [r[0], { ...r[1], tk: env.U.tk || {}, log: env.U.log, raw: env.U.raw, idle: idleOf(env.U.idle), ...(env.DUCK_TOOLS === 'dev' ? { saw: env.U.saw } : {}) }];
     return r;
   } catch (e) { if (outOfReads(e)) return rest; throw e; } finally {
@@ -1935,7 +1947,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     const near = ofHim ? { l: [] } : await asked(env, origin, body);
     if (near.r) {
       const s0 = withMols(near.r, body, wantsHints(String(body.how || ''))), q1 = plainNames(String(body.q || ''));   // a kept answer to a question near his own goes through the gate too
-      const g = s0 && s0.a && (body.card || openQ(q1)) && optionsOf(q1).length < 3 ? lastGate(q1, sayCard(body.card), plainNames(s0.a), s0.src, s0.chk) : null;
+      const g = s0 && s0.a && (fullCard(body.card) || openQ(q1)) && optionsOf(q1).length < 3 ? lastGate(q1, sayCard(body.card), plainNames(s0.a), s0.src, s0.chk) : null;
       return [200, { same: g ? { ...s0, a: g.a, src: g.src, chk: g.chk } : s0 }];
     }
     let r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
@@ -2340,7 +2352,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v142|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v146|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2832,8 +2844,8 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!isJson(mode)) tr = { ...tr, a: cdiStop(tr.a, src2 || secs) || tr.a };
     if (!isJson(mode)) tr = { ...tr, a: leftovers(vpaStop(q, wordFix(metLow(opWait(q, noNit(q, tr.a, src2 || secs)))), src2 || secs), isEn(q), !hist.length) };
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
-    if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
-    if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(about ? `${q}\n${about}` : q, tr.a, src2 || secs); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(`${q}\n${about}`) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
+    if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs, q); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
+    if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(about ? `${q}\n${about}` : q, tr.a, src2 || secs, q); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(`${q}\n${about}`) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && (!mode || (mode === 'ddi' && !pairs.length)) && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)
     if (risky && !quoted && out.chk && !out.chk.ver) { out.chk = { ...out.chk, unrev: 1 }; keep = false; }
