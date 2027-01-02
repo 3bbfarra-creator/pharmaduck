@@ -632,7 +632,7 @@ async function askGemini(env, model, prompt, think = true, img = null, sys = SYS
 }
 // Kado is paid for by offers written into some replies: a reply held to a strict JSON schema never carries one (its docs, «Structured output»), so there is
 // no way here to ask it without the schema. `who`: the person, hashed, since its limits are for each one; its own web search is off, the notes are the source
-async function askKado(P, key, who, prompt, sys, max, wait) {
+async function askKado(P, key, who, prompt, sys = SYSTEM, max, wait) {
   const r = await fetch(P.chat, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'User-Agent': UA, 'x-kado-web-search': 'off' },
