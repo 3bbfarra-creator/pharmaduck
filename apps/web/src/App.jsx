@@ -937,6 +937,8 @@ const SHOW_TOX = true;   // علم السموم: نشر 2026-12-12 (طلب صا�
 const SHOW_DD = true;   // تصميم الدواء: نشر 2026-12-16 (طلب صاحب الموقع)
 /* 2026-12-08: لعبة «مستشفى البطة» (/duck-hospital) — test site and dev only until the owner says «انشر» (he published the challenge, not the game); then make it true. */
 const SHOW_HOSP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
+/* «رحلة حبّة» (/pill-journey, 2027-01-02): a playable first stage on the test site only, until the owner says «انشر» for it */
+const SHOW_TRIP = !!(import.meta.env.VITE_TEST_SITE || import.meta.env.DEV);
 /* «دواء اليوم» (/daily-drug). The game «دواء اليوم» is called «خمّن الدواء» wherever this is on. */
 const SHOW_DAILY_DRUG = true;   // نشر 2026-12-27 (طلب صاحب الموقع)
 const SHOW_ECG = true;   // مختبر تخطيط القلب: نشر 2026-12-24 (طلب صاحب الموقع)
@@ -947,7 +949,7 @@ const Hold = SHOW_DUCK ? QuackHold : React.Fragment;   // no stage, nothing to h
 // «الأقسام» in «وضع التعديل» (2026-12-13): a developer can switch these on or off; these are the build's own values
 // «أعضاء الموقع» (2026-12-13): published on pharmaduck.com the same day (owner); «الأقسام» can still switch it off
 const SHOW_MEMBERS = true;
-Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, daily: SHOW_DAILY_DRUG, ecg: SHOW_ECG, members: SHOW_MEMBERS, grad: SHOW_GUIDE, ny: true, egg: true });
+Object.assign(SECTION_DEFAULTS, { hosp: SHOW_HOSP, trip: SHOW_TRIP, daily: SHOW_DAILY_DRUG, ecg: SHOW_ECG, members: SHOW_MEMBERS, grad: SHOW_GUIDE, ny: true, egg: true });
 // the doors to /ecg in the notes (notes-blocks.js) and the hospital show only while the section is on
 if (typeof window !== 'undefined') window.pdEcgOn = () => flagOn(twNow(), 'ecg', SHOW_ECG);
 if (typeof window !== 'undefined') window.pdDailyOn = () => dailyOn();
@@ -1176,6 +1178,7 @@ const miniLoading = {};
 const MINI_DATA = {
   dod: ['dod-data', 'dod-data-1b', 'dod-data-2'],
   ddi: ['ddi-data', 'ddi-data-2', 'ddi-data-3', 'ddi-cyp-data'],   // ddi-cyp-data (2026-11-28): «دليل CYP», only this game needs it
+  trip: ['trip-data'],   // «رحلة حبّة» (2027-01-02)
   /* «مستشفى البطة» (2026-12-08): the nine wards of العلاجيات الدوائية + «الطوارئ مزحومة» (moved here from the challenge) */
   hospital: ['/challenge/ecg-core', '/challenge/ecg-data', 'hospital-data', 'hospital-data-2', 'hospital-er-data', 'hospital-dx-data', 'hospital-tox-data', 'hospital-tox', 'hospital-y5-cp', 'hospital-y5-abx', 'hospital-y5-im2', 'hospital-y5-cs1', 'hospital-y5-psy', 'hospital-y5-peds', 'hospital-y5-cs2', 'hospital-y5-derm', 'hospital-y5-onc', 'hospital-y5'],   // -2: more patients so rounds vary; -dx: قسم التشخيص; -tox (2026-12-12): «☠️ قسم السموم» and its engine; -y5-* (2026-12-14): one ward per 5th-year subject (data files before hospital-y5, the engine)
   rush: ['ddi-data', 'ddi-data-2', 'rush-data', 'rush-style', 'rush-shop', 'rush-sci-data', 'rush-pro-data', 'rush-pro-data-2', 'rush-guide-data', 'rush-dose-data', 'rush-pro', 'rush-intro', 'rush-extra-style', 'rush-extra'],   // the pharmacy uses the interaction pairs too; rush-guide-data (2026-11-28) = the drug guide's brands for «الصيدلي الجامد»
@@ -1260,6 +1263,7 @@ const GAMES = [
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
   /* «مستشفى البطة» (2026-12-08): on the test site until the owner says «انشر» (SHOW_HOSP) */
+  { flag: 'trip', flagDefault: SHOW_TRIP, k: 'trip', icon: '💊', to: '/pill-journey', added: '2027-01-02', title: 'رحلة حبّة', titleEn: 'A pill’s journey', sub: 'إنت الدوا: سوق جزيئاتك بالكبد واهرب من إنزيمات CYP', subEn: 'You are the drug: steer through the liver past its CYP enzymes' },
   { flag: 'hosp', flagDefault: SHOW_HOSP, k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', y5note: true, title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' },
 ];
 const ICON_PLAY = {   // each game's icon does what its game does
@@ -1297,7 +1301,7 @@ const GamesPage = () => {
   const going = useRef('');
   const start = (g, e) => {
     if (g.y5note) { play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY.hosp, 800); setY5Note(g); return; }
-    const mini = { dod: 'dod', ddi: 'ddi', rush: 'rush' }[g.k];
+    const mini = { dod: 'dod', ddi: 'ddi', rush: 'rush', trip: 'trip' }[g.k];
     if (mini) loadMini(mini).catch(() => {});   // the game's own page reports a file that did not come
     const a = going.current !== g.k && play(e.currentTarget.closest('.pd-hub-card').querySelector('.pd-hub-ic'), ICON_PLAY[g.k] || ICON_PLAY.any, { dod: 700, ddi: 460, hosp: 800 }[g.k] || 420);
     going.current = g.k;
@@ -2190,6 +2194,7 @@ function App() {
               <Route path="/interaction-or-safe" element={<MiniGamePage id="ddi" />} />
               <Route path="/busy-pharmacy" element={<MiniGamePage id="rush" />} />
               {SHOW_DUCK && <Route path="/ask-duck" element={null} />}
+              <Route path="/pill-journey" element={<FlagGate name="trip" dflt={SHOW_TRIP} to="/games"><MiniGamePage id="trip" /></FlagGate>} />
               <Route path="/duck-hospital" element={<FlagGate name="hosp" dflt={SHOW_HOSP} to="/games"><MiniGamePage id="hospital" /></FlagGate>} />
               <Route path="/:share" element={<ShareLink />} />
               
