@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   read:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Tesseract 5.3.4: the 5.5.0 of 26.04 leaves whole lines out of an Arabic page (2027-01-02)
     timeout-minutes: 350
     env:
       DUCK_SA_KEY: ${{ secrets.DUCK_SA_KEY }}

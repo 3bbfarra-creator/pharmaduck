@@ -23,7 +23,7 @@ import { promisify } from 'node:util';
 import { bridge, copies, pieceOf, q } from './duckRows.mjs';
 import { kindsOf } from './duckKind.mjs';
 import { buildIndex, PER_FILE } from './src/duckLib.js';
-import { mendTitle, arabicLines, badArabic, betterArabic, garbled, noMarks, notEnglish, oneHeader, opensChapter } from './duckArabic.mjs';
+import { mendTitle, arabicLines, badArabic, isArabic, betterArabic, garbled, noMarks, notEnglish, oneHeader, opensChapter } from './duckArabic.mjs';
 
 const run = promisify(execFile);
 const ROOT = process.env.DUCK_ROOT || '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // the library folder (same as DuckText.gs)
@@ -284,9 +284,9 @@ async function partsOf(f) {
 // ── commands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // stopped at the old limit: read again, whole
 const cutShort = (c) => !c.max && (c.parts || []).reduce((n, p) => n + String(p.text || '').length, 0) > WAS_MAX * 0.93;
-// Arabic read before the Arabic reader was here: a PDF with a broken piece is read again, once (ar). 3: what was still broken after the first time, and the books with chapters, for their names
-const AR = 3;
-const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => badArabic(p.text) || (c.ar ? p.text.split('\n').some(opensChapter) : notEnglish(p.text)));
+// Arabic read before the Arabic reader was here, or by a worse one: read again, once (ar). 4: Tesseract 5.5.0 left whole lines out of Arabic pages (duck-read.yml)
+const AR = 4;
+const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => isArabic(p.text) || badArabic(p.text) || (!c.ar && notEnglish(p.text)));
 async function read() {
   if (!process.env.DUCK_SA_KEY) { console.error('duck-read: no DUCK_SA_KEY'); summary('Quack library: no `DUCK_SA_KEY` secret yet, nothing read.'); return; }
   const list = await walk();
