@@ -336,7 +336,7 @@
     c.fillStyle = lt ? '#fff' : '#DDE9E4'; rr(c, 9, 20, 82, 74, 20); c.fill(); c.fillStyle = 'rgba(20,60,60,.10)'; rr(c, 15, 27, 70, 60, 16); c.fill();   // pillow
     c.translate(shk * sin(t * 47), shk * 0.6 * cos(t * 53));
     var heave = P.id === 'theo' ? 1.6 + sick * 3.6 : 1.3, br = sin(t * (2 + (P.id === 'theo' ? sick * 5 : m * 1.5))) * heave, sway = P.id === 'phe' ? tox * 5 * sin(t * 1.9) : 0;
-    var skin = mixc(mixc(SKIN[L], '#9DB4CF', cl(sick * 0.75, 0, 0.7)), P.id === 'theo' ? '#B9C47A' : '#EE8F7C', cl(tox * 0.6, 0, 0.55)), dk = shade(skin, -0.22);
+    var skin = mixc(mixc(SKIN[L], '#9DB4CF', cl(sick * 0.5, 0, 0.45)), P.id === 'theo' ? '#B9C47A' : '#EE8F7C', cl(tox * 0.6, 0, 0.55)), dk = shade(skin, -0.22);
     // gown
     var gown = { sami: '#4F93B8', salma: '#5FA58D', khaled: '#7C83C4' }[L];
     c.fillStyle = gown; c.beginPath(); c.moveTo(6, 104); c.bezierCurveTo(8, 78 - br * 0.5, 28, 73 - br, 50, 73 - br); c.bezierCurveTo(72, 73 - br, 92, 78 - br * 0.5, 94, 104); c.closePath(); c.fill();
