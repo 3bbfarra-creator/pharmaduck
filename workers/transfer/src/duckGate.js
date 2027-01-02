@@ -44,13 +44,14 @@ export function barOf(d, who, al = allergyOf(who.s)) {
 }
 // said of another time or another patient: «بعد الولادة بيرجع», «لو مش حامل»
 const OTHER = /بعد (?:ال)?ولاد|(?:مش|غير) (?:ال)?حامل|after (?:delivery|birth)|postpartum|not pregnant|non-pregnant/i;
-const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^⛔/, YES = /^\s*\**(?:نعم|اه|ايوا|اكيد|طبعا|yes|sure)(?!\p{L})/iu, ASKS = /(?<!\p{L})(?:ب?[يتن]?نفع|[بيتن]*(?:قدر|اخد|عطي|ستخدم|ستعمل|مشي|كمل)\S*|ممكن|عادي|بصير|قديش|جرع\S*|كم)(?!\p{L})|\b(?:can|may|should|safe|dose|okay|how much|give|take)\b/iu;
+const TOLD = /^\s*(?:[-•*]\s+)?\**(?:انتبه|Note|تذكير)\s*:|^⚠️|^⛔/, YES = /^\s*\**(?:نعم|اه|ايوا|اكيد|طبعا|yes|sure|ب?[يتن]?نفع|ممكن|عادي|مسموح|ب[يتن]?قدر\S*|بصير|[يت]مكن\S*|it (?:can|may) be|(?:he|she|you|they) (?:can|may)(?! not))(?!\p{L})/iu,
+  IFTAKES = /(?:اذا|لو|if)\s+[^.؟?\n]{0,30}?(?:ب[يت]اخ[دذ]\S*|ماشي\S* علي|takes|is (?:on|taking))\s*(?:ال\S?\s*)?$/iu, ASKS = /(?<!\p{L})(?:ب?[يتن]?نفع|[بيتن]*(?:قدر|اخد|عطي|ستخدم|ستعمل|مشي|كمل)\S*|ممكن|عادي|بصير|قديش|جرع\S*|كم)(?!\p{L})|\b(?:can|may|should|safe|dose|okay|how much|give|take)\b/iu;
 const SENT = /(?<=(?<!\b[A-Z])[.؟!؛;](?:\s*\[\d+\])*)\s+/;
 export function gate(q, about, a0, src = [], chk = null) {
   const a = String(a0 || ''), who = whoOf(`${about || ''} ${q}`), al = allergyOf(who.s);
   if (!a || !(who.g.length || al.any || kidneys(who.s) || who.m != null || THIN.test(ar(who.s)))) return null;
   const hit = new Map(), says = new Set(), en = !/[\u0600-\u06FF]/.test(q), add = (b) => { if (!hit.has(b.d.id)) hit.set(b.d.id, b); };
-  const read = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((d, i) => ({ d, r: r[i], b: barOf(d, who, al) })); };
+  const read = (l) => { const ds = found(l), r = rolesOf(l, ds); return ds.map((d, i) => { const his = IFTAKES.test(ar(l.slice(0, d.at))); return { d, r: his ? 'ban' : r[i], his, b: his ? null : barOf(d, who, al) }; }); };
   const ls = a.split('\n'), rows = ls.map(read);
   rows.flat().forEach((x) => { if (x.b && x.r === 'ban') says.add(x.d.id); });
   // what he asks about by name: «بنفع ibuprofen؟» answered «نعم، 400 mg كل 6 ساعات», with no name in it
