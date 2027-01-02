@@ -13,7 +13,7 @@ import { crOf } from './duckRow.js';
 import { digits } from './duckTrust.js';
 import { weightOf } from './duckWeight.js';
 import { optionsOf } from './duckParts.js';
-import { apart, KIN_OF, refer, saidWho } from './duckWho.js';
+import { apart, asOne, isRel, KIN_OF, refer, saidWho } from './duckWho.js';
 
 const PERSON = /(?<!\p{L})و?(?:مريض|مريضه|شاب|شابه|زبون|زبونه|مراهق|مراهقه|امراه|شخص|كهل|مسن|مسنه|واحد|وحده|رجل|رجال|زلمه|شب|صبيه|بنت|ست|ختيار\S*|عجوز|حامل|مرضع|طفل|طفله|رضيع|رضيعه|مولود|سيده|عامل|عامله|طالب|طالبه|ولد|مزارع|مزارعه|معلم|معلمه|موظف|موظفه|سواق|رياضي|لاعب|امي|ابوي|ابني|بنتي|اخوي|اختي|جدي|ستي|سيدي|زوجي|جوزي|مرتي|زوجتي|جاري|جارتي|خالتي|عمتي|عمي|خالي|صاحبي|صاحبتي|صديقي|صديقتي)(?!\p{L})|\b(?:an?|my|the|this)\s+(?:[\w-]+\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby|mother|father|son|daughter|wife|husband)\b|(?<![a-z])(?:male|female)(?![a-z])|\b\d{1,3}\s*-?\s*(?:y\/?o|yo|years?[- ]old|yrs?[- ]old|months?[- ]old)\b/iu;
 /* One case after another (owner, 2027-01-01: «لو الطالب بيحل اسئلة مرضى ورا بعض شو بصير»): a wrong allergy kept and a real one lost both harm, so the
@@ -142,11 +142,16 @@ export function fill(card, q0) {
   const { prev = [], ok, ...c0 } = card || {}, cur = full(c0) || c0.wait ? c0 : null, q = bareQ(q0), top = Math.max(0, ...prev.map((x) => x.id || 0)), had = (cur && cur.id) || (cur ? top + 1 : 0);
   if (cur) cur.id = had;
   // he has just said which one it is
-  const r = ok && ok === keyOf(q0) ? { to: cur } : refer(cur && full(cur) ? cur : null, prev, q);
+  const r = ok && ok === keyOf(q0) ? { to: cur, hold: isRel(q) && full(cur) ? 1 : 0 } : refer(cur && full(cur) ? cur : null, prev, q);
   if (r && r.ask) return { ...(cur || {}), ...(prev.length ? { prev } : {}), wait: { f: 'who', q: one(q0, 400), of: r.ask.map((x) => x.id) } };
-  const on = r && r.to ? r.to : cur, n = fillOne(on, q0, !!(r && r.to));
+  const on = r && r.to ? r.to : r && r.fresh ? null : cur, n = r && r.hold ? { ...on } : fillOne(on, isRel(q) && (!on || (r && r.to)) ? asOne(q0) : q0, !!(r && r.to));
+  if (n && r && r.fresh) { n.b = keyOf(q0); if (r.w) n.w = r.w; if (r.sex && !n.preg && !n.lact) n.sex = r.sex; if (r.twin && cur) for (const k of ['age', 'child']) if (cur[k] != null && n[k] == null) n[k] = cur[k];
+    // a child's brother with no age told: a child, until it is
+    else if (r.w && cur && KIND(cur) === 'child' && n.age == null && /^(?:اخ|توام|brother|sister|twin)/.test(r.w)) n.child = 1; }
   const rest = (x) => [...prev.filter((y) => !x || y.id !== x.id), ...(cur && full(cur) && (!x || x.id !== cur.id) ? [cur] : [])].map(({ wait, ...y }) => ({ ...y })).slice(-KEEP);
   if (!n) return (cur && full(cur)) || prev.length ? { prev: rest(null) } : null;
+  // the same story told again word for word is the same patient: «طفل عمره 6 سنين معه حرارة، كم جرعة ibuprofen؟» after «…، شو نعطيه؟»
+  if (!r && n !== on && (!on || n.b !== on.b) && !NEXT.test(ar(q))) { const k = (x) => `${x.sex || ''}|${chipsOf(x).map((y) => y.t).sort()}`, was = chipsOf(n).length > 1 && [...prev, ...(cur && full(cur) ? [cur] : [])].filter((x) => k(x) === k(n)); if (was && was.length === 1) { const { wait, ...x } = was[0], o = rest(x); return { ...x, hit: 1, ...(o.length ? { prev: o, nw: 1 } : {}) }; } }
   const fresh = !on || (n.b !== on.b) || n.id == null, me = { ...n, id: fresh ? Math.max(top, had) + 1 : n.id }, others = rest(me);
   delete me.hit; delete me.gen; const gen = (r && r.to) || fresh ? 0 : apart(me, q0); if (gen) me.gen = gen; return { ...me, ...(r && r.to ? { hit: 1 } : {}), ...(others.length ? { prev: others, nw: 1 } : {}) };   // hit: this message names him, so it is of him whatever its words
 }
@@ -211,7 +216,7 @@ export const starts = (c, q) => !!c && (c.s || []).length === 1 && one(c.s[0], 2
 // a fact taken off or changed by hand: the story still says the old one, so what is left are the facts
 const told2facts = (c) => { const o = { ...c, ill: join(c.ill, illOf(c)) }; delete o.s; if (!o.ill.length) delete o.ill; return o; };
 // his complaint, out of the story: what follows «معه»
-const illOf = (c) => (c.s || []).flatMap((s) => Array.from(digits(s).matchAll(/(?<!\p{L})و?(?:صار )?(?:(?:معه|معها|معي|عنده|عندها|عندي|بيشكي من|has|with)|(بلعت?|[أا]خ[دذ]ت?|شربت?|swallowed|took))\s+((?:(?!\s+و(?:مع|عند|صار|ب[يت]?ت?ا?خ[دذ]|وزن|عمر)|\s+(?:and|with|who|needs?|takes?)\b)(?:[^،,.؟?\n]|\.(?=\d))){3,50})/giu), (m) => (m[1] ? m[1] + ' ' : '') + m[2].split(/\s+و(?=مع|عند|صار|ب[يت]?ت?ا?خ[دذ]|وزن|عمر|ضغط)/)[0].replace(/^(?:an?|the)\s+/i, '').replace(/\s*(?:شو|ايش|قديش|كم|ب?[يت]?نفع|بقدر|what|which|can).*$/iu, '').trim())).filter((x) => x.length > 2 && !/حساسي|allerg|crcl|gfr|كيلو|\bkg\b|^\d/i.test(x) && !HAS.some((h) => h[1].test(ar(x)) && ar(x).length < 22) && !(x.length < 22 && groupsOf(`مريض عنده ${x}`).some((k) => GRP[k])) && (!found(x).length || /^(?:بلع|[أا]خ[دذ]|شرب|swallow|took)/i.test(x)) && !isSpecial(x)).slice(0, 3);
+export const illOf = (c) => (c.s || []).flatMap((s) => Array.from(digits(s).matchAll(/(?<!\p{L})و?(?:صار )?(?:(?:معه|معها|معي|عنده|عندها|عندي|بيشكي من|has|with)|(بلعت?|[أا]خ[دذ]ت?|شربت?|swallowed|took))\s+((?:(?!\s+و(?:مع|عند|صار|ب[يت]?ت?ا?خ[دذ]|وزن|عمر)|\s+(?:and|with|who|needs?|takes?)\b)(?:[^،,.؟?\n]|\.(?=\d))){3,50})/giu), (m) => (m[1] ? m[1] + ' ' : '') + m[2].split(/\s+و(?=مع|عند|صار|ب[يت]?ت?ا?خ[دذ]|وزن|عمر|ضغط)/)[0].replace(/^(?:an?|the)\s+/i, '').replace(/\s*(?:شو|ايش|قديش|كم|ب?[يت]?نفع|بقدر|what|which|can).*$/iu, '').trim())).filter((x) => x.length > 2 && !/حساسي|allerg|crcl|gfr|كيلو|\bkg\b|^\d/i.test(x) && !HAS.some((h) => h[1].test(ar(x)) && ar(x).length < 22) && !(x.length < 22 && groupsOf(`مريض عنده ${x}`).some((k) => GRP[k])) && (!found(x).length || /^(?:بلع|[أا]خ[دذ]|شرب|swallow|took)/i.test(x)) && !isSpecial(x)).slice(0, 3);
 const P = (en, a, b) => (en ? b : a);
 const ageSay = (m, en) => (m >= 24 ? P(en, m >= 132 ? `${Math.floor(m / 12)} سنة` : `${Math.floor(m / 12)} سنين`, `${Math.floor(m / 12)} years old`) : m < 1 ? P(en, 'أقل من شهر', 'under 1 month') : P(en, m === 1 ? 'شهر' : m === 2 ? 'شهرين' : `${m} ${m > 10 ? 'شهر' : 'شهور'}`, `${m} months old`));
 // { k, t }: k is what drop() takes off

@@ -2,11 +2,12 @@
 // with a penicillin allergy, «بالنسبة لمريض القلب، بنفع naproxen؟» was answered for both, and «طيب والحامل؟» made the man on rivaroxaban pregnant. Now every patient
 // of a talk keeps his own card (`prev` in duckCard.js) and a number, and this file reads which one is meant:
 //   refer(cur, prev, q) → { to: card } the one it names, the one in hand included · { ask: [cards] } nobody can tell · null: it names none
+//   · { fresh: 1, w, twin } another one, though nothing in its words says so: «وأخوه معه ربو» · { to, hold: 1 } his, and what is told is of his family
 //   saidWho(wait, all, q) → what he answered to «عن أي مريض بتسأل؟»: { to } · { fresh: 1 } a new one · null: he went on to something else
 // A new patient is not told here but in fill(). When two fit, he is asked: a guess gives one patient the other's drug.
 import { ar, found } from './duckFamily.js';
 import { illsOf } from './duckGroup.js';
-import { chipsOf, facts, full, sayCard, someone } from './duckCard.js';
+import { chipsOf, facts, full, illOf, sayCard, someone } from './duckCard.js';
 import { optionsOf } from './duckParts.js';
 import { digits } from './duckTrust.js';
 
@@ -35,7 +36,7 @@ const y = (b) => (b ? 2 : 0);
 // each: the words, and how well a card fits them: 2 yes, 1 it may, 0 no
 const KIND = [
   [`حامل|حبلي`, (c) => y(c.preg)], [`مرضع|مرضعه`, (c) => y(c.lact)],
-  [`طفل|طفله|رضيع|رضيعه|مولود|بيبي|ولد|ولاد`, (c) => y(kid(c))],
+  [`طفل|رضيع|ولد`, (c) => (kid(c) ? (sexOf(c) === 'f' ? 1 : 2) : 0)], [`مولود|بيبي|ولاد`, (c) => y(kid(c))], [`طفله|رضيعه`, (c) => (kid(c) ? (sexOf(c) === 'f' ? 2 : sexOf(c) === 'm' ? 0 : 1) : 0)],
   [`كبير (?:ب?ال)?(?:سن|عمر)|كبيره (?:ب?ال)?(?:سن|عمر)`, (c) => (kid(c) ? 0 : old(c) == null ? 1 : y(old(c)))], [`ختيار|مسن|حج|زلمه الكبير|رجل الكبير`, (c) => (kid(c) || sexOf(c) === 'f' ? 0 : old(c) == null ? 1 : y(old(c)))], [`ختياره|عجوز|مسنه|حجه`, (c) => (kid(c) || c.preg || c.lact ? 0 : old(c) == null ? 1 : y(old(c)))],
   [`رجل|رجال|زلمه|شب|شاب|سيد`, (c) => (kid(c) || sexOf(c) === 'f' ? 0 : sexOf(c) === 'm' ? 2 : 1)],
   [`ست(?!\\s*(?:ساعات|ايام|سنين|شهور|اشهر|حبات|مرات|اسابيع))|سيده|مره(?= ال| اللي| الحامل|\\s*[؟?])|مرا|امراه|صبيه|شابه|بنت|مريضه(?=\\s*(?:[؟?،,.]|$|اللي|الي |يلي))`, (c) => (sexOf(c) === 'f' ? (kid(c) ? 1 : 2) : sexOf(c) === 'm' ? 0 : 1)],
@@ -77,21 +78,78 @@ export function fits(c, words) {
 // «شو المضادات الآمنة للحوامل؟», «اشرح السكري عند الأطفال» are about nobody
 const STUDY = re(`${B}(?:اشرح\\S*|شرح|اليه|ميكانيكي\\S*|تصنيف\\S*|تعريف|عرف\\S*|شو يعني|شو هو|شو هي|الفرق|فرق|قارن\\S*|لخص\\S*|ملخص|كويز|شابتر|محاضره|سلايد\\S*|جدول|بطاقات|برزنتيشن|حوامل|الحوامل|للحوامل|الاطفال|للاطفال|المرضعات|للمرضعات)${Z}|^\\s*\\/|\\b(?:explain|mechanism|define|definition|difference|compare|summar\\w+|quiz|chapter|lecture|slides?|flashcards?)\\b`);
 // told as somebody not met yet: «مريضة عمرها 50 معها جلوكوما»; the number before it is the student's own count
-const INTRO = re(`${B}(?:و|ل)?(?:مريض|مريضه|رجل|زلمه|شب|شاب|شابه|زبون|زبونه|ولد|عجوز|ختيار|ختياره|امراه|شخص|سيده|واحد|وحده|صبيه|بنت|ست|طفل|طفله|رضيع|رضيعه|حامل|مرضع)\\s+(?:حامل |مرضع |كبير\\S* )?(?:عمر|معه|معها|عنده|عندها|بياخ|بتاخ|وزن|لدي|بال(?:شهر|اسبوع))|\\b(?:an?)\\s+(?:[\\w-]+\\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\\b|\\b\\d{1,3}\\s*-?\\s*(?:y\\/?o|years?[- ]old)\\b`);
+const INTRO = re(`${B}(?:و|ل)?(?:مريض|مريضه|رجل|زلمه|شب|شاب|شابه|زبون|زبونه|ولد|عجوز|ختيار|ختياره|امراه|شخص|سيده|واحد|وحده|صبيه|بنت|ست|طفل|طفله|رضيع|رضيعه|حامل|مرضع)\\s+(?:حامل |مرضع |كبير\\S* )?(?:عمر|معه|معها|عنده|عندها|بياخ|بتاخ|وزن|لدي|بال(?:شهر|اسبوع))|\\b(?:an?)\\s+(?:[\\w-]+\\s+){0,4}?(?:patient|man|woman|lady|boy|girl|child|infant|baby)\\b|(?<!\\b(?:the|that|this|other|for)\\s)\\b\\d{1,3}\\s*-?\\s*(?:y\\/?o|years?[- ]old)\\b`);
 const BABY = /(?:[يت]?اثر|effect|affect|harm|safe|[يت]?ضر|خطر|يوصل|بوصل|ينتقل|بينتقل|حليب|امن علي|امان|رضاع)/i;
 const SHE = re(`${B}(?:و)?(?:وزنها|عمرها|عندها|ب?[يتن]?عطيها|بنعطيها|نعطيها|الها|هي)${Z}|\\b(?:she|her)\\b`), HE = re(`${B}(?:و)?(?:وزنه|عمره|عنده|هو)${Z}|\\b(?:he|his|him)\\b`);
 const BOTH = re(`${B}(?:و|ل)?(?:المريضين|للمريضين|المريضتين|الحالتين|للحالتين|لكل المرضي|كل المرضي|المرضي التنين|مين فيهم|اي واحد فيهم)${Z}|\\b(?:both|all) (?:the )?(?:patients|cases|of them)\\b`);
 const same = (a, b) => !!a && !!b && a.id === b.id;
+/* ---------- two of the same description (2027-01-02) ---------- */
+// «والطفل اللي عمره 6 سنين معه ربو» after a boy of 6 with a fever, «والطفل التاني», «وأخوه معه ربو»: all went to the boy in hand
+const KW = 'طفل|طفله|ولد|بنت|رضيع|رضيعه|بيبي|حامل|مرضع|مرضعه|رجل|زلمه|شب|ست|سيده|صبيه|ختيار|ختياره|عجوز|مسن|مسنه';
+const ORDK = re(`${B}(?:و|ف)?(?:ال|لل|عال|بال)(${KW})\\s+(?:ال(${WORDS})|رقم\\s*(\\d))${Z}`);
+const AGED = [re(`${B}(?:و|ف)?(?:(?:ال|لل|عال|بال|ل)?(?:${KW}|مريض|مريضه)\\s+)?(?:ل)?(?:(?:اللي|يلي|الي|للي)\\s+(?:كان\\s+|كانت\\s+)?عمر(?:ه|ها)|(?<=ال\\S+\\s)(?:ابو|ام)(?:\\s+ال)?)\\s*\\d{1,3}\\s*(?:سن\\S*|شه\\S*|اشهر|اسبوع|اسابيع|يوم|ايام|عام)?`),
+  /\b(?:the|that)\s+(?!other)(?:[a-z]+\s+){0,2}?\d{1,3}\s*-?\s*(?:year|month|week|day)s?\s*-?\s*old\b(?:\s+(?:child|kid|boy|girl|man|woman|patient|lady|one)\b)?/iu];
+const OTHER_EN = /\bthe other\s+((?:[\w-]+\s+){0,3}?(?:patient|one|child|kid|boy|girl|man|woman|lady|infant|baby|guy|(?:\d{1,3}\s*-?\s*(?:year|month|week|day)s?\s*-?\s*old))(?:\s+(?:child|kid|boy|girl|man|woman|patient|lady))?)\b/iu;
+// «كمان مريض عمره 60»
+const AGAIN = re(`^(?:[^\\p{L}]*(?:طيب|طب|هلا|و|في|عندي|هسا)\\s+)*[^\\p{L}]*(?:و|في )?(?:كمان|برضو)\\s+(?:في\\s+|عندي\\s+)?(?:واحد|وحده|مريض|مريضه|زبون|زبونه|شخص|حاله|${KW})\\s+(?!ال|نفس)(?=\\S)`);
+const RELW = 'اخوه|اخوها|اخته|اختها|ابنه|ابنها|بنته|بنتها|طفلها|امه|امها|ابوه|ابوها|زوجها|جوزها|زوجته|مرته|توامه|توامها|جده|جدها|جدته|جدتها', TWIN = '(?:ال)?توام';
+const REL = re(`^(?:(?:طيب|طب|هلا|هسا|بس|كمان|و|بالنسبه ل?|بخصوص|عن)\\s*)*(?:و|ل|ف)?(${RELW})((?:\\s+(?:${TWIN}|ال(?:صغير|كبير|صغيره|كبيره)|كمان|برضو))*)(?=\\s*[؟?،,]|\\s+(?:مع|عند|عمر|وزن|ب[يت]?[يت]?اخ|حامل|مرضع|بد|ب?[يت]?نفع|[بيت]*قدر|شو|ايش|كم|صار|مريض|ممكن|نعطي|بنعطي)|\\s*$)|^(?:(?:and|ok|so|now|what about|how about|as for|but)\\s+)*(?:his|her)\\s+(twin\\s+)?(?:\\w+\\s+)?(brother|sister|mother|father|son|daughter|husband|wife|mom|dad|twin)\\b`);
+const REL_F = /^(?:اخته|اختها|بنته|بنتها|امه|امها|زوجته|مرته|جدته|جدتها|sister|mother|mom|daughter|wife)$/, REL_BABY = /^(?:ابنها|بنتها|طفلها|son|daughter)$/;
+const relOf = (s) => { const m = REL.exec(s); return m ? { w: (m[1] || m[4]).toLowerCase(), twin: !!m[3] || /توام|twin/i.test(`${m[1] || ''}${m[2] || ''}${m[4] || ''}`), all: m[0] } : null; };
+// told of him later: «الطفل اللي عمره 6 سنين صار معه إسهال» is the same one
+const LATER = re(`${B}(?:و|ف)?(?:صار|صارت|طلع|طلعت|ظهر|كمان|برضو|هلا|اليوم|رجع|رجعت|نسيت|لسا|زاد|نفس\\S*)${Z}|\\b(?:now|also|later|turned|developed|still|same)\\b`);
+// something told that is not in his card
+const news = (c, s, ill = true) => { const f = facts(`مريض ${s}`); return ['g', 'has', 'meds'].some((k) => (f[k] || []).some((x) => !(c[k] || []).includes(x))) || !!(f.al && (!c.al || f.al.f.some((k) => !c.al.f.includes(k)) || f.al.d.some((k) => !c.al.d.includes(k)))) || !!(f.preg && !c.preg) || !!(f.lact && !c.lact) || (ill && illOf({ s: [s] }).some((x) => fits(c, x) === 0)); };
+const kindFit = (w) => (KIND.find(([r]) => r.test(`ال${w}`)) || [0, () => 0])[1], byId = (l) => l.slice().sort((a, b) => a.id - b.id);
+function twin(cur, prev, all, s) {
+  // «وأخوه معه ربو، شو نعطيه؟»: another one. «أخوه معه G6PD، بنفع نعطيه nitrofurantoin؟» may be asked for either
+  const r = relOf(s);
+  if (r && cur) {
+    const was = all.filter((c) => c.w === r.w); if (was.length === 1) return { to: was[0] };
+    const rest = s.slice(s.indexOf(r.all) + r.all.length), f = REL_F.test(r.w), mine = sexOf(cur), she = /(?<!\p{L})(?:ب?ت(?:اخ[دذ]|قدر|ستعمل|ستخدم)|ب?[ن]?عطيها|الها|علاجها|جرعتها)(?!\p{L})|\b(?:she|her)\b/u.test(rest), he = /(?<!\p{L})(?:ب?ي(?:اخ[دذ]|قدر|ستعمل|ستخدم)|ب?[ن]?عطيه|اله|علاجه|جرعته)(?!\p{L})|\b(?:he|him|his)\b/u.test(rest), baby = REL_BABY.test(r.w) && (cur.lact || cur.preg);
+    // «طفلها عمره شهر، بنفع تاخد codeine؟» is hers, and so is «بضر ابنها؟»
+    if (baby && ((she && !he && !f) || (!she && !he && BABY.test(rest)))) return { to: cur, hold: 1 };
+    if (mine && she !== he && (mine === 'f') === she && f !== she) return { to: cur, hold: 1 };
+    if (!/(?:شو|ايش|كم|قديش|علاج|دوا|جرعه|what|which|how much|dose|treat)/iu.test(rest) && /(?:نفع|قدر|ممكن|مسموح|can|may|should|safe)/iu.test(rest) && !(r.twin || (mine && f === (mine === 'm')))) return { ask: [cur] };
+    return { fresh: 1, w: r.w, ...(/توام|twin/.test(r.w) ? {} : { sex: f ? 'f' : 'm' }), ...(r.twin ? { twin: 1 } : {}) };
+  }
+  if (cur && AGAIN.test(s) && Object.keys(facts(s)).some((k) => k !== 'sex')) return { fresh: 1 };
+  // «الطفل التاني»: the second child of the talk, whatever his number; also «the other one», when the second is in hand
+  const o = ORDK.exec(s); if (o) {
+    const l = byId(all.filter((c) => kindFit(o[1])(c) === 2)), n = o[3] ? +o[3] : nOf(o[2]), c = l[n - 1]; if (!l.length) return null;
+    if (c) return (n === 2 && l.length === 2 && same(c, cur)) || (news(c, s) && !LATER.test(s)) ? { ask: l } : { to: c };
+    return n === l.length + 1 && news(l[l.length - 1], s) ? { fresh: 1 } : { ask: l };
+  }
+  const e = OTHER_EN.exec(s); if (e && cur) {
+    const k = KIND_EN.filter(([r]) => r.test(e[1])), a = facts(`a ${e[1]} patient`).age, l = prev.filter((c) => k.every(([, f]) => f(c) > 0) && (a == null || (c.age != null && Math.abs(c.age - a) < 12)));
+    if (!l.length) return Object.keys(facts(s)).some((x) => !['sex', 'age', 'child'].includes(x)) || illOf({ s: [s] }).length ? { fresh: 1 } : all.length > 1 ? { ask: all } : null;
+    return l.length > 1 || (news(l[0], s) && !LATER.test(s)) ? { ask: l } : { to: l[0] };
+  }
+  // by his age: one whose card says all that is told now is he. With none, it is a new one of the same age or something new in him, and he is asked
+  const a = AGED.map((r) => r.exec(s)).find(Boolean); if (a && !STUDY.test(s)) {
+    const f = facts(`مريض ${a[0]}`), who = a[0].replace(/\d{1,3}\s*-?\s*[a-z]*\s*-?\s*old\b/iu, ' '), g = [...KIND, ...KIND_EN].filter(([r]) => r.test(who)).map(([, x]) => x); if (f.age == null) return null;
+    const l = all.filter((c) => c.age != null && Math.abs(c.age - f.age) < 12 && g.every((x) => x(c) > 0)), told = s.replace(a[0], ' '), yes = l.filter((c) => !news(c, told));
+    if (!l.length) return null;
+    if (yes.length) return yes.length === 1 ? { to: yes[0] } : { ask: yes };
+    return LATER.test(told) && l.length === 1 ? { to: l[0] } : { ask: l };
+  }
+  return null;
+}
 export function refer(cur, prev, q0) {
   const q = digits(q0), s = ar(q), all = [...prev, ...(cur ? [cur] : [])];
-  if (!prev.length || optionsOf(q).length > 2 || q.length > 400) return null;
+  if (!all.length || optionsOf(q).length > 2 || q.length > 400) return null;
+  const two = twin(cur, prev, all, s); if (two) return two;
+  // one patient so far: «مريض الـ warfarin بنفع ياخد paracetamol؟» is he, with no «ال» on «مريض»
+  if (!prev.length) { if (STUDY.test(s) || INTRO.test(s)) return null;
+    for (const r of OF) { const m = r.exec(s), w = m && m.slice(1).filter(Boolean).join(' ').trim(); if (w && !/(?:عند|تبع)(?:ه|ها)|\d/u.test(w) && fits(cur, w) === 2 && !news(cur, s, false)) return { to: cur }; }
+    return null; }
   const back = BACK.test(s), study = STUDY.test(s) && !back, intro = INTRO.test(s.replace(/^.{0,30}?(?:الي|ل)\s*(?=مريض)/u, ''));
   if (BOTH.test(s)) return { ask: all };
   const to = [], add = (c) => { if (c && !to.some((x) => same(x, c))) to.push(c); };
   // 1. by number
   for (const r of BY_N) { const m = r.exec(s); if (!m) continue;
     const k = nOf(m.slice(1).find(Boolean)), c = all.find((x) => x.id === k), rest = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length);
-    if (!c) { if (back) return { ask: all }; continue; }
+    if (!c) { if (back) return { ask: all }; if (cur && k === Math.max(...all.map((x) => x.id || 0)) + 1 && news(cur, rest)) return { fresh: 1 }; continue; }   // «والمريض التالت معه صداع», with two so far
     if (!back && (INTRO.test(rest) || clash(c, facts(rest)) || (/^\s*(?:و|طيب |طب )*\s*(?:ال)?(?:حاله|case|سؤال)/iu.test(s) && Object.keys(facts(rest)).filter((x) => x !== 'sex').length > 1))) return null;
     add(c); break; }
   if (!to.length && PREV.test(s)) { if (!intro || back) add(prev[prev.length - 1]); }
@@ -163,11 +221,14 @@ export function apart(c, q0) {
 /* ---------- asked ---------- */
 const NTH = ['', 'الأول', 'التاني', 'التالت', 'الرابع', 'الخامس', 'السادس', 'السابع', 'التامن'];
 export const nameOf = (c, en = false) => (en ? `Patient ${c.id}` : NTH[c.id] ? `المريض ${NTH[c.id]}` : `المريض رقم ${c.id}`);
-const brief = (c, en) => { const l = chipsOf(c, en).map((x) => x.t.replace(/^(?:العمر|الوزن|دوا):\s*/, '')); return l.slice(0, 3).join(en ? ', ' : '، ') || (c.s || [''])[0].slice(0, 40); };
-export const whoAsk = (l, en = false) => ({ ask: en ? 'Which patient do you mean?' : 'عن أي مريض بتسأل؟', quick: [...l.slice().sort((a, b) => a.id - b.id).slice(-5).map((c) => `${nameOf(c, en)}: ${brief(c, en)}`), en ? 'A new patient' : 'مريض جديد'] });
+// what tells him from the others he is asked about comes first: two children of 6 are «6 سنين، حرارة» and «6 سنين، ربو»
+const brief = (c, en, l = []) => { const t = (x) => chipsOf(x, en).map((y) => y.t.replace(/^(?:العمر|الوزن|دوا):\s*/, '')), a = t(c), o = l.filter((x) => x.id !== c.id).map(t), own = a.filter((x) => !o.every((y) => y.includes(x)));
+  const say = (o.length && a.length > 3 ? [...new Set([a[0], ...own, ...a])] : a).slice(0, 3).join(en ? ', ' : '، '), twin = o.some((y) => y.join() === a.join()); return (!twin && say) || one((c.s || [''])[0]) || say; };
+const one = (x) => String(x).replace(/\s*(?:شو|ايش|كم|ب?[يت]نفع|what|which|can)\s.*$/iu, '').slice(0, 60);
+export const whoAsk = (l0, en = false) => { const l = byId(l0).slice(-5); return { ask: en ? 'Which patient do you mean?' : 'عن أي مريض بتسأل؟', quick: [...l.map((c) => `${nameOf(c, en)}: ${brief(c, en, l)}`), en ? 'A new patient' : 'مريض جديد'] }; };
 export function saidWho(of, all, q0) {
   const s = ar(digits(q0)).trim(); if (!s || s.length > 200) return null;
-  const l = all.filter((c) => of.includes(c.id)), hit = l.find((c) => [false, true].some((en) => s === ar(digits(whoAsk([c], en).quick[0]))));
+  const l = all.filter((c) => of.includes(c.id)), k = [false, true].map((en) => whoAsk(l, en).quick.slice(0, -1).findIndex((x) => s === ar(digits(x)))).find((i) => i >= 0), hit = k === undefined ? null : byId(l).slice(-5)[k];
   if (hit) return { to: hit };
   if (/^(?:و?(?:لا|عن)\s*)?(?:مريض|حاله|واحد)\s+(?:جديد|جديده|تاني غير\S*|غيرهم)\S*$|^(?:a )?new (?:patient|one)$/iu.test(s)) return { fresh: 1 };
   const m = s.match(re(`^(?:عن |لل|ل|ال)*(?:المريض |مريض |patient |the )?(?:ال)?(${WORDS}|${EN}|\\d{1,2})(?:\\s+(?:patient|one|مريض))?[.!،,]?$`));
@@ -179,17 +240,21 @@ export function saidWho(of, all, q0) {
 // «نرجع للأول، شو البديل؟» → «شو البديل؟»: his number says nothing to the search or to the writer, who see his card
 export function noNumber(q0) {
   let q = digits(q0).replace(/[\u064B-\u0652\u0640]/g, '');
+  const r = relOf(ar(q)); if (r) return asOne(q);
   for (const r of [BY_N[1], BY_N[0], BY_N[2], PREV]) { const m = r.exec(ar(q)); if (!m) continue;
     const a = q.slice(0, m.index), z = q.slice(m.index + m[0].length).replace(/^[\s،,:؛.-]+/, ''), lead = !ar(a).replace(LEADS, ' ').replace(/[^\p{L}]/gu, '');
     const out = lead ? z : `${a}${/[a-z]/i.test(m[0]) ? 'this patient' : 'لهالمريض'} ${z}`; return out.replace(/[^\p{L}]/gu, '').length > 2 ? out.replace(/\s+([؟?])/g, '$1').trim() : q0; }
   return q0;
 }
+// «وأخوه معه ربو، شو نعطيه؟» → «مريض معه ربو، شو نعطيه؟»: he is the patient now, and «his brother» would be read as somebody's family history
+export const isRel = (q0) => !!relOf(ar(digits(q0)));
+export const asOne = (q0) => { const q = digits(q0).replace(/[\u064B-\u0652\u0640]/g, ''), r = relOf(ar(q)); return r ? `${/[a-z]/.test(r.w) ? 'A patient' : REL_F.test(r.w) ? 'مريضة' : 'مريض'} ${q.slice(ar(q).indexOf(r.all) + r.all.length).trim()}`.trim() : q0; };
 // «طيب والحامل؟», «والأول؟»: the patient alone, with no question of its own. «نرجع للمريض الأول»: not even that
 const LEADS = re(`${B}(?:طيب|طب|بس|هلا|هسا|و|ف|بالنسبه|بخصوص|عن|خلص|خلينا|اه|اوك|ل|لل|الي|رجوع|كمان|مره|شوي|يعني|هو|هي|ok|okay|so|and|but|what about|how about|as for|regarding|now|the|to|of|about)${Z}`, 'giu');
 export function onlyNames(q0) {
   let s = ar(digits(q0)).trim(); if (s.length > 90) return '';
   const go = BACK.test(s) && !/[؟?]/.test(s);
-  for (const r of [...BY_N, PREV, BARE, ...OF, ...KIND.map(([x]) => x), KIN, re(GO), /\b(?:back to|return(?:ing)? to|go(?:ing)? back to|let'?s|can we)\b/iu, /\b(?:the|that)\s+(?:[\w-]+\s+){0,2}?(?:woman|man|lady|guy|girl|boy|child|kid|infant|baby|patient|one)\b/iu]) s = s.replace(re(r.source, 'giu'), ' ');
+  for (const r of [REL, ORDK, ...AGED, OTHER_EN, ...BY_N, PREV, BARE, ...OF, ...KIND.map(([x]) => x), KIN, re(GO), /\b(?:back to|return(?:ing)? to|go(?:ing)? back to|let'?s|can we)\b/iu, /\b(?:the|that)\s+(?:[\w-]+\s+){0,2}?(?:woman|man|lady|guy|girl|boy|child|kid|infant|baby|patient|one)\b/iu]) s = s.replace(re(r.source, 'giu'), ' ');
   return s.replace(LEADS, ' ').replace(re(`${B}(?:ال|لل|ل)?(?:${P}|patient|case)${Z}`, 'giu'), ' ').replace(/[^\p{L}]/gu, '').length < 2 ? (go ? 'go' : 'ask') : '';
 }
 export const backSay = (c, en = false) => (en ? `OK, back to ${nameOf(c, true).toLowerCase()} (${brief(c, true)}). What would you like to know?` : `تمام، رجعنا لـ${nameOf(c).replace(/^ال/, 'لم')} (${brief(c, false)}). شو بدك تعرف؟`).replace('لـلم', 'للم');

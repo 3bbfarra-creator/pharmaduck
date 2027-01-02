@@ -7,7 +7,7 @@ import { named } from '../src/duckFollow.js';
 const b = await createRequire(import.meta.url)('playwright').chromium.launch(), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 const SAY = [[/amoxicillin/, 'جرعة amoxicillin للأذن 90 mg/kg باليوم على جرعتين [1].'], [/وجع|ضهر/, 'بنعطيها ibuprofen 400 mg كل 8 ساعات [1].\nparacetamol 500 mg كل 6 ساعات خيار كمان [1].'], [/./, 'تمام [1].']];
 for (const [w, h, dark, talk] of [[390, 800, 0, ['حامل بالأسبوع 30 وعندها حساسية بنسلين شديدة وبتاخد labetalol للضغط ووجعها ضهرها، شو بنعطيها؟', 'شو البديل؟']], [390, 800, 1, ['طفل عمره 4 سنين معه التهاب أذن', 'شو جرعة amoxicillin؟', '16 كيلو']], [1280, 800, 0, ['شو آلية الـ warfarin؟']],
-  [390, 801, 1, ['حامل بالشهر الثامن معها ضغط، شو نعطيها؟', 'رجل عمره 70 بياخد Xarelto ومعه ضغط ووجع ركبة، شو نعطيه؟', 'شو البديل؟', 'اللي معه ضغط بنفع ibuprofen؟', '@0', 'وكم جرعته؟', 'بالنسبة للمريض التاني، شو البديل؟', '@new', 'مريض ربو عمره 20، شو بخاخه؟', 'والحامل شو بنعطيها؟']]]) {
+  [390, 801, 1, ['طفل عمره 6 سنين معه حرارة، شو نعطيه؟', 'والطفل اللي عمره 6 سنين معه ربو، بنفع ibuprofen؟', '@1', 'والطفل الأول بنفع ibuprofen؟', 'الطفل اللي عمره 6 سنين بنفع aspirin؟', '@0']]]) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light' })).newPage(), er = [], sent = [];
   p.on('pageerror', (e) => er.push(String(e).slice(0, 160)));
   await p.route(/transfer\.test/, async (r) => {
@@ -28,7 +28,7 @@ for (const [w, h, dark, talk] of [[390, 800, 0, ['حامل بالأسبوع 30 �
   const shot = async (n) => console.log(`SHOT ${n} ${(await p.screenshot({ type: 'jpeg', quality: 40 })).toString('base64')}`), chips = async () => (await p.locator('.pd-dkc-pt li span').allInnerTexts()).join(' · ');
   await p.goto('http://localhost:3111/ask-duck', { waitUntil: 'domcontentloaded' });
   await p.waitForSelector('.pd-dkc-box textarea'); await p.waitForTimeout(1500);
-  for (const t of talk) { if (t === '@new') await p.getByText('مريض جديد').last().click(); else if (t === '@0') { await shot('who'); await p.locator('.pd-dkc-chips button').first().click(); } else { await p.fill('.pd-dkc-box textarea', t); await p.click('.pd-dkc-send'); } await p.waitForTimeout(3500); console.log(`CARD ${w} ${t.slice(0, 40)} → [${await chips()}] ${(await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('pd_duck_chats') || '[]')[0]; const l = m ? m.m[m.m.length - 1] : {}; return `${l.a || ''} ${(l.quick || []).join(' | ')}`; })).replace(/\n+/g, ' / ').slice(0, 200)}`); }
+  for (const t of talk) { if (t === '@new') await p.getByText('مريض جديد').last().click(); else if (/^@\d/.test(t)) { await shot('who'); await p.locator('.pd-dkc-chips button').nth(+t[1]).click(); } else { await p.fill('.pd-dkc-box textarea', t); await p.click('.pd-dkc-send'); } await p.waitForTimeout(3500); console.log(`CARD ${w} ${t.slice(0, 40)} → [${await chips()}] ${(await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('pd_duck_chats') || '[]')[0]; const l = m ? m.m[m.m.length - 1] : {}; return `${l.a || ''} ${(l.quick || []).join(' | ')}`; })).replace(/\n+/g, ' / ').slice(0, 200)}`); }
   await shot(`${w}-${h}-${dark}`);
   if (w === 390 && !dark && h === 800) {
     await p.locator('.pd-dkc-pt li button').first().click(); await p.waitForTimeout(900); console.log(`CARD off → [${await chips()}]`);
