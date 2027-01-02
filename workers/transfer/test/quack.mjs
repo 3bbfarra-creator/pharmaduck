@@ -37,9 +37,12 @@ const { duck, doseAsked } = await from(path.join(SRC, 'duck.js'));
 const { route } = await from(path.join(SRC, 'duckRoute.js'));
 const db = { prepare: (sql) => { let a = []; const o = { bind: (...x) => { a = x; return o; }, all: async () => ({ results: [] }), run: async () => { if (/INTO duck_cache/.test(sql)) cache.set(a[0], a[1]); if (/FROM duck_cache WHERE k/.test(sql)) cache.delete(a[0]); if (/UPDATE duck_use SET n = n - 1/.test(sql)) use.set(a[0], (use.get(a[0]) || 0) - 1); return {}; }, first: async () => { if (/FROM duck_cache/.test(sql)) return cache.has(a[0]) ? { v: cache.get(a[0]) } : null; if (!/duck_use/.test(sql)) return null; use.set(a[0], (use.get(a[0]) || 0) + 1); return { n: a[0][0] === '*' ? 1 : use.get(a[0]) }; } }; return o; }, batch: async () => [] };
 const env = (more = {}) => ({ GROQ_API_KEY: 'x', ZAI_API_KEY: 'x', DUCK_OPEN: 'all', DUCK_DEVICE_DAY: '25', DUCK_DEVICE_MAX: '85', DB: db, AI: { run: async (model, o) => { if (o.text) return { data: o.text.map(() => null) }; const t = say(o.messages[0].content, o.messages[1].content, 'cf'); if (t == null) throw new Error('no'); return { response: t }; } }, ...more });
+const BOTH = [352];
+let now = 0;
 async function ask(body, s, more) {
   // QUIET=1: every talk with a card runs as the page without one sends it (item 324); only what reads the card back may fail then
-  if (process.env.QUIET && body.card !== undefined && body.path !== '/duck/card') body = { ...body, card: undefined, qs: (body.h || []).map((x) => x.q) };
+  // BOTH asks each way itself, so its talks with a card keep it
+  if (process.env.QUIET && !BOTH.includes(now) && body.card !== undefined && body.path !== '/duck/card') body = { ...body, card: undefined, qs: (body.h || []).map((x) => x.q) };
   S = s; seen.length = 0; cache.clear(); use.clear();
   const at = '/duck/ask', r = await duck(body.path || at, { id: 'dev1', ...body, path: undefined }, env(more), Date.now(), '1.1.1.1', 'https://x');
   return { status: r[0], ...r[1], used: use.get('d:dev1') || 0, kept: Array.from(cache.keys()).filter((k) => /duck\.cache\/(?!web|route|pick|lib|asking)/.test(k)).length };
@@ -53,6 +56,7 @@ const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;
 const { cf } = await from(path.join(SRC, 'duckNeurons.js'));
 async function item(n, name, fn) {
   if (only && !only.includes(n)) return;
+  now = n;
   cf.till = 0;   // an allowance played as used up is over with its check
   let r; try { r = await fn(); } catch (e) { r = `error: ${e.message}`; }
   rows.push([n, name, r === true, r === true ? '' : typeof r === 'string' ? r : JSON.stringify(r)]);
