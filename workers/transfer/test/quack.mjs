@@ -4005,6 +4005,7 @@ await item(340, 'the Arabic books of Drive: a page whose letters are wrong insid
   const pages = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, text: `الفصل الأول\n${i} ${i % 2 ? 'نلسطين' : 'فلسطين'} التاريخية والأطماع الخارجية\n${good.split(' ').slice(i * 2, i * 2 + 3).join(' ')} كلام الصفحة` })), one = A.oneHeader(pages);
   const ps = Array.from({ length: 60 }, (_, i) => ({ id: 1000 + i, h: 'ص ' + (i + 1), t: i % 20 ? good : `الفصل ${['الأول', 'الثاني', 'الثالث'][i / 20]}\nالمقاومة الفلسطينية\nنص` }));
   return all({ ...see, head: /الأول/.test(one[0].text) && !/الأول|التاريخية/.test(one[5].text) && /كلام الصفحة/.test(one[5].text), title: S.titleOf('أسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع\n' + good) === 'سادساً: المجتمع الفلسطيني قبل النكبة', course: S.splitCourse({ s: 'x', c: 'كتاب' }, ps).map((x) => x.c).join() === 'شابتر 1: المقاومة الفلسطينية (ص 1–20),شابتر 2: المقاومة الفلسطينية (ص 21–40),شابتر 3: المقاومة الفلسطينية (ص 41–60)' });
+});
 
 await item(328, 'the last gate reads a question asked in general, with no patient told: «بنفع نعطي ايبوبروفين لحد بياخد مميع؟»; why, how and which of two are left alone (his question on the site, 2027-01-01)', async () => {
   const go = async (q, main, extra = {}) => { const r = await ask({ q, ids: near(/ibuprofen|warfarin|aspirin/i).slice(0, 3), qs: [], h: [], ...extra }, { main }); return r.a || ''; };
