@@ -342,5 +342,5 @@ html.pd-light .nb-more>summary{color:#047857}
     if (css) return; css = true;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   }
-  window.pdNotes = { tx, ltr, section, items, text, count, mountCss, esc, stopSay };
+  window.pdNotes = { tx, ltr, section, items, text, count, mountCss, esc, stopSay, runs, voiceFor, canSay: SAY_OK };
 })();

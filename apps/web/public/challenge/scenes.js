@@ -541,6 +541,7 @@
   const CSS = `
 .pds{position:relative;margin:10px 0 4px;border-radius:16px;overflow:hidden;border:1px solid var(--pd-line,rgba(255,255,255,.12));background:#071417;color:#eafff9}
 .pds-stage{position:relative}
+.pds.ext{margin:0;border:0;border-radius:0}.pds.ext :is(.pds-capbar,.pds-bar,.pds-badge){display:none}
 .pds canvas{user-select:none;-webkit-user-select:none;display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
 .pds-ov{position:absolute;inset:0;pointer-events:none}
 .pds-tag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.15;color:#eafff9;text-shadow:0 1px 2px #000;white-space:nowrap}
@@ -658,6 +659,13 @@
       else if (b.dataset.ctl === 'play') { if (done) pick(cur); else setRun(!run); }
       else if (b.dataset.ctl === 'speed') { speed = speed < 1 ? 1 : 0.5; b.textContent = speed < 1 ? 'عادي' : 'بطيء'; }
     });
+    // opt.ext (2027-01-02): a clip (clip.js) owns the time. No buttons, caption or dive; it asks for the picture at a second of the scene
+    if (opt.ext) {
+      box.classList.add('ext'); diveT = null;
+      const first = list.includes(opt.start) ? opt.start : cur;
+      pick(first);
+      return { at: (t) => { if (t < s.t - 0.05) pick(first); while (s.t < t - 1e-3) coreStep(D, s, SCENES[cur], Math.min(0.05, t - s.t)); draw(); } };
+    }
     // stops drawing when scrolled away, carries on when back
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver((en) => { en.forEach((x) => { if (!x.isIntersecting && run) setRun(false); }); }, { threshold: 0.15 });

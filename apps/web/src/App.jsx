@@ -88,7 +88,7 @@ const PageLoading = () => (
 
 let loading = null;
 /* the shared look of every challenge's «شرح» (public/challenge/notes-blocks.js, 2026-12-04): loaded before a challenge's data */
-const NB_V = '20261224d';   // 20261224d: حركات القوالب زي الارتفاكت بالزبط · 20261224c: 62 مشهد جديد · 20261224b: حركات القوالب والمشاهد الجديدة · 20261224a: اسم مرجع فيه رقم PMC · 20261223a: اسم المرجع بدل «slides» · 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
+const NB_V = '20270102a';   // 20270102a: المشاهد جوّا مقطع متحرك · 20261224d: حركات القوالب زي الارتفاكت بالزبط · 20261224c: 62 مشهد جديد · 20261224b: حركات القوالب والمشاهد الجديدة · 20261224a: اسم مرجع فيه رقم PMC · 20261223a: اسم المرجع بدل «slides» · 20261222b: زر «شوف التخطيط» · 20261222a: نصوص المشاهد بتتنسخ · 20261216a: تحدي تصميم الدواء ومشاهده · a (2026-12-15): وسم «من المراجع» بدون «ش»
 // «ريش الاحتفال» (2026-12-06): cheer.js comes with the shared files of every challenge; it never holds a challenge up
 let cheerLoading = null;
 const loadCheer = () => { if (!cheerLoading && !window.pdCheer) cheerLoading = loadScript('/challenge/cheer.js?v=20261224b').catch(() => { cheerLoading = null; }); };
@@ -997,6 +997,25 @@ function GameDemo() {
     setG(x);
   }); }, [engine]);
   return g ? <Suspense fallback={<PageLoading />}><GameEngine game={g} preview /></Suspense> : <PageLoading />;
+}
+// «مقطع الشرح المتحرك» (2027-01-02): a sample on the test site only (/clip-demo/<id>, public/challenge/clip.js)
+const CLIP_V = '20270102a';
+function ClipDemo() {
+  const { id } = useParams();
+  const box = useRef(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true, c = null;
+    const get = (ready, src) => (ready() ? Promise.resolve() : loadScript(src));
+    get(() => window.pdNotes, `/challenge/notes-blocks.js?v=${NB_V}`)
+      .then(() => get(() => window.pdScenes, `/challenge/scenes.js?v=${NB_V}`))
+      .then(() => get(() => window.pdClip, `/challenge/clip.js?v=${CLIP_V}`))
+      .then(() => get(() => window.pdClip.has(id), `/challenge/clips/${encodeURIComponent(id)}.js?v=${CLIP_V}`))
+      .then(() => { if (live) c = window.pdClip.mount(box.current, id); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; if (c) c.stop(); };
+  }, [id]);
+  return <div className="pt-24 pb-28 px-3">{failed ? <p className="text-center text-lg">ما فتح المقطع. حدّث الصفحة.</p> : <div ref={box} />}</div>;
 }
 // the corrections again whenever the published changes (or a developer's drafts) arrive or change
 function FixesSync() {
@@ -2155,6 +2174,7 @@ function App() {
               <Route path="/pdf-search" element={<Suspense fallback={<PageLoading />}><PdfSearchPage /></Suspense>} />
               <Route path="/dev/upload/game" element={<Suspense fallback={<PageLoading />}><GameMakerPage key="xg" mode="xg" /></Suspense>} />
               {import.meta.env.VITE_TEST_SITE && <Route path="/ge-demo/:engine" element={<GameDemo />} />}
+              {import.meta.env.VITE_TEST_SITE && <Route path="/clip-demo/:id" element={<ClipDemo />} />}
               <Route path="/dev/codes" element={<Suspense fallback={<PageLoading />}><DevCodesPage /></Suspense>} />
               {SHOW_DUCK && <Route path="/dev/quack" element={<Suspense fallback={<PageLoading />}><QuackToolsPage /></Suspense>} />}
               <Route path="/dev/megaduck" element={<Suspense fallback={<PageLoading />}><MegaStatsPage /></Suspense>} />
