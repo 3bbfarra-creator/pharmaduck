@@ -354,9 +354,16 @@ export function severeBp(q, a, secs, about = '') {
   const at = secs.findIndex((d) => d.i === 'w-htnp'), m = digits(q).match(/(?<![\d/.])(\d{2,3})\s*(?:\/|على|over)\s*(\d{2,3})(?![\d/])/i), s = m && +m[1], d = m && +m[2];
   if (at < 0 || !m || s > 300 || d >= s || d < 40 || (s < 160 && d < 110) || !speaksOf(`${q}\n${about}`, ['preg'])) return null;
   const en = !/[\u0600-\u06FF]/.test(q), NO = /(?:مش|مو|ليس\S*|ما بيعتبر|not|n['’]t|isn['’]t)\s+(?:\S+\s+){0,2}(?:severe|شديد)|(?:mild|moderate|خفيف|متوسط)\s+(?:hypertension|ضغط)/i;
-  // «Methyldopa or nifedipine are options», put first for any pregnant woman, over the line that gives the drug of a severe pressure
-  const OPEN = /^[^.\n]{0,90}(?:من الخيارات|من أدوية الاختيار|(?:is|are) (?:an )?options?)[^.\n]{0,40}(?:\[\d+\]\s*)*\.?\s*$/i;
-  const rest = String(a).split('\n').map((l) => l.split(/(?<=[.؛](?:\s*\[\d+\])*)\s+/).filter((c) => !NO.test(c)).join(' ')).filter((l, k, t) => !(k < 2 && OPEN.test(l) && /labetalol/i.test(t.slice(k + 1).join(' ')))).join('\n').trim();
+  // a list of the pregnancy drugs in general («بالحمل: methyldopa، labetalol، hydralazine، nifedipine») is of a pressure that is not severe: it stood alone under the warning, with no word on which comes first
+  const LIST = (l) => l.length < 160 && /methyldopa|nifedipine|labetalol|hydralazine/i.test(l) && /(?:من الخيارات|من أدوية الاختيار|(?:is|are) (?:an )?options?)|^\W*(?:بالحمل|للحامل|in pregnancy|pregnan\w*)\s*:/i.test(l) && !/ممنوع|تجنب|بلاش|ما ب|avoid|contraindicated|\bnot\b|\bIV\b|وريد/i.test(l);
+  const IV1 = /\bIV\s+(?:الـ?\s*)?labetalol|labetalol\s*\(?(?:\bIV\b|ب?ال?وريد|intravenous)|(?:intravenous|وريدي)\s+(?:الـ?\s*)?labetalol/i, his = ar(`${q}\n${about}`), al = allergyOf(`${q}\n${about}`).ids;
+  const slow = /(?<!(?:ما |مش |no |without )(?:عند\S* |مع\S* |فيها )?(?:ال)?)(?:ربو|asthma|bradycardia|heart block|نبض\S* (?:ال)?بط[يى])/i.test(his);
+  const off = al.has('labetalol') || al.has('hydralazine');
+  const kept = String(a).split('\n').map((l) => l.split(/(?<=[.؛](?:\s*\[\d+\])*)\s+/).filter((c) => !NO.test(c)).join(' ')).filter((l) => off || !LIST(l)).join('\n').trim();
+  // the drug of a severe pressure, by code: labetalol into the vein, or hydralazine for one it does not suit
+  const drug = off || (IV1.test(kept) && !slow) ? '' : slow ? (en ? `IV hydralazine suits her more here: asthma and a slow heart rate are relative contraindications to labetalol [${at + 1}].\n` : `الأنسب إلها هون hydralazine بالوريد (IV): الربو والنبض البطيء (relative contraindications) بيخلّوا labetalol مش مناسب [${at + 1}].\n`)
+    : (en ? `The preferred first drug is IV labetalol, or IV hydralazine when labetalol does not suit her (asthma, a slow heart rate) [${at + 1}].\n` : `الدوا الأول: labetalol بالوريد (IV)، أو hydralazine بالوريد (IV) إذا الـ labetalol ما بيناسبها (asthma أو نبض بطيء) [${at + 1}].\n`);
+  const rest = drug + (drug ? kept.split('\n').filter((l) => !/«Asthma and a slow heart rate are relative contraindications to labetalol/.test(l)).join('\n').trim() : kept);
   return `${en ? `⚠️ ${s}/${d} is severe hypertension in pregnancy: a systolic of 160 or more, or a diastolic of 110 or more, is enough alone. She needs her doctor or the hospital now: it is measured again within 15 minutes, and if it stays there it is treated within 30–60 minutes` : `⚠️ ضغط ${s}/${d} شديد (severe) بالحمل: بيكفي systolic 160 أو أكتر لحاله، أو diastolic 110 أو أكتر لحاله. لازم تراجع طبيبها أو المستشفى هلأ: بينقاس كمان مرة خلال 15 دقيقة، وإذا ضل هيك بيتعالج خلال 30–60 دقيقة`} [${at + 1}].\n${rest}`;
 }
 /* An infant of 90 days or less with a fever (2026-12-28: «which paracetamol dose?» was answered, and nothing said to go to the hospital now) */
