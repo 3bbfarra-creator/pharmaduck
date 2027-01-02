@@ -1,1 +1,2 @@
-test/fixed100.mjs whynocard8 2 2 ./jan2g.json
+test/live.mjs risky
+test/model.mjs kado KADO_API_KEY 3

@@ -3814,7 +3814,7 @@ await item(310, '«افحص الموديلات» asks Kado, though it sends no d
     const e = env({ DB, KADO_API_KEY: 'k', DUCK_VERCEL: 'off', ADMIN_EMAILS: 'boss@x.co' }), rows = [];
     for (let from = 0, all = 1; from < all; from += 4) { const [code, r] = await D.duck('/duck/check', { from, token }, e, now, '1.1.1.1', 'https://x'); if (code !== 200) return `status ${code} ${JSON.stringify(r)}`; rows.push(...r.rows); all = r.all; }
     const st = (id) => (rows.find((r) => r.id === id) || {}).state;
-    return all({ kado: st('kado') === 'ok', vgoss: st('vgoss') === 'off', vggem: st('vggem') === 'off', asked: sent.length === 1 && /^u[0-9a-f]{32}$/.test(sent[0].safety_identifier) });
+    return all({ kado: st('kado') === 'ok', vgoss: st('vgoss') === 'off', vggem: st('vggem') === 'off', asked: sent.length === 1 && /^u[0-9a-f]{32}$/.test(sent[0].safety_identifier), rules: String((sent[0].messages[0] || {}).content || '').length > 500 });
   } finally { globalThis.fetch = g0; }
 });
 
