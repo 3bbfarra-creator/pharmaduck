@@ -499,7 +499,9 @@ async function covered(ask) {
 }
 
 const stepName = (ch, ks) => {
-  const t = Array.from(new Set(ks.map((k) => ch.ts[k]).filter(Boolean))).slice(0, 2).join('، '), m = ks.map((k) => String(ch.ps[k]).match(/^(\S+)\s+(\d+)(?:–(\d+))?$/)).filter(Boolean);
+  // a whole heading before a sentence of a book's page cut short
+  const all = ks.map((k) => ch.ts[k]).filter(Boolean), full = all.filter((x) => !/[\u0600-\u06FF].*…$/.test(x));
+  const t = Array.from(new Set(full.length ? full : all.slice(0, 1))).slice(0, 2).join('، '), m = ks.map((k) => String(ch.ps[k]).match(/^(\S+)\s+(\d+)(?:–(\d+))?$/)).filter(Boolean);
   const a = Math.min(...m.map((x) => +x[2])), z = Math.max(...m.map((x) => +(x[3] || x[2]))), p = m.length ? `${m[0][1]} ${a === z ? a : `${a}–${z}`}` : '';
   return t && p ? `${t} (${p})` : t || p;
 };

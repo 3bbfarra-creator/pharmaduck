@@ -33,19 +33,28 @@ export async function worker(langs, say, slot = 0) {   // also used by lib/pdfSe
 }
 // English first (most slides and exams; an Arabic model in the mix turns short English words like «IgD» into Arabic
 // letters). When English reads badly (confidence under 70), English + Arabic reads it again and the better one wins.
-export async function ocr(img, say, slot = 0) {   // also used by lib/duckConvert.js
-  const en = (await (await worker('eng', say, slot)).recognize(img)).data;
+export async function ocr(img, say, slot = 0, ar = false) {   // also used by lib/duckConvert.js; ar: the page is known to be Arabic
+  const en = ar ? {} : (await (await worker('eng', say, slot)).recognize(img)).data;
   let best = en;
   if ((en.confidence || 0) < 70) {
     const mix = (await (await worker('eng+ara', say, slot)).recognize(img)).data;
-    if ((mix.confidence || 0) > (en.confidence || 0)) best = mix;
+    if (ar || (mix.confidence || 0) > (en.confidence || 0)) best = mix;
   }
   return String(best.text || '').split(/\n/).map((l) => l.trim()).filter((l) => l.length > 1 && /[A-Za-z\u0600-\u06FF0-9]/.test(l));
 }
 const blobOf = (bytes, name) => new Blob([bytes], { type: /\.png$/i.test(name) ? 'image/png' : /\.gif$/i.test(name) ? 'image/gif' : 'image/jpeg' });
 const seenIn = (lines, have) => { const h = have.map((x) => x.toLowerCase().replace(/\s+/g, ' ')); return (l) => !h.some((x) => x.includes(l.toLowerCase().replace(/\s+/g, ' ').slice(0, 40))); };
 
-const clean = (s) => String(s || '').replace(/ /g, ' ').replace(/[​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim();
+// Arabic in a PDF can look right and hold other letters inside («نمنالنرح» for «المناطق»): real Arabic has one of these words in every ten or
+// so. Such a page is read as a picture. The same test as workers/transfer/duckArabic.mjs: keep the two the same
+const COMMON = new Set('من في على إلى الى أو او عن أن ان هذا هذه التي الذي ما لا كان كانت مع بين كل هو هي ذلك قد ثم بعد قبل كما حيث لم غير عند أي لها له فيها بها به'.split(' '));
+export const garbled = (t) => {
+  const ws = t.replace(/[\u064B-\u0652\u0640]/g, '').match(/[\u0621-\u064A]{2,}/g) || [];
+  return ws.length >= 15 && (t.match(/[\u0621-\u064A]/g) || []).length > (t.match(/[A-Za-z]/g) || []).length && ws.filter((w) => COMMON.has(w)).length / ws.length < 0.05;
+};
+// «لا» comes turned round out of many Arabic PDFs: «اإلدارة», «االنسان», «هللا»
+const turned = (s) => s.replace(/ا([أإآ])ل/g, 'ال$1').replace(/(?<![\u0621-\u064A])([وفبك]?)اال/g, '$1الا').replace(/هللا/g, 'الله');
+const clean = (s) => turned(String(s || '')).replace(/ /g, ' ').replace(/[​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim();
 const BUL = /^\s*(?:[•●○◦▪▫■□➢➤►▶✓✔\-–—*·]|\(?[0-9]{1,2}[.)]|\(?[a-hA-H][.)](?=\s))\s+/;
 const isNum = (s) => /^\s*(?:\(?[0-9]{1,2}[.)]|\(?[a-hA-H][.)](?=\s)|step\s*\d+)/i.test(s);
 const line = (raw, lvl = 0) => {
@@ -194,7 +203,7 @@ export async function readPdf(buf, say, onPage, max, later) {
     if (onPage) onPage(n, doc.numPages);
     const page = await doc.getPage(n);
     const tc = await page.getTextContent().catch(() => ({ items: [] }));
-    const whole = tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0) < 40;
+    const ar = garbled(tc.items.map((it) => it.str || '').join(' ')), whole = ar || tc.items.reduce((a, it) => a + String(it.str || '').trim().length, 0) < 40;
     // a picture big enough to hold text (not a logo) and not read on a page before; w×h in the picture's own pixels
     let bigPic = false;
     if (!whole) {
@@ -212,10 +221,10 @@ export async function readPdf(buf, say, onPage, max, later) {
         }
       } catch (e) { /* no operator list */ }
     }
-    if (whole || bigPic) need.push({ n, whole });
+    if (whole || bigPic) need.push({ n, whole, ar });
     page.cleanup();
     const rows = [];
-    tc.items.forEach((it) => {
+    (ar ? [] : tc.items).forEach((it) => {
       if (!it.str || !it.str.trim()) return;
       const y = Math.round(it.transform[5]);
       let r = rows.find((x) => Math.abs(x.y - y) <= 2);
@@ -266,7 +275,7 @@ export async function readPdf(buf, say, onPage, max, later) {
   const readNext = async (slot) => {
     if (slot) await worker('eng', say).catch(() => {});   // the first reader's download is then in the cache for the second
     while (next < need.length && !note.ocrOff && !(later && later.stop())) {
-      const { n, whole } = need[next++];
+      const { n, whole, ar } = need[next++];
       if (say) say(`عم بقرا صفحة ${n} من ${doc.numPages} كصورة (OCR)…`);
       if (onPage) onPage(next, need.length, true);
       try {
@@ -277,7 +286,7 @@ export async function readPdf(buf, say, onPage, max, later) {
         const cv = document.createElement('canvas');
         cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
         await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-        scans[n] = { lines: await ocr(cv, say, slot), whole };
+        scans[n] = { lines: await ocr(cv, say, slot, ar), whole };
         note.ocr++;
         cv.width = 0; cv.height = 0;   // free the picture now, not at the end of a long file
         page.cleanup();

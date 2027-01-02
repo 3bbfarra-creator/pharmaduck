@@ -23,6 +23,7 @@ import { promisify } from 'node:util';
 import { bridge, copies, pieceOf, q } from './duckRows.mjs';
 import { kindsOf } from './duckKind.mjs';
 import { buildIndex, PER_FILE } from './src/duckLib.js';
+import { mendTitle, arabicLines, badArabic, isArabic, betterArabic, garbled, noMarks, notEnglish, oneHeader, opensChapter } from './duckArabic.mjs';
 
 const run = promisify(execFile);
 const ROOT = process.env.DUCK_ROOT || '1XDo2pOfeayyAw05k_JWa_jiBzc3sT4Zq';   // the library folder (same as DuckText.gs)
@@ -131,7 +132,7 @@ async function walk() {
 }
 
 // ── text out of a file ───────────────────────────────────────────────────────────────────────────────────────────
-const tidy = (s) => String(s || '').replace(/\r/g, '').replace(/\u0000/g, '').replace(/[ \t\u00a0]+/g, ' ')
+const tidy = (s) => noMarks(s || '').replace(/\r/g, '').replace(/\u0000/g, '').replace(/[ \t\u00a0]+/g, ' ')
   .split('\n').map((l) => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 const ents = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
@@ -175,21 +176,34 @@ async function pdfPages(file, dir) {
   if (pages.length > 1 && !pages[pages.length - 1].trim()) pages.pop();
   const out = [];
   let total = 0, ocr = 0;
+  const titles = new Map();   // a chapter's title page → its other reading
   for (let i = 0; i < pages.length && total < MAX_FILE_CHARS; i++) {
     let text = tidy(pages[i]);
-    if (text.replace(/\s/g, '').length < SCAN) {
+    const scan = text.replace(/\s/g, '').length < SCAN, bad = !scan && badArabic(text);
+    if (scan || bad) {
       const png = path.join(dir, 'p');
+      const see = async (l, psm = '3') => tidy((await run('tesseract', [png + '.png', '-', '-l', l, '--psm', psm], { maxBuffer: 64 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: '1' } })).stdout);
       try {
-        await run('pdftoppm', ['-f', String(i + 1), '-l', String(i + 1), '-r', '200', '-gray', '-png', '-singlefile', file, png]);
-        const r = await run('tesseract', [png + '.png', '-', '-l', OCR_LANG, '--psm', '3'], { maxBuffer: 64 * 1024 * 1024, env: { ...process.env, OMP_THREAD_LIMIT: '1' } });
-        const t = tidy(r.stdout);
+        const draw = (r) => run('pdftoppm', ['-f', String(i + 1), '-l', String(i + 1), '-r', String(r), '-gray', '-png', '-singlefile', file, png]);
+        if (!bad) await draw(200);
+        // the English reader first on a scan: with Arabic beside it, it turns short English words into Arabic letters
+        const t = bad ? '' : await see(OCR_LANG);
         if (t.replace(/\s/g, '').length > text.replace(/\s/g, '').length) { text = t; ocr++; }
+        if (bad || notEnglish(t)) { await draw(300); const x = await see(bad && !/[A-Za-z]{3}/.test(text) ? 'ara' : 'ara+eng'); if (betterArabic(x, bad ? text : '')) { text = x; ocr++; } else if (bad && garbled(text)) { text = arabicLines(x); ocr++; }
+          // a chapter's title page in a drawn frame: read again without the frame, which hid the title itself («فلسطين بعد النكبة»)
+          if (opensChapter(text) && text.length < 1200 && (text.split('\n')[1] || '').length < 60) {
+            const [w, h] = (await run('pdfinfo', ['-f', String(i + 1), '-l', String(i + 1), file])).stdout.match(/size:\s+([\d.]+) x ([\d.]+)/).slice(1).map((v) => (v / 72) * 200);
+            await run('pdftoppm', ['-f', String(i + 1), '-l', String(i + 1), '-r', '200', ...Object.entries({ x: w * 0.18, y: h * 0.1, W: w * 0.64, H: h * 0.8 }).flatMap(([k, v]) => ['-' + k, String(Math.round(v))]), '-gray', '-png', '-singlefile', file, png]);
+            const y = await see('ara', '4');
+            if (opensChapter(y) && arabicLines(y).length > arabicLines(text).length * 0.9) { titles.set(i + 1, text); text = y; } else titles.set(i + 1, text);
+          } }
       } catch { /* a page that can't be drawn or read stays as it was */ }
     }
     total += text.length;
     out.push({ n: i + 1, text });
   }
-  return { pages: out, ocr };
+  const book = out.map((p) => p.text);
+  return { pages: oneHeader(out.map((p) => (titles.has(p.n) ? { ...p, text: mendTitle(p.text, titles.get(p.n), book) } : p))), ocr };
 }
 
 // pages or slides → pieces of about CHUNK characters, labelled by the pages they hold (DuckText.gs duckSlides_);
@@ -203,6 +217,7 @@ function byUnit(units, mark) {
     if (total >= MAX_FILE_CHARS) break;
     const s = String(u.text || '').replace(/\n{2,}/g, '\n').trim();
     if (!s) continue;
+    if (buf && opensChapter(s)) flush();
     total += s.length;
     if (s.length > CHUNK * 1.5) {
       flush();
@@ -269,6 +284,9 @@ async function partsOf(f) {
 // ── commands ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // stopped at the old limit: read again, whole
 const cutShort = (c) => !c.max && (c.parts || []).reduce((n, p) => n + String(p.text || '').length, 0) > WAS_MAX * 0.93;
+// Arabic read before the Arabic reader was here, or by a worse one: read again, once (ar). 4: Tesseract 5.5.0 left whole lines out of Arabic pages (duck-read.yml)
+const AR = 4;
+const oldArabic = (f, c) => f.mime === PDF && c.ar !== AR && (c.parts || []).some((p) => isArabic(p.text) || badArabic(p.text) || (!c.ar && notEnglish(p.text)));
 async function read() {
   if (!process.env.DUCK_SA_KEY) { console.error('duck-read: no DUCK_SA_KEY'); summary('Quack library: no `DUCK_SA_KEY` secret yet, nothing read.'); return; }
   const list = await walk();
@@ -276,7 +294,7 @@ async function read() {
   const todo = list.filter((f) => {
     if (!READS.has(f.mime)) return false;
     const c = readJson(fileOf(f.id), null);
-    return !c || c.mod !== f.mod || (c.err && (c.tries || 0) < TRIES) || (!c.err && cutShort(c));
+    return !c || c.mod !== f.mod || (c.err && (c.tries || 0) < TRIES) || (!c.err && (cutShort(c) || oldArabic(f, c)));
   });
   console.error(`duck-read: ${list.length} files in the library, ${todo.length} to read`);
   let done = 0, pieces = 0, pages = 0, stopped = false;
@@ -290,12 +308,14 @@ async function read() {
       const t = Date.now();
       try {
         const { parts, ocr = 0 } = await partsOf(f);
-        writeJson(fileOf(f.id), { mod: f.mod, parts, max: MAX_FILE_CHARS });
+        // v: the same file with another text now, so its pieces in D1 are changed too (sql)
+        const v = old && old.mod === f.mod ? (old.v || 0) + (JSON.stringify(old.parts) === JSON.stringify(parts) ? 0 : 1) : 0;
+        writeJson(fileOf(f.id), { mod: f.mod, parts, max: MAX_FILE_CHARS, ar: AR, ...(v ? { v } : {}) });
         done++; pieces += parts.length; pages += ocr;
         console.error(`  ✓ ${f.subject} / ${f.name}: ${parts.length} pieces${ocr ? `, ${ocr} pages by OCR` : ''} (${Math.round((Date.now() - t) / 1000)} s)`);
       } catch (e) {
         const tries = old && old.mod === f.mod ? (old.tries || 0) + 1 : 1;
-        writeJson(fileOf(f.id), { mod: f.mod, parts: (old && old.parts) || [], err: String(e.message || e).slice(0, 300), tries });
+        writeJson(fileOf(f.id), { mod: f.mod, parts: (old && old.parts) || [], err: String(e.message || e).slice(0, 300), tries, ...(old && old.v ? { v: old.v } : {}) });
         failed.push(`${f.name}: ${String(e.message || e).slice(0, 120)}`);
         console.error(`  ✗ ${f.name}: ${e.message || e}`);
       }
@@ -343,12 +363,12 @@ async function sql(dbHash) {
     // a new copy not read yet, or one that could not be read: what D1 has of the old one stays
     const c = readJson(fileOf(f.id), null), fresh = !!c && c.mod === f.mod && !c.err;
     if (!c || (!fresh && !(was[f.id] && c.parts.length))) continue;
-    const same = was[f.id] && (!fresh || was[f.id].mod === f.mod);
+    const same = was[f.id] && (!fresh || (was[f.id].mod === f.mod && (was[f.id].v || 0) === (c.v || 0)));
     now[f.id] = { mod: fresh ? f.mod : was[f.id].mod, link: f.link, no: was[f.id] ? was[f.id].no : ++no };
     const ps = piecesOf(f, now[f.id].no);
     all.push(...ps.map(([id, x]) => [id, x.w, x.row[4]]));
     const at = ps.map(([id]) => id - now[f.id].no * PER_FILE), old0 = same ? had1(was[f.id]) || textsOf(f).map((_, i) => i) : [], longer = same && fresh && (c.max || 0) !== (was[f.id].max || 0) && ps.length > old0.length, old = longer ? old0.filter((i) => i < Math.max(...old0)) : old0;   // read further now: the piece it stopped in is loaded again, whole
-    now[f.id].in = span(at); if (c.max) now[f.id].max = c.max;
+    now[f.id].in = span(at); if (c.max) now[f.id].max = c.max; if (fresh ? c.v : was[f.id].v) now[f.id].v = fresh ? c.v : was[f.id].v;
     // the same file with other pieces of it called an exam: only those move
     const out = old0.filter((i) => !at.includes(i)).map((i) => now[f.id].no * PER_FILE + i), add = ps.filter((_, k) => !old.includes(at[k]));
     if (out.length) { gone += out.length; left.push(...out); lines.push(`DELETE FROM duck_piece WHERE id IN (${out.join(',')});`); }

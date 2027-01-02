@@ -4000,6 +4000,29 @@ await item(327, '«شو البديل وكم جرعته؟» for pain on a blood t
   return strict({ pick, yes: !yes.length || yes.join(' | '), no: !no.length || no.join(' | '), inr: /INR/.test(say([], 'زبون بياخد كومادين ومعه وجع ركبة، شو مسكن بنعطيه؟')) && !/INR/.test(say([X], 'شو البديل؟')), live: (live.status === 200 && good(live.a) && live.src.length > 0) || JSON.stringify(live).slice(0, 400) });
 });
 
+await item(340, 'the Arabic books of Drive: a page whose letters are wrong inside is seen, its picture\'s reading is taken, and a part of a book is called by its heading («فنگد اگرفظ نم گرا علگا گذه» was a chapter\'s name, 2027-01-02)', async () => {
+  const A = await import('../duckArabic.mjs'), S = await import('../src/duckShelf.js');
+  const broken = 'دس ػ ػػنق دس ػ ػػرئر د ػ ػػبلد نمم ػ ػػرـ رج ػ ػػح فلس ػ ػػطنف ي ػ ػزرن ف ػ ػػف نمدنمػ نم دى ن نمدنمػ نم ردن نمفجطن نم ردن فنس إما سجريؽ ندمنن نفنرطح نسيؿ إدنروير دؿ نمارـ نألورنؾ رجح ذه نمونزنرح';
+  const good = 'سادساً: المجتمع الفلسطيني قبل النكبة\nأسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع للميلاد وحتى القرن السادس عشر ثم الدولة العثمانية، وقد خضعت عبر تاريخها الطويل لعدة تقسيمات إدارية';
+  const turned = good.replace('الإسلامية', 'اإلسالمية'), slide = 'Warfarin inhibits the synthesis of vitamin K dependent clotting factors (مميع دم) and is used for the prevention of stroke', scan = 'dul gayi Libel aig el alk oye gles ae pill oli sul yl abl ols dll jal wal';
+  const see = { broken: A.garbled(broken) && A.badArabic(broken), good: !A.badArabic(good), turned: A.badArabic(turned) && !A.garbled(turned), slide: !A.badArabic(slide) && !A.notEnglish(slide), scan: A.notEnglish(scan), take: A.betterArabic(good, broken) && A.betterArabic(good) && !A.betterArabic(broken) && !A.betterArabic('فلسطين', good) };
+  const pages = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, text: `الفصل الأول\n${i} ${i % 2 ? 'نلسطين' : 'فلسطين'} التاريخية والأطماع الخارجية\n${good.split(' ').slice(i * 2, i * 2 + 3).join(' ')} كلام الصفحة` })), one = A.oneHeader(pages);
+  const ps = Array.from({ length: 60 }, (_, i) => ({ id: 1000 + i, h: 'ص ' + (i + 1), t: i % 20 ? good : `الفصل ${['الأول', 'الثاني', 'الثالث'][i / 20]}\nالمقاومة الفلسطينية\nنص` }));
+  return all({ ...see, head: /الأول/.test(one[0].text) && !/الأول|التاريخية/.test(one[5].text) && /كلام الصفحة/.test(one[5].text), title: S.titleOf('أسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع\n' + good) === 'سادساً: المجتمع الفلسطيني قبل النكبة', course: S.splitCourse({ s: 'x', c: 'كتاب' }, ps).map((x) => x.c).join() === 'شابتر 1: المقاومة الفلسطينية (ص 1–20),شابتر 2: المقاومة الفلسطينية (ص 21–40),شابتر 3: المقاومة الفلسطينية (ص 41–60)' ,
+    // the names of the chapters, drawn letters read twice (2027-01-02)
+    mend: A.mendTitle('الفصل الأول\nفلسطين وتاريخها والأطمام\n(التسوبة)\nالأطمام', 'الأطماع والتاريخ', Array(6).fill('الأطماع التسوية وكل الأطماع')) === 'الفصل الأول\nفلسطين وتاريخها والأطمام\n(التسوية)\nالأطمام' && A.mendTitle('الأطمام', 'الأطماع', Array(6).fill('الأطماع')) === 'الأطماع' && A.mendTitle('اختبار', 'اختبار', Array(9).fill('اختيار')) === 'اختبار',
+    glued: A.garbled('الغصلىالثاني المػاومظىالغلدطونوظ فلدطونىبطدىالنكبظ'), chapters: /الفصل الثالث/.test(A.oneHeader(Array.from({ length: 12 }, (_, i) => ({ n: i, text: `الفصل ${i < 6 ? 'الثاني' : 'الثالث'}\nكلام ${i}` })))[6].text),
+    opens: A.opensChapter('الفصل الثاني\nالمقاومة') && !A.opensChapter('الفصل الثاني من الكتاب تحدث عن المقاومة الفلسطينية ومراحلها المختلفة منذ الانتداب') && !A.opensChapter('في الفصل الثاني'), map: A.arabicLines('الفصل الأول\nPalestine dul\nشرق الأردن\n1 5 ٠.') === 'الفصل الأول\nشرق الأردن',
+    cut: S.splitCourse({ s: 'x', c: 'كتاب' }, Array.from({ length: 30 }, (_, i) => ({ id: i, h: 'ص ' + (i + 1), t: i % 2 ? '"فلسطين في هيئة الأمم\nنص' : 'وهكذا التقت المصالح الغربية على تدويل فلسطين في محاولة منها لكسب ود العرب واليهود معاً في تلك الفترة' }))).every((x) => x.c.startsWith('فلسطين في هيئة الأمم')) });
+});
+
+await item(356, 'a step of a lecture is explained: «ask your question» is no explanation and another provider writes it, its rule on a message that asks nothing is left out, and nothing but the step\'s own pages is sent (the history of Palestine came with a page on antibiotics, 2027-01-02)', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/duck.js', import.meta.url), 'utf8');
+  const go = async (main) => ask({ q: 'اشرحلي «الجرعة» من شابتر «x» (y)، الخطوة 1 من 2.', ids: near(/warfarin/i).slice(0, 2), qs: [], h: [], mode: 'teach' }, { main });
+  const r = await go('تفضل اطلب السؤال أو النقطة اللي بدك أياها من الشابتر عشان أساعدك فيها.'), ok = await go('الـ warfarin بيمنع vitamin K epoxide reductase [1].');
+  return strict({ back: !/اطلب السؤال/.test(r.a || '') || r.a, ok: /epoxide/.test(ok.a || '') || ok, own: /ids\.some\(libId\)\) secs = await sectionsOf/.test(src) });
+});
+
 await item(328, 'the last gate reads a question asked in general, with no patient told: «بنفع نعطي ايبوبروفين لحد بياخد مميع؟»; why, how and which of two are left alone (his question on the site, 2027-01-01)', async () => {
   const go = async (q, main, extra = {}) => { const r = await ask({ q, ids: near(/ibuprofen|warfarin|aspirin/i).slice(0, 3), qs: [], h: [], ...extra }, { main }); return r.a || ''; };
   const stop = [['بنفع نعطي ايبوبروفين لحد بياخد مميع؟', 'ibuprofen'], ['بنفع ibuprofen للحامل بالشهر الثامن؟', 'ibuprofen'], ['بنفع aspirin للأطفال؟', 'aspirin'], ['بنفع doxycycline للحامل؟', 'doxycycline'], ['اللي بياخد مميع دم بنفع ياخد diclofenac؟', 'diclofenac'], ['بنفع ibuprofen مع Eliquis؟', 'ibuprofen'], ['Can we give ibuprofen to someone on a blood thinner?', 'ibuprofen'], ['بصير نعطي naproxen مع warfarin؟', 'naproxen']];
