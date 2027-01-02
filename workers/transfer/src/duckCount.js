@@ -42,6 +42,9 @@ export function counted(q, a, secs) {
     if (one.size !== 1) { none = true; if (mine.length ? mine.every((d) => d.k === 'web') : true) { drop.add(`${h.i}.${h.k}`); cut = true; } }
   });
   const n = [...refs].slice(0, 3).map((x) => `[${x}]`).join(''), last = Math.max(...hit.map((h) => h.i));
+  // the dose in mg is there beside it: the count goes, and nothing is missing
+  const rest = lines.map((l, i) => l.split(SPLIT).filter((_, k) => !drop.has(`${i}.${k}`)).join(' ').trim());
+  if (cut && rest.some((l) => MASS.test(ar(digits(l))) && /\[\d/.test(l))) return hit.every((h) => drop.has(`${h.i}.${h.k}`)) ? rest.filter((l, i) => l || !lines[i].trim()).join('\n').trim() : null;
   const unit = dry ? (en ? 'tablet or capsule' : 'الحبة') : (en ? 'mL' : 'الـ mL'), by = dry ? (en ? 'tablets or capsules' : 'الحبات') : (en ? 'spoons or drops' : 'الملاعق أو النقط'), l = [...found];
   const add = !none && l.length === 1 ? (en ? `Strength in the same source: **${l[0]}${dry ? ' in one tablet or capsule' : ''}** ${n}.` : `التركيز بنفس المصدر: **${dry ? `الحبة ${l[0]}` : l[0]}** ${n}.`)
     : l.length > 1 ? (en ? `The source counts the dose in ${by}, and there is more than one strength (${l.slice(0, 4).join(', ')}) ${n}${cut ? ', so I did not write a number: take the dose in mg from the label of the medicine.' : '. Check which one it means.'}` : `المصدر كاتب الجرعة بعدد ${by}، وفي أكتر من تركيز (${l.slice(0, 4).join(' و')}) ${n}${cut ? '، فما كتبتلك العدد: خد الجرعة بالـ mg من نشرة الدوا.' : '. تأكد أي واحد المقصود.'}`)

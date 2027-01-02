@@ -523,6 +523,14 @@ const onlyDose = (was, fix) => {
   const parts = was.split(/(?<=[,،؛;]|(?<!\d)\.)\s+/), left = parts.filter((c) => !(MG.test(digits(c)) && off.some((n) => flat(c).split(/\s+/).includes(n))));
   return left.length < parts.length && left.some((c) => MG.test(digits(c)) && subsOf(c).size) ? left.join(' ') : '';
 };
+// «60 mg 3 مرات باليوم [1]. … [2]. بالإبر 20 mg … [5].», and a correction of its last sentence alone: it took the place of the whole line, and the dose by
+// mouth, right and sourced, was gone (nefopam, live, 2027-01-02). → which sentence of the line it is about, or -1. One that only leaves a sentence out is none
+const ENDS = /(?<=(?<!\b[A-Za-z])[.؟!؛](?:\s*\[\d+\])*)\s+(?=\S)|(?<=\](?:\s*\[\d+\])*\.)\s+(?=\S)/;
+const oneOf = (parts, fix) => {
+  const f = flat(noRefs(fix)).split(/\s+/).filter(Boolean); if (parts.length < 2 || f.length < 5 || fix.trim().split(ENDS).length > 1) return -1;
+  const at = parts.map((p) => { const w = new Set(flat(noRefs(p)).split(/\s+/)); return f.filter((x) => w.has(x)).length / f.length; }), k = at.indexOf(Math.max(...at));
+  return at[k] >= 0.6 && !flat(noRefs(parts[k])).includes(f.join(' ')) && at.every((x, i) => i === k || x < 0.5) ? k : -1;
+};
 export function applyVer(a, bad, srcText, own = '') {
   const mineQ = flat(own);
   const src = flat(srcText);
@@ -532,6 +540,12 @@ export function applyVer(a, bad, srcText, own = '') {
     const was = lines[b.k];
     if (was === undefined) return;
     if (b.fix && ORDER.test(b.fix)) b.fix = '';
+    const parts = was.split(ENDS), fix1 = b.fix && !lineNo(b.k + 1).test(digits(was)) ? dropNo(b.fix, b.k + 1) : b.fix, at = fix1 ? oneOf(parts, fix1) : -1;
+    if (at >= 0) {
+      const r = applyVer(parts.join('\n'), [{ ...b, k: at, fix: fix1 }], srcText, own);
+      if (r.fixed.length || r.doubt.length) { lines[b.k] = r.a.split('\n').join(' '); fixed.push({ k: b.k, was: was.replace(/^\s*[-•*]\s+/, '').slice(0, 400) }); }
+      return;
+    }
     // an option copied from his picture is no claim of the answer: a source's sentence was put in the place of its text (2026-12-24)
     const same = (l) => { const t = flat(noRefs(l).split(MINE).join('')); return t.length > 20 && mineQ.includes(t); };
     if (same(was) && !same(b.fix)) return;
