@@ -2353,7 +2353,7 @@ async function duckOf(path, body, env, now, ip, origin) {
   // the same question on the same sections: last week's answer, without counting it
   const att = (img ? 'i' + (await sha(img.b64)) : '') + (file ? 'f' + (await sha(file.t)) : '') + (seen ? 's' + (await sha(seen)) : '');
   // v38: from before noRight(), 2026-12-24. v34: from before a source's «ممنوع» won, 2026-12-24. v33: answers kept without their sources, from before the exams left the library (2026-12-23), are not met again
-  const ck = await sha('v147|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
+  const ck = await sha('v148|' + redoneOf(q, mode) + (which ? 'w' + which.of.join('+') + '|' : '') + (hints ? 'h|' : '') + (study ? 's|' : '') + (check ? 'c|' : '') + mem + '|' + parts.join('|') + '|' + hway + '|' + mean + '|' + q.toLowerCase() + '|' + mode + '|' + att + '|' + secs.map((d) => d.i).join(',') + '|' + hist.map((x) => x.q + '>' + x.a).join('|'));
   const key = new Request(`https://duck.cache/${ck}`);
   const hit = env.EXAM || (body && body.fresh) ? null : await cache.match(key);
   if (hit) { const j = await hit.json(); env.U.how = 'word'; return [200, { src, ...j, cached: true }]; }
@@ -2847,6 +2847,7 @@ async function duckOf(path, body, env, now, ip, origin) {
     if (!hints && !page.length && !isJson(mode) && optionsOf(q).length < 3) { const k = qtFirst(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, seen, isDoseNote); tr = { ...tr, a: k, chk: tr.chk && { ...tr.chk, lines: ['ok', ...lc.lines.slice(1)] } }; } }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = kclNote(`${q}\n${mean}`, tr.a, src2 || secs, q); if (k) tr = { ...tr, a: `${k}\n${tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
     if (!hints && !page.length && optionsOf(q).length < 3) { const k = babyFirst(`${q}\n${mean}`, tr.a, src2 || secs) || tellSafe(about ? `${q}\n${about}` : q, tr.a, src2 || secs, q); if (k) tr = { ...tr, a: `${k}\n${(src2 || secs).some((d) => d.i === 'w-beers2') && badKidney(`${q}\n${about}`) ? nsaidHedge(tr.a) : tr.a}`, chk: tr.chk && { ...tr.chk, lines: ['ok', ...(tr.chk.lines || [])] } }; }
+    // «2 tablets ثلاث مرات باليوم», of how many mg? (duckCount.js)
     if (['', 'web'].includes(mode) && !hints && !page.length && !file && !seen && optionsOf(q).length < 3 && doseAsked(q)) { const k = counted(q, tr.a, src2 || secs); if (k) { const lc = lineCheck(k, src2 || secs, '', isDoseNote), ls = lc.a.split('\n'); tr = { ...tr, a: lc.a, chk: tr.chk && { ...tr.chk, lines: lc.lines.map((x, i) => (isCount(ls[i]) ? 'ok' : x)) } }; } }
     out = { ...(src2 ? { src: srcOf(src2) } : {}), a: tr.a, by: got.by, chk: (web || (ad.length && (!mode || (mode === 'ddi' && !pairs.length)) && !src2)) && tr.chk ? { ...tr.chk, v: 'web' } : tr.chk };
     // nobody read it after the one who wrote it: a dose or a patient is not shown as sure, and not kept for the next student (owner, 2026-12-23)

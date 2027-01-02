@@ -8,7 +8,7 @@
 //   need(card, q)     → what is asked before a dose that hangs on it, { f, ask, quick } or null · answered(card, q) → its reply, read
 import { allergyOf, ar, FAMS, found, isAllergen } from './duckFamily.js';
 import { groupsOf, isSpecial } from './duckGroup.js';
-import { ageMonths, badKidney } from './duckKeep.js';
+import { ageMonths, badKidney, LONGQT } from './duckKeep.js';
 import { crOf } from './duckRow.js';
 import { digits } from './duckTrust.js';
 import { weightOf } from './duckWeight.js';
@@ -55,6 +55,7 @@ export const HAS = [
   ['block', /heart block|av block|bradycard|نبض(?:ه|ها)? بطيء|بطء (?:ب?ال)?(?:قلب|نبض)/iu, 'نبض بطيء أو heart block', 'bradycardia or heart block'],
   ['clot', /\bdvt\b|\bvte\b|pulmonary embol|جلطه (?:ب?ال)?(?:رجل|ساق|رئه)|blood clot/iu, 'جلطة وريدية', 'venous clot'],
   ['myas', /myasthen/iu, 'myasthenia gravis', 'myasthenia gravis'],
+  ['qt', { test: (s) => LONGQT.test(s) }, 'QT طويل (long QT)', 'long QT'],
   ['aura', /migraine with aura|شقيقه مع (?:aura|هاله)/iu, 'شقيقة مع aura', 'migraine with aura'],
 ];
 const GRP = { renal: ['مريض كلى', 'kidney disease'], liver: ['مريض كبد', 'liver disease'], g6pd: ['نقص G6PD', 'G6PD deficiency'], hf: ['قصور قلب (heart failure)', 'heart failure'] };
