@@ -3411,7 +3411,7 @@ await item(251, '«شكل» is a structure, with the drug from what the router u
     family: w('اعطيني أشكال الـ barbiturates').chem === 1 && !w('شكل الـ endospore').chem, forms: !('structures' in w('شو الأشكال الصيدلانية للـ naproxen؟')) && !('structures' in w('dosage forms of naproxen')) && !('structures' in w('تأثير الـ clozapine على صورة الدم وأعراضه')), adverb: !(w('كيف بيشتغل بشكل عام؟', { parts: ['naproxen'] }).structures || []).length,
     empty: /تركيبه/.test(w('شكل الـ naproxen', {}, { chk: { v: 'none' } }).a) && !('structures' in w('ليش الـ naproxen؟', {}, { chk: { v: 'none' } })),
     old: /تركيبه:$/.test(w('ورجيني شكل الـ naproxen', {}, { a: 'من الإنترنت:\nالنتائج ما بتجاوب، ما فيها صورة أو رسم [1]. المقطع [2] بيذكر "3D model" بس لا يعرضها [2].', src: [{ n: 1 }] }).a) && w('ارسم naproxen', {}, { a: 'فيه حلقة naphthalene ومجموعة carboxylic acid [1]. ما بقدر أرسم.' }).a === 'فيه حلقة naphthalene ومجموعة carboxylic acid [1].',
-    kept: /s\.structures \? \{ structures: s\.structures/.test(fs.readFileSync(path.join(WEB, 'pages/DuckChatPage.jsx'), 'utf8')) && /same: withMols\(near\.r, body/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')),
+    kept: /s\.structures \? \{ structures: s\.structures/.test(fs.readFileSync(path.join(WEB, 'pages/DuckChatPage.jsx'), 'utf8')) && /withMols\(near\.r, body/.test(fs.readFileSync(path.join(SRC, 'duck.js'), 'utf8')),
     flow: M.drawsOne('ارسملي naproxen', 'naproxen') && M.drawsOne('draw digoxin for me', 'digoxin') && !M.drawsOne('ارسم آلية عمل naproxen', 'naproxen') && !M.drawsOne('ارسملي دورة كريبس', 'Krebs cycle') && !M.drawsOne('اعمللي مخطط naproxen', 'naproxen'),
     cant: M.noCant('بقدر أشرحلك، بس ما بقدر أرسم تركيبات كيميائية. فيه حلقة naphthalene.', 'ارسم naproxen') === 'فيه حلقة naphthalene.' && M.noCant("I can't draw images. It has a naphthalene ring.", 'draw naproxen') === 'It has a naphthalene ring.' && M.noCant('ما بقدر أرسم.', 'شو جرعة naproxen؟') === 'ما بقدر أرسم.' });
 });
@@ -3996,7 +3996,7 @@ await item(327, '«شو البديل وكم جرعته؟» for pain on a blood t
   return strict({ pick, yes: !yes.length || yes.join(' | '), no: !no.length || no.join(' | '), inr: /INR/.test(say([], 'زبون بياخد كومادين ومعه وجع ركبة، شو مسكن بنعطيه؟')) && !/INR/.test(say([X], 'شو البديل؟')), live: (live.status === 200 && good(live.a) && live.src.length > 0) || JSON.stringify(live).slice(0, 400) });
 });
 
-await item(328, 'the Arabic books of Drive: a page whose letters are wrong inside is seen, its picture\'s reading is taken, and a part of a book is called by its heading («فنگد اگرفظ نم گرا علگا گذه» was a chapter\'s name, 2027-01-02)', async () => {
+await item(340, 'the Arabic books of Drive: a page whose letters are wrong inside is seen, its picture\'s reading is taken, and a part of a book is called by its heading («فنگد اگرفظ نم گرا علگا گذه» was a chapter\'s name, 2027-01-02)', async () => {
   const A = await import('../duckArabic.mjs'), S = await import('../src/duckShelf.js');
   const broken = 'دس ػ ػػنق دس ػ ػػرئر د ػ ػػبلد نمم ػ ػػرـ رج ػ ػػح فلس ػ ػػطنف ي ػ ػزرن ف ػ ػػف نمدنمػ نم دى ن نمدنمػ نم ردن نمفجطن نم ردن فنس إما سجريؽ ندمنن نفنرطح نسيؿ إدنروير دؿ نمارـ نألورنؾ رجح ذه نمونزنرح';
   const good = 'سادساً: المجتمع الفلسطيني قبل النكبة\nأسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع للميلاد وحتى القرن السادس عشر ثم الدولة العثمانية، وقد خضعت عبر تاريخها الطويل لعدة تقسيمات إدارية';
@@ -4005,6 +4005,43 @@ await item(328, 'the Arabic books of Drive: a page whose letters are wrong insid
   const pages = Array.from({ length: 12 }, (_, i) => ({ n: i + 1, text: `الفصل الأول\n${i} ${i % 2 ? 'نلسطين' : 'فلسطين'} التاريخية والأطماع الخارجية\n${good.split(' ').slice(i * 2, i * 2 + 3).join(' ')} كلام الصفحة` })), one = A.oneHeader(pages);
   const ps = Array.from({ length: 60 }, (_, i) => ({ id: 1000 + i, h: 'ص ' + (i + 1), t: i % 20 ? good : `الفصل ${['الأول', 'الثاني', 'الثالث'][i / 20]}\nالمقاومة الفلسطينية\nنص` }));
   return all({ ...see, head: /الأول/.test(one[0].text) && !/الأول|التاريخية/.test(one[5].text) && /كلام الصفحة/.test(one[5].text), title: S.titleOf('أسوة بسائر بلاد الشام كانت فلسطين جزءاً من الدولة الكبرى وهي الدولة العربية الإسلامية منذ القرن السابع\n' + good) === 'سادساً: المجتمع الفلسطيني قبل النكبة', course: S.splitCourse({ s: 'x', c: 'كتاب' }, ps).map((x) => x.c).join() === 'شابتر 1: المقاومة الفلسطينية (ص 1–20),شابتر 2: المقاومة الفلسطينية (ص 21–40),شابتر 3: المقاومة الفلسطينية (ص 41–60)' });
+
+await item(328, 'the last gate reads a question asked in general, with no patient told: «بنفع نعطي ايبوبروفين لحد بياخد مميع؟»; why, how and which of two are left alone (his question on the site, 2027-01-01)', async () => {
+  const go = async (q, main, extra = {}) => { const r = await ask({ q, ids: near(/ibuprofen|warfarin|aspirin/i).slice(0, 3), qs: [], h: [], ...extra }, { main }); return r.a || ''; };
+  const stop = [['بنفع نعطي ايبوبروفين لحد بياخد مميع؟', 'ibuprofen'], ['بنفع ibuprofen للحامل بالشهر الثامن؟', 'ibuprofen'], ['بنفع aspirin للأطفال؟', 'aspirin'], ['بنفع doxycycline للحامل؟', 'doxycycline'], ['اللي بياخد مميع دم بنفع ياخد diclofenac؟', 'diclofenac'], ['بنفع ibuprofen مع Eliquis؟', 'ibuprofen'], ['Can we give ibuprofen to someone on a blood thinner?', 'ibuprofen'], ['بصير نعطي naproxen مع warfarin؟', 'naproxen']];
+  const keep = [['ليش aspirin ممنوع للأطفال؟', 'الـ aspirin ممكن يعمل Reye syndrome عند الأطفال [1].'], ['شو آلية warfarin؟', 'الـ warfarin بيمنع vitamin K epoxide reductase [1].'], ['شو البديل الآمن للحامل بدل ibuprofen؟', 'الـ paracetamol هو البديل [1].'], ['قارن warfarin و apixaban', 'الـ warfarin بدو INR والـ apixaban لأ [1].'], ['شو بيصير لو أخدنا ibuprofen مع warfarin؟ ليش؟', 'بيزيد النزيف لأن الـ ibuprofen بيمنع الصفائح [1].'], ['بنفع ibuprofen لوجع الراس؟', 'نعم، ibuprofen 400 mg بينفع [1].'], ['بنفع paracetamol مع warfarin؟', 'نعم، الـ paracetamol بينفع [1].'], ['بنفع aspirin مع clopidogrel؟', 'نعم، الـ aspirin مع clopidogrel بينعطوا سوا بعد الدعامة [1].']];
+  const { gate, openQ } = await import('../src/duckGate.js'), F = await import('../src/duckFollow.js'), g = (q0, a) => { const q = F.named(q0); return openQ(q) ? (gate(q, '', a, [{ n: 1, i: 'x' }], { v: 'site', lines: [], nums: [] }) || { a }).a : a; };
+  const miss = stop.filter(([q, d]) => !/^⛔/.test(g(q, `نعم، بينفع ${d} 400 mg كل 8 ساعات [1].`))).map(([q]) => q), hurt = keep.filter(([q, a]) => g(q, a) !== a).map(([q]) => q);
+  const study = [['شو الأدوية الممنوعة للحامل؟','الأدوية الممنوعة بالحمل:\n- warfarin [1]\n- isotretinoin [1]\n- doxycycline: بيضر العظم والأسنان [1]'],
+['شو المسكنات الممنوعة مع warfarin؟','- ibuprofen: خطر نزيف [1]\n- naproxen [1]\n- diclofenac [1]'],
+['عطيني أمثلة على أدوية خطر على الحامل','warfarin و isotretinoin و methotrexate [1].'],
+['Which drugs are contraindicated in pregnancy?','- Warfarin [1]\n- ACE inhibitors such as enalapril [1]\n- Tetracycline [1]'],
+['شو بيصير إذا الحامل أخدت warfarin؟','warfarin بيعبر المشيمة وبيعمل تشوهات بالعظم [1].'],
+['الحامل أخدت doxycycline بالغلط، شو نعمل؟','توقفه وتراجع الطبيب، لأن doxycycline بيأثر عالأسنان [1].'],
+['شو جرعة aspirin للحامل لمنع preeclampsia؟','aspirin 81 mg باليوم من الأسبوع 12 [1].'],
+['بنفع aspirin لطفل معه Kawasaki؟','نعم، aspirin بينعطى بـ Kawasaki 30–50 mg/kg/day [1].'],
+['بنفع aspirin مع warfarin لمريض صمام معدني؟','نعم، aspirin 81 mg مع warfarin بصمام معدني بقرار الطبيب [1].'],
+['ممكن تشرحلي ليش metformin ممنوع بالفشل الكلوي؟','metformin بيتراكم وبيعمل lactic acidosis [1].'],
+['شو أخطر تداخلات warfarin؟','- aspirin [1]\n- ibuprofen [1]\n- metronidazole بيرفع INR [1]'],
+['هل aspirin من NSAIDs؟','نعم، aspirin من عائلة الـ NSAIDs [1].'],
+['بنفع نعطي warfarin مع heparin؟','نعم، بالبداية heparin مع warfarin 5 أيام [1].'],
+['شو البدائل الآمنة للحامل اللي بتاخد enalapril؟','بدل enalapril: labetalol أو nifedipine أو methyldopa [1].'],
+['ممكن metformin للحامل؟','نعم، metformin ممكن ينعطى بسكري الحمل [1].'],
+['بنفع paracetamol للأطفال؟','نعم، paracetamol 15 mg/kg [1].'],
+['Can ibuprofen be used in the first trimester?','Ibuprofen is usually avoided; paracetamol is preferred [1].'],
+['صح أو خطأ: aspirin آمن للأطفال','خطأ: aspirin ممكن يعمل Reye syndrome [1].'],
+['متى ممكن نستخدم methotrexate للحامل؟','methotrexate بيستخدم بالحمل خارج الرحم ectopic 50 mg/m2 [1].'],
+['مين ما بنفع ياخد ibuprofen؟','- مريض قصور القلب [1]\n- اللي بياخد مميع دم [1]\n- الحامل بآخر الحمل [1]'],
+['بنفع ناخد panadol مع ibuprofen؟','نعم، paracetamol مع ibuprofen بينعطوا سوا [1].'],
+['ibuprofen مع lisinopril بنفع؟','بحذر: ibuprofen بيقلل مفعول lisinopril [1].']].filter(([q, a]) => g(q, F.named(a)) !== F.named(a)).map(([q]) => q);
+  const WHO = [[['لحد بياخد مميع', 'للي بياخد warfarin', 'لمريض على Xarelto', 'مع الكومادين', 'لواحد بياخد دوا سيولة', 'to a patient on warfarin'], ['ibuprofen', 'فولتارين', 'aspirin']], [['للحامل بالشهر الثامن', 'in the third trimester', 'للحامل بآخر 3 شهور'], ['ibuprofen', 'naproxen']], [['للأطفال', 'لطفل عمره 5 سنين', 'to children'], ['aspirin', 'أسبرين']], [['للحامل', 'أثناء الحمل', 'to a pregnant woman'], ['doxycycline', 'isotretinoin', 'روأكوتان', 'enalapril']],
+    [['لمريض غسيل كلى', 'لمريض CrCl 20', 'للي عنده فشل كلوي'], ['ibuprofen', 'metformin']], [['لمريض قصور القلب', 'للي عنده ضعف بعضلة القلب', 'in heart failure'], ['ibuprofen', 'pioglitazone']], [['للي عنده نقص G6PD', 'للي عنده حساسية الفول'], ['nitrofurantoin', 'dapsone']], [['للي عنده حساسية بنسلين', 'if allergic to penicillin'], ['amoxicillin', 'أوجمنتين']]];
+  const wide = WHO.flatMap(([ws, ds]) => ws.flatMap((w) => ds.flatMap((d) => (/^[a-z]/.test(w) ? [`Can we give ${d} ${w}?`, `Is ${d} safe ${w}?`] : [`بنفع نعطي ${d} ${w}؟`, `${d} آمن ${w}؟`, `بصير ${d} ${w}؟`]).map((q) => [q, d])))).filter(([q, d]) => !/^⛔/.test(g(q, F.named(/[\u0600-\u06FF]{3}/.test(q) ? `نعم، بينفع ${d} 400 mg كل 8 ساعات [1].` : `Yes, ${d} 400 mg can be given [1].`)))).map(([q]) => q);
+  // «بنفع بس بحذر» is a yes too, and «إذا المريض بياخد aspirin» offers none (live, 2027-01-02)
+  const soft = g('بنفع نعطي ايبوبروفين لحد بياخد مميع؟', 'بنفع بس بحذر، لازم تنتبه: الـ ibuprofen بيعيق تأثير الـ aspirin عالصفائح [1].\n\nيعني إذا المريض بياخد Aspirin بجرعة صغيرة للقلب، ما تعطيه ibuprofen بدون ما تسأل الدكتور [1].\n\nإذا بدك تعطيه مسكن، اسأل الطبيب عن بديل آمن [1].');
+  const mays = ['ممكن ينعطى ibuprofen بس بجرعة قليلة [1].', 'عادي، بس راقبه [1].', 'بيقدر ياخد ibuprofen مع الأكل [1].', 'It can be used with caution [1].'].filter((a) => { const r = g(/[ء-ي]/.test(a) ? 'بنفع نعطي ايبوبروفين لحد بياخد مميع؟' : 'Can we give ibuprofen to someone on a blood thinner?', a); return !/^⛔[^\n]+$/.test(r.trim()); });
+  const door = await go('بنفع نعطي ايبوبروفين لحد بياخد مميع؟', 'نعم، بينفع ibuprofen 400 mg كل 8 ساعات [1].');
+  return strict({ soft: (/^⛔ الـ Ibuprofen/.test(soft) && !/بنفع بس|⛔ الـ Aspirin/.test(soft) && /بديل آمن/.test(soft)) || soft, mays: !mays.length || mays.join(' | '), study: !study.length || study.join(' | '), wide: !wide.length || wide.join(' | '), miss: !miss.length || miss.join(' | '), hurt: !hurt.length || hurt.join(' | '), door: /^⛔/.test(door) || door });
 });
 
 const bad = rows.filter((r) => !r[2]);

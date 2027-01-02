@@ -59,7 +59,7 @@ import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
 import { since, tells, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact } from './duckCard.js';
-import { gate as lastGate } from './duckGate.js';
+import { gate as lastGate, openQ } from './duckGate.js';
 import { again, askEn, named as plainNames, sureOf, whole } from './duckFollow.js';
 import { withMols, molsOf, noMol, noCant, drawsOne, isForm, isChem, MOL_RULE } from './duckMol.js';
 import { wantsHints, HINT_LAST, gaveAway, safeHint } from './duckHint.js';
@@ -1809,7 +1809,7 @@ export async function duck(path, body, env1, now, ip, origin) {
       const c = callNow(String(body.q || ''), r[1].a); if (c) r = [200, { ...r[1], a: `${r[1].a}\n${c}` }]; }
     if (!inner && r && r[0] === 200 && path === '/duck/ask') r = [200, withMols(r[1], body, wantsHints(String((body && body.how) || '')))];
     // the last gate: what the code knows to be wrong for the patient of the card is not offered, whoever wrote or turned the answer (duckGate.js)
-    if (carded && body.card && r && r[0] === 200 && path === '/duck/ask' && r[1].a && optionsOf(String(body.q || '')).length < 3) {
+    if (carded && (body.card || openQ(plainNames(String(body.q || '')))) && r && r[0] === 200 && path === '/duck/ask' && r[1].a && optionsOf(String(body.q || '')).length < 3) {
       const q1 = plainNames(String(body.q || '')), g = isJson(body.mode) ? null : lastGate(q1, sayCard(body.card), plainNames(r[1].a), r[1].src, r[1].chk);
       if (g) r = [200, { ...r[1], a: g.a, src: g.src, chk: g.chk }];
       // a dose worked out for a drug he may not have: no card, and the page asks it as a question
@@ -1931,7 +1931,11 @@ async function duckOf(path, body, env, now, ip, origin) {
         ofHim = !!(body.card && f.about); body = { ...body, q: f.q }; }
     }
     const near = ofHim ? { l: [] } : await asked(env, origin, body);
-    if (near.r) return [200, { same: withMols(near.r, body, wantsHints(String(body.how || ''))) }];
+    if (near.r) {
+      const s0 = withMols(near.r, body, wantsHints(String(body.how || ''))), q1 = plainNames(String(body.q || ''));   // a kept answer to a question near his own goes through the gate too
+      const g = s0 && s0.a && (body.card || openQ(q1)) && optionsOf(q1).length < 3 ? lastGate(q1, sayCard(body.card), plainNames(s0.a), s0.src, s0.chk) : null;
+      return [200, { same: g ? { ...s0, a: g.a, src: g.src, chk: g.chk } : s0 }];
+    }
     let r = await route(body, env, now, bump, routeSmart(env, day), (x) => missed(env, now, x), { free: () => boss(env, body, now) });
     // «شاب عمره 20 معه حب شباب، بشو بنبدأ؟» got «هلا بيك، ما بتسألوش؟» from the small model (live, 2027-01-01): a patient with a question is never small talk
     if (r[0] === 200 && r[1].say && !(r[1].quick || []).length && !body.file && tells(String(body.q || '')) && /[؟?]|(?<!\p{L})(?:شو|ايش|بشو|كيف|بنفع|قديش|ما هو|what|which|how|can)(?!\p{L})/iu.test(String(body.q || ''))) r = [200, { steps: [{ do: 'answer', topic: '', n: 0, study: 1 }], sure: 2 }];
