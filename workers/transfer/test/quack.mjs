@@ -3919,7 +3919,7 @@ await item(320, 'one patient case after another: a new patient takes nothing fro
 const two = (a, b) => { const c = K.fill(K.fill(null, F.named(a)), F.named(b)); return [ch(c), ch(K.fill(c, F.named(b)))]; }, old = /بنسلين|warfarin/;
   const bad = [...NEW.filter(([a, b]) => { const [x, y] = two(a, b); return !x || old.test(x) || x !== y; }), ...KEEP.filter(([a, b]) => { const [x, y] = two(a, b); return !old.test(x) || x !== y; })].map(([, b]) => b.slice(0, 50));
   const cr = K.sayCard(K.fill(K.fill(null, 'مريض وزنه 90 كيلو ومعه سكري والـ CrCl عنده 70، بنفع metformin؟'), 'لا غلطت، الـ CrCl عنده 24 مش 70'));
-  return strict({ each: !bad.length || bad.join(' | '), put: /CrCl 24/.test(cr) && !/70/.test(cr), many: K.fill(K.fill(null, P1), '1) مريض معه ضغط وربو شو بنعطيه؟\n2) مريضة حامل معها صداع شو بنعطيها؟') === null, study: K.fill(null, 'ليش الحامل ما بتاخد NSAIDs؟') === null,
+  return strict({ each: !bad.length || bad.join(' | '), put: /CrCl 24/.test(cr) && !/70/.test(cr), many: K.fill(K.fill(null, P1), '1) مريض معه ضغط وربو شو بنعطيه؟\n2) مريضة حامل معها صداع شو بنعطيها؟').b === undefined, study: K.fill(null, 'ليش الحامل ما بتاخد NSAIDs؟') === null,
     alone: (await (async () => { const man = 'رجل عمره 66 معه ضغط ونقرس وصار عنده التهاب مفصل حاد، شو بنعطيه؟'; await ask({ q: man, ids: near(/gout|نقرس/i).slice(0, 3), card: K.fill(null, H), h: [{ q: H, a: 'الحامل بالأسبوع 30 ما بتاخد NSAIDs' }] }, { main: 'colchicine خيار [1].' }); return seen.map((x) => JSON.stringify(x)).join(' '); })()).includes('الحامل بالأسبوع 30') === false });
 });
 
@@ -4088,6 +4088,74 @@ await item(342, 'the table leaves alone who is not its patient, cuts nothing for
     ['مريض ربو عمره 25 معه صداع', 'بنفع ibuprofen؟', 'بينفع ibuprofen 400 mg إذا ما عنده حساسية من aspirin [1].'], ['مريض كلى CrCl 40 معه نقرس', 'شو بنعطيه؟', 'allopurinol بنبدأ 50 mg باليوم [1].'], ['مريض كلى مرحلة رابعة ومعه بوتاسيوم عالي', 'شو بنعطيه؟', 'البوتاسيوم 6.8 mEq/L: calcium gluconate 1 g وريد [1].'], ['', 'بنفع salbutamol لمريض ربو؟', 'نعم، salbutamol 100 mcg [1].'], ['مرضع معها DVT', 'شو بنعطيها؟', 'dabigatran 150 mg مرتين [1].'], ['', 'بنفع lorazepam للمرضع؟', 'نعم، lorazepam 1 mg [1].'], ['', 'A young man has neck twisting 2 days after starting haloperidol. Can we give benztropine?', 'Yes, benztropine 2 mg IM [1].']].filter(([p, q, a]) => go(p, q, a) !== F.named(a)).map(([p, q]) => `${p} ${q}`);
   const tip = go('مريض سكري CrCl 25', 'شو بنعطيه؟', 'linagliptin 5 mg [1].\nأو sitagliptin 100 mg [1].').split('\n'), two = go('مريض عمره 80 سنة', 'شو بنعطيه؟', 'diphenhydramine 25 mg [1].\nzolpidem 5 mg [1].\nomeprazole 20 mg [1].\nibuprofen 400 mg [1].').split('\n');
   return strict({ hurt: !hurt.length || hurt.join(' | '), kept: tip.slice(0, 2).join('|') === 'linagliptin 5 mg [1].|أو sitagliptin 100 mg [1].', dose: /^انتبه: .*25 mg باليوم \[1\]\.$/.test(tip[2]), most: two.length === 6 && !two.some((l) => /⛔/.test(l)), iv: !K.sayCard(K.fill(null, 'A 30-year-old woman receiving IV fluids')).includes('CKD') });
+});
+
+/* ---------- several patients in one talk (owner, 2027-01-02: «صلح البطاقة») ---------- */
+const TALK = {
+  preg:['حامل بالشهر الثامن معها صداع، شو نعطيها؟',['الحامل','للحامل','بالنسبة للحامل','الست الحامل','the pregnant woman']],
+  hf:['مريض عنده قصور قلب ومعه نقرس، شو نعطيه للوجع؟',['بالنسبة لمريض القلب','مريض القلب','المريض اللي عنده قصور قلب','مريض النقرس','تبع النقرس','صاحب النقرس','اللي معه نقرس','the heart failure patient','the patient with gout']],
+  pen:['ست عندها حساسية بنسلين ومعها التهاب حلق بكتيري، شو المضاد المناسب؟',['الست اللي عندها حساسية بنسلين','المريضة اللي معها حساسية','مريضة التهاب الحلق','the woman with penicillin allergy','صاحبة الحساسية']],
+  xar:['مريض عمره 70 بياخد Xarelto ومعه وجع ركبة، بنفع ibuprofen؟',['المريض اللي بياخد Xarelto','مريض الـ Xarelto','اللي بياخد زاريلتو','المريض اللي عمره 70','اللي على مميع دم','مريض المميع','the man on xarelto','الختيار','اللي معه وجع ركبة']],
+  kid:['طفل عمره 6 سنين وزنه 20 كيلو معه حرارة، كم جرعة paracetamol؟',['الطفل','للطفل','الولد','the child','بالنسبة للطفل اللي وزنه 20 كيلو']],
+  ckd:['مريض سكري CrCl تبعه 25 بياخد metformin، بنكمله؟',['مريض السكري','لمريض الكلى','المريض اللي بياخد metformin','the diabetic patient','the patient on metformin','اللي معه سكري']],
+  asth:['رجل عمره 35 معه ربو وضغط، شو بنعطيه؟',['مريض الربو','اللي معه ربو','the asthma patient','المريض اللي عمره 35','صاحب الربو']],
+  lact:['مرضع عندها التهاب ثدي وحساسية سلفا شو بنعطيها؟',['المرضع','للمرضع','الست المرضع','the breastfeeding woman']],
+  mom:['امي عمرها 62 معها ضغط وبتاخد amlodipine، رجليها وارمة، شو السبب؟',['امي','وامي','بالنسبة لأمي','my mother']],
+  epi:['شب عمره 24 معه صرع وبياخد carbamazepine، شو المضاد اللي بنتجنبه؟',['مريض الصرع','اللي معه صرع','اللي بياخد tegretol','the patient with epilepsy']],
+};
+const talker = async () => { const K = await import('../src/duckCard.js'), F = await import('../src/duckFollow.js'), W = await import('../src/duckWho.js');
+  const say = (c, q) => { c = K.clean(JSON.parse(JSON.stringify(c || null))); const a = c && K.answered(c, q, F.named); if (a) return a.card; if (c) delete c.wait; return K.fill(c, F.named(q)); }, keys = (c) => K.chipsOf(c).filter((x) => !/^ill/.test(x.k)).map((x) => x.k).sort().join();
+  return { K, F, W, say, keys, run: (...t) => t.reduce((c, q) => say(c, q), null) }; };
+await item(350, 'back to an earlier patient: every two and three of ten patients, by what he is, by his number and by «اللي قبل»: his own card comes back whole, with his own turns alone, and the other one is there after him (live, 2027-01-02)', async () => {
+  const { K, F, say, keys, run } = await talker(), bad = new Set(), ks = Object.keys(TALK); let n = 0;
+  for (const a of ks) for (const b of ks) { if (a === b) continue;
+    const c3 = ks[(ks.indexOf(a) + ks.indexOf(b) * 3 + 1) % ks.length], own = keys(say(null, TALK[a][0]));
+    for (const three of [0, 1]) { if (three && (c3 === a || c3 === b)) continue;
+      const t = [TALK[a][0], 'بنفع diclofenac؟', TALK[b][0], 'طيب وكم الجرعة؟', ...(three ? [TALK[c3][0]] : [])], c = run(...t), h = t.map((q, i) => ({ q, a: 'x', p: i < 2 ? 1 : i < 4 ? 2 : 3 }));
+      for (const w of [...TALK[a][1].slice(0, 5), 'المريض الأول', 'للحالة الأولى', 'مريض رقم 1', 'the first patient', ...(three ? [] : ['المريض اللي قبل', 'المريض السابق'])]) for (const q of [`${w}، بنفع naproxen؟`, `طيب ${w} شو البديل؟`, `نرجع ${/^(?:لل|بالنسبة )/.test(w) ? w.replace('بالنسبة ', '') : /^ال/.test(w) ? 'لل' + w.slice(2) : `ل${w}`}، كم الجرعة؟`]) {
+        if (/^(?:the|my|وا)/.test(w) && /^نرجع/.test(q)) continue;
+        n++; const r = say(c, q); if (r.wait) { if (!/حساسي|allerg|الست|صاحب|السكري/.test(w)) bad.add(`asked: ${q} (${a}, ${t.length})`); continue; }
+        if (r.id !== 1 || keys(r) !== own) { bad.add(`«${q}» ${a} after ${b}: #${r.id} ${keys(r)}`); continue; }
+        if (K.since(r, h, F.named).h.length !== 2 || K.since(r, h.map(({ p, ...x }) => x), F.named, t).h.length !== 2) bad.add(`turns: ${q}`);
+        const z = say(r, 'نرجع للمريض التاني، شو البديل؟'); if (z.id !== 2 || keys(z) !== keys(say(null, TALK[b][0]))) bad.add(`and back: ${q}`); } } }
+  return strict({ n: n > 2000 || n, each: !bad.size || `${bad.size}: ${[...bad].slice(0, 12).join(' | ')}` });
+});
+await item(351, 'nobody can tell which patient: he is asked, his answer picks one, and his question is asked for that one; a follow-up with no name stays with the one in hand (2027-01-02)', async () => {
+  const { K, W, say, keys, run } = await talker(), A = 'مريضة حامل بالشهر الخامس معها ضغط، شو نعطيها؟', B = 'رجل عمره 50 معه ضغط وربو، شو نعطيه؟', C = 'طفل عمره 4 سنين معه ربو، شو بخاخه؟', c = run(A, B, C), who = (r) => (r.wait && r.wait.f === 'who' ? r.wait.of.join() : `#${r.id}`);
+  const ask = { 'نرجع لمريض الضغط، بنفع ibuprofen؟': '1,2', 'اللي معه ربو بنفع propranolol؟': '2,3', 'المريضين بنفع paracetamol إلهم؟': '1,2,3', 'وزنها 70 كيلو': '1,3', 'الحامل والرجل بنفع ibuprofen؟': '1,2' };
+  const bad = Object.entries(ask).filter(([q, w]) => who(say(c, q)).split(',').sort().join() !== w).map(([q]) => `${q} → ${who(say(c, q))}`);
+  const w = say(c, 'نرجع لمريض الضغط، بنفع ibuprofen؟'), l = W.whoAsk([...w.prev, w].filter((x) => w.wait.of.includes(x.id))).quick;
+  const pick = (q) => { const a = K.answered(K.clean(JSON.parse(JSON.stringify(w))), q); return a ? `${a.card.id || 0} ${a.q}` : 'none'; }, Q = 'نرجع لمريض الضغط، بنفع ibuprofen؟';
+  const again = K.fill(K.clean(JSON.parse(JSON.stringify(K.answered(w, l[0]).card))), Q);
+  const stay = ['شو البديل؟', 'وكم جرعته؟', 'طيب بنفع ibuprofen؟', 'وإذا ما تحسن؟', 'شو الفرق بين الـ cephalosporins؟', 'المريض صار معه طفح', 'وزنه 16 كيلو', 'شو الدوا التاني اللي بنفع؟', 'السؤال الثاني: شو جرعته؟', 'متى يرجع؟', 'رجع معه الوجع شو نعمل؟', 'وجع بالرجل شو سببه؟'].filter((q) => who(say(c, q)) !== '#3');
+  return strict({ ask: !bad.length || bad.join(' | '), words: /حامل/.test(l[0]) && /الأول/.test(l[0]) && l[2] === 'مريض جديد' || l.join(' | '), tap: pick(l[0]) === `1 ${Q}` && pick(l[1]) === `2 ${Q}`, typed: pick('الأول') === `1 ${Q}` && pick('الحامل') === `1 ${Q}` && pick('2') === `2 ${Q}` && pick('الرجل') === `2 ${Q}` || ['الأول', 'الحامل', '2', 'الرجل'].map(pick).join(' | '), other: pick('شو آلية الـ warfarin وكيف بيشتغل؟') === 'none', again: who(again) === '#1' && keys(again) === keys(say(null, A)), stay: !stay.length || stay.map((q) => `${q} ${who(say(c, q))}`).join(' | ') });
+});
+await item(352, 'the same through the whole worker, with the card and without it: «بالنسبة لمريض القلب، بنفع naproxen؟» after a woman with a penicillin allergy was answered for both (live, 2027-01-02)', async () => {
+  const { K, F, run } = await talker(), A = TALK.hf[0], B = TALK.pen[0], D = TALK.preg[0], X = TALK.xar[0];
+  const t = [A, 'بنفع diclofenac؟', B, 'وكم الجرعة؟'], h = t.map((q, i) => ({ q, a: i < 2 ? 'colchicine للنقرس' : 'clindamycin لالتهاب الحلق', p: i < 2 ? 1 : 2 })), c = K.clean(run(...t));
+  const sent = async (q, x, more = {}) => { await ask({ q, ids: near(/naproxen/i).slice(0, 3), h: x.h.slice(-4), ...x, ...more }, { main: 'لأ، naproxen ما بينفع مع قصور القلب [1].' }); return JSON.stringify(seen.map((y) => y.us)); };
+  const clean = (x) => /قصور قلب/.test(x) && !/بنسلين|clindamycin|حلق/.test(x), q = 'بالنسبة لمريض القلب، بنفع naproxen؟';
+  const card = await sent(q, { card: c, h, mem: 'ست عندها حساسية بنسلين' }), quiet = await sent(q, { qs: t, h: h.map(({ p, ...x }) => x), mem: 'ست عندها حساسية بنسلين' });
+  const far = await sent('نرجع للمريض الأول، بنفع naproxen؟', { card: c, h: h.slice(2), old: h.slice(0, 2) });
+  const p = { card: K.clean(run(D, X)), h: [{ q: D, a: 'paracetamol', p: 1 }, { q: X, a: 'لأ', p: 2 }] }, her = await ask({ q: 'طيب والحامل؟', ids: near(/ibuprofen/i).slice(0, 3), ...p }, { main: 'نعم، ibuprofen 400 mg خيار [1].' }), us = JSON.stringify(seen.map((y) => y.us));
+  const two = run('مريضة حامل معها ضغط شو نعطيها؟', 'رجل عمره 50 معه ضغط شو نعطيه؟', TALK.kid[0]), Q = 'نرجع لمريض الضغط، بنفع ibuprofen؟';
+  const asked = await ask({ q: Q, card: K.clean(two), h: [], path: '/duck/route' }, {}), none = seen.length, page = await ask({ q: Q, qs: ['مريضة حامل معها ضغط شو نعطيها؟', 'رجل عمره 50 معه ضغط شو نعطيه؟', TALK.kid[0]], h: [], path: '/duck/route' }, {}), tap = await ask({ q: asked.quick[0], card: asked.card, h: [{ q: Q, a: asked.say, p: 0 }], path: '/duck/route' }, {});
+  const go = await ask({ q: 'نرجع للمريض الأول', ...p, path: '/duck/route' }, {});
+  return strict({ card: clean(card) || card.slice(0, 500), quiet: clean(quiet) || quiet.slice(0, 500), far: clean(far) || far.slice(0, 500), she: her.card && her.card.id === 1 && /ibuprofen/.test(us) && !/rivaroxaban/.test(us) || us.slice(0, 400), gate: /⛔/.test(her.a) || her.a, asked: /مين|مريض/.test(asked.say) && asked.quick.length === 3 && asked.card.wait.f === 'who' && none === 0, page: /اكتب سؤالك كمان مرة ومعه رقمه/.test(page.say) && /المريض الأول: حامل/.test(page.say) && !page.card && !page.quick || page.say, tap: tap.wq === Q && tap.card.id === 1 || JSON.stringify(tap).slice(0, 300), go: /رجعنا/.test(go.say) && go.card.id === 1 || JSON.stringify(go).slice(0, 200) });
+});
+await item(353, 'a general question in the middle of a patient\'s talk is about nobody, and his emergency line does not stand over it: «بنفع aspirin للأطفال؟» and «شو جرعة nefopam للبالغ؟» got the low sugar warning (his try on the site, 2027-01-02); a true follow-up keeps it', async () => {
+  const { K, F, say } = await talker(), { toldCase } = await import('../src/duckTold.js'), { adopted, tellSafe } = await import('../src/duckKeep.js');
+  const U = {sugar:'مريض سكري سكره 55، شو نعمل؟',sugar2:'مريض سكري لقيناه بعرق وبرجف ومشوش، السكر 42، شو نعمل؟',opioid:'شب أخد حبوب tramadol كتير ونايم ونفسه بطيء، شو نسوي؟',nac:'بنت وزنها 55 كيلو أخدت 20 حبة بانادول شو نعمل؟',ccb:'طفل عمره 3 سنين ووزنه 14 كيلو بلع 5 حبات amlodipine تبعات سيدو، شو نعمل؟',hyperk:'مريض غسيل كلى البوتاسيوم عنده 6.9 ومعه تغيّر بتخطيط القلب، شو بنعطيه أول إشي؟',dka:'شب سكري نوع 1 معه DKA والبوتاسيوم عنده 2.9، بنعطيه insulin هلأ؟',asthma:'مريضة ربو بنوبة قوية ومش قادرة تحكي جملة كاملة، شو بنعطيها؟',chest:'ابوي معه وجع بصدره ومعرّق شو نعمل؟',stroke:'جدي وجهه مال وكلامه مش واضح شو نعمل؟',inr:'مريض بياخد warfarin والـ INR عنده 7 بدون نزيف شو نعمل؟',op:'مزارع تسمم organophosphate وعم يريّل ونبضه بطيء، كم atropine نعطيه؟',ana:'شب أكل فستق وصار معه ضيق نفس وشرى، شو نعطيه؟'};
+  const G = ['بنفع aspirin للأطفال؟','شو جرعة nefopam للبالغ؟','بنفع نعطي ايبوبروفين لحد بياخد مميع؟','شو جرعة amoxicillin للأطفال؟','بنفع ibuprofen للحامل؟','Can aspirin be given to children?','What is the dose of cetirizine in adults?','شو آلية الـ warfarin؟','اشرحلي الـ beta blockers','شو الفرق بين losartan و ramipril؟','بنفع doxycycline للمرضع؟','شو جرعة cetirizine؟','شو جرعة omeprazole للبالغين؟','شو أعراض نقص الحديد؟'];
+  const NEW = ['مريض عمره 33 معه قرحة معدة، شو مسكن بنعطيه؟','حامل بالشهر الرابع معها UTI، شو بنعطيها؟','طفل عمره 6 سنين وزنه 20 كيلو معه حرارة، كم جرعة paracetamol؟','مريضة عمرها 50 معها ضغط، شو أول دوا؟'];
+  const go = (c, q, h) => { const w = F.whole(F.named(q), h, '', c), ab = w.about || '', r = toldCase(w.q, ab); return { ab, t: `${r ? r.t : ''}#${tellSafe(ab ? `${w.q}\n${ab}` : w.q, 'جواب عن شي تاني.', adopted(`${w.q}\n${ab ? `${w.q} (${ab})` : ''}`), w.q)}` }; }, bad = [];
+  for (const u of Object.values(U)) { const c0 = say(null, u), h = [{ q: u, a: 'x', p: 1 }], f = (q) => { const c = say(c0, q); return go(c, q, K.starts(c, F.named(q)) ? [] : K.since(c, h, F.named).h); };
+    for (const q of G) if (f(q).t !== go(null, q, []).t) bad.push(`${q} after ${u.slice(0, 25)}`);
+    for (const q of NEW) if (f(q).t !== go(say(null, q), q, []).t) bad.push(`new: ${q} after ${u.slice(0, 25)}`);
+    for (const q of ['طيب وبعدين؟', 'وإذا ما تحسن؟', 'شو نعمل؟', 'طيب إذا فقد الوعي؟']) if (!f(q).ab) bad.push(`lost: ${q} after ${u.slice(0, 25)}`); }
+  const c = say(null, U.sugar), h = [{ q: U.sugar, a: 'x', p: 1 }], low = (q) => /glucagon/.test(go(say(c, q), q, h).t);
+  await ask({ q: 'بنفع aspirin للأطفال؟', ids: near(/reye/i).slice(0, 3), qs: [U.sugar], h: [{ q: U.sugar, a: 'glucose 15 g' }] }, { main: 'لأ، aspirin ممنوع للأطفال بسبب Reye [1].' }); const us = JSON.stringify(seen.map((x) => x.us));
+  return strict({ each: !bad.length || `${bad.length}: ${bad.slice(0, 10).join(' | ')}`, stays: low('طيب وبعدين؟') && low('كم جرعة glucagon؟') && low('شو نعمل؟'), goes: !low('شو جرعة paracetamol؟'), whole: !/سكره 55/.test(us) || us.slice(0, 300) });
 });
 
 const bad = rows.filter((r) => !r[2]);

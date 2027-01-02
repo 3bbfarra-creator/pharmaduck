@@ -243,7 +243,8 @@ export function ifParts(a) {
 }
 const HIT = /\bHIT\b|heparin[- ]induced thrombocytop|(?:نقص|هبوط)\S* (?:ال)?صفائح[^.\n]{0,30}(?:heparin|هيبارين)/i, HAD_HIT = /(?:صار|طلع|عنده|عندها|معه|معها|مريض|اخد)(?!\p{L})|\b(?:patient|he|she|has|had|got|developed|history)\b/iu;
 export function allergyOf(q) {
-  const s = ar(q), ids = new Set(), fams = new Set(), names = [];
+  // «اللي معها حساسية بنفع تاخد ibuprofen؟»: what comes after the question is no allergen of hers
+  const s = ar(q).replace(/((?:ال)?حساسيه)\s+(?=(?:ب?[يتن]?نفع|ب?[يتن]?قدر|ممكن|شو|ايش|كم|قديش|ب?نعطي\S*)(?!\p{L}))/gu, '$1؟ '), ids = new Set(), fams = new Set(), names = [];
   let grade = '';
   const up = (g) => { grade = grade === 'severe' || g === 'severe' ? 'severe' : grade || g; };
   const read = (x, chain) => {
