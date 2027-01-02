@@ -203,6 +203,7 @@ window.PD_TRIP_GUT = function (K) {
     c.fillStyle = L.hl; rr(c, cx - 38, cy - 6, 42, 12, 6); c.fill(); c.save(); rr(c, cx - 38, cy - 6, 42, 12, 6); c.clip(); c.fillStyle = lb[1] < 0.35 && !P.needAcid && G.part === 'stom' ? L.high : A.col; c.fillRect(cx - 38, cy - 6, 42 * lb[1], 12); c.restore(); c.strokeStyle = L.mut; c.lineWidth = 1; rr(c, cx - 38, cy - 6, 42, 12, 6); c.stroke(); c.textAlign = 'right'; c.fillStyle = L.mut; c.fillText(lb[0], cx - 44, cy + 0.5);
   }
   function coach(G, tell) {   // [once per round: key, words, seconds]
+    if (!G.q) return;   // the first frame comes before the first dose
     if (G.part === 'stom') { tell('sling', 'اسحب لورا واترك، بتطير زي المقلاع', 4); if (G.pt > 5) { if (G.P.needAcid && G.diss < 0.9) tell('acid', G.acid < 0.5 && !G.q.cola ? 'ما في حمض يذوّبك' : 'انقع بالحمض لتذوب', 3); else tell('gate', 'البوابة عاليمين، انقز فيها لما تفتح', 3.2); } if (G.q.cola && G.cola > 0.5) tell('cola', 'كولا حامضة! اوقف تحتها', 3); if (G.P.acidLabile && !G.coat && G.pill.wet) tell('burn', 'بدون غلاف الحمض بياكلك، اطلع!', 2.6); }
     else { tell('spray', 'اضغط وخلّي إصبعك عالزغابات، ووزّع بينهم', 4); if (G.q.ca) tell('ca', 'الكالسيوم بيمسك الدوا، صوّب من بين حباته', 3.2); }
   }
