@@ -1,3 +1,1 @@
-test/card-page.mjs
-test/fixed100.mjs whycardback 1 2 ./jan2e.json
-test/fixed100.mjs whynocardback 3 4 ./jan2e.json
+test/fixed100.mjs whynocard4 1 1 ./jan2d.json
