@@ -10,7 +10,8 @@ import { latin } from './duckArab.js';
 import { weightOf } from './duckWeight.js';
 import { urgent } from './duckTold.js';
 import { optionsOf } from './duckParts.js';
-import { aboutOf, tells } from './duckCard.js';
+import { aboutOf, facts, tells } from './duckCard.js';
+import { onlyNames } from './duckWho.js';
 import { digits } from './duckTrust.js';
 
 export const named = (s) => latin(brands(s), (w) => found(w).length > 0);
@@ -133,6 +134,7 @@ const chooses = (q) => { const ws = ar(q).replace(/[؟?!.،,:]+/g, ' ').trim().s
 // card: the patient's card (duckCard.js), which the page keeps; with it nothing is guessed from the turns before. undefined: an older page, or a test
 export function whole(q0, hist = [], mean = '', card = undefined) {
   const q = String(q0 || '').trim(), it = its(q, hist), patient = (x) => (card === undefined ? patientOf(x, hist) : aboutOf(card, x));
+  if (card && card.gen) return { q };   // about nobody of the talk (apart, duckWho.js)
   if (it) return it.about ? it : { ...it, about: patient(q) };
   const sick = still(q, hist);
   if (sick) return { q: sick, about: '' };
@@ -140,7 +142,7 @@ export function whole(q0, hist = [], mean = '', card = undefined) {
   const only = drugsIn(q).length === 1 && q.split(/\s+/).length <= 3 && !GIVE.test(ar(q)) && !DOSE.test(ar(q)) && /^\s*(?:طيب\s+|طب\s+)?(?:و|and |what about |how about )/iu.test(q) && /[؟?]\s*$/.test(q);
   // «طيب شو آلية الـ paracetamol؟» in the middle of a patient's talk is about the drug alone (owner's five talks, 2027-01-01: «no alternative for this patient» came instead)
   const study = card !== undefined && STUDY.test(ar(q)) && !OFHIM.test(ar(q)) && !tells(q);
-  const his = study ? '' : onDrug(q) || only || goesOn(q) || (card && (tells(q) || chooses(q))) ? patient(q) : '';
+  const his = study ? '' : onDrug(q) || only || goesOn(q) || (card && (card.hit || tells(q) || chooses(q))) ? patient(q) : '';
   if (only && his) return { q: isAr(q) ? `بنفع نعطي ${drugsIn(q)[0]}؟` : `Can ${drugsIn(q)[0]} be given?`, about: his };
   if (his && !leans(q)) return { q, about: his };
   if (!leans(q)) return { q };
@@ -173,6 +175,15 @@ export function whole(q0, hist = [], mean = '', card = undefined) {
   if (!GIVE.test(x)) return { q: DOSE.test(ar(was)) ? `شو جرعة ${d} ${forWho(q)}؟` : `بنفع نعطي ${d} ${forWho(q)}؟`, about };
   // «بنفع نعطيه؟»، «بيصير تاخده؟»
   return { q: /(?:[بنيتا]{0,3}عطي\S*|[بنيت]{0,2}ا?خ[دذ]\S{0,3}|وصف\S*|ستخدم\S*|ستعمل\S*)$/iu.test(ar(core)) ? `${core} ${d}؟` : `${core} (${d})؟`, about };
+}
+
+// He goes back to an earlier patient with no question of its own («طيب والحامل؟», 2027-01-02): it is the one just asked of the other, for him. hist: every turn, the
+// other one's too. A drug the other one takes is not what was asked
+export function turnFor(q, hist) {
+  if (onlyNames(q) !== 'ask' || drugsIn(q).length) return '';
+  const was = named((hist.at(-1) || { q: '' }).q), it = was ? whole(was, hist.slice(0, -1)).q : '', own = (facts(it).meds || []).concat(facts(was).meds || []), ds = drugsIn(it).filter((d) => !own.includes(d)), a = isAr(q);
+  if (ds.length !== 1) return a ? 'شو العلاج المناسب إله؟' : 'What is the best treatment for him?';
+  return DOSE.test(ar(it)) ? (a ? `شو جرعة ${ds[0]} لهالمريض؟` : `What is the dose of ${ds[0]} for this patient?`) : a ? `بنفع نعطي ${ds[0]} لهالمريض؟` : `Can ${ds[0]} be given to this patient?`;
 }
 
 // «بنفع نعطي vancomycin لمريض عنده حساسية بنسلين؟» in the search's own words: the router says it only when a second model confirms, and the web was then asked in dialect

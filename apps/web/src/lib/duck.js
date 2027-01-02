@@ -307,7 +307,7 @@ export function inOrder(r) {
 const NOTES_MS = 5000;
 export async function askDuck(q, route, hist = [], opt = {}) {
   const talk = opt.mode === 'talk' || opt.mode === 'brief';   // nothing to search in the notes
-  const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, talk ? 4000 : 2500) }));
+  const h = hist.slice(-4).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, talk ? 4000 : 2500), p: x.p }));
   if (!URL_BASE) { const e = new Error('net'); e.code = 'net'; throw e; }
   let found = [];
   let pids;
@@ -333,7 +333,7 @@ export async function askDuck(q, route, hist = [], opt = {}) {
     live: opt.live ? 1 : undefined, some: 1,   // a page: the questions solved ahead come first, and the rest are asked for here
     exam: opt.exam || undefined,   // «امتحن Quack» on /dev: developers only
     mem: opt.mem || undefined, pids, parts: opt.page ? undefined : opt.parts || undefined, hard: opt.hard || undefined, study: opt.study || undefined, check: opt.check || undefined, find: opt.find || undefined, look: opt.look || undefined, size: opt.size || undefined, how: opt.how || undefined, mean: opt.mean || undefined, img: opt.img || undefined, seen: opt.seen || undefined, doc: opt.doc || undefined, docName: opt.docName || undefined, docCut: opt.docCut || undefined,
-    card: opt.card, qs: opt.qs,   // the patient's card (workers/transfer/src/duckCard.js); undefined: a tool that has no patient
+    card: opt.card, qs: opt.qs, old: opt.old && opt.old.length ? opt.old : undefined,   // the patient's card (workers/transfer/src/duckCard.js); undefined: a tool that has no patient
   };
   // a research: its sources are gathered in a request of their own, then it is written (duckPaper.js in the worker)
   if (opt.mode === 'report' && opt.size) {
@@ -538,9 +538,9 @@ export const foldChat = (mem, turns) => post('/duck/mem', { mem, h: turns.map((x
 const ROUTE_MS = 11000;   // the small model, then Gemini Flash-Lite when it is not sure
 export async function routeMsg(q, hist = [], cards = [], opt = {}) {
   if (!URL_BASE) return null;
-  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, 1500) }));
+  const h = hist.slice(-2).map((x) => ({ q: String(x.q).slice(0, 4000), a: String(x.a).slice(0, 1500), p: x.p }));
   try {
-    const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, att: opt.att || undefined, card: opt.card, qs: opt.qs, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId(), token: (currentAccount() || {}).token || undefined }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
+    const r = await Promise.race([post('/duck/route', { q, h, mem: opt.mem || undefined, how: opt.how || undefined, hint: opt.hint || undefined, file: opt.file || undefined, att: opt.att || undefined, card: opt.card, qs: opt.qs, old: opt.old && opt.old.length ? opt.old : undefined, cards: cards.map(({ ref, say }) => ({ ref, say })), id: deviceId(), token: (currentAccount() || {}).token || undefined }), new Promise((ok) => setTimeout(() => ok(null), ROUTE_MS))]);
     return r && (r.steps || r.ask || r.say || r.same) ? r : null;
   } catch { return null; }
 }
