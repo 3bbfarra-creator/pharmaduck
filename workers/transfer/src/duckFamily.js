@@ -66,7 +66,7 @@ const ALIAS = [
   // Arabic spellings nobody can list one by one: by the ending of the family
   ['تر[اي]*ميث[اوي]*بريم[-–\\s]*(?:و\\s*)?(?:ال)?سلفا\\p{L}+', 'trimoxazole'], ['تر[اي]*ميث[اوي]*بريم', 'trimethoprim'], ['سلفا\\p{L}{5,}', 'sulfamethoxazole'],
   ['سيف(?!الوسبور)\\p{L}{2,}(?:ين|يم|ون|ام)', 'cefuroxime'], ['\\p{L}{2,}سيل+ين', 'amoxicillin'], ['\\p{L}{2,}فلوكساسين', 'ciprofloxacin'], ['(?!\\p{L}*بروستا)\\p{L}{2,}س[اي]+كلين', 'doxycycline'], ['\\p{L}{3,}بروفين', 'ibuprofen'],
-  ['دابسون', 'dapsone'], ['بريماكين', 'primaquine'], ['methylene blue', 'methylene blue'],
+  ['دابسون', 'dapsone'], ['valproic acid|Depa(?:kine|kote)', 'valproate'], ['بريماكين', 'primaquine'], ['methylene blue', 'methylene blue'],
 ];
 const ALIAS_RE = new RegExp(`(?<![\\p{L}\\d])(?:ال|وال|بال|لل|و)?(?:${ALIAS.map(([re], i) => `(?<a${i}>${re})`).join('|')})(?![\\p{L}\\d])`, 'giu');
 const CLASS_RE = /(?<![\p{L}\d-])(?:fluoroquinolones?|quinolones?|tetracyclines|macrolides?|sul(?:f|ph)onamides?|sulfa (?:drugs?|antibiotics?)|aminoglycosides?|cephalosporins?|carbapenems?|penicillins|statins|NSAIDs?|ACE inhibitors?|ARBs|(?:ال)?(?:سلفا|سيفالوسبورين(?:ات)?|كينولون(?:ات)?|ماكروليد(?:ات)?|بنسلينات))(?![\p{L}\d])/giu;
@@ -243,7 +243,8 @@ export function ifParts(a) {
 }
 const HIT = /\bHIT\b|heparin[- ]induced thrombocytop|(?:نقص|هبوط)\S* (?:ال)?صفائح[^.\n]{0,30}(?:heparin|هيبارين)/i, HAD_HIT = /(?:صار|طلع|عنده|عندها|معه|معها|مريض|اخد)(?!\p{L})|\b(?:patient|he|she|has|had|got|developed|history)\b/iu;
 export function allergyOf(q) {
-  const s = ar(q), ids = new Set(), fams = new Set(), names = [];
+  // «اللي معها حساسية بنفع تاخد ibuprofen؟»: what comes after the question is no allergen of hers
+  const s = ar(q).replace(/((?:ال)?حساسيه)\s+(?=(?:ب?[يتن]?نفع|ب?[يتن]?قدر|ممكن|شو|ايش|كم|قديش|ب?نعطي\S*)(?!\p{L}))/gu, '$1؟ '), ids = new Set(), fams = new Set(), names = [];
   let grade = '';
   const up = (g) => { grade = grade === 'severe' || g === 'severe' ? 'severe' : grade || g; };
   const read = (x, chain) => {

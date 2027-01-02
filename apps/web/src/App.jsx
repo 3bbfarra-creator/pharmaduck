@@ -660,7 +660,7 @@ const GenPage = () => {
    (pharmacotherapy-lab.js وبياناتها pharmacotherapy-games.js: المناوبة، ممنوع!، السلالم، مُركّب المقالي، …)،
    و«الأسئلة» (فاينل أكتوبر 2026 pharmacotherapy-past.js، وبنك pharmacotherapy-qbank.js بأسلوب Lippincott وDiPiro).
    ?tab=learn|lab|past ، ?play=ch (أسئلة القسم) ، ?lesson=ch. على الموقع التجريبي وبالتطوير بس لحد ما صاحب الموقع يقول «انشر» (SHOW_RX). */
-const RX_V = '20261226a';   // 20261226a: إشعاع الـ CT وتغيير القسطرة حسب المرجع · 20261224a: COPD مع arrhythmia · 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
+const RX_V = '20270102a';   // 20270102a: جرعة oseltamivir مع ضعف الكلى، السلايد والنشرة · 20261226a: إشعاع الـ CT وتغيير القسطرة حسب المرجع · 20261224a: COPD مع arrhythmia · 20261222a: باب لمختبر تخطيط القلب · 2026-12-15: شرح «من المراجع» للحالات اللي مش بالسلايدات · old: '20261211a';   // a (2026-12-11): «🏥 راجع علاج مرضى القسم» and the rank «صيدلي مقيم»; b: «الطوارئ مزحومة» moved to the «مستشفى البطة» game (/duck-hospital); c: its card in the lab removed; d: a lesson's «🏥 عالج مرضى القسم»; e: «يعني شو؟» (فيوكروموسيتوما، Conn) بتقييم مريض الضغط
 const RX_FILES = ['pharmacotherapy-data', 'pharmacotherapy-qbank', 'pharmacotherapy-past', 'pharmacotherapy-games', 'pharmacotherapy-lab', 'pharmacotherapy'];
 let rxLoading = null;
 const loadRx = () => {

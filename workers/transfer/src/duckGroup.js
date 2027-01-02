@@ -12,7 +12,7 @@ import { notForHer, nearTerm } from './duckKeep.js';
 const word = (x) => `(?:^|[^\\p{L}])(?:و|ف)?(?:ال|لل|بال|عال|ل|ب)?(?:${x})(?![\\p{L}])`;
 const GROUPS = {
   preg: [new RegExp(`${word('حامل|حوامل|حمل|حملها')}|pregnan|gestation|trimester`, 'iu'), 'للحامل', 'pregnancy'],
-  lact: [/مرضع|رضاع|(?:^|\s)(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
+  lact: [/مرضع|رضاع|(?:^|\s)(?:و)?(?:ب)?ترضع|breast[- ]?fe|lactati|nursing (?:mother|woman|women)/iu, 'للمرضعة', 'breastfeeding'],
   child: [new RegExp(`${word('طفل|طفله|اطفال|رضيع|رضع|مولود|مواليد|اولاد')}|child(?!hood|birth|bearing)|p(?:a)?ediatric|infant|neonat|newborn`, 'iu'), 'للأطفال', 'children'],
   renal: [new RegExp(`${word('كلي|كليه|كلاوي|كلوي|كلويه')}|creatinine clearance|(?<!ad)renal|kidney|\\bckd\\b|crcl|egfr|dialysis`, 'iu'), 'لمريض الكلى', 'kidney disease'],
   liver: [/كبد|تشمع|hepati[c]|(?<!de)liver|cirrho/iu, 'لمريض الكبد', 'liver disease'],
@@ -64,7 +64,7 @@ const ILLS = [/\buti\b|\burin|cystitis|pyelon|bacteriuria|(?:bladder|kidney) inf
 // the other conditions the notes treat, after the infections: what a section's title is about, in both languages (owner, 2026-12-23: the
 // notes on a pregnant woman came only for an infection). Not for forIll: «β-blockers: avoid in asthma» does not make them asthma's drugs
 const CONDS = [/ضغط(?! (?:ال)?عين)|hypertens|blood pressure/i, /سكري|(?<!\p{L})(?:ال)?سكر(?!\p{L})|diabet|insulin/iu, /(?<!\p{L})(?:ال|ب|بال|لل)?(?:الم|الام|وجع|اوجاع|صداع)(?!\p{L})|مسكن|مضادات الالتهاب|\bpain|analges|headache|nsaid|opioid/iu,
-  /صرع|نوبات|تشنج|epilep|seizure|convuls/i, /(?<!\p{L})(?:ال)?ربو|asthma/iu, /تخثر|خثار|جلط|مميع|thromb|anticoag|embol|\bdvt\b/i, /شقيقه|migraine/i, /اكتئاب|قلق|depress|anxiety/i, /درقيه|thyroid/i, /غثيان|استفراغ|تقي[وا]|ترجيع|nausea|vomit|emesis/i,
+  /صرع|نوبات|تشنج|epilep|seizure|convuls/i, /(?<!\p{L})(?:و|ف)?(?:ال|بال)?ربو(?!\p{L})|asthma/iu, /تخثر|خثار|جلط|مميع|thromb|anticoag|embol|\bdvt\b/i, /شقيقه|migraine/i, /اكتئاب|قلق|depress|anxiety/i, /درقيه|thyroid/i, /غثيان|استفراغ|تقي[وا]|ترجيع|nausea|vomit|emesis/i,
   /حموضه|حرقه|ارتجاع|قرحه|reflux|gerd|ulcer|heartburn/i, /كوليسترول|دهون|lipid|cholest/i, /ذبحه|شريان التاجي|شرايين القلب|angina|coronary/i, /فقر (?:ال)?دم|انيميا|an(?:a)?emia/i, /فصام|ذهان|psychosis|psychotic|schizo/i, /نقرس|\bgout/i, /باركنسون|parkinson/i];
 export const condsOf = (s) => { const x = ar(s); return [...illsOf(s), ...CONDS.map((re, i) => (re.test(x) ? ILLS.length + i : -1)).filter((i) => i >= 0)]; };
 export const isInfection = (k) => k < ILLS.length;
