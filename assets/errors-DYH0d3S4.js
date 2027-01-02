@@ -1,0 +1,1 @@
+import{H as e}from"./is-svg-tag-D2510oyM.js";var t=e,n=e;export{t as n,n as t};
