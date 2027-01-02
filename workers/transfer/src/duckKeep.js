@@ -354,7 +354,9 @@ export function severeBp(q, a, secs, about = '') {
   const at = secs.findIndex((d) => d.i === 'w-htnp'), m = digits(q).match(/(?<![\d/.])(\d{2,3})\s*(?:\/|على|over)\s*(\d{2,3})(?![\d/])/i), s = m && +m[1], d = m && +m[2];
   if (at < 0 || !m || s > 300 || d >= s || d < 40 || (s < 160 && d < 110) || !speaksOf(`${q}\n${about}`, ['preg'])) return null;
   const en = !/[\u0600-\u06FF]/.test(q), NO = /(?:مش|مو|ليس\S*|ما بيعتبر|not|n['’]t|isn['’]t)\s+(?:\S+\s+){0,2}(?:severe|شديد)|(?:mild|moderate|خفيف|متوسط)\s+(?:hypertension|ضغط)/i;
-  const rest = String(a).split('\n').map((l) => l.split(/(?<=[.؛](?:\s*\[\d+\])*)\s+/).filter((c) => !NO.test(c)).join(' ')).join('\n').trim();
+  // «Methyldopa or nifedipine are options», put first for any pregnant woman, over the line that gives the drug of a severe pressure
+  const OPEN = /^[^.\n]{0,90}(?:من الخيارات|من أدوية الاختيار|(?:is|are) (?:an )?options?)[^.\n]{0,40}(?:\[\d+\]\s*)*\.?\s*$/i;
+  const rest = String(a).split('\n').map((l) => l.split(/(?<=[.؛](?:\s*\[\d+\])*)\s+/).filter((c) => !NO.test(c)).join(' ')).filter((l, k, t) => !(k < 2 && OPEN.test(l) && /labetalol/i.test(t.slice(k + 1).join(' ')))).join('\n').trim();
   return `${en ? `⚠️ ${s}/${d} is severe hypertension in pregnancy: a systolic of 160 or more, or a diastolic of 110 or more, is enough alone. She needs her doctor or the hospital now: it is measured again within 15 minutes, and if it stays there it is treated within 30–60 minutes` : `⚠️ ضغط ${s}/${d} شديد (severe) بالحمل: بيكفي systolic 160 أو أكتر لحاله، أو diastolic 110 أو أكتر لحاله. لازم تراجع طبيبها أو المستشفى هلأ: بينقاس كمان مرة خلال 15 دقيقة، وإذا ضل هيك بيتعالج خلال 30–60 دقيقة`} [${at + 1}].\n${rest}`;
 }
 /* An infant of 90 days or less with a fever (2026-12-28: «which paracetamol dose?» was answered, and nothing said to go to the hospital now) */

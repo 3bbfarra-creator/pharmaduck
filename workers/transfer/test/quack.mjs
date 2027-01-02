@@ -4260,7 +4260,7 @@ await item(358, 'a share of the dose is never told as a bare number: the label o
 await item(359, 'a pregnant woman at 160/100 is severe by the systolic alone, and it is said first («160/100 مش severe» was written of her, 2027-01-02)', async () => {
   const K = await import('../src/duckKeep.js'), go = (q, a = 'x', about = '') => K.severeBp(q, a, K.adopted(`${q} ${about}`), about), q = 'وحدة حامل بالشهر الرابع وضغطها 160/100، شو الدوا المناسب؟';
   const r = go(q, 'بنعطيها labetalol [1].\n\nبس انتبه: 160/100 مش severe hypertension، لأن الـ severe 160/110 [1].') || '';
-  return strict({ first: /^⚠️ ضغط 160\/100 شديد/.test(r) || r, gone: !/مش severe/.test(r) && /labetalol/.test(r) || r, src: /OR diastolic 110/.test(JSON.stringify(K.adopted(q))), dia: !!go('حامل ضغطها 150/112 شو نعطيها؟'), en: /^⚠️ 165\/95 is severe/.test(go('Pregnant, 20 weeks, blood pressure 165/95, what drug?') || ''), before: !!go('ضغطها 170/100 شو نعطيها؟', 'x', 'حامل بالشهر الخامس'),
+  return strict({ first: /^⚠️ ضغط 160\/100 شديد/.test(r) || r, gone: !/مش severe/.test(r) && /labetalol/.test(r) || r, open: !/Methyldopa أو/.test(go(q, 'Methyldopa أو Nifedipine من الخيارات للحامل [11][6].\nlabetalol IV هو الأنسب [11].') || 'Methyldopa أو') && /من الخيارات/.test(go(q, 'Labetalol أو Nifedipine من الخيارات للحامل [1].') || ''), src: /OR diastolic 110/.test(JSON.stringify(K.adopted(q))), dia: !!go('حامل ضغطها 150/112 شو نعطيها؟'), en: /^⚠️ 165\/95 is severe/.test(go('Pregnant, 20 weeks, blood pressure 165/95, what drug?') || ''), before: !!go('ضغطها 170/100 شو نعطيها؟', 'x', 'حامل بالشهر الخامس'),
     not: ['حامل ضغطها 150/100 شو نعطيها؟', 'حامل ضغطها 120/80', 'مريض ضغطه 160/100 شو نعطيه؟', 'شو أدوية الضغط للحامل؟'].every((x) => !go(x)) });
 });
 
