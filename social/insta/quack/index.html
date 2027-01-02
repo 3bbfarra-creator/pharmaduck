@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8">
+<!-- The new end of Quack's teaser (he is open to everyone now): from 22.2 s the egg hatches for real. Drawings are the site's own (QuackEgg.jsx, QuackDuck.jsx, PdUi.jsx BookLogo). -->
+<style>
+@font-face { font-family: 'Readex Pro'; src: url('/apps/web/public/fonts/ReadexPro.ttf'); font-weight: 160 700; }
+* { margin: 0 } body { width: 1080px; height: 1080px; overflow: hidden; position: relative; font-family: 'Readex Pro'; direction: rtl }
+body > * { position: absolute; inset: 0; width: 1080px; height: 1080px }
+.dots { background: radial-gradient(circle, var(--dot) 3px, transparent 3.6px) -12.5px 18px / 85px 85px }
+#dark { background: radial-gradient(circle at 50% 50%, #17603F 0, #0C3424 30%, #071C12 56%, #030D08 92%); --dot: #34d39912 }
+#light { background: radial-gradient(circle at 50% 50%, #fff 0, #EEF8F2 45%, #DCF1E6 100%); --dot: #04785716 }
+.t { text-shadow: 0 0 10px #EEF8F2, 0 0 10px #EEF8F2, 0 0 18px #EEF8F2, 0 0 18px #EEF8F2, 0 0 26px #EEF8F2; height: auto; text-align: center; white-space: nowrap; font-weight: 700 }
+#h { top: 52px; font-size: 112px; color: #047857 } .s { top: 196px; font-size: 54px; font-weight: 600; color: #0B2A1D }
+#pill { inset: auto; left: 190px; top: 888px; width: 700px; height: 124px; border-radius: 62px; background: #047857; color: #fff; display: flex; direction: ltr; align-items: center; justify-content: center; gap: 24px; font-size: 60px; font-weight: 700; overflow: hidden; box-shadow: 0 16px 34px #04785740 }
+#shine { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, #D1FAE5b0 50%, transparent 62%) }
+</style>
+<img id="old" src="/social/insta/out/quack/last-old.png">
+<div id="dark"><div class="dots" style="position:absolute;inset:0"></div><svg id="sd" width="1080" height="1080"></svg></div>
+<div id="light"><svg id="rays" width="1080" height="1080"></svg><div class="dots" style="position:absolute;inset:0"></div></div>
+<div id="pill"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg>pharmaduck.com<i id="shine"></i></div>
+<svg id="sl" width="1080" height="1080"></svg>
+<div id="h" class="t">البيضة فقست!</div><div id="s1" class="s t">وكواك صار على الموقع</div><div id="s2" class="s t">اسأله عن أي دوا، ببلاش</div>
+<script type="module">
+const $ = (i) => document.getElementById(i), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), p = (t, a, d) => cl((t - a) / d), mix = (a, b, k) => a + (b - a) * k;
+const out = (x) => 1 - (1 - x) ** 3, back = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2;
+// the beats of the clip's own music: H the bang, NEXT the last bar, LAND and PRESS its two taps, END the closing chord (mix.sh puts the sound at the same times)
+const T0 = 22.2, H = 23.3, NEXT = H + 1.71, LAND = H + 2.17, PRESS = H + 3.17, END = H + 3.9;
+const D = { l: '#34D399', c: '#0B1A11', f: '#F59E0B', t: '#144E37' }, L = { l: '#047857', c: '#fff', f: '#D97706', t: '#C3F0D8' };
+const LID = 'M55 84C58 54 78 18 100 18C122 18 142 54 145 84l-17 6-12-9-13 9-11-8-13 8-11-9Z';
+const cup = (k) => `<g fill="${k.c}" stroke="${k.f}"><path d="M84 163l-6 15h44l-6-15"/><path d="M46 112H154C154 146 134 165 100 165C66 165 46 146 46 112Z"/><rect x="38" y="103" width="124" height="13" rx="6.5"/></g>`;
+const shell = (k) => `<path fill="${k.c}" d="M55 88l13-5 11 9 13-8 11 8 13-9 12 9 17-6C149 122 128 142 100 142C72 142 51 122 55 88Z"/>`;
+const egg = (k, inner) => `<g fill="none" stroke="${k.l}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+const place = (x, y, s) => `translate(${x} ${y}) scale(${s})`;            // the egg's own 200-wide box, where the clip already has it
+const EGG = place(540 - 313, 652 - 109.5 * 3.13, 3.13);
+// Quack from QuackDuck.jsx, his feet at 0,0
+const duck = (k, blink, beak, wing, legs) => `<g transform="translate(-63 -106)"><g stroke="${k.f}"><path d="M54 ${93 - legs}v${10 + legs}m-6 3 6-3 6 3"/><path d="M72 ${93 - legs}v${10 + legs}m-6 3 6-3 6 3"/></g>
+ <path stroke="${k.f}" fill="${k.f}" d="M10 40C14 ${40 + 6 * beak} 22 ${40 + 6 * beak} 28 42" opacity="${beak ? 1 : 0}"/><path stroke="${k.f}" fill="${k.c}" d="M25 31C16 30 9 33 6 38c7 4 15 4 22 3"/>
+ <path fill="${k.c}" d="M52 50C58 47 60 40 60 34A18 18 0 1 0 27 44C31 49 30 54 28 60C24 78 40 94 64 94C90 94 106 78 108 52C98 60 86 60 76 56C68 53 60 52 52 50Z"/>
+ <path d="M56 66C62 80 82 82 92 68" transform="rotate(${-wing} 56 66)"/><ellipse cx="38" cy="30" rx="2.8" ry="${2.8 * blink}" fill="${k.l}" stroke="none"/></g>`;
+const R = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const caps = Array.from({ length: 46 }, (_, i) => ({ a: -Math.PI * (R(i) < 0.5 ? 0.04 + 0.6 * R(i) : 0.66 + 0.6 * (R(i) - 0.5)), v: 700 + 900 * R(i + 50), r: 360 * R(i + 99), w: (R(i + 150) - 0.5) * 700, s: 0.75 + 0.6 * R(i + 200), c: i % 3 }));
+const rays = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, q = (x) => `${Math.cos(x) * 1100} ${Math.sin(x) * 1100}`; return `<path d="M0 0L${q(a)}L${q(a + 0.24)}Z"/>`; }).join('');
+const pop = (e, t, a, z = 1e9) => { const k = p(t, a, 0.3), g = p(t, z, 0.16); e.style.opacity = Math.min(1, k * 2.5) * (1 - g); e.style.transform = `translateY(${-24 * g}px) scale(${mix(0.6, 1, back(k))})`; };
+
+window.seek = (f) => {
+  const t = T0 + f;
+  // the circle that opens the dark, as in the clip; then the egg waits, shakes harder and harder
+  $('dark').style.clipPath = `circle(${1250 * p(t, T0 + 0.03, 0.42) ** 2.2}px at 540px 895px)`;
+  const peek = out(p(t, 22.62, 0.16)), shake = Math.sin(t * 62) * 3.4 * p(t, 22.85, 0.45) ** 1.5, look = mix(-3, 3, p(t, 22.9, 0.1)), bl = Math.abs(t - 22.82) < 0.05 ? 0.15 : 1;
+  $('sd').innerHTML = t > H + 0.1 ? '' : `<g transform="${EGG}">${egg(D, `<g transform="rotate(${shake} 100 112)"><path fill="#06281B" stroke="none" d="M57 62H143V98H57Z" opacity="${peek}"/><g fill="#fff" opacity="${peek}" stroke="none"><ellipse cx="${99 + look - 9.5}" cy="77" rx="4.4" ry="${4.4 * bl}"/><ellipse cx="${99 + look + 9.5}" cy="77" rx="4.4" ry="${4.4 * bl}"/></g>${shell(D)}<g transform="translate(${2 * peek} ${4 - 21 * peek}) rotate(${-5 * peek} 100 84)"><path fill="${D.t}" d="${LID}"/><path d="M118 36l-9 12 12 8-9 13M76 44l8 10-7 9"/></g></g>${cup(D)}`)}</g>`;
+  const u = t - H;
+  $('light').style.clipPath = `circle(${u < 0 ? 0 : 1100 * out(p(u, -0.02, 0.2))}px at 540px 520px)`;
+  $('rays').innerHTML = `<g transform="translate(540 540) rotate(${u * 9})" fill="#34D399" opacity=".13">${rays}</g>`;
+  pop($('h'), t, H + 0.14); pop($('s1'), t, H + 0.5, NEXT + 0.06); pop($('s2'), t, LAND + 0.08);
+  // the button comes up under him, and his foot presses it
+  const up = back(p(t, NEXT - 0.06, 0.34)), dip = (a) => { const x = t - a; return x < 0 ? 0 : Math.exp(-x * 11) * Math.sin(Math.min(x * 26, 60)); };
+  const py = mix(260, 0, up) + 15 * dip(LAND) + 20 * dip(PRESS); $('pill').style.transform = `translateY(${py}px)`;
+  $('shine').style.transform = `translateX(${mix(100, -100, p(t, END + 0.02, 0.65))}%)`;
+  if (u < 0) { $('sl').innerHTML = ''; return; }
+  // Quack: springs up inside the shell, sits, crouches, and one real jump from the bowl to the button; a small one to press it
+  const s0 = 3.13, s1 = 4.5, sit = 652 + 22.5 * s0, j = p(t, NEXT, LAND - NEXT), j2 = p(t, PRESS - 0.36, 0.36), top = 890 + py;
+  let y = sit + 130 * (1 - back(p(u, 0, 0.32))), s = mix(s0, s1, j), sq = 1;
+  sq -= 0.13 * Math.sin(Math.PI * p(t, NEXT - 0.2, 0.22)); if (u < 0.4) sq += 0.1 * Math.sin(Math.PI * p(u, 0, 0.4));
+  if (t >= NEXT) { y = mix(sit, 890, j) - 4 * 185 * j * (1 - j); sq = 1 + 0.09 * Math.sin(Math.PI * j); }
+  if (t >= LAND) { y = top - 4 * 60 * j2 * (1 - j2); sq = 1 - 0.15 * Math.max(0, dip(LAND)) - 0.15 * Math.max(0, dip(PRESS)) + 0.012 * Math.sin((t - LAND) * 3.4) - 0.06 * Math.sin(Math.PI * p(t, PRESS - 0.5, 0.18)); }
+  const blink = [H + 1.15, LAND + 0.5, END + 0.75].some((b) => Math.abs(t - b) < 0.055) ? 0.12 : 1;
+  const beak = Math.max(...[[H + 0.2, 0.5], [END - 0.02, 0.42]].map(([a, d]) => Math.sin(Math.PI * p(t, a, d)))), wing = 20 * Math.sin(Math.PI * j) * Math.cos(j * 16) + 9 * Math.max(0, Math.sin(Math.PI * p(t, END, 0.5)) * Math.cos((t - END) * 24));
+  const q = `<g transform="translate(540 ${y}) scale(${s / Math.sqrt(sq)} ${s * sq})">${egg(L, duck(L, blink, beak, wing, t > NEXT && t < LAND ? 3 * Math.sin(Math.PI * j) : 0))}</g>`;
+  const drop = p(t, NEXT + 0.05, 0.42), cy = 900 * drop * drop, bowl = `<g transform="translate(0 ${cy}) rotate(${-9 * drop} 540 760) ${EGG}">`;
+  const cs = caps.map((c) => { const x = 540 + Math.cos(c.a) * c.v * u, yy = 500 + Math.sin(c.a) * c.v * u + 1150 * u * u, col = [L.f, L.t, L.l][c.c]; return yy > 1150 || x < -60 || x > 1140 ? '' : `<g transform="translate(${x} ${yy}) rotate(${c.r + c.w * u}) scale(${c.s})" stroke="${L.l}" stroke-width="5"><rect x="-15" y="-34" width="30" height="68" rx="15" fill="#fff"/><path d="M-15 0V-19a15 15 0 0 1 30 0V0Z" fill="${col}"/></g>`; });
+  const lx = 540 + 620 * u, ly = 440 - 900 * u + 1500 * u * u, lid = ly > 1300 ? '' : `<g transform="translate(${lx} ${ly}) rotate(${300 * u}) scale(${s0}) translate(-100 -54)">${egg(L, `<path fill="${L.t}" d="${LID}"/>`)}</g>`;
+  const shade = t > NEXT + 0.1 ? '' : '<ellipse cx="540" cy="872" rx="205" ry="17" fill="#047857" opacity=".13"/>';
+  $('sl').innerHTML = shade + cs.filter((_, i) => i % 2).join('') + q + (drop < 1 ? bowl + egg(L, shell(L) + cup(L)) + '</g>' : '') + lid + cs.filter((_, i) => i % 2 === 0).join('');
+};
+await document.fonts.load('700 50px "Readex Pro"', 'ب'); await $('old').decode(); window.ready = 1;
+</script>
