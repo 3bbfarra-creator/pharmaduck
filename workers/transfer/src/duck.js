@@ -59,7 +59,7 @@ import { paper, sourcesOf } from './duckPaper.js';
 import { pieceShard, solvedIn, shardOf, SUBJ } from './duckSolved.js';
 import { shelfOf, libId } from './duckShelf.js';
 import { since, tells, starts as startsCard, answered as waitedFor, chipsOf, sayCard, clean as cleanCard, drop as dropFact, fill as fillCard, need as needFact, put as putFact, full as fullCard } from './duckCard.js';
-import { backSay, noNumber, onlyNames, whoAsk } from './duckWho.js';
+import { backSay, isRel, noNumber, onlyNames, whoAsk } from './duckWho.js';
 import { counted, isCount } from './duckCount.js';
 import { toldThin, thinPair, asked as asked4 } from './duckDoac.js';
 import { gate as lastGate, openQ } from './duckGate.js';
@@ -1782,7 +1782,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     // nobody can tell which patient of the talk he means: he is asked, free, and nothing is guessed (duckWho.js). With no card on the page he writes it again with his patient
     if (body.card && body.card.wait && body.card.wait.f === 'who') {
       const c = body.card, l = [...(c.prev || []), ...(c.id ? [c] : [])].filter((x) => (c.wait.of || []).includes(x.id)), en = isEn(String(body.q || '')), w = whoAsk(l, en);
-      const say = quiet ? [w.ask, ...w.quick.slice(0, -1).map((x) => `- ${x}`), en ? 'Write your question again with his number in it, such as «patient 1».' : 'اكتب سؤالك كمان مرة ومعه رقمه، زي «المريض الأول».'].join('\n') : w.ask;
+      const say = quiet ? [w.ask, ...w.quick.slice(0, -1).map((x) => `- ${x}`), en ? `Write your question again with his number in it, such as «patient 1»${l.length === 1 ? ', or «a new patient»' : ''}.` : `اكتب سؤالك كمان مرة ومعه رقمه، زي «المريض الأول»${l.length === 1 ? '، أو «مريض جديد»' : ''}.`].join('\n') : w.ask;
       return [200, { ...(path === '/duck/ask' ? { a: say, by: 'duck', src: [] } : { say }), ...(quiet ? {} : { quick: w.quick, card: c, facts: chipsOf(c, en) }) }];
     }
     // «طيب والحامل؟», when she was a patient before this one: the question just asked, for her
@@ -1790,7 +1790,7 @@ export async function duck(path, body, env1, now, ip, origin) {
     // «نرجع للمريض الأول»: he is taken up again, and asked what about him
     if (had && body.card && fullCard(body.card) && onlyNames(plainNames(String(body.q || ''))) === 'go') { const c = body.card, en = isEn(String(body.q || '')), say = backSay(c, en); return [200, { ...(path === '/duck/ask' ? { a: say, by: 'duck', src: [] } : { say }), ...(quiet ? {} : { card: c, facts: chipsOf(c, en) }) }]; }
     const his = since(body.card, [...(Array.isArray(body.old) ? body.old.slice(-6) : []), ...(Array.isArray(body.h) ? body.h : [])], plainNames, body.said);
-    if (!his.all) body = { ...body, h: his.h, mem: undefined }; if (was) body = { ...body, q: was }; else if (body.card && body.card.hit) body = { ...body, q: noNumber(String(body.q || '')) };
+    if (!his.all) body = { ...body, h: his.h, mem: undefined }; if (was) body = { ...body, q: was }; else if (body.card && (body.card.hit || (body.card.w && isRel(String(body.q || ''))))) body = { ...body, q: noNumber(String(body.q || '')) };
     body = { ...body, quiet };
   }
   const inner = !!env1.U, env = inner ? env1 : withUse(metered(env1), path, body, isJson), rest = [503, { error: 'rest' }];
