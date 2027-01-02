@@ -2,9 +2,10 @@
    sinusoids; the CYP that fits the drug snaps molecules up, and the concentration curve on top is simply how many are left.
    Goal: keep the curve inside the therapeutic window. Above it you go looking for hungry enzymes, below it you keep away.
    Induction = new enzymes really sprout from the cells; inhibition = plugs really sit in their mouths.
-   This file holds stage 3 (the liver); STAGES lists the others, still closed. Facts and sources: /games/trip-data.js.
+   This file holds stage 3 (the liver) and the shell of all five (menu, loop, end card); the others are trip-pill, -gut, -blood and -kidney.js.
+   Facts and sources: /games/trip-data.js.
    API: window.pdMini.trip = { open({ onClose, test }), close() }. Save: localStorage pd_trip. Works offline (sw.js).
-   Test site only: /pill-journey?p=theo|tac|phe&bot=good|flee|feed plays by itself (bot() below). */
+   Test site only: /pill-journey?p=<patient id>&bot=good|flee|feed plays by itself (bot() below). */
 (function () {
   'use strict';
   var D = window.PD_TRIP || { list: [] }, KEY = 'pd_trip';
@@ -120,7 +121,7 @@
 
     /* a new dose: a capsule comes up with the portal blood, opens, and its molecules join */
     G.next -= dt;
-    if (G.next <= 0 && !G.over) { G.next += 9; G.caps = { t: 0, x: cl(G.cx, 90, W - 90) }; say(G, 'dose'); }
+    if (G.next <= 0 && !G.over && !G.extra) { G.next += 9; G.caps = { t: 0, x: cl(G.cx, 90, W - 90) }; say(G, 'dose'); }
     if (G.caps) {
       G.caps.t += dt;
       if (G.caps.t > 0.75 && !G.caps.open) { G.caps.open = 1; G.feed = G.dose; G.doses.push(G.t); G.up = { t: 0, x: G.caps.x, n: G.dose }; say(G, 'open'); }
@@ -212,10 +213,16 @@
       if (!hi && !lo) { G.inWin += dt; G.calm += dt; } else G.calm = 0;
       G.cs -= dt; if (G.cs <= 0) { G.cs += 0.25; G.curve.push([G.t, C]); }
       var was = G.zone; G.zone = hi ? 1 : lo ? -1 : 0; if (was !== undefined && was !== G.zone) say(G, 'zone', G.zone);
-      if (G.tox >= 1) end(G, 'high'); else if (G.sick >= 1) end(G, 'low'); else if (G.t >= T) end(G, 'win');
+      if (G.tox >= 1 && !G.extra) end(G, 'high'); else if (G.sick >= 1 && !G.extra) end(G, 'low'); else if (G.t >= T) last(G, dt, end);
     } else G.overT += dt / max(0.1, G.ts);
   }
-  function end(G, how) { G.over = how; G.overT = 0; G.ban = null; G.curve.push([G.t, G.C]); G.pct = Math.round(100 * G.inWin / (G.inWin + G.out)); G.stars = how !== 'win' ? 0 : G.pct >= 80 ? 3 : G.pct >= 60 ? 2 : 1; say(G, 'end', how); }
+  // the time is up with the level outside the window: 8 more seconds without a dose to bring it back (the kidney uses it too).
+  // Back in time = a win; not back = `late` (1 high, -1 low), one star at most
+  function last(G, dt, end) {
+    if (!G.zone) return end(G, 'win');
+    if (!G.extra) { G.extra = 8; say(G, 'news'); } else if ((G.extra -= dt) <= 0) { G.extra = 0; G.late = G.zone; end(G, 'late'); }
+  }
+  function end(G, how) { G.over = how; G.overT = 0; G.ban = null; G.curve.push([G.t, G.C]); G.pct = Math.round(100 * G.inWin / (G.inWin + G.out)); G.stars = how === 'late' ? 1 : how !== 'win' ? 0 : G.pct >= 80 ? 3 : G.pct >= 60 ? 2 : 1; say(G, 'end', how); }
 
   /* plays by itself: «good» steers to the window, «flee» runs from every enzyme, «feed» runs into them (test site, and the balance check) */
   function bot(G, mode, inp) {
@@ -427,7 +434,7 @@
   /* ---------- the curve ---------- */
   // x, y, w, h: the plot; full: the whole round with its three parts (end of round), else what was played so far
   function chart(c, G, L, x, y, w, h, full) {
-    var P = G.P, ym = P.hi * 1.75, X = function (t) { return x + w * t / T; }, Y = function (v) { return y + h - h * min(v, ym) / ym; }, i;
+    var P = G.P, ym = P.hi * 1.75, X = function (t) { return x + w * min(t, T) / T; }, Y = function (v) { return y + h - h * min(v, ym) / ym; }, i;
     c.fillStyle = L.band; c.fillRect(x, Y(P.hi), w, Y(P.lo) - Y(P.hi));
     c.strokeStyle = L.ok; c.globalAlpha = 0.75; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, Y(P.hi)); c.lineTo(x + w, Y(P.hi)); c.moveTo(x, Y(P.lo)); c.lineTo(x + w, Y(P.lo)); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
     c.font = '600 ' + (full ? 11 : 10) + 'px ' + FONT; c.direction = 'ltr'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = L.mut; c.fillText(P.hi, x - 4, Y(P.hi)); c.fillText(P.lo, x - 4, Y(P.lo));
@@ -453,8 +460,8 @@
     chart(c, G, L, x + 30, y + 30, w - 30 - 118, h - 42, false);
     c.direction = 'ltr'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = zc; c.font = '700 17px ' + FONT; var v = C.toFixed(C < 10 ? 1 : 0); c.fillText(v, x + 12, y + 17); var vw = c.measureText(v).width; c.font = '500 10.5px ' + FONT; c.fillStyle = L.mut; c.fillText(P.unit, x + 16 + vw, y + 18.5);
     // the next dose fills up like a capsule
-    var q = cl(1 - G.next / 9, 0, 1), cx = x + w - 130, cy = y + 17; c.fillStyle = L.hl; rr(c, cx - 30, cy - 6, 34, 12, 6); c.fill(); c.save(); rr(c, cx - 30, cy - 6, 34, 12, 6); c.clip(); c.fillStyle = A.col; c.fillRect(cx - 30, cy - 6, 34 * q, 12); c.restore(); c.strokeStyle = L.mut; c.lineWidth = 1; rr(c, cx - 30, cy - 6, 34, 12, 6); c.stroke();
-    c.direction = 'rtl'; c.textAlign = 'right'; c.fillStyle = L.mut; c.font = '500 10.5px ' + FONT; c.fillText('الجرعة الجاي', cx - 36, cy + 0.5);
+    var q = G.extra ? G.extra / 8 : cl(1 - G.next / 9, 0, 1), cx = x + w - 130, cy = y + 17; c.fillStyle = L.hl; rr(c, cx - 30, cy - 6, 34, 12, 6); c.fill(); c.save(); rr(c, cx - 30, cy - 6, 34, 12, 6); c.clip(); c.fillStyle = A.col; c.fillRect(cx - 30, cy - 6, 34 * q, 12); c.restore(); c.strokeStyle = L.mut; c.lineWidth = 1; rr(c, cx - 30, cy - 6, 34, 12, 6); c.stroke();
+    c.direction = 'rtl'; c.textAlign = 'right'; c.fillStyle = L.mut; c.font = '500 10.5px ' + FONT; c.fillText(G.extra ? 'وقت إضافي' : 'الجرعة الجاي', cx - 36, cy + 0.5);
   }
   function news(c, G, A) {
     var b = G.ban; if (!b) return;
@@ -542,7 +549,7 @@
   var I = { x: '<path d="M18 6 6 18M6 6l12 12"/>', pause: '<path d="M9 5v14M15 5v14"/>', on: '<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>', off: '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>', play: '<path d="m7 4 13 8-13 8z" fill="currentColor"/>',
     star: '<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="currentColor"/>', pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7ZM8.5 8.5l7 7"/>', gut: '<path d="M10 3v5a5 5 0 0 1-4 5 4 4 0 0 0 1 8h4a8 8 0 0 0 8-8V9a4 4 0 0 0-6-3.5"/>', liver: '<path d="M3 9c0-3 3-5 8-5h7c3 0 4 2 3 5-1 4-5 5-8 6-3 1-4 5-7 5-2 0-3-5-3-11ZM13 4v6"/>', blood: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3Z"/>', kidney: '<path d="M14 3C5 2 5 22 14 21c5-1 4-6 1-9 3-3 4-8-1-9Z"/>' };
   // the whole trip. A stage is open when it has an engine in STG: { newGame, step, draw, makeArt, bot, chart, line, coach }
-  var KIT = { W: W, cl: cl, mix: mix, ease: ease, back: back, rr: rr, shade: shade, mixc: mixc, sprite: sprite, put: put, capsule: capsule, patient: patient, news: news, bubble: bubble, organ: organ, blob: blob, newCanvas: function (w, h) { return newCanvas(w, h); }, PAL: PAL, FONT: FONT };
+  var KIT = { W: W, last: last, cl: cl, mix: mix, ease: ease, back: back, rr: rr, shade: shade, mixc: mixc, sprite: sprite, put: put, capsule: capsule, patient: patient, news: news, bubble: bubble, organ: organ, blob: blob, newCanvas: function (w, h) { return newCanvas(w, h); }, PAL: PAL, FONT: FONT };
   var STG = { liver: { list: D.list, lead: 'إنت الدوا. سوق جزيئاتك بالكبد، وخلّي مستواك بدم المريض جوّا الشريط الآمن.', tip: 'فوق الشريط: قرّب من الإنزيمات عشان تاكل منك. تحته: اهرب منها. كريات الدم الحمرا بتخبّيك، وإذا رفعت إصبعك بتتفرّق الجزيئات وبتصير أسهل للأكل.',
     E: { newGame: newGame, step: step, draw: draw, makeArt: makeArt, bot: bot, chart: chart, line: function (G) { return 'جوّا النافذة <b>' + G.pct + '%</b> من الوقت'; } } } };
   if (window.PD_TRIP_GUT && D.gut) STG.gut = { list: D.gut, lead: 'إنت الكبسولة. طير من فوق الحمض لبوابة المعدة، وبعدها رش جزيئاتك عالزغابات لتوصل الدم.', tip: 'بالمعدة اسحب لورا واترك لتطير. الأكل بيغرق إذا طوّلت عليه. بالأمعاء اضغط وحرّك إصبعك عالزغابات: كل وحدة بتاخد 4 جزيئات بس.', E: window.PD_TRIP_GUT(KIT) };
@@ -584,6 +591,7 @@
     root.querySelectorAll('[data-menu]').forEach(function (b) { b.onclick = menu; });
     root.querySelectorAll('[data-snd]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); save.snd = save.snd ? 0 : 1; keep(); b.innerHTML = ic(save.snd ? I.on : I.off); if (save.snd) sound('zone', 0); }; });
     root.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { audio(); play(b.getAttribute('data-p')); }; });
+    root.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { cur = b.getAttribute('data-st'); E = STG[cur].E; menu(); }; });
   }
   // the portraits on the menu and the end card are alive
   function portraits(list) {
@@ -598,7 +606,7 @@
       + '<div class="pdt-map">' + STAGES.map(function (s) { return STG[s[0]] ? '<button class="pdt-st' + (s[0] === cur ? ' on' : ' op') + '" data-st="' + s[0] + '"' + (s[0] === cur ? ' aria-current="true"' : '') + '><i>' + ic(I[s[0]]) + '</i>' + s[1] + '</button>' : '<div class="pdt-st"><i>' + ic(I[s[0]]) + '</i>' + s[1] + '<small>قريباً</small></div>'; }).join('') + '</div>'
       + STG[cur].list.map(function (p) { var b = save.best[p.id]; return '<button class="pdt-c" data-p="' + p.id + '"><canvas data-c="' + p.id + '"></canvas><span class="t"><b>' + esc(p.who) + '، ' + p.age + '</b><span>' + ltr(p.job) + '</span><em><bdi dir="ltr">' + p.drug + '</bdi></em>' + (b ? '<span>' + stars(b.s) + ' ' + b.p + '%</span>' : '') + '</span><span class="pdt-go">' + ic(I.play) + '</span></button>'; }).join('')
       + '</div></div>';
-    wire(); root.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { cur = b.getAttribute('data-st'); E = STG[cur].E; menu(); }; }); portraits(STG[cur].list.map(function (p, i) { return { el: root.querySelector('[data-c="' + p.id + '"]'), p: p, d: i * 1.7 }; }));
+    wire(); portraits(STG[cur].list.map(function (p, i) { return { el: root.querySelector('[data-c="' + p.id + '"]'), p: p, d: i * 1.7 }; }));
   }
 
   function size() {
@@ -631,6 +639,8 @@
       G.shake *= 1 - min(1, dt * 5); var dz = max(G.tox, G.sick);
       G.ev.forEach(function (q) { sound(q[0], q[1]); if (q[0] === 'zone' && q[1]) G.shake = 0.35; if (q[0] === 'end' && q[1] !== 'win') G.shake = 1; if ((q[0] === 'end' || (q[0] === 'zone' && q[1])) && navigator.vibrate) try { navigator.vibrate(q[0] === 'end' ? 120 : 35); } catch (x) { /* not allowed */ } }); G.ev.length = 0;
       beat -= dt * G.ts; if (beat <= 0 && !G.over) { beat = 1.05 - dz * 0.6; sound('beat', 0.07 + dz * 0.25); }
+      if (G.part !== hint.part) { hint.part = G.part; hint.t = 0; }   // the part before's word goes with it
+      if (G.extra && !hint.n.late) { hint.t = 0; tell('late', 'رجّع المستوى للشريط', 8); }
       // the coach: a few short words, only while they are new
       if (!G.ban && !G.over && E.coach) { if (!save.best[P.id]) E.coach(G, tell); }
       else if (!G.ban && !G.over) {
@@ -650,18 +660,18 @@
     if (v) { o = document.createElement('div'); o.className = 'pdt-ov'; o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><div><h3>وقفة قصيرة</h3><p>' + STG[cur].tip + '</p></div></div><div class="pdt-b"><button class="p" data-r>كمّل</button><button data-menu>المرضى</button></div></div>'; root.firstChild.appendChild(o); wire(); o.querySelector('[data-r]').onclick = function () { pause(false); }; }
   }
   function ended() {
-    var P = G.P, how = G.over, r = P[how], old = save.best[P.id], li = STG[cur].list, nx = li[(li.indexOf(P) + 1) % li.length];
-    if (!auto) { save.n++; if (how === 'win' && (!old || G.stars > old.s || (G.stars === old.s && G.pct > old.p))) save.best[P.id] = { s: G.stars, p: G.pct }; keep(); }
+    var P = G.P, how = G.over, r = how === 'late' ? { t: 'خلصت الجولة والمستوى لسا ' + (G.late > 0 ? 'عالي' : 'قليل'), s: 'ضل ' + (G.late > 0 ? 'فوق' : 'تحت') + ' الشريط حتى بعد الوقت الإضافي.' } : P[how], old = save.best[P.id], li = STG[cur].list, nx = li[li.indexOf(P) + 1], st = STAGES[STAGES.findIndex(function (s) { return s[0] === cur; }) + 1];
+    if (!auto) { save.n++; if (G.stars && (!old || G.stars > old.s || (G.stars === old.s && G.pct > old.p))) save.best[P.id] = { s: G.stars, p: G.pct }; keep(); }
     var o = document.createElement('div'); o.className = 'pdt-ov';
     o.innerHTML = '<div class="pdt-box"><div class="pdt-hd"><canvas data-c></canvas><div><h3>' + esc(r.t) + '</h3><p>' + ltr(r.s) + '</p></div></div>'
       + '<div class="pdt-row"><span>' + E.line(G) + '</span>' + stars(G.stars, 24) + '</div><canvas class="cur"></canvas>'
       + '<ol class="pdt-why">' + P.ph.slice(0, G.ph + 1).map(function (q, k) { return '<li><i>' + (k + 1) + '</i><span>' + ltr(q.why) + '</span></li>'; }).join('') + '</ol>'
       + '<div class="pdt-real">' + ltr(P.real) + '</div>'
-      + '<div class="pdt-b"><button class="p" data-p="' + (how === 'win' ? nx.id : P.id) + '">' + (how === 'win' ? 'المريض الجاي' : 'جرّب كمان مرة') + '</button><button ' + (how === 'win' ? 'data-p="' + P.id + '">أعد الجولة' : 'data-menu>المرضى') + '</button></div>'
-      + '<div class="pdt-src">المصادر: <a href="' + esc(P.src) + '" target="_blank" rel="noopener">نشرة <bdi dir="ltr">' + P.drug + '</bdi></a>' + (cur !== 'liver' ? '' : ' · <a href="' + esc(D.fda) + '" target="_blank" rel="noopener">جدول <bdi dir="ltr">FDA</bdi> للـ <bdi dir="ltr">CYP</bdi></a>') + '</div></div>';
+      + '<div class="pdt-b"><button class="p" ' + (how !== 'win' ? 'data-p="' + P.id + '">جرّب كمان مرة' : nx ? 'data-p="' + nx.id + '">المريض الجاي' : st ? 'data-st="' + st[0] + '">المرحلة الجاي: ' + st[1] : 'data-menu>كل المراحل') + '</button><button ' + (how === 'win' ? 'data-p="' + P.id + '">أعد الجولة' : 'data-menu>المرضى') + '</button></div>'
+      + '<div class="pdt-src">المصادر: <a href="' + esc(P.src) + '" target="_blank" rel="noopener">نشرة <bdi dir="ltr">' + P.drug + '</bdi></a>' + (P.src2 ? ' · <a href="' + esc(P.src2[0]) + '" target="_blank" rel="noopener">' + ltr(P.src2[1]) + '</a>' : '') + (cur !== 'liver' ? '' : ' · <a href="' + esc(D.fda) + '" target="_blank" rel="noopener">جدول <bdi dir="ltr">FDA</bdi> للـ <bdi dir="ltr">CYP</bdi></a>') + '</div></div>';
     root.firstChild.appendChild(o); wire();
     var c = o.querySelector('.cur'), w = o.querySelector('.pdt-box').clientWidth - 36, x = c.getContext('2d'); c.width = w * 2; c.height = 300; c.style.height = '150px'; x.scale(2, 2); E.chart(x, G, PAL[theme()], 30, 8, w - 40, 118, true);
-    portraits([{ el: o.querySelector('[data-c]'), p: P, d: 0, tox: how === 'high' ? 0.95 : 0, sick: how === 'low' ? 0.95 : 0 }]);
+    portraits([{ el: o.querySelector('[data-c]'), p: P, d: 0, tox: how === 'high' ? 0.95 : G.late > 0 ? 0.5 : 0, sick: how === 'low' ? 0.95 : G.late < 0 ? 0.5 : 0 }]);
   }
 
   var KEYS = { ArrowLeft: ['kx', -1], ArrowRight: ['kx', 1], ArrowUp: ['ky', -1], ArrowDown: ['ky', 1] };

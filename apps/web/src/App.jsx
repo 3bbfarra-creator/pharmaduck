@@ -1191,7 +1191,7 @@ const MINI_TIMEOUT = 20000;
 const loadMini = (id) => {
   if (window.pdMini && window.pdMini[id]) return Promise.resolve(window.pdMini[id]);
   if (!miniLoading[id]) {
-    const v = '20270102h';   // c: رحلة حبّة، المعدة والأمعاء · b: رحلة حبّة، «+ حبة جديدة» · 2027-01-02 a: رحلة حبّة · 2026-12-27 b: خمّن الدواء · a: تداخلات · 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
+    const v = '20270102i';   // i: رحلة حبّة، التوازن والوقت الإضافي · c: رحلة حبّة، المعدة والأمعاء · b: رحلة حبّة، «+ حبة جديدة» · 2027-01-02 a: رحلة حبّة · 2026-12-27 b: خمّن الدواء · a: تداخلات · 2026-12-24 c: أنبوب الدم زي الارتفاكت · a: أنبوب المستوى بفاحص الدواءين · 2026-12-22 a: شريط تخطيط القلب بمستشفى البطة · 2026-12-17 a: أصوات الطوارئ أخف عالنت الضعيف، أسئلة المريض للمريض نفسه، أقسام المستشفى سوا · 2026-12-16 a: أصوات الطوارئ بتنزل أول ما تبلّش المناوبة (التليفون كان بيضل على hospital.js القديم لأن الرقم ما تغيّر) · 2026-12-15 a: «اقرأ الشرح» بيلاقي القسم دايماً · bumped 2026-12-12 (f: الصيدلية المزحومة بتبعت تقدّمها لما تسكّر; e: أزرار تداخل ولا آمن زي السحب; d: line icons بدوا اليوم وتداخل ولا آمن، والصيدلية المزحومة بتضل 3D; c: line icons بدل الإيموجي بالمستشفى; b: «سنة خامسة؟» وتسمّم جماعي بقسم السموم; a: «☠️ قسم السموم» بمستشفى البطة); 2026-12-11 (a: «مستشفى البطة» roles: the pharmacist suggests to the team, صيدلية الطوارئ, اجتماع الفريق الطبي, real ward names); 2026-12-08 (h: «مستشفى البطة», i: its diagnosis ward, j: lessons, second chances, more patients, k: «📘 يعني شو؟», l: ER questions, doctor calls, shift report) so every player gets fresh game files
     const files = (MINI_DATA[id] || [`${id}-data`]).concat(id);   // the game's own file loads last
     const state = files.map((f) => ({ f, ok: false }));
     // every file downloads at the same time (not one after another); async=false still runs them in this order
@@ -1263,7 +1263,7 @@ const GAMES = [
   { k: 'rush', icon: '🏪', to: '/busy-pharmacy', title: 'الصيدلية مزحومة', titleEn: 'Busy pharmacy', sub: 'اصرف الوصفات الصح وارفض الغلط · يوم شغل 5 دقايق ومتجر', subEn: 'Fill the right prescriptions, refuse the wrong ones · 5-minute day and a shop',
     c: '#7dd3fc', bd: 'rgba(125,211,252,.3)', bg: 'linear-gradient(160deg, rgba(56,189,248,.14), rgba(8,14,11,.6))', btn: 'linear-gradient(135deg, #38bdf8, #a3e635)' },
   /* «مستشفى البطة» (2026-12-08): on the test site until the owner says «انشر» (SHOW_HOSP) */
-  { flag: 'trip', flagDefault: SHOW_TRIP, k: 'trip', icon: '💊', to: '/pill-journey', added: '2027-01-02', title: 'رحلة حبّة', titleEn: 'A pill’s journey', sub: 'إنت الدوا: سوق جزيئاتك بالكبد واهرب من إنزيمات CYP', subEn: 'You are the drug: steer through the liver past its CYP enzymes' },
+  { flag: 'trip', flagDefault: SHOW_TRIP, k: 'trip', icon: '💊', to: '/pill-journey', added: '2027-01-02', title: 'رحلة حبّة', titleEn: 'A pill’s journey', sub: 'إنت الدوا: من المكبس للكلية، خمس مراحل', subEn: 'You are the drug: five stages, from the tablet press to the kidney' },
   { flag: 'hosp', flagDefault: SHOW_HOSP, k: 'hosp', icon: '🩺', to: '/duck-hospital', added: '2026-12-08', y5note: true, title: 'مستشفى البطة', titleEn: 'Duck Hospital', sub: 'أقسام العلاجيات والطوارئ، وتشخيص مع فريق', subEn: 'The pharmacotherapy wards, the ER, and diagnosis with a team' },
 ];
 const ICON_PLAY = {   // each game's icon does what its game does
@@ -1280,6 +1280,7 @@ const GamesPage = () => {
   const dodDone = (() => { const s = readHub('pd_dod_stats'); return s && s.played ? (en ? `Played ${s.played} · streak ${s.streak || 0}` : `لعبت ${s.played} · سلسلة ${s.streak || 0}`) : null; })();
   const ddiBest = (() => { const s = readHub('pd_ddi'); return s && s.plays ? (en ? `Best ${s.best} points` : `أعلى نتيجة ${s.best} نقطة`) : null; })();
   const rushInfo = (() => { const s = readHub('pd_rush'); return s && s.best ? (en ? `Day ${s.day} · ${s.w} ₪` : `اليوم ${s.day} · معك ${s.w} ₪`) : null; })();
+  const tripInfo = (() => { const s = readHub('pd_trip'); const n = Object.values((s && s.best) || {}).reduce((a, b) => a + ((b && b.s) || 0), 0); return n ? (en ? `★ ${n} of 45` : `★ ${n} من 45`) : null; })();   // five stages, three patients each, three stars
   const hospInfo = (() => { const s = readHub('pd_hosp'); return s && s.n ? (en ? `${s.stars || 0} stars · reputation ${s.rep || 0}` : `⭐ ${s.stars || 0} · سمعة المستشفى ${s.rep || 0}`) : null; })();
   // «وضع التعديل» (2026-12-13): a developer's icon/name/hide changes and order; a section switch can hide a game
   const { tw, editing } = useTw();
@@ -1307,7 +1308,7 @@ const GamesPage = () => {
     going.current = g.k;
     if (a) a.finished.then(() => navigate(g.to), () => {}); else navigate(g.to);
   };
-  const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
+  const line = (g) => (g.k === 'dod' && dodDone) || (g.k === 'ddi' && ddiBest) || (g.k === 'rush' && rushInfo) || (g.k === 'trip' && tripInfo) || (g.k === 'hosp' && hospInfo) || (en ? g.subEn : g.sub)
   return (
     <>
       <Helmet><title>{(en ? 'Games' : 'الألعاب') + ' | ' + t('home.mainTitle')}</title></Helmet>

@@ -25,7 +25,7 @@ window.PD_TRIP_KIDNEY = function (K) {
     }
     for (i = G.rib.length; i--;) { if (G.rib[i] !== G.cur) G.rib[i].t += dt; if (G.rib[i].t > LIFE) G.rib.splice(i, 1); }
     /* dose, filtration */
-    if (P.dose && !G.over) { G.next -= dt; if (G.next <= 0) { G.next += 9; G.B += P.dose; G.doses.push(G.t); G.up = { t: 0 }; say(G, 'open'); } } if (G.up) { G.up.t += dt; if (G.up.t > 2) G.up = null; }
+    if (P.dose && !G.over && !G.extra) { G.next -= dt; if (G.next <= 0) { G.next += 9; G.B += P.dose; G.doses.push(G.t); G.up = { t: 0 }; say(G, 'open'); } } if (G.up) { G.up.t += dt; if (G.up.t > 2) G.up = null; }
     if (!G.over) { G.fl += G.f * G.B * dt; while (G.fl >= 1 && G.B >= 1) { G.fl--; G.B--; G.mol.push({ x: 200 + (rnd() - 0.5) * 120, y: G.top + 62, vx: (rnd() - 0.5) * 40, vy: 30, a: rnd() * 6, w: rnd() * 6, t: 0 }); } }
     /* down the tubule */
     var ds = doors(G), sx = [], k;
@@ -44,10 +44,10 @@ window.PD_TRIP_KIDNEY = function (K) {
     if (!G.ban) { G.tox = hi ? G.tox + dt * (0.02 + 0.13 * (G.C - P.hi) / P.hi) : max(0, G.tox - dt * 0.07); G.sick = lo ? G.sick + dt * (0.03 + 0.2 * (P.lo - G.C) / P.lo) : max(0, G.sick - dt * 0.07); G.all += dt; if (!hi && !lo) G.inW += dt; }
     var zn = hi ? 1 : lo ? -1 : 0; if (G.zone !== undefined && zn !== G.zone) say(G, 'zone', zn); G.zone = zn;
     G.cs -= dt; if (G.cs <= 0) { G.cs = 0.25; G.curve.push([G.t, G.C]); }
-    if (G.tox >= 1) end(G, 'high'); else if (G.sick >= 1) end(G, 'low'); else if (G.t >= T) end(G, 'win');
+    if (G.tox >= 1 && !G.extra) end(G, 'high'); else if (G.sick >= 1 && !G.extra) end(G, 'low'); else if (G.t >= T) K.last(G, dt, end);
   }
   function cross(a, b, c, d) { var s = function (p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }; return s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0; }
-  function end(G, how) { G.over = how; G.overT = 0; G.ban = null; G.pct = Math.round(100 * G.inW / max(1, G.all)); G.stars = how !== 'win' ? 0 : G.pct >= 80 ? 3 : G.pct >= 60 ? 2 : 1; say(G, 'end', how); }
+  function end(G, how) { G.over = how; G.overT = 0; G.ban = null; G.pct = Math.round(100 * G.inW / max(1, G.all)); G.stars = how === 'late' ? 1 : how !== 'win' ? 0 : G.pct >= 80 ? 3 : G.pct >= 60 ? 2 : 1; say(G, 'end', how); }
   function bot(G, mode, inp) {   // puts finished walls: covers doors, or slopes at them
     inp.down = false; if (!G.q || G.ban || mode === 'idle' || (G.botT || 0) > G.t) return; G.botT = G.t + 1.5; var P = G.P, mid = P.lo ? (P.lo + P.hi) / 2 : P.hi * 0.5, want = mode === 'feed' ? 1 : mode === 'flee' ? -1 : G.C > mid * 1.08 ? 1 : G.C < mid * 0.9 ? -1 : 0, ds = doors(G); if (!want) return;
     G.bk = (G.bk || 0) + 1; var b = ds[G.bk % 6]; G.rib.push({ p: want > 0 ? [[b.x - b.s * 24, b.y - 88], [b.x - b.s * 24, b.y + 88]] : [[b.x - b.s * 165, b.y - 60], [b.x - b.s * 22, b.y + 12]], l: 176, t: 0 }); if (G.rib.length > 3) G.rib.shift();
@@ -91,7 +91,7 @@ window.PD_TRIP_KIDNEY = function (K) {
   }
   function path(c, p) { c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); }
   function chart(c, G, L, x, y, w, h, full) {
-    var P = G.P, ym = P.hi * 1.7, X = function (t) { return x + w * t / T; }, Y = function (v) { return y + h - h * min(v, ym) / ym; }, k = G.curve, i, cc, col = function (v) { return v > P.hi ? L.high : v < P.lo ? L.low : L.ok; };
+    var P = G.P, ym = P.hi * 1.7, X = function (t) { return x + w * min(t, T) / T; }, Y = function (v) { return y + h - h * min(v, ym) / ym; }, k = G.curve, i, cc, col = function (v) { return v > P.hi ? L.high : v < P.lo ? L.low : L.ok; };
     c.fillStyle = L.band; c.fillRect(x, Y(P.hi), w, Y(P.lo) - Y(P.hi)); c.strokeStyle = L.ok; c.lineWidth = 1; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, Y(P.hi)); c.lineTo(x + w, Y(P.hi)); if (P.lo) { c.moveTo(x, Y(P.lo)); c.lineTo(x + w, Y(P.lo)); } c.stroke(); c.setLineDash([]);
     c.font = '600 ' + (full ? 11 : 10) + 'px ' + K.FONT; c.direction = 'ltr'; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = L.mut; c.fillText(P.hi, x - 3, Y(P.hi)); if (P.lo) c.fillText(P.lo, x - 3, Y(P.lo));
     if (full || G.t > T / 2) { c.strokeStyle = L.mut; c.globalAlpha = 0.6; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(T / 2), y); c.lineTo(X(T / 2), y + h); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
@@ -107,7 +107,7 @@ window.PD_TRIP_KIDNEY = function (K) {
     chart(c, G, L, x + 34, y + 32, w - 34 - 118, h - 44, false); c.direction = 'ltr'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = zc; c.font = '700 17px ' + K.FONT; var v = C.toFixed(P.dp || 0); c.fillText(v, x + 12, y + 17); var vw = c.measureText(v).width; c.font = '500 10.5px ' + K.FONT; c.fillStyle = L.mut; c.fillText(P.unit, x + 16 + vw, y + 18.5);
   }
   function coach(G, tell) {
-    if (!G.q) return; tell('draw', 'ارسم بإصبعك حيطان صغيرة توجّه الجزيئات', 4.2); if (G.zone > 0 || G.C > G.P.hi * 0.85) tell('hi', 'المستوى عالي: سكّر الأبواب بخط لينزلوا بالبول', 3.6); if (G.zone < 0) tell('lo', 'المستوى قليل: ميّل الخط على باب ليرجعوا للدم', 3.6); if (G.ph === 1 && G.q.ion) tell('ion', 'صاروا مشحونين، والأبواب ما بتاخدهم', 3.4); if (G.ph === 1 && G.q.f < 0.06) tell('gfr', 'الفلتر تعبان: لا تضيّع ولا جزيء', 3.4);
+    if (!G.q) return; tell('draw', 'ارسم بإصبعك حيطان صغيرة توجّه الجزيئات', 4.2); if (G.zone > 0 || G.C > G.P.hi * 0.85) tell('hi', 'المستوى عالي: سكّر الأبواب بخط لينزلوا بالبول', 3.6); if (G.zone < 0) tell('lo', 'المستوى قليل: ميّل الخط على باب ليرجعوا للدم', 3.6); if (G.ph === 1 && G.q.ion) tell('ion', 'صاروا مشحونين، والأبواب ما بتاخدهم', 3.4); if (G.q.prop === 'kid') tell('gfr', 'الفلتر تعبان: لا تضيّع ولا جزيء', 3.4);
   }
   return { newGame: newGame, step: step, draw: draw, makeArt: makeArt, bot: bot, chart: chart, coach: coach, line: function (G) { return (G.P.lo ? 'جوّا النافذة' : 'تحت الخط السام') + ' <b>' + G.pct + '%</b> من الوقت'; } };
 };

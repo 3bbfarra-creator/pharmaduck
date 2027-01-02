@@ -8,7 +8,7 @@ window.PD_TRIP_BLOOD = function (K) {
   'use strict';
   var W = K.W, TAU = Math.PI * 2, T = 64, NEED = 50, TOL = 0.42, GR = [0, 1.9, 3.9];   // where the three groups stand on the molecule
   var cl = K.cl, mix = K.mix, ease = K.ease, back = K.back, rr = K.rr, shade = K.shade, rnd = Math.random, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max;
-  var COL = { nal: ['#7CF5C4', '#047857'], met: ['#FFC76B', '#B45309'], los: ['#8FD3FF', '#0369A1'] };
+  var COL = { nal: ['#7CF5C4', '#047857'], mto: ['#FFC76B', '#B45309'], los: ['#8FD3FF', '#0369A1'] };
   var PALB = { dark: { m0: '#3B1226', m1: '#16060F', lip: '#D98A93' }, dusk: { m0: '#3C1C58', m1: '#160C24', lip: '#C58ACB' }, light: { m0: '#FFF0EB', m1: '#F9CFC8', lip: '#E39A92' } };
   var PART = ['#F87171', '#FBBF24', '#818CF8'];   // round, three-cornered and square group: each has its socket
   var nrm = function (a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };

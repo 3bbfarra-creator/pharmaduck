@@ -15,34 +15,34 @@ window.PD_TRIP = {
     {
       id: 'theo', drug: 'Theophylline', iso: '1A2',          // FDA: CYP1A2 substrate (moderate sensitive) · THEO: demethylation by P450 1A2
       who: 'أبو سامي', age: 58, job: 'معه ربو، ومدخّن', organ: 'lung', look: 'sami',
-      unit: 'mcg/mL', lo: 10, hi: 20, k: 0.25,                // THEO: therapeutic range 10 to 20 mcg/mL
-      n0: 58, dose: 15, chew: 0.75,
+      unit: 'mcg/mL', lo: 10, hi: 20, k: 0.25,                // THEO 12.2: bronchodilation over 5 to 20 mcg/mL, adverse reactions rise above 20, a peak of 10 to 15 keeps the risk smallest. 10 to 20 is the game's strip
+      n0: 58, dose: 22, chew: 0.5,
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b0d5d1cd-c79b-4229-929c-2eb3e4f43298',
       ph: [
         { e: 0.85, inh: 0, prop: 'cig', t: 'أبو سامي بيدخّن', s: 'باكيت كل يوم، ومن سنين',
           why: 'الدخان inducer لـ CYP1A2: إنزيمات أكتر، فالدوا كان يخلص أسرع بحوالي 50%.' },   // FDA: smoking = 1A2 inducer · THEO: clearance up about 50% in young adult smokers
-        { e: 0.4, er: 0.045, inh: 0, prop: 'nocig', t: 'ترك الدخان!', s: 'أسبوع كامل بدون ولا سيجارة',
+        { e: 0.6, er: 0.045, inh: 0, prop: 'nocig', t: 'ترك الدخان!', s: 'أسبوع كامل بدون ولا سيجارة',
           why: 'لما ترك الدخان قلّت الإنزيمات شوي شوي: بعد أسبوع الـ clearance بينزل حوالي 40%، فالمستوى بيطلع على نفس الجرعة.' },   // THEO: one week without tobacco lowers clearance about 40%
-        { e: 0.4, inh: 0.5, drug: 'Ciprofloxacin', prop: 'pill', t: 'بلّش Ciprofloxacin', s: 'انكتبله عشان التهاب',
+        { e: 0.6, inh: 0.47, drug: 'Ciprofloxacin', prop: 'pill', t: 'بلّش Ciprofloxacin', s: 'انكتبله عشان التهاب',
           why: 'Ciprofloxacin هو inhibitor لـ CYP1A2: قعد بفم الإنزيم وسكّره، فالمستوى بيزيد حوالي 40%.' }   // FDA: moderate 1A2 inhibitor · THEO table II: 40% increase
       ],
       low: { t: 'ضاق نفَس أبو سامي', s: 'الدوا ضل قليل بدمه، فرجعت أزمة الربو.' },
       high: { t: 'أبو سامي تسمّم', s: 'فوق 20 mcg/mL بييجي استفراغ، ودقات قلب مش منتظمة، وممكن تشنّجات.' },   // THEO: persistent vomiting, cardiac arrhythmias, intractable seizures above 20
       win: { t: 'أبو سامي بيتنفّس مرتاح', s: 'ضلّيت جوّا النافذة مع إنه الكبد تغيّر عليك مرتين.' },
-      real: 'بالحقيقة الحبة ما بتهرب. الصيدلي بيسأل عن الدخان، وبيوصّي الفريق يقيسوا المستوى ويعدّلوا الجرعة معه.'
+      real: 'بالحقيقة الحبة ما بتهرب. الصيدلي بيسأل عن الدخان، وبيوصّي الفريق يقيسوا المستوى ويعدّلوا الجرعة معه. والنشرة بتفضّل أعلى مستوى (peak) يكون بين 10 و15، مش لحد 20.'   // THEO 12.2
     },
     {
       id: 'tac', drug: 'Tacrolimus', iso: '3A4',              // FDA: sensitive CYP3A substrate · TAC 12.3: CYP3A4 and CYP3A5
       who: 'سلمى', age: 34, job: 'زارعة كلية من 6 شهور', organ: 'kidney', look: 'salma',
       unit: 'ng/mL', lo: 5, hi: 15, k: 0.25,                  // TAC table 1: kidney transplant with azathioprine, months 4 to 12: 5 to 15 ng/mL
-      n0: 40, dose: 18, chew: 0.75,
+      n0: 40, dose: 19, chew: 0.5,
       src: 'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=7f667de1-9dfa-4bd6-8ba0-15ee2d78873b',
       ph: [
-        { e: 0.45, inh: 0, prop: 'pill', t: 'سلمى ماشية عالعلاج', s: 'بيحمي الكلية الجديدة من مناعتها',
+        { e: 0.5, inh: 0, prop: 'pill', t: 'سلمى ماشية عالعلاج', s: 'بيحمي الكلية الجديدة من مناعتها',
           why: 'Tacrolimus بيتكسّر بإنزيمات CYP3A، وهون كانت على عددها العادي.' },
         { e: 1, er: 0.1, inh: 0, prop: 'herb', t: "بلّشت St. John's wort", s: 'عشبة أخدتها لحالها عشان مزاجها',
           why: "St. John's wort هي strong inducer لـ CYP3A: طلعت إنزيمات جديدة، فالمستوى نزل وخطر رفض الكلية زاد." },   // FDA: strong 3A inducer · TAC 7.2: lower troughs, higher risk of rejection
-        { e: 0.45, er: 0.14, inh: 0.72, drug: 'Clarithromycin', prop: 'pill', t: 'وقّفت العشبة، وبلّشت Clarithromycin', s: 'انكتبلها عشان التهاب بالصدر',
+        { e: 0.5, er: 0.14, inh: 0.46, drug: 'Clarithromycin', prop: 'pill', t: 'وقّفت العشبة، وبلّشت Clarithromycin', s: 'انكتبلها عشان التهاب بالصدر',
           why: 'Clarithromycin هو strong inhibitor لـ CYP3A: طلعة سريعة وحادّة بالمستوى.' }   // FDA: strong 3A inhibitor · TAC 5.11: rapid, sharp rise
       ],
       low: { t: 'جسم سلمى بلّش يرفض الكلية', s: 'المستوى ضل تحت 5 ng/mL، والمناعة رجعت تهاجم.' },
@@ -54,14 +54,14 @@ window.PD_TRIP = {
       id: 'phe', drug: 'Phenytoin', iso: '2C9',               // FDA: CYP2C9 substrate · PHE: mainly CYP2C9, less by CYP2C19
       who: 'خالد', age: 45, job: 'معه epilepsy، وكبده تعبان', organ: 'brain', look: 'khaled',
       unit: 'mcg/mL', lo: 10, hi: 20, k: 0.25,                // PHE: clinically effective total level 10 to 20 mcg/mL
-      n0: 50, dose: 10, chew: 2.1, sick: true,                // PHE: hydroxylation is saturable at high levels; impaired liver function = early toxicity
+      n0: 50, dose: 13, chew: 2.1, sick: true,                // PHE: hydroxylation is saturable at high levels; impaired liver function = early toxicity
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db8c69b0-4697-433e-98c7-b0b2d2c52a83',
       ph: [
-        { e: 0.62, inh: 0, prop: 'pill', t: 'خالد ماشي عالعلاج', s: 'بس كبده تعبان، وإنزيماته بطيئة',
+        { e: 0.95, inh: 0, prop: 'pill', t: 'خالد ماشي عالعلاج', s: 'بس كبده تعبان، وإنزيماته بطيئة',
           why: 'CYP2C9 هو الأساسي بتكسير Phenytoin، وعند مريض الكبد السمّية بتبيّن أبكر.' },
-        { e: 0.62, inh: 0, dose: 15, prop: 'dose', t: 'الجرعة زادت شوي', s: 'زيادة صغيرة بس',
+        { e: 0.95, inh: 0, dose: 18, prop: 'dose', t: 'الجرعة زادت شوي', s: 'زيادة صغيرة بس',
           why: 'الإنزيم بيشبع: لما يكون كل فم مليان، زيادة صغيرة بالجرعة بتعمل طلعة كبيرة بالمستوى.' },   // PHE: small incremental doses may produce substantial increases
-        { e: 0.62, inh: 0.48, drug: 'Fluconazole', prop: 'pill', t: 'بلّش Fluconazole', s: 'انكتبله عشان التهاب فطري',
+        { e: 0.95, inh: 0.28, drug: 'Fluconazole', prop: 'pill', t: 'بلّش Fluconazole', s: 'انكتبله عشان التهاب فطري',
           why: 'Fluconazole هو inhibitor لـ CYP2C9 وCYP2C19: سكّر الأفواه اللي ضلّت فاضية.' }   // FDA: moderate 2C9, strong 2C19 inhibitor · PHE: raises levels
       ],
       low: { t: 'إجت خالد نوبة', s: 'المستوى ضل تحت 10 mcg/mL، فرجعت التشنّجات.' },
@@ -103,16 +103,16 @@ window.PD_TRIP = {
       real: 'بالحقيقة الصيدلي بيسأل عن أدوية الحموضة قبل Itraconazole capsules، وبيوصّي تنبلع كاملة بعد وجبة.'
     },
     {
-      id: 'lev', drug: 'Levothyroxine', who: 'هبة', age: 41, job: 'معها hypothyroidism', look: 'salma', col: { hijab: '#4F8F6B', gown: '#B8739A' },
+      id: 'lev', drug: 'Levothyroxine', who: 'رنا', age: 41, job: 'معها hypothyroidism', look: 'salma', col: { hijab: '#4F8F6B', gown: '#B8739A' },
       src: 'https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=a55e735f-a5b0-4b85-9fd7-3a4b6723a81b',
       ph: [
-        { prop: 'pill', t: 'هبة أخدتها عالريق', s: 'قبل الفطور بساعة',
+        { prop: 'pill', t: 'رنا أخدتها عالريق', s: 'قبل الفطور بساعة',
           why: 'Levothyroxine بينمص أغلبه بالـ jejunum وأول الـ ileum، وعالريق قبل الفطور بنص ساعة لساعة بيكون أحسن.' },   // LEV: majority absorbed from the jejunum and upper ileum; empty stomach, one-half to one hour before breakfast
         { ca: true, prop: 'ca', t: 'أخدت معها حبة كالسيوم', s: 'Calcium carbonate بنفس الوقت',
           why: 'Calcium carbonate بيمسك Levothyroxine بالأمعاء، فبيقل اللي بينمص. لازم بينهم 4 ساعات عالأقل.' }   // LEV: calcium carbonate may bind levothyroxine; at least 4 hours apart
       ],
-      low: { t: 'هبة ضلّت تعبانة وبردانة', s: 'الكالسيوم مسك الدوا قبل ما يوصل للدم.' },
-      win: { t: 'هبة رجعتلها طاقتها', s: 'مرقت من بين الكالسيوم ووصلت للزغابات.' },
+      low: { t: 'رنا ضلّت تعبانة وبردانة', s: 'الكالسيوم مسك الدوا قبل ما يوصل للدم.' },
+      win: { t: 'رنا رجعتلها طاقتها', s: 'مرقت من بين الكالسيوم ووصلت للزغابات.' },
       real: 'بالحقيقة ما في تصويب. الصيدلي بيفصل بين الدوائين 4 ساعات عالأقل.'
     }
   ],
@@ -137,7 +137,7 @@ window.PD_TRIP = {
       real: 'بالحقيقة ما بيكفي إنه يصحى. الفريق بيراقبه، لأنه Naloxone بيخلص وMorphine ممكن يرجع يمسك.'
     },
     {
-      id: 'met', drug: 'Metoprolol', who: 'منى', age: 61, job: 'بعد احتشاء قلب (MI)', organ: 'lung', look: 'salma', col: { hijab: '#7A6A58', gown: '#6E8FB5' }, b: true, start: 55,
+      id: 'mto', drug: 'Metoprolol', who: 'منى', age: 61, job: 'بعد احتشاء قلب (MI)', organ: 'lung', look: 'salma', col: { hijab: '#7A6A58', gown: '#6E8FB5' }, b: true, start: 55,
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d62a972a-bc45-4582-9701-bed27a1a9e4d',
       ph: [
         { stock: 14, kid: 0.1, off: 3.6, every: 1.55, v: 140, b2: 0.3, gain: 16, prop: 'pill', t: 'منى ماشية على Metoprolol', s: 'بيهدّي قلبها من مستقبلات β1',
@@ -185,16 +185,17 @@ window.PD_TRIP = {
       real: 'بالحقيقة المسافة بين العلاج والسمّ قصيرة. الصيدلي بيوصّي يقيسوا المستوى أول ما يبلّش diuretic أو NSAID.'   // LIT: toxic close to therapeutic; monitor with diuretics, NSAIDs
     },
     {
-      id: 'dig', drug: 'Digoxin', who: 'أبو ماهر', age: 74, job: 'معه ضعف بعضلة القلب', organ: 'kidney', look: 'sami', col: { gown: '#6C9A7B' }, unit: 'ng/mL', dp: 1, lo: 0.5, hi: 2, k: 0.035, n0: 34, dose: 15,   // DIG: below 0.5 diminished efficacy, above 2 ng/mL toxicity
+      id: 'dig', drug: 'Digoxin', who: 'أبو ماهر', age: 74, job: 'معه ضعف بعضلة القلب', organ: 'kidney', look: 'sami', col: { gown: '#6C9A7B' }, unit: 'ng/mL', dp: 2, lo: 0.5, hi: 0.9, k: 0.0125, n0: 54, dose: 21,   // the HFrEF target, 0.5 to 0.9 ng/mL (`src2`) · DIG: below 0.5 diminished efficacy, above 2 ng/mL toxicity
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9f5f6254-2b3a-46ce-9b55-e5826caeed91',
+      src2: ['https://pmc.ncbi.nlm.nih.gov/articles/PMC8971068/', 'مراجعة عن هدف Digoxin بضعف القلب'],   // Cureus 2022: 0.5 to 0.9 ng/mL in HFrEF; toxicity may be seen above 2
       ph: [
         { f: 0.2, pull: 0.5, prop: 'pill', t: 'أبو ماهر ماشي على Digoxin', s: 'وكليته شغّالة منيح',
           why: '50 لـ 70% من Digoxin بيطلع زي ما هو بالبول، والـ clearance تبعه بيمشي مع الـ creatinine clearance.' },   // DIG: 50 to 70% excreted unchanged; renal clearance proportional to creatinine clearance
-        { f: 0.05, pull: 0.5, prop: 'kid', t: 'كليته ضعفت', s: 'نص الفلاتر وقفت، والجرعة نفسها',
+        { f: 0.07, pull: 0.5, prop: 'kid', t: 'كليته ضعفت', s: 'نص الفلاتر وقفت، والجرعة نفسها',
           why: 'لما الفلترة تقل، Digoxin بيضل بالدم وبيتراكم مع كل حبة، عشان هيك جرعته بتكون أقل مع ضعف الكلى.' }   // DIG: impaired renal function requires smaller than usual maintenance doses
       ],
       low: { t: 'قلب أبو ماهر ضعف', s: 'تحت 0.5 ng/mL مفعول Digoxin بيقل.' },
-      high: { t: 'أبو ماهر تسمّم', s: 'فوق 2 ng/mL: فقدان شهية، استفراغ، تغيّر بالنظر، وعدم انتظام بالقلب.' },   // DIG: anorexia, nausea, vomiting, visual changes, cardiac arrhythmias
+      high: { t: 'المستوى ضل فوق هدف أبو ماهر', s: 'فوق 0.9 ng/mL بيزيد الخطر مع ضعف القلب. والسمّية الواضحة أكتر فوق 2: استفراغ، تغيّر بالنظر، وعدم انتظام بالقلب.' },   // DIG: anorexia, nausea, vomiting, visual changes, cardiac arrhythmias
       win: { t: 'قلب أبو ماهر ماشي منيح', s: 'طلّعت Digoxin حتى والفلتر تعبان.' },
       real: 'بالحقيقة ما في مين يرسم حيطان. الصيدلي بيحسب الـ creatinine clearance وبيوصّي بجرعة أقل.'
     },
@@ -229,14 +230,14 @@ window.PD_TRIP = {
       real: 'بالحقيقة الصيدلي بيقول للمريض: إيدك ناشفة، قشّر الغلاف ولا تكبس الحبة منه.'
     },
     {
-      id: 'met', drug: 'Metformin ER', who: 'أبو سامي', age: 58, job: 'معه Type 2 diabetes', organ: 'blood', look: 'sami', col: { gown: '#5F87B5' }, best: { d: 0, F: 0.55, c: 0 },
+      id: 'met', drug: 'Metformin ER', who: 'أبو رامي', age: 58, job: 'معه Type 2 diabetes', organ: 'blood', look: 'sami', col: { gown: '#5F87B5' }, best: { d: 0, F: 0.55, c: 0 },
       src: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4b163d1c-0bd6-4002-a954-b1b2cc8325bc',
       band: [[0, 0, 0.14], [0.25, 0.14, 0.44], [0.5, 0.33, 0.66], [1, 0.58, 0.9]],
       ph: [
-        { prop: 'pill', t: 'أبو سامي بده حبة وحدة باليوم', s: 'فلازم تطلّع الدوا شوي شوي', why: 'بالـ extended-release الـ hydrophilic polymer بيشرب مي وبيصير gel، والدوا بيطلع منه ببطء بالـ diffusion.' },   // MET: dual hydrophilic polymer matrix; released slowly by diffusion through the gel matrix
+        { prop: 'pill', t: 'أبو رامي بده حبة وحدة باليوم', s: 'فلازم تطلّع الدوا شوي شوي', why: 'بالـ extended-release الـ hydrophilic polymer بيشرب مي وبيصير gel، والدوا بيطلع منه ببطء بالـ diffusion.' },   // MET: dual hydrophilic polymer matrix; released slowly by diffusion through the gel matrix
         { prop: 'pill', t: 'نزلت الحبة عالمعدة', s: 'خلّيها ماسكة حالها', why: 'لو انكسرت أو انطحنت بيروح الـ matrix وبيطلع الدوا كله مرة وحدة، عشان هيك بتنبلع كاملة.' }   // MET: swallowed whole and never crushed or chewed
       ],
-      low: { t: 'الدوا ضل محبوس', s: 'الحبة طلّعت أقل من اللي بده إياه أبو سامي.' }, high: { t: 'طلعت الجرعة كلها بسرعة', s: 'جرعة يوم كامل طلعت مرة وحدة.' }, win: { t: 'سكر أبو سامي ماشي منيح', s: 'الـ gel طلّع الدوا على مهله.' },
+      low: { t: 'الدوا ضل محبوس', s: 'الحبة طلّعت أقل من اللي بده إياه أبو رامي.' }, high: { t: 'طلعت الجرعة كلها بسرعة', s: 'جرعة يوم كامل طلعت مرة وحدة.' }, win: { t: 'سكر أبو رامي ماشي منيح', s: 'الـ gel طلّع الدوا على مهله.' },
       real: 'بالحقيقة ممكن يشوف المريض كتلة طرية بالبراز تشبه الحبة. هاد الـ gel الفاضي، والدوا طلع منه.'   // MET: eliminated in the feces as a soft, hydrated mass
     },
     {
