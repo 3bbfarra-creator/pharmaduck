@@ -4066,6 +4066,12 @@ await item(330, 'a dose nobody could confirm is said so, with what the answer ha
   return strict({ ids: ids.length > 0, ok: (r.status === 200 && /ما قدرت أأكد هالجرعة/.test(r.a) && !/90|مشغول/.test(r.a)) || JSON.stringify([r.status, r.error, r.a]), kept: /cetirizine/i.test(r.a || '') || r.a, free: !r.used });
 });
 
+await item(331, 'an age, a weight or a CrCl after «سكري» is no blood sugar: «مريض سكري عمره 60» and «شو البديل؟» for one with CrCl 25 were told as a hypoglycemia (live, 2027-01-02)', async () => {
+  const { urgentCase } = await import('../src/duckUrgent.js'), low = (q, a = '') => /hypoglycemia/.test((urgentCase(q, a) || {}).t || '');
+  const miss = ['مريض سكره 45، شو نعطيه؟','مريض سكري سكره 50 وصاحي، شو نعمل؟','السكر عنده 52 شو بنعطي المريض؟','مريض السكر تبعه 40 وفاقد الوعي، شو نعمل؟','ابوي سكره نزل ل 55 شو اعطيه؟','مريض معه هبوط سكر، شو نعطيه؟','A diabetic patient, his sugar is 48, what should we give?','patient blood glucose of 50, what to do?','مريضة سكرها 38 شو نعطيها؟'].filter((q) => !low(q)), wrong = ['مريض سكري عمره 60 معه وجع ركبة، شو نعطيه؟','مريض سكري وزنه 65 كيلو، شو أول دوا؟','معه سكر وعمره 55، شو نعطيه للضغط؟','مريضة سكر وضغط عمرها 62، شو العلاج المناسب؟','مريض سكري CrCl 25 شو البديل للـ metformin؟','مريض سكري eGFR تبعه 40، كم جرعة metformin؟','مريض سكر 60 سنة شو نعطيه؟','A diabetic man, 65 years old with hypertension, what should we give?','diabetes patient, creatinine clearance 30, which drug?','مريض سكري نوع 2 وزنه 68، شو نعطيه؟','مريض سكري ضغطه 150 على 65 شو نعطيه؟','مريض سكره 250 شو نعطيه؟','مريض سكري بياخد insulin 20 وحدة، شو نعطيه للكحة؟'].filter((q) => low(q));
+  return strict({ miss: !miss.length || miss.join(' | '), wrong: !wrong.length || wrong.join(' | '), follow: !low('شو البديل؟', 'مريض سكري CrCl تبعه 25 بياخد metformin، بنكمله؟') });
+});
+
 const bad = rows.filter((r) => !r[2]);
 rows.sort((a, b) => a[0] - b[0]).forEach(([n, name, ok, why]) => console.log(`${ok ? 'pass' : 'FAIL'}  ${String(n).padStart(2)}  ${name}${ok ? '' : `\n          ${why.slice(0, +process.env.LONG || 500)}`}`));
 console.log(`\n${rows.length - bad.length} of ${rows.length} pass`);
