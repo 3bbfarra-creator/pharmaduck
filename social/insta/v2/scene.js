@@ -100,7 +100,7 @@ async function seek(t) {
   // doors: a push, hard against the wall, a rebound
   const a = t < T.bang ? 1.85 * inCubic(prog(t, T.open - 0.05, T.bang)) ** 0.7 : 1.85 - 0.5 * Math.abs(ring(t, T.bang, 1.3, 3.2));
   doors.forEach(({ piv, side }) => { piv.rotation.y = -side * -a; });
-  const go = inCubic(prog(t, T.leave - 0.25, T.leave + 0.45)); wall.visible = go < 1; wall.position.z = go * 24; wall.position.y = -go * 1.2;
+  const go = inCubic(prog(t, T.leave - 0.25, T.leave + 0.45)); wall.visible = go < 1; wall.position.z = go * 24; wall.position.y = go * 3.4;
   glow.material.opacity = 1 - smooth(prog(t, T.leave, T.leave + 0.5)); glow.visible = glow.material.opacity > 0;
   const p = duckPose(t); d.pose(p); const h = clamp((p.y + FLOOR * p.s - p.ground) / 4);
   duckSh.visible = t < T.take + 0.2; duckSh.position.set(p.x + 0.1, p.ground + 0.02, p.z); duckSh.scale.setScalar(p.s * (1 - 0.45 * h)); duckSh.material.opacity = (1 - h) * 0.95;
